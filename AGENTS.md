@@ -21,6 +21,16 @@ Use two-space indentation in Kotlin sources and shell scripts. Use PascalCase fo
 
 Use JUnit 4 and name test classes `*Test`, such as `ProfileTest`. Put tests for pure logic in `:domain`. Run the full JVM suite with `make test` or filter with `./gradlew :domain:test --tests '*.ProfileTest'`. `ScreenshotTest` renders key screens to `app/build/outputs/roborazzi/` with Robolectric. Add regression tests for behavior changes. No numeric coverage threshold is configured. For engine or boot changes, verify profile application, denied-root handling, and reboot reapplication on a rooted test device. Bump `TweakEngine.ENGINE_VERSION` when bundled scripts change so existing installs refresh their extracted copy.
 
+## Release APK
+
+The repository ships an installable build at `app/release/androidtweaker.apk`. Every change to app or domain sources, resources, assets or build configuration must, in the same commit or pull request:
+
+1. bump `versionCode` (and `versionName` for user-visible changes) in `app/build.gradle.kts`;
+2. run `make release` to rebuild and stage the signed APK from source;
+3. commit the updated `app/release/androidtweaker.apk`.
+
+`make check-release` (also run in CI) fails when the committed APK's versionCode differs from the source.
+
 ## Commits and Pull Requests
 
 Follow the Conventional Commit style used in recent history, such as `fix: handle denied root access` or `feat(app): add battery alerts`. In PRs, summarize the user-visible change, link relevant issues, list verification performed, and attach screenshots for UI changes.

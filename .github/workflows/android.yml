@@ -27,6 +27,8 @@ jobs:
           packages: platform-tools
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
+      - name: Check committed release APK is current
+        run: make check-release
       - name: Check bundled shell scripts
         run: make test-shell
       - name: Build and test

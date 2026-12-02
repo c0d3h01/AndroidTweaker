@@ -29,6 +29,9 @@ release: ## Build and stage a release with your configured signing key
 	$(GRADLEW) :app:stageReleaseApk
 	@ls -lh $(APK)
 
+check-release: ## Fail if the committed release APK does not match the source version
+	@sh scripts/check-release-apk.sh $(APK)
+
 verify: ## Verify release signature (needs release built)
 	apksigner verify --print-certs $(APK) | head -n 2
 
@@ -49,4 +52,4 @@ check: test test-shell ## JVM tests, shell syntax, and charging policy
 clean: ## Remove build outputs
 	$(GRADLEW) clean
 
-.PHONY: help doctor test debug release verify install lint-shell test-shell check clean
+.PHONY: help doctor test debug release check-release verify install lint-shell test-shell check clean

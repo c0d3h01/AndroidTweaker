@@ -26,8 +26,8 @@ android {
     applicationId = "com.c0d3h01.androidtweaker"
     minSdk = 26
     targetSdk = 36
-    versionCode = 301
-    versionName = "3.0.1"
+    versionCode = 302
+    versionName = "3.0.2"
   }
 
   signingConfigs {
@@ -141,13 +141,13 @@ dependencies {
   debugImplementation(libs.compose.ui.test.manifest)
 }
 
-val signedApk = layout.buildDirectory.file("outputs/apk/release/app-release.apk")
-val stagedApk = layout.projectDirectory.file("release/androidtweaker.apk")
-tasks.register("stageReleaseApk") {
+// Stages the signed release APK at app/release/androidtweaker.apk (make release).
+val hasReleaseKey = releaseKey != null
+tasks.register<Copy>("stageReleaseApk") {
+  // Configured only when requested, so this fails fast without a signing key.
+  check(hasReleaseKey) { "Configure release signing in local.properties before staging an APK." }
   dependsOn("assembleRelease")
-  val hasKey = releaseKey != null
-  doLast {
-    check(hasKey) { "Configure release signing in local.properties before staging an APK." }
-    signedApk.get().asFile.copyTo(stagedApk.asFile, overwrite = true)
-  }
+  from(layout.buildDirectory.file("outputs/apk/release/app-release.apk"))
+  into(layout.projectDirectory.dir("release"))
+  rename("app-release.apk", "androidtweaker.apk")
 }
