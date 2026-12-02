@@ -41,8 +41,8 @@ install: release ## Install release on connected device (adb)
 install-doctor: ## Explain why the built APK will not install over the phone's copy
 	@sh scripts/install-doctor.sh $(APK)
 
-lint-shell: ## Syntax-check the bundled engine scripts
-	@find $(ENGINE) -type f -name '*.sh' -exec sh -c 'for f do sh -n "$$f" || exit 1; done' sh {} +
+lint-shell: ## Syntax-check the bundled engine and repository scripts
+	@find $(ENGINE) scripts -type f -name '*.sh' -exec sh -c 'for f do sh -n "$$f" || exit 1; done' sh {} +
 	@echo "shell OK"
 
 test-shell: lint-shell ## Test charging policy against simulated device files
