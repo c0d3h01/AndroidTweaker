@@ -87,10 +87,15 @@ jobs:
         run: |
           flags="--latest"
           [ "${{ steps.version.outputs.prerelease }}" = "true" ] && flags="--prerelease"
-          gh release create "$GITHUB_REF_NAME" dist/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "AndroidTweaker ${{ steps.version.outputs.version }}" \
-            --notes-file notes.md $flags
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # A maintainer published this tag by hand; replace its assets with the CI-built ones.
+            gh release upload "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "AndroidTweaker ${{ steps.version.outputs.version }}" \
+              --notes-file notes.md $flags
+          fi
 
       - name: Upload screenshots
         if: always()
