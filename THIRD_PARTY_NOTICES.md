@@ -1,14 +1,26 @@
 # Third-party notices
 
-The repository's application source retains its existing MIT license in LICENSE. Bundled fonts retain their own license and author notices.
+AndroidTweaker's own source is released under the [MIT License](LICENSE). The APK also contains the following third-party components, each under its own license.
 
-The following information is recorded in the fonts' embedded OpenType name tables (copyright and license records), inspected during the source refactor:
+## Fonts
 
-| Bundled files | Embedded copyright | Embedded license |
+| Files | Copyright | License |
 | --- | --- | --- |
-| `app/src/main/res/font/inter.ttf` | Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter) | SIL Open Font License, Version 1.1 |
-| `app/src/main/res/font/jetbrains_mono_regular.ttf`, `jetbrains_mono_medium.ttf`, `jetbrains_mono_semibold.ttf` | Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono) | SIL Open Font License, Version 1.1 |
+| `app/src/main/res/font/inter.ttf` | © 2016 The Inter Project Authors ([rsms/inter](https://github.com/rsms/inter)) | [SIL Open Font License 1.1](https://openfontlicense.org) |
+| `app/src/main/res/font/jetbrains_mono_*.ttf` | © 2020 The JetBrains Mono Project Authors ([JetBrains/JetBrainsMono](https://github.com/JetBrains/JetBrainsMono)) | [SIL Open Font License 1.1](https://openfontlicense.org) |
 
-The embedded license record links to https://openfontlicense.org. This inventory does not replace the complete upstream license text or establish the provenance of every binary revision. Release maintainers should retain the upstream font license files with distributed artifacts and review the resolved dependency notices for that release. No font binaries, application license or dependency licenses were changed by this refactor.
+## Libraries bundled in the app
 
-The added `org.json:json:20240303` dependency is used only by local JVM compatibility tests and is not added to the application runtime dependency configuration. Other application dependencies remain declared in the Gradle version catalog and app build script.
+| Component | License |
+| --- | --- |
+| AndroidX (Activity, Core, Compose UI/Foundation/Material 3, Lifecycle, Navigation, DataStore, Room, WorkManager, Glance, Hilt integration, SplashScreen) | Apache License 2.0 |
+| Material Icons | Apache License 2.0 |
+| Dagger / Hilt | Apache License 2.0 |
+| Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, kotlinx.collections.immutable | Apache License 2.0 |
+| [Shizuku API](https://github.com/RikkaApps/Shizuku-API) (`dev.rikka.shizuku:api`, `provider`) | Apache License 2.0 |
+
+Exact versions are pinned in [`gradle/libs.versions.toml`](gradle/libs.versions.toml). The Apache License 2.0 text is available at <https://www.apache.org/licenses/LICENSE-2.0>.
+
+## Build and test only (not shipped)
+
+JUnit 4 (EPL 1.0), Robolectric (MIT), Roborazzi (Apache 2.0), Turbine (Apache 2.0), kotlinx-coroutines-test (Apache 2.0).

@@ -38,7 +38,7 @@ The compiler enforces the boundary: `:domain` cannot import Android, so policies
 | `feature/battery` | Battery screen (hero dial, live tiles, Live/Health/Usage/History panels) and Alerts & monitor settings |
 | `feature/tune` | Profiles (per-profile groups, presets, limits, boot reapply) and Features (charging, thermal, doze, maintenance, bloat, display, network, per-app modes), app picker |
 | `feature/device` | Device overview and the live hardware monitor |
-| `feature/settings` | Settings (theme, dynamic color, pure black, haptics, notifications), Logs, Diagnostics |
+| `feature/settings` | Settings (shell access, updates, theme, dynamic color, pure black, haptics, notifications, sponsor link), Logs, Diagnostics (including the last on-device crash) |
 | `core/shell` | `RootShell` (one `su` session), `ShizukuShell`, and `ShellAccess` — the single place that picks a backend and publishes `AccessMode` |
 | `core/engine` | `EngineFiles` (versioned extraction), `TweakEngine` (serialized dispatcher runs, Shizuku staging), `TuningController` (one mutation gate, events for the UI) |
 | `core/data` | Typed JSON DataStores with one-shot migrations from 2.x SharedPreferences; Room `battery_history.db` with a one-shot import of the 2.x JSON history |
@@ -46,6 +46,7 @@ The compiler enforces the boundary: `:domain` cannot import Android, so policies
 | `core/automation` | Monitor-owned charging hold and screen-off automation |
 | `core/monitor` | `MonitorLauncher` — start/stop and lifecycle status of the foreground monitor |
 | `core/notify` | Channels (IDs unchanged), battery/alarm/report rendering, activity notices |
+| `core/update` | `UpdateManager` (GitHub stable releases → download → SHA-256 + same-signer check → `PackageInstaller`), daily `UpdateCheckWorker`, install receiver |
 | `ui/theme`, `ui/components`, `ui/text` | Design system and enum → string-resource mapping |
 
 ## Data flow
@@ -62,6 +63,8 @@ UI action → TuningController (busy gate, access + primary-user checks)
 ```
 
 Feature switches are filtered by `TuningAccess.allowedChanges` against the live backend before they are persisted, then pushed to the engine with a 350 ms debounce.
+
+**Updates.** `UpdatePolicy` in `:domain` picks the newest stable release above the installed `versionName`; the app verifies and installs it only after the user taps. See [releasing](../releasing.md).
 
 **Background.** `BatteryMonitorService` is event driven (battery/screen broadcasts and DataStore changes wake it; timers only when `monitorRefreshDelayMs` asks). Each tick: read → `SessionTracker` → Room → `BatteryAlertPolicy` → `ReportSchedule` → notification/widget → charging and screen-off automation.
 

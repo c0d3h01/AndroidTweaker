@@ -1,6 +1,6 @@
 # AndroidTweaker App
 
-The `app` module builds a Kotlin and Jetpack Compose Material 3 APK for Android 8.0 (API 26) and later, targeting API 36. Pure logic lives in the sibling [`:domain`](../domain) module.
+The `app` module builds a Kotlin and Jetpack Compose Material 3 APK for Android 8.0 (API 26) and later, targeting API 36 (compiled against 37.2). Pure logic lives in the sibling [`:domain`](../domain) module.
 
 ## Architecture
 
@@ -8,6 +8,7 @@ Read the [architecture guide](../docs/architecture/README.md). In short:
 
 - **UI** — `app/AppRoot` hosts an adaptive `NavigationSuiteScaffold` with type-safe routes; each `feature/*` screen renders a `UiState` from its Hilt ViewModel and calls an actions interface.
 - **Core** — `core/shell/ShellAccess` chooses root or Shizuku; `core/engine/TuningController` gates every privileged mutation and `TweakEngine` runs the bundled dispatcher; `core/data` persists typed DataStores and a Room history database.
+- **Updates** — `core/update` checks GitHub releases daily, verifies downloads (SHA-256, package, version, signer) and installs through `PackageInstaller` after the user confirms.
 - **Background** — `BatteryMonitorService` records history, alarms and reports and runs charging/screen-off automation; `TweakApplyService` reapplies an authorized profile after boot.
 
 Battery records, settings and logs stay on the device. Exports use the Android share sheet. App usage needs the optional Usage Access grant.

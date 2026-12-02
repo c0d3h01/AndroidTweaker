@@ -1,107 +1,91 @@
 <div align="center">
 
+<img src="branding/banner-readme.svg" alt="AndroidTweaker" width="720" />
+
 # AndroidTweaker
 
-### Know your battery. Make every charge count.
+**Battery insight for every Android phone. Performance tuning when you have root or Shizuku.**
 
-See how your phone charges, how its battery is holding up, and how it uses power throughout the day.
+[![Latest release](https://img.shields.io/github/v/release/c0d3h01/AndroidTweaker?sort=semver&display_name=tag&label=release)](https://github.com/c0d3h01/AndroidTweaker/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/c0d3h01/AndroidTweaker/total)](https://github.com/c0d3h01/AndroidTweaker/releases)
+[![Android checks](https://github.com/c0d3h01/AndroidTweaker/actions/workflows/android.yml/badge.svg)](https://github.com/c0d3h01/AndroidTweaker/actions/workflows/android.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Sponsor](https://img.shields.io/github/sponsors/c0d3h01?label=sponsor&logo=github)](https://github.com/sponsors/c0d3h01)
 
-**Android 8.0+ · Works without root · Your battery data stays on your device**
+Android 8.0 and newer · phones, tablets and foldables · free and open source
 
-[Get the Android app](app/release/androidtweaker.apk) · [Getting started](#your-first-minute) · [Explore the features](#a-clearer-picture-of-your-battery)
+[**Download the latest APK**](https://github.com/c0d3h01/AndroidTweaker/releases/latest) · [Features](docs/features.md) · [Privacy](PRIVACY.md) · [Changelog](CHANGELOG.md)
 
 </div>
 
-## A clearer picture of your battery
-
-Your battery percentage tells you how much is left. AndroidTweaker helps you understand what happens between charges—with live readings, useful alerts, and a history you can look back on.
-
-**You don't need to know anything about coding. You don't need root to use the battery features.**
-
-| What you want to know | How AndroidTweaker helps |
-| --- | --- |
-| **How is my phone charging?** | Follow charging speed, temperature, power, and estimated time to full. |
-| **How is my battery holding up?** | View estimated battery health and capacity alongside your charging history. |
-| **What happens between charges?** | Explore battery drain, screen use, and time spent in deep sleep. |
-| **When should I check my phone?** | Set alerts for a full or low battery, a chosen percentage, or temperature changes. |
-| **Can I check without opening the app?** | Add a home-screen widget or use the notification and Quick Settings tile. |
-| **Can I keep my records?** | Share battery history as a spreadsheet-friendly file or export a backup file. |
-
-Charging summaries and overnight/weekly reports help you look back at your recorded activity. You can also explore device information and optional app-usage statistics.
-
-Health, charging power, and remaining-time figures are estimates. Available readings depend on what your phone reports. App-usage statistics show time spent using apps, rather than the exact battery each app consumed.
-
-## A look inside
-
 <p align="center">
-  <img src="docs/screenshots/battery.png" alt="Battery overview showing charge level, temperature, and live readings" width="300" />
-  <img src="docs/screenshots/device.png" alt="Device overview showing phone information and system status" width="300" />
+  <img src="docs/screenshots/home.png" alt="Home: battery ring, quick profile switch, quick actions and system load" width="230" />
+  <img src="docs/screenshots/battery.png" alt="Battery: live dial, power, temperature, current and voltage, 24-hour level chart" width="230" />
+  <img src="docs/screenshots/tune-profiles.png" alt="Tune: Battery, Balanced and Performance profiles with per-group switches" width="230" />
 </p>
 
-Screenshots from an Android emulator. Readings and available details vary by phone.
+## What it does
 
-## Your first minute
+| | Without root | With Shizuku | With root |
+| --- | :---: | :---: | :---: |
+| Live battery dial, power, current, voltage, temperature | ✓ | ✓ | ✓ |
+| Health estimate, charge quality, drain, screen-on and deep-sleep time | ✓ | ✓ | ✓ |
+| Alarms (full, low, target level, hot, cold) and reports | ✓ | ✓ | ✓ |
+| History with CSV/JSON export, widget, Quick Settings tile | ✓ | ✓ | ✓ |
+| Device overview and live CPU, GPU, thermal and memory monitor | ✓ | ✓ | ✓ |
+| Doze, network, display, per-app game modes, bloat removal | | ✓ | ✓ |
+| Battery / Balanced / Performance kernel profiles, reapplied at boot | | | ✓ |
+| Charge limit, charging bypass, temperature fuse, thermal control | | | ✓ |
 
-1. **Install AndroidTweaker.** Open the [APK file](app/release/androidtweaker.apk) and download it. An APK is an Android app installer; your phone may ask you to allow installation from the browser or file manager you're using.
-2. **Open Battery and turn on monitoring.** This starts recording your battery history. Monitoring is off until you enable it.
-3. **Allow notifications.** They show battery status and let you receive the alerts you choose.
-4. **Use your phone as usual.** Come back after charging and using it to explore your recorded sessions and estimates.
+Everything is opt-in. Nothing changes on your device until you turn it on, and turning a feature off undoes it.
 
-You can pause monitoring from the app, its notification, or the Quick Settings tile. App-usage statistics ask for a separate **Usage Access** permission; you can leave that off.
+See the [feature guide](docs/features.md) for details on each screen.
 
-## More control, when you want it
+## Install
 
-The everyday battery experience works on a normal Android phone. If you already use advanced Android access tools, AndroidTweaker also offers additional controls.
+1. Download `androidtweaker-<version>.apk` from the [latest release](https://github.com/c0d3h01/AndroidTweaker/releases/latest).
+2. Open it and allow your browser or file manager to install apps when Android asks.
+3. Optional: connect **root** (Magisk, KernelSU, APatch) or **[Shizuku](https://shizuku.rikka.app/)** from the access pill on the Home screen.
 
-| Your setup | Extra options |
-| --- | --- |
-| **Standard phone** | Battery monitoring, health estimates, history, alerts, reports, widgets, and exports. |
-| **Shizuku** | Supported system settings and tools through an optional Android access service. |
-| **Root access** | Battery, Balanced, and Performance profiles, plus supported charging and device controls. |
+Each release includes a `.sha256` file. Verify a download with `sha256sum -c androidtweaker-<version>.apk.sha256`.
 
-On compatible rooted phones, charging controls can pause charging at a chosen percentage or temperature while monitoring runs. These controls depend on the phone's hardware and software. The bypass option pauses battery charging; it does not guarantee direct power from the charger. See [charging controls and recovery](docs/specs/07-root-charging-controls.md) before using them.
+### Updates
 
-Connect optional access through **Settings → Device access**. You can continue using the battery features without connecting anything.
+AndroidTweaker checks GitHub once a day for a newer **stable** release (Settings → Updates). It downloads the update, verifies the checksum and that the APK is signed with the same key as your installed copy, and then asks you to confirm the install. Pre-releases are never offered, and you can turn automatic checks off.
 
-## Your history stays yours
+## Privacy
 
-Battery records, settings, and diagnostic logs stay on your device. AndroidTweaker does not upload battery telemetry. You choose when to share an export, and you can delete your recorded battery history from the app.
+Battery history, settings and logs stay on your phone. The app has no accounts, analytics or ads. Its only network request is the update check to GitHub's public API, which you can turn off. Read the full [privacy policy](PRIVACY.md).
 
-## A few things to know
+## Support the project
 
-- **Give it time to collect history.** Some estimates need recorded charging or usage sessions before they can appear.
-- **Keep monitoring enabled for history and alerts.** Android or your phone's power-saving settings can interrupt background collection.
-- **Backup export is available; importing a backup is not yet supported.**
-- **Advanced controls are optional and device-dependent.** They do not promise longer battery life or compatibility with every phone.
+AndroidTweaker is built and maintained in spare time. If it helps you, please consider [sponsoring on GitHub](https://github.com/sponsors/c0d3h01). It's also linked from Settings → Support development.
 
-## Explore further
+Bug reports and feature requests are welcome in [Issues](https://github.com/c0d3h01/AndroidTweaker/issues). Please attach the share from **Settings → Diagnostics**. Questions and device reports go to [Discussions](https://github.com/c0d3h01/AndroidTweaker/discussions).
 
-Read the [feature guide and specifications](docs/specs/README.md) for how each feature works. The [battery roadmap](docs/specs/11-battery-product-roadmap.md) describes future ideas separately from features available today.
+## Good to know
 
-<details>
-<summary><strong>For developers and contributors</strong></summary>
+- Battery figures such as health, power and time left are estimates built from what your phone reports. Some phones expose more sensors than others.
+- Kernel profiles and charging controls write to device nodes that differ between vendors. The app applies only what it finds, and it keeps a log in Settings → Logs.
+- Disabling thermal throttling or bypassing charging can heat your phone. Watch the battery temperature, and use the temperature fuse.
+- Charging rules are enforced by the background monitor. Pausing the monitor releases any hold.
 
-The app uses Kotlin, Jetpack Compose Material 3, Hilt, DataStore and Room. Pure logic lives in the `:domain` module; Android code in `:app`, grouped into `feature/`, `core/` and `ui/`.
+## For developers
 
-Use **JDK 17+** and **Android SDK Platform 37.2**. Set `JAVA_HOME` and `ANDROID_HOME`, then run:
+Kotlin · Jetpack Compose Material 3 · Hilt · DataStore · Room · WorkManager. Pure logic lives in the `:domain` module and the Android code in `:app`.
 
 ```sh
-make doctor                 # Check your toolchain
-make check                  # Domain + app JVM tests, screenshots, shell checks
-make debug                  # Build a debug APK
-./gradlew :app:installDebug  # Install on an ADB-connected device
+make doctor     # check JDK 17+ and Android SDK platform 37.2
+make check      # domain + app tests (including screenshot rendering) and shell checks
+make debug      # build app/build/outputs/apk/debug/app-debug.apk
+make release    # build and stage the signed app/release/androidtweaker.apk
 ```
 
-Debug APK: `app/build/outputs/apk/debug/app-debug.apk`.
+- [Architecture](docs/architecture/README.md) and [compatibility contracts](docs/architecture/compatibility.md)
+- [Bundled shell engine](docs/architecture/engine-assets.md)
+- [Releasing](docs/releasing.md): tag `vX.Y.Z`, and GitHub Actions builds, signs and publishes the release
+- [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-`make release` stages `app/release/androidtweaker.apk`. Release builds default to the repository's public development key. Configure your own private distribution key using the [release signing guide](app/README.md#release-signing); compatible updates require a compatible signing certificate. Run `./gradlew :app:lintDebug` for Android lint.
+## License
 
-- [Source architecture](docs/architecture/README.md)
-- [Compatibility contracts](docs/architecture/compatibility.md)
-- [Contribution guide](CONTRIBUTING.md)
-
-</details>
-
-## Open source
-
-AndroidTweaker's application source is available under the [MIT License](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for font attribution and dependency notes.
+[MIT](LICENSE) © c0d3h01. Bundled fonts are under the SIL Open Font License; see [notices](THIRD_PARTY_NOTICES.md).
