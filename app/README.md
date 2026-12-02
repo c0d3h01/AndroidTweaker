@@ -26,7 +26,7 @@ KEY_ALIAS=androidtweaker
 KEY_PASSWORD=your-key-password
 ```
 
-`make release` writes `app/release/androidtweaker.apk`. Use a private key for distribution. In-place upgrades require the same package ID and a compatible signing certificate.
+`make release` writes `app/release/androidtweaker.apk`, signed with the project key (certificate SHA-256 `18:D6:52:77…:46:C5`), the same key as the published releases. If Android says "App not installed", run `make install-doctor` with the phone connected over ADB: it compares the built APK with the installed copy and names the cause (different key, or a downgrade). Use a private key for distribution. In-place upgrades require the same package ID and a compatible signing certificate.
 
 ## Verification
 

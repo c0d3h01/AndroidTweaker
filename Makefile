@@ -36,7 +36,10 @@ verify: ## Verify release signature (needs release built)
 	apksigner verify --print-certs $(APK) | head -n 2
 
 install: release ## Install release on connected device (adb)
-	adb install -r $(APK)
+	adb install -r $(APK) || sh scripts/install-doctor.sh $(APK)
+
+install-doctor: ## Explain why the built APK will not install over the phone's copy
+	@sh scripts/install-doctor.sh $(APK)
 
 lint-shell: ## Syntax-check the bundled engine scripts
 	@find $(ENGINE) -type f -name '*.sh' -exec sh -c 'for f do sh -n "$$f" || exit 1; done' sh {} +
@@ -53,4 +56,4 @@ check: test test-shell ## JVM tests, shell syntax, and charging policy
 clean: ## Remove build outputs
 	$(GRADLEW) clean
 
-.PHONY: help doctor test debug release check-release verify install lint-shell test-shell check clean
+.PHONY: help doctor test debug release check-release install-doctor verify install lint-shell test-shell check clean
