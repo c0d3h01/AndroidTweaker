@@ -4,7 +4,9 @@
 
 # AndroidTweaker
 
-**Battery insight for every Android phone. Performance tuning when you have root or Shizuku.**
+### Know your battery. Tune your phone.
+
+Live battery stats, health and smart alerts on any Android phone. One-tap performance profiles, charge limits and thermal control with root or Shizuku. Free, open source, no ads, no tracking.
 
 [![Latest release](https://img.shields.io/github/v/release/c0d3h01/AndroidTweaker?sort=semver&display_name=tag&label=release)](https://github.com/c0d3h01/AndroidTweaker/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/c0d3h01/AndroidTweaker/total)](https://github.com/c0d3h01/AndroidTweaker/releases)
