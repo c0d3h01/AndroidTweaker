@@ -1,6 +1,7 @@
 package com.c0d3h01.androidtweaker.domain.engine
 
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
+import com.c0d3h01.androidtweaker.domain.tuning.Resolution
 
 /** Every dispatcher invocation the app makes, typed instead of free-form strings. */
 sealed class EngineCommand(val args: String) {
@@ -10,6 +11,13 @@ sealed class EngineCommand(val args: String) {
   data object ChargeReset : EngineCommand("charge reset")
   data object DozeForce : EngineCommand("doze force")
   data object DozeUnforce : EngineCommand("doze unforce")
+  /** Deep idle right now, independent of the screen-off "force doze" switch. */
+  data object DozeNow : EngineCommand("doze now")
+  data class DozeUnlist(val packages: List<String>) : EngineCommand("doze unlist ${packages.joinToString(" ")}")
+  data class AppsStandard(val packages: List<String>) : EngineCommand("apps-standard ${packages.joinToString(" ")}")
+  data object PhantomReset : EngineCommand("phantom-reset")
+  data class SetResolution(val resolution: Resolution) : EngineCommand("resolution ${resolution.key}")
+  data class PeakFps(val hz: Int) : EngineCommand("fps $hz")
   data class Clean(val target: CleanTarget) : EngineCommand("clean ${target.key}")
   data object Apps : EngineCommand("apps")
   data object Bloat : EngineCommand("bloat")

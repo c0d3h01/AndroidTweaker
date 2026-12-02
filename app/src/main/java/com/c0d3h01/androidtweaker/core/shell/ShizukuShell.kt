@@ -23,6 +23,14 @@ import rikka.shizuku.ShizukuRemoteProcess
 /** Shell sessions spawned by the Shizuku service, as uid 2000 (ADB) or 0 (root). */
 @Singleton
 class ShizukuShell @Inject constructor(@ApplicationContext private val context: Context) {
+  /** Calls [onChange] whenever the Shizuku service connects or disconnects. */
+  fun observe(onChange: () -> Unit) {
+    runCatching {
+      Shizuku.addBinderReceivedListenerSticky { onChange() }
+      Shizuku.addBinderDeadListener { onChange() }
+    }
+  }
+
   fun running(): Boolean = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
 
   fun installed(): Boolean = runCatching { context.packageManager.getPackageInfo(MANAGER_PACKAGE, 0) }.isSuccess
@@ -70,9 +78,13 @@ class ShizukuShell @Inject constructor(@ApplicationContext private val context: 
     runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
   }
 
-  private fun runnerExpecting(expected: AccessMode) = CommandRunner { command ->
-    check(mode() == expected) { "Shizuku connection changed" }
-    execute(command)
+  private fun runnerExpecting(expected: AccessMode) = object : CommandRunner {
+    override fun run(cmd: String): String = run(cmd, 30_000)
+
+    override fun run(cmd: String, timeoutMillis: Long): String {
+      check(mode() == expected) { "Shizuku connection changed" }
+      return execute(cmd, timeoutMillis)
+    }
   }
 
   // The pinned Shizuku API exposes the legacy process bridge privately; migrate to a
@@ -83,7 +95,7 @@ class ShizukuShell @Inject constructor(@ApplicationContext private val context: 
       .apply { isAccessible = true }
   }
 
-  private fun execute(cmd: String): String {
+  private fun execute(cmd: String, timeoutMillis: Long): String {
     val process = try {
       newProcess.invoke(null, arrayOf("sh", "-c", cmd), null, null) as ShizukuRemoteProcess
     } catch (e: InvocationTargetException) {
@@ -94,7 +106,7 @@ class ShizukuShell @Inject constructor(@ApplicationContext private val context: 
     Thread(stdout, "AndroidTweaker-Shizuku-out").apply { isDaemon = true }.start()
     Thread(stderr, "AndroidTweaker-Shizuku-err").apply { isDaemon = true }.start()
     try {
-      check(process.waitForTimeout(30, TimeUnit.SECONDS)) { "Shizuku shell timed out" }
+      check(process.waitForTimeout(timeoutMillis, TimeUnit.MILLISECONDS)) { "Shizuku shell timed out" }
       val out = stdout.get(1, TimeUnit.SECONDS)
       val err = stderr.get(1, TimeUnit.SECONDS)
       val code = process.exitValue()

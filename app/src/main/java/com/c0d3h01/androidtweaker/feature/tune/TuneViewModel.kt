@@ -74,8 +74,8 @@ class TuneViewModel @Inject constructor(
     }
   }
 
+  /** Reloads on every open so packages visible only through a shell appear once one is connected. */
   override fun loadApps() {
-    if (mutableApps.value != null) return
     viewModelScope.launch { mutableApps.value = catalog.installed() }
   }
 

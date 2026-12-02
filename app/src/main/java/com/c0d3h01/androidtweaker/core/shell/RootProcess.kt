@@ -26,8 +26,10 @@ class RootProcess(
   val isActive: Boolean
     get() = process?.isAlive == true
 
+  override fun run(cmd: String): String = run(cmd, timeoutMillis)
+
   @Synchronized
-  override fun run(cmd: String): String {
+  override fun run(cmd: String, timeoutMillis: Long): String {
     check(!closed) { "Root session closed" }
     val first = process == null
     val started = process ?: try {

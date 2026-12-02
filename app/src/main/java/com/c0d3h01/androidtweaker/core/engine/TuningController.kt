@@ -5,6 +5,7 @@ import android.os.UserManager
 import com.c0d3h01.androidtweaker.core.common.ApplicationScope
 import com.c0d3h01.androidtweaker.core.data.store.ProfileOverridesStore
 import com.c0d3h01.androidtweaker.core.data.store.TuningStore
+import com.c0d3h01.androidtweaker.core.monitor.MonitorLauncher
 import com.c0d3h01.androidtweaker.core.notify.ActivityNotifier
 import com.c0d3h01.androidtweaker.core.shell.ShellAccess
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
@@ -28,6 +29,9 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import com.c0d3h01.androidtweaker.domain.engine.FeatureTransitions
 
 /** What is running right now; drives progress UI across every screen. */
 data class EngineActivity(
@@ -63,6 +67,7 @@ class TuningController @Inject constructor(
   private val tuning: TuningStore,
   private val overrides: ProfileOverridesStore,
   private val activity: ActivityNotifier,
+  private val monitor: MonitorLauncher,
 ) {
   private val mutableState = MutableStateFlow(EngineActivity())
   val state: StateFlow<EngineActivity> = mutableState.asStateFlow()
@@ -70,29 +75,53 @@ class TuningController @Inject constructor(
   private val mutableEvents = MutableSharedFlow<TuningEvent>(extraBufferCapacity = 8)
   val events: SharedFlow<TuningEvent> = mutableEvents.asSharedFlow()
 
+  private val featureLock = Mutex()
   private var featureJob: Job? = null
+  /** Settings as the device last saw them; undo commands are computed against this. */
+  private var appliedFeatures: TuningSettings? = null
 
   fun apply(profile: Profile) = launchCommand(EngineCommand.Apply(profile))
 
   fun run(command: EngineCommand) = launchCommand(command)
 
-  /** Persists only what the live backend can enforce, then pushes the switches (debounced). */
+  /**
+   * Persists only what the live backend can enforce, then (debounced) pushes the
+   * switches and undoes whatever was turned off since the last push.
+   */
   fun updateFeatures(change: (TuningSettings) -> TuningSettings) {
     scope.launch {
-      val mode = access.restore()
-      var changed = false
-      tuning.update { current ->
-        TuningAccess.allowedChanges(current, change(current), mode).also { changed = it != current }
-      }
-      if (!changed || !mode.hasShell) return@launch
-      featureJob?.cancel()
-      featureJob = scope.launch {
-        delay(350)
-        val shell = access.current() ?: return@launch
-        val result = engine.run(shell, EngineCommand.Feature)
-        if (!result.ok) mutableEvents.tryEmit(TuningEvent.FeaturesFailed)
+      featureLock.withLock {
+        val mode = access.restore()
+        var before: TuningSettings? = null
+        var changed = false
+        tuning.update { current ->
+          before = current
+          TuningAccess.allowedChanges(current, change(current), mode).also { changed = it != current }
+        }
+        if (!changed || !mode.hasShell) return@withLock
+        // Charging rules and screen-off automations are enforced by the monitor; start it for them.
+        val after = tuning.current()
+        val needsMonitor = after.charging.active || after.screenAutomation
+        val newlyNeeded = needsMonitor && before?.let { !(it.charging.active || it.screenAutomation) } != false
+        if (newlyNeeded) monitor.enable()
+        if (appliedFeatures == null) appliedFeatures = before
+        featureJob?.cancel()
+        featureJob = scope.launch {
+          delay(350)
+          featureLock.withLock { pushFeatures() }
+        }
       }
     }
+  }
+
+  private suspend fun pushFeatures() {
+    val shell = access.current() ?: return
+    val target = tuning.current()
+    val base = appliedFeatures ?: target
+    var ok = engine.run(shell, EngineCommand.Feature).ok
+    FeatureTransitions.followUps(base, target).forEach { ok = engine.run(shell, it).ok && ok }
+    appliedFeatures = null
+    if (!ok) mutableEvents.tryEmit(TuningEvent.FeaturesFailed)
   }
 
   fun updateProfile(profile: Profile, change: (ProfileSettings) -> ProfileSettings) {

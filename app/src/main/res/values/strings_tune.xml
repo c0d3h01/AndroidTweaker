@@ -34,7 +34,7 @@
     <string name="feat_bypass_desc">Hold charging and run from the charger</string>
     <string name="feat_fuse">Temperature fuse</string>
     <string name="feat_fuse_desc">Hold charging when the pack gets this hot</string>
-    <string name="feat_charging_note">Charging rules are enforced by the background monitor and released when it stops.</string>
+    <string name="feat_charging_note">Charging rules are enforced by the background monitor, which turns on automatically when you set one. Pausing the monitor releases any hold.</string>
     <string name="feat_thermal">Thermal</string>
     <string name="feat_throttle">Disable throttling</string>
     <string name="feat_throttle_desc">Stops thermal services and trip points. Watch battery temperature.</string>
@@ -47,7 +47,7 @@
     <string name="feat_power_save_desc">System battery saver while the screen is off</string>
     <string name="feat_data_saver">Auto data saver</string>
     <string name="feat_data_saver_desc">Restrict background data while the screen is off</string>
-    <string name="feat_doze_note">Screen-off automations run from the background monitor.</string>
+    <string name="feat_doze_note">Screen-off automations run from the background monitor, which turns on automatically when you enable one.</string>
     <string name="feat_maintenance">Maintenance</string>
     <string name="feat_logging">Reduce debug logging</string>
     <string name="feat_logging_desc">Smaller log buffers, less kernel and ART tracing</string>

@@ -1,5 +1,6 @@
 package com.c0d3h01.androidtweaker.core.shell
 
+import com.c0d3h01.androidtweaker.core.common.ApplicationScope
 import com.c0d3h01.androidtweaker.core.common.IoDispatcher
 import com.c0d3h01.androidtweaker.core.data.store.AppSettingsStore
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
@@ -7,6 +8,8 @@ import com.c0d3h01.androidtweaker.domain.access.RootInfo
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +31,7 @@ class ShellAccess @Inject constructor(
   private val shizuku: ShizukuShell,
   private val settings: AppSettingsStore,
   @IoDispatcher private val io: CoroutineDispatcher,
+  @ApplicationScope scope: CoroutineScope,
 ) {
   private val mutableMode = MutableStateFlow(AccessMode.NONE)
   val mode: StateFlow<AccessMode> = mutableMode.asStateFlow()
@@ -36,8 +40,13 @@ class ShellAccess @Inject constructor(
   val rootInfo: StateFlow<RootInfo?> = mutableRoot.asStateFlow()
 
   private val connectLock = Mutex()
-  @Volatile private var restoreAttempted = false
+  @Volatile private var lastRestoreAt = 0L
   @Volatile private var probed: Pair<CommandRunner, RootInfo>? = null
+
+  init {
+    // Shizuku's binder arrives asynchronously after process start.
+    shizuku.observe { scope.launch { refresh() } }
+  }
 
   val shizukuRunning: Boolean get() = shizuku.running()
   val shizukuInstalled: Boolean get() = shizuku.installed()
@@ -65,14 +74,21 @@ class ShellAccess @Inject constructor(
    */
   suspend fun obtain(requireRoot: Boolean): Shell? {
     current(requireRoot)?.let { return it }
+    restore(force = true)
+    current(requireRoot)?.let { return it }
     connectRoot()
     return current(requireRoot)
   }
 
-  /** Quietly reopens a previously granted root session; at most once per process. */
-  suspend fun restore(): AccessMode {
-    if (root.current() == null && !restoreAttempted && settings.current().rootGranted) {
-      restoreAttempted = true
+  /**
+   * Quietly reopens a previously granted root session (after a restart, or when a
+   * session ended). Retries at most every 30 s so a revoked grant is not hammered.
+   */
+  suspend fun restore(force: Boolean = false): AccessMode {
+    val now = System.currentTimeMillis()
+    val due = force || now - lastRestoreAt >= RESTORE_COOLDOWN_MS
+    if (root.current() == null && due && settings.current().rootGranted) {
+      lastRestoreAt = now
       connectLock.withLock {
         if (root.current() == null) withContext(io) { runCatching { root.request() } }
       }
@@ -88,7 +104,7 @@ class ShellAccess @Inject constructor(
         onFailure = { RootInfo(granted = false, error = it.message ?: it.javaClass.simpleName) },
       )
     }
-    restoreAttempted = true
+    lastRestoreAt = System.currentTimeMillis()
     settings.update { it.copy(rootGranted = info.granted && root.current() != null) }
     mutableRoot.value = info
     refresh()
@@ -122,5 +138,9 @@ class ShellAccess @Inject constructor(
     val info = runCatching { RootInfo.parseProbe(runner.run(RootInfo.PROBE_SCRIPT)) }.getOrElse { RootInfo(true) }
     probed = runner to info
     return info
+  }
+
+  private companion object {
+    const val RESTORE_COOLDOWN_MS = 30_000L
   }
 }

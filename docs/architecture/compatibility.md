@@ -27,7 +27,7 @@ Each migration reads only its own keys, so stores that shared a 2.x file migrate
 
 ## Engine
 
-- Asset/runtime root `tweaker`, versioned `.engine-<n>` marker, `tweaks.log`, `custom/features.conf`, `custom/<profile>.conf`, `custom/charge.restore`, `custom/charge.reason` and the `__AT_EXIT:` marker are unchanged. `ENGINE_VERSION` stays 8 because no script changed.
+- Asset/runtime root `tweaker`, versioned `.engine-<n>` marker, `tweaks.log`, `custom/features.conf`, `custom/<profile>.conf`, `custom/charge.restore`, `custom/charge.reason` and the `__AT_EXIT:` marker are unchanged. `ENGINE_VERSION` is 9: 3.0.3 added the `doze now`, `doze unlist`, `apps-standard` and `phantom-reset` commands so turning a feature off undoes it (`FeatureTransitions`). Existing commands are unchanged.
 - Generated `features.conf` and profile conf text is byte-compatible with 2.x (covered by `TuningSettingsTest`, `ProfileSettingsTest`).
 - Root-only commands (`apply`, `charge`, `misc`, `clean ram|cache`) are refused for Shizuku (ADB) both in Kotlin (`EngineCommand.requiresRoot`) and inside the shell.
 

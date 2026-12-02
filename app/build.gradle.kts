@@ -26,8 +26,8 @@ android {
     applicationId = "com.c0d3h01.androidtweaker"
     minSdk = 26
     targetSdk = 36
-    versionCode = 302
-    versionName = "3.0.2"
+    versionCode = 303
+    versionName = "3.0.3"
   }
 
   signingConfigs {

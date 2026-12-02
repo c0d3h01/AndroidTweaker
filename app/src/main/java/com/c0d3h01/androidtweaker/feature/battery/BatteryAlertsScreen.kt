@@ -1,10 +1,5 @@
 package com.c0d3h01.androidtweaker.feature.battery
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.BatteryAlert
@@ -46,11 +41,9 @@ fun BatteryAlertsScreen(onBack: () -> Unit, model: BatteryViewModel = hiltViewMo
   val s = state.settings
   val context = LocalContext.current
   val resources = LocalResources.current
-  val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+  val askNotifications = com.c0d3h01.androidtweaker.ui.components.rememberNotificationPermission()
   fun update(change: (BatterySettings) -> BatterySettings) {
-    if (Build.VERSION.SDK_INT >= 33 &&
-      context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-    ) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    askNotifications()
     model.update(change)
   }
 
@@ -58,7 +51,7 @@ fun BatteryAlertsScreen(onBack: () -> Unit, model: BatteryViewModel = hiltViewMo
     item {
       SectionHeader(stringResource(R.string.alerts_monitor))
       RowGroup {
-        SwitchRow(stringResource(R.string.battery_monitor), s.monitorEnabled, model::setMonitoring, description = stringResource(R.string.alerts_monitor_desc))
+        SwitchRow(stringResource(R.string.battery_monitor), s.monitorEnabled, { on -> if (on) askNotifications(); model.setMonitoring(on) }, description = stringResource(R.string.alerts_monitor_desc))
         RowDivider()
         SliderRow(stringResource(R.string.alerts_refresh), s.refreshSeconds.coerceIn(15, 60), 15..60, { v -> update { it.copy(refreshSeconds = v) } }, step = 5, format = { "${it}s" })
         Caption(stringResource(R.string.alerts_refresh_desc), Modifier.padding(horizontal = 16.dp))

@@ -193,6 +193,8 @@ class BatteryMonitorService : Service() {
 
     if (elapsed >= automationRetryAt) {
       try {
+        // Reconnect a granted root session that ended, but only when automation needs it.
+        if (features.charging.active || features.screenAutomation || charging.ownsHold()) access.restore()
         charging.tick(reading, previous, features)
         screenOff.tick(reading, previous, features)
       } catch (cancelled: CancellationException) {

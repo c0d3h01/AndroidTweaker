@@ -36,7 +36,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -78,9 +81,15 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
   var failure by remember { mutableStateOf<Pair<String, EngineResult>?>(null) }
   val resources = LocalResources.current
 
-  LifecycleResumeEffect(Unit) {
-    model.refreshAccess()
-    onPauseOrDispose {}
+  val lifecycle = LocalLifecycleOwner.current.lifecycle
+  LaunchedEffect(lifecycle) {
+    // Backends come and go (Shizuku restarts, a root session dies); keep the UI honest.
+    lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+      while (true) {
+        model.refreshAccess()
+        delay(5_000)
+      }
+    }
   }
   LaunchedEffect(deepLinks) {
     deepLinks.collect { link -> nav.openTopLevelOrDetail(link.route()) }

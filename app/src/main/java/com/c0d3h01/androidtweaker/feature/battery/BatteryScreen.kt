@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.core.monitor.MonitorStatus
@@ -76,10 +77,15 @@ fun BatteryScreen(onOpenAlerts: () -> Unit, model: BatteryViewModel = hiltViewMo
 
 @Composable
 fun BatteryContent(state: BatteryUiState, onOpenAlerts: () -> Unit, model: BatteryActions) {
+  val askNotifications = com.c0d3h01.androidtweaker.ui.components.rememberNotificationPermission()
   var tab by rememberSaveable { mutableStateOf(BatteryTab.LIVE) }
   var menu by remember { mutableStateOf(false) }
   val exportTitle = stringResource(R.string.battery_export)
-  LaunchedEffect(tab) { if (tab == BatteryTab.USAGE) model.refreshUsage() }
+  // Also on resume, so granting Usage access in system settings shows results right away.
+  LifecycleResumeEffect(tab) {
+    if (tab == BatteryTab.USAGE) model.refreshUsage()
+    onPauseOrDispose {}
+  }
 
   ScreenScaffold(
     title = stringResource(R.string.nav_battery),
@@ -110,7 +116,10 @@ fun BatteryContent(state: BatteryUiState, onOpenAlerts: () -> Unit, model: Batte
             },
           ),
           checked = state.settings.monitorEnabled,
-          onChange = model::setMonitoring,
+          onChange = { on ->
+            if (on) askNotifications()
+            model.setMonitoring(on)
+          },
           icon = Icons.Rounded.ElectricMeter,
         )
       }

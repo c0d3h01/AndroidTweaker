@@ -53,6 +53,7 @@ import com.c0d3h01.androidtweaker.ui.theme.LocalSignals
 fun SettingsScreen(onOpen: (Route) -> Unit, model: SettingsViewModel = hiltViewModel()) {
   val state by model.state.collectAsStateWithLifecycle()
   val showAccess = LocalShowAccess.current
+  val askNotifications = com.c0d3h01.androidtweaker.ui.components.rememberNotificationPermission()
   val context = LocalContext.current
   val signals = LocalSignals.current
   val version = remember(context) { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "—" }
@@ -108,7 +109,7 @@ fun SettingsScreen(onOpen: (Route) -> Unit, model: SettingsViewModel = hiltViewM
     item(key = "notifications") {
       SectionHeader(stringResource(R.string.settings_notifications))
       RowGroup {
-        SwitchRow(stringResource(R.string.channel_activity_name), state.app.activityNotifications, { v -> model.update { it.copy(activityNotifications = v) } }, description = stringResource(R.string.channel_activity_desc), icon = Icons.Rounded.Notifications)
+        SwitchRow(stringResource(R.string.channel_activity_name), state.app.activityNotifications, { v -> if (v) askNotifications(); model.update { it.copy(activityNotifications = v) } }, description = stringResource(R.string.channel_activity_desc), icon = Icons.Rounded.Notifications)
         Reveal(state.app.activityNotifications && !state.notificationsAllowed) {
           Column {
             RowDivider()

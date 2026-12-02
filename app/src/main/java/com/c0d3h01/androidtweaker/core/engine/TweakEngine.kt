@@ -66,7 +66,7 @@ class TweakEngine @Inject constructor(
       check(files.writeCustom("features.conf", features)) { "Could not write feature configuration" }
       EngineScript.invoke(dir.absolutePath, command.args, stamp)
     }
-    val raw = shell.runner.run(if (command.requiresRoot) EngineScript.requireRoot(script) else script)
+    val raw = shell.runner.run(if (command.requiresRoot) EngineScript.requireRoot(script) else script, timeoutFor(command))
     val parsed = EngineScript.parse(raw)
     val result = EngineResult(parsed.exitCode == 0, parsed.exitCode, parsed.output, now)
     if (profile != null && result.ok && !fromBoot) selection.update { it.confirmed(profile, shell.mode) }
@@ -90,8 +90,15 @@ class TweakEngine @Inject constructor(
       append(EngineScript.invoke(".", command.args, stamp))
     }
 
+  /** Engine work can legitimately take minutes; a timeout also ends the root session. */
+  private fun timeoutFor(command: EngineCommand): Long = when (command) {
+    is EngineCommand.Clean -> 10 * 60_000L
+    is EngineCommand.Apply, EngineCommand.Misc, EngineCommand.Bloat -> 3 * 60_000L
+    else -> 90_000L
+  }
+
   companion object {
     /** Bump when bundled scripts change so installs refresh their extracted copy. */
-    const val ENGINE_VERSION = "8"
+    const val ENGINE_VERSION = "9"
   }
 }

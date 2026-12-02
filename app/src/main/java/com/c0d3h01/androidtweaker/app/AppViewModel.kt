@@ -54,8 +54,9 @@ class AppViewModel @Inject constructor(
     }
   }
 
+  /** Also quietly reopens a granted root session that ended (cooldown-limited). */
   fun refreshAccess() {
-    viewModelScope.launch { access.refresh() }
+    viewModelScope.launch { access.restore() }
   }
 
   fun connectRoot() = connect {

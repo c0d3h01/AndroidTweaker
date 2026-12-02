@@ -5,6 +5,9 @@ import com.c0d3h01.androidtweaker.domain.access.AccessMode
 /** One privileged shell session. Implementations block; call from an IO dispatcher. */
 fun interface CommandRunner {
   fun run(cmd: String): String
+
+  /** Same as [run] with a longer deadline for slow work (ART recompiles, full profiles). */
+  fun run(cmd: String, timeoutMillis: Long): String = run(cmd)
 }
 
 /** Validate the backend UID before accepting a privileged session. */

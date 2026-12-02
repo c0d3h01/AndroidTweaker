@@ -133,7 +133,7 @@ fun HomeContent(state: HomeUiState, onOpen: (Route) -> Unit, model: HomeActions)
         listOf(
           { m -> QuickAction(stringResource(R.string.clean_ram), Icons.Rounded.Memory, m, state.engine.running == EngineCommand.Clean(CleanTarget.RAM)) { model.run(EngineCommand.Clean(CleanTarget.RAM)) } },
           { m -> QuickAction(stringResource(R.string.clean_cache), Icons.Rounded.CleaningServices, m, state.engine.running == EngineCommand.Clean(CleanTarget.CACHE)) { model.run(EngineCommand.Clean(CleanTarget.CACHE)) } },
-          { m -> QuickAction(stringResource(R.string.home_doze_now), Icons.Rounded.Bedtime, m, state.engine.running == EngineCommand.DozeForce) { model.run(EngineCommand.DozeForce) } },
+          { m -> QuickAction(stringResource(R.string.home_doze_now), Icons.Rounded.Bedtime, m, state.engine.running == EngineCommand.DozeNow) { model.run(EngineCommand.DozeNow) } },
           { m -> QuickAction(stringResource(R.string.home_reapply_features), Icons.Rounded.SettingsSuggest, m, state.engine.running == EngineCommand.Feature) { model.run(EngineCommand.Feature) } },
         ),
       )
