@@ -5,6 +5,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -44,7 +48,7 @@ fun ScreenScaffold(
   refreshing: Boolean = false,
   onRefresh: (() -> Unit)? = null,
   listState: LazyListState = rememberLazyListState(),
-  floating: @Composable () -> Unit = {},
+  floating: (@Composable () -> Unit)? = null,
   content: LazyListScope.() -> Unit,
 ) {
   val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -69,14 +73,22 @@ fun ScreenScaffold(
         ),
       )
     },
-    floatingActionButton = floating,
+    floatingActionButton = floating ?: {},
   ) { padding ->
     val list: @Composable () -> Unit = {
-      Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+      // Landscape cutouts and gesture insets on the sides; room at the bottom for a FAB.
+      Box(
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
+        contentAlignment = Alignment.TopCenter,
+      ) {
         LazyColumn(
           state = listState,
           modifier = Modifier.widthIn(max = 840.dp).fillMaxSize(),
-          contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 4.dp, bottom = 120.dp),
+          contentPadding = PaddingValues(
+            start = 16.dp, end = 16.dp,
+            top = padding.calculateTopPadding() + 4.dp,
+            bottom = if (floating != null) 112.dp else 32.dp,
+          ),
           verticalArrangement = Arrangement.spacedBy(12.dp),
           content = content,
         )

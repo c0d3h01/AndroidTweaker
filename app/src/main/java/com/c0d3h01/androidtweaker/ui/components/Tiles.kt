@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -35,7 +36,7 @@ fun StatTile(
     Row(verticalAlignment = Alignment.CenterVertically) {
       Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
       Spacer(Modifier.size(8.dp))
-      Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+      Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
     Spacer(Modifier.height(10.dp))
     RollingText(value, Readout.medium)
@@ -48,11 +49,16 @@ fun StatTile(
 
 /** Lays tiles out two per row. */
 @Composable
-fun TileGrid(tiles: List<@Composable (Modifier) -> Unit>, modifier: Modifier = Modifier, columns: Int = 2) {
-  Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+fun TileGrid(tiles: List<@Composable (Modifier) -> Unit>, modifier: Modifier = Modifier) = androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
+  val columns = when {
+    maxWidth < 300.dp -> 1
+    maxWidth >= 600.dp && tiles.size >= 4 -> 4
+    else -> 2
+  }
+  Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
     tiles.chunked(columns).forEach { row ->
-      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        row.forEach { tile -> tile(Modifier.weight(1f)) }
+      Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        row.forEach { tile -> tile(Modifier.weight(1f).fillMaxHeight()) }
         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
       }
     }

@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -89,7 +90,6 @@ fun BatteryContent(state: BatteryUiState, onOpenAlerts: () -> Unit, model: Batte
 
   ScreenScaffold(
     title = stringResource(R.string.nav_battery),
-    subtitle = state.reading?.let { stringResource(it.statusLabel) },
     actions = {
       IconButton(onClick = onOpenAlerts) { Icon(Icons.Outlined.NotificationsActive, stringResource(R.string.battery_alerts)) }
       Box {
@@ -171,12 +171,14 @@ internal fun levelColor(reading: BatteryReading?): Color {
 private fun BatteryHero(state: BatteryUiState) {
   val reading = state.reading
   AppCard(container = MaterialTheme.colorScheme.surfaceContainerLow) {
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+      val dial = minOf(maxWidth * 0.72f, 260.dp)
       DialGauge(
         fraction = reading?.level?.div(100f),
         color = levelColor(reading),
         live = reading?.isCharging == true,
-        size = 236.dp,
+        size = dial,
+        modifier = Modifier.semantics(mergeDescendants = true) {},
       ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
           Row(verticalAlignment = Alignment.Bottom) {

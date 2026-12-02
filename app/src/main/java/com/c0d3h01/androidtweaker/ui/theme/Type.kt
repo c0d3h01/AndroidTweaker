@@ -42,10 +42,15 @@ val AppTypography = Typography(
   labelSmall = base.labelSmall.copy(fontFamily = Inter, fontWeight = FontWeight.Medium, letterSpacing = 0.8.sp),
 )
 
+/**
+ * Numbers use Inter's tabular figures so live values never jitter. The mono face
+ * is reserved for the hero dial (the instrument) and for raw logs.
+ */
 object Readout {
+  private const val TABULAR = "tnum, ss01"
   val hero = TextStyle(fontFamily = Mono, fontWeight = FontWeight.SemiBold, fontSize = 64.sp, letterSpacing = (-3).sp)
-  val large = TextStyle(fontFamily = Mono, fontWeight = FontWeight.SemiBold, fontSize = 28.sp, letterSpacing = (-1).sp)
-  val medium = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 18.sp, letterSpacing = (-0.5).sp)
-  val small = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 13.sp)
+  val large = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 30.sp, letterSpacing = (-0.8).sp, fontFeatureSettings = TABULAR)
+  val medium = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, letterSpacing = (-0.3).sp, fontFeatureSettings = TABULAR)
+  val small = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 14.sp, fontFeatureSettings = TABULAR)
   val code = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 17.sp)
 }

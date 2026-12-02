@@ -26,8 +26,10 @@ android {
     applicationId = "com.c0d3h01.androidtweaker"
     minSdk = 26
     targetSdk = 36
-    versionCode = 303
-    versionName = "3.0.3"
+    versionCode = 310
+    versionName = "3.1.0"
+    // The updater compares this with GitHub release tags (vMAJOR.MINOR.PATCH).
+    buildConfigField("String", "UPDATE_REPOSITORY", "\"c0d3h01/AndroidTweaker\"")
   }
 
   signingConfigs {
@@ -52,6 +54,7 @@ android {
 
   buildFeatures {
     compose = true
+    buildConfig = true
   }
 
   compileOptions {
@@ -108,6 +111,7 @@ dependencies {
   implementation(libs.androidx.navigation.compose)
   implementation(libs.androidx.datastore)
   implementation(libs.androidx.glance.appwidget)
+  implementation(libs.androidx.work.runtime)
   implementation(libs.androidx.glance.material3)
   implementation(libs.androidx.room.runtime)
   implementation(libs.androidx.room.ktx)

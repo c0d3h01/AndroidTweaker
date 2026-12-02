@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.SettingsSuggest
 import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material3.CircularProgressIndicator
@@ -85,6 +86,20 @@ fun HomeContent(state: HomeUiState, onOpen: (Route) -> Unit, model: HomeActions)
       }
     },
   ) {
+    state.update?.let { info ->
+      item(key = "update") {
+        AppCard(onClick = { onOpen(Route.Settings) }, container = MaterialTheme.colorScheme.primaryContainer) {
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.NewReleases, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+              Text(stringResource(R.string.home_update_title, info.version.toString()), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+              Text(stringResource(R.string.home_update_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+            Text(stringResource(R.string.home_update_action), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+          }
+        }
+      }
+    }
     item(key = "battery") {
       AppCard(onClick = { onOpen(Route.Battery) }, container = MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -5,7 +5,10 @@ import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.c0d3h01.androidtweaker.core.common.CrashLog
 import com.c0d3h01.androidtweaker.core.common.IoDispatcher
+import com.c0d3h01.androidtweaker.core.update.UpdateManager
+import com.c0d3h01.androidtweaker.core.update.UpdateState
 import com.c0d3h01.androidtweaker.core.common.Sharing
 import com.c0d3h01.androidtweaker.core.common.TimeText
 import com.c0d3h01.androidtweaker.core.data.store.AppSettingsStore
@@ -57,8 +60,17 @@ class SettingsViewModel @Inject constructor(
   private val notifier: ActivityNotifier,
   private val files: EngineFiles,
   private val hardware: HardwareReader,
+  val updates: UpdateManager,
   @IoDispatcher private val io: CoroutineDispatcher,
 ) : ViewModel() {
+  val updateState: StateFlow<UpdateState> = updates.state
+
+  fun openSponsors() = openUrl(SPONSORS_URL)
+
+  fun crashLog(): String? = CrashLog.read(context)
+
+  fun clearCrashLog() = CrashLog.clear(context)
+
   private val allowed = MutableStateFlow(notifier.allowed())
 
   val state: StateFlow<SettingsUiState> = combine(
@@ -153,8 +165,13 @@ class SettingsViewModel @Inject constructor(
       s.engine.lastResult?.let { appendLine("Last run: ${s.engine.lastCommand} exit=${it.exitCode}\n${it.output.takeLast(1500)}") }
       snap?.cpu?.clusters?.forEach { appendLine("CPU ${it.label}: ${it.cores.size} cores, ${it.minKHz}-${it.maxKHz} kHz, ${it.governor}") }
       snap?.gpu?.let { appendLine("GPU: ${it.model} ${it.minHz}-${it.maxHz} Hz ${it.governor}") }
+      CrashLog.read(context)?.let { appendLine("\nLast crash:\n${it.take(4000)}") }
     }
     Sharing.shareText(context, "androidtweaker-diagnostics.txt", "text/plain", text, title)
     viewModelScope.launch { notifier.shared(title) }
+  }
+
+  companion object {
+    const val SPONSORS_URL = "https://github.com/sponsors/c0d3h01"
   }
 }

@@ -60,16 +60,22 @@ fun DeviceContent(state: DeviceUiState, onOpenMonitor: () -> Unit) {
   ) {
     item(key = "live") {
       AppCard(onClick = onOpenMonitor, container = MaterialTheme.colorScheme.primaryContainer) {
+        val on = MaterialTheme.colorScheme.onPrimaryContainer
         Row(verticalAlignment = Alignment.CenterVertically) {
-          IconBadge(Icons.Rounded.MonitorHeart, MaterialTheme.colorScheme.onPrimaryContainer)
+          IconBadge(Icons.Rounded.MonitorHeart, on)
           Column(Modifier.weight(1f).padding(start = 16.dp)) {
-            Text(stringResource(R.string.device_live_monitor), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
-            Text(stringResource(R.string.device_live_monitor_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Text(stringResource(R.string.device_live_monitor), style = MaterialTheme.typography.titleMedium, color = on)
+            Text(stringResource(R.string.device_live_monitor_desc), style = MaterialTheme.typography.bodySmall, color = on.copy(alpha = 0.8f))
           }
-          RollingText(formatKHz(snap?.cpu?.peakKHz), Readout.small, color = MaterialTheme.colorScheme.onPrimaryContainer)
         }
-        VSpace(12.dp)
-        Sparkline(state.cpuPeak, MaterialTheme.colorScheme.onPrimaryContainer)
+        VSpace(16.dp)
+        Row(verticalAlignment = Alignment.Bottom) {
+          Column(Modifier.padding(end = 16.dp)) {
+            Text(stringResource(R.string.monitor_cpu), style = MaterialTheme.typography.labelMedium, color = on.copy(alpha = 0.8f))
+            RollingText(formatKHz(snap?.cpu?.peakKHz), Readout.medium, color = on)
+          }
+          Sparkline(state.cpuPeak, on, Modifier.weight(1f), height = 44.dp)
+        }
       }
     }
     item(key = "capacity") {

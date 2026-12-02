@@ -127,4 +127,12 @@ object Fixtures {
     ),
     engine = EngineActivity(),
   )
+
+  val update = com.c0d3h01.androidtweaker.domain.update.UpdateInfo(
+    version = com.c0d3h01.androidtweaker.domain.update.Version(3, 1, 0),
+    tag = "v3.1.0", title = "AndroidTweaker 3.1.0", notes = "- In-app updates\n- Layout fixes",
+    pageUrl = "https://github.com/c0d3h01/AndroidTweaker/releases/tag/v3.1.0", publishedAt = "2026-12-02T12:00:00Z",
+    apk = com.c0d3h01.androidtweaker.domain.update.GitHubAsset("androidtweaker-3.1.0.apk", "https://example.invalid/a.apk", 4_100_000),
+    sha256 = null, checksumAsset = null,
+  )
 }

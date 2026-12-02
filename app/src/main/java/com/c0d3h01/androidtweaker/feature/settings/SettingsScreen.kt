@@ -10,6 +10,7 @@ import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Receipt
@@ -20,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -52,11 +54,25 @@ import com.c0d3h01.androidtweaker.ui.theme.LocalSignals
 @Composable
 fun SettingsScreen(onOpen: (Route) -> Unit, model: SettingsViewModel = hiltViewModel()) {
   val state by model.state.collectAsStateWithLifecycle()
+  val update by model.updateState.collectAsStateWithLifecycle()
+  val updateActions = remember(model) {
+    object : UpdateActions {
+      override fun check() = model.updates.checkNow()
+      override fun download(info: com.c0d3h01.androidtweaker.domain.update.UpdateInfo) = model.updates.download(info)
+      override fun cancel() = model.updates.cancelDownload()
+      override fun install() = model.updates.install()
+      override fun skip(info: com.c0d3h01.androidtweaker.domain.update.UpdateInfo) = model.updates.skip(info)
+      override fun openPage(url: String) {
+        model.openUrl(url)
+      }
+      override fun setAutoCheck(enabled: Boolean) = model.updates.setAutoCheck(enabled)
+    }
+  }
   val showAccess = LocalShowAccess.current
   val askNotifications = com.c0d3h01.androidtweaker.ui.components.rememberNotificationPermission()
   val context = LocalContext.current
   val signals = LocalSignals.current
-  val version = remember(context) { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "—" }
+  val version = model.updates.currentVersion
   LifecycleResumeEffect(Unit) {
     model.refresh()
     onPauseOrDispose {}
@@ -84,6 +100,10 @@ fun SettingsScreen(onOpen: (Route) -> Unit, model: SettingsViewModel = hiltViewM
           root.suPath?.let { InfoRow("su", it) }
         }
       }
+    }
+    item(key = "updates") {
+      SectionHeader(stringResource(R.string.settings_updates))
+      UpdateCard(model.updates.currentVersion, update, state.app.autoUpdateCheck, state.app.lastUpdateCheck, updateActions)
     }
     item(key = "appearance") {
       SectionHeader(stringResource(R.string.settings_appearance))
@@ -128,6 +148,18 @@ fun SettingsScreen(onOpen: (Route) -> Unit, model: SettingsViewModel = hiltViewM
         NavRow(stringResource(R.string.diag_title), description = stringResource(R.string.settings_diag_desc), icon = Icons.Rounded.Science) { onOpen(Route.Diagnostics) }
       }
     }
+    item(key = "support") {
+      SectionHeader(stringResource(R.string.settings_support))
+      AppCard(onClick = model::openSponsors, container = MaterialTheme.colorScheme.tertiaryContainer) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          IconBadge(Icons.Rounded.Favorite, MaterialTheme.colorScheme.onTertiaryContainer)
+          Column(Modifier.weight(1f).padding(start = 16.dp)) {
+            Text(stringResource(R.string.settings_support_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onTertiaryContainer)
+            Text(stringResource(R.string.settings_support_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
+          }
+        }
+      }
+    }
     item(key = "about") {
       SectionHeader(stringResource(R.string.settings_about))
       RowGroup {
@@ -149,5 +181,3 @@ fun SettingsScreen(onOpen: (Route) -> Unit, model: SettingsViewModel = hiltViewM
   }
 }
 
-@Composable
-private fun <T> remember(key: Any?, calc: () -> T): T = androidx.compose.runtime.remember(key) { calc() }

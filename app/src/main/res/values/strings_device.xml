@@ -36,7 +36,7 @@
     <string name="net_bluetooth">Bluetooth</string>
     <string name="net_connected">Connected</string>
     <string name="monitor_live">Live</string>
-    <string name="monitor_cpu">CPU · peak clock</string>
+    <string name="monitor_cpu">Fastest core</string>
     <string name="monitor_cores_online">%1$d of %2$d cores online</string>
     <string name="monitor_cpu_hidden">CPU nodes are hidden on this device. Connect root to read them.</string>
     <string name="monitor_load_note">Average clock position across online cores.</string>

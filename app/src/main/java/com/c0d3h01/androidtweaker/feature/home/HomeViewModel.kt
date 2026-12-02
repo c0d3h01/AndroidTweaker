@@ -37,6 +37,7 @@ data class HomeUiState(
   val mode: AccessMode = AccessMode.NONE,
   val selection: ProfileSelection = ProfileSelection(),
   val engine: EngineActivity = EngineActivity(),
+  val update: com.c0d3h01.androidtweaker.domain.update.UpdateInfo? = null,
 )
 
 @HiltViewModel
@@ -47,6 +48,7 @@ class HomeViewModel @Inject constructor(
   access: ShellAccess,
   selection: ProfileSelectionStore,
   private val controller: TuningController,
+  updates: com.c0d3h01.androidtweaker.core.update.UpdateManager,
   @IoDispatcher io: CoroutineDispatcher,
 ) : ViewModel(), HomeActions {
   private val live = flow {
@@ -74,6 +76,8 @@ class HomeViewModel @Inject constructor(
       selection = sel,
       engine = engine,
     )
+  }.combine(updates.state) { s, u ->
+    s.copy(update = (u as? com.c0d3h01.androidtweaker.core.update.UpdateState.Available)?.info)
   }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
   override fun apply(profile: Profile) {

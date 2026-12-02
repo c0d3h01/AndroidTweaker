@@ -11,6 +11,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -36,7 +39,11 @@ fun DiagnosticsScreen(onBack: () -> Unit, model: SettingsViewModel = hiltViewMod
   val context = LocalContext.current
   val signals = LocalSignals.current
   val title = stringResource(R.string.diag_title)
-  LaunchedEffect(Unit) { model.loadDiagnostics() }
+  var crash by remember { mutableStateOf<String?>(null) }
+  LaunchedEffect(Unit) {
+    model.loadDiagnostics()
+    crash = model.crashLog()
+  }
 
   ScreenScaffold(
     title = title,
@@ -44,6 +51,16 @@ fun DiagnosticsScreen(onBack: () -> Unit, model: SettingsViewModel = hiltViewMod
     onRefresh = model::loadDiagnostics,
     actions = { IconButton(onClick = { model.shareDiagnostics(title) }) { Icon(Icons.Rounded.Share, stringResource(R.string.action_share)) } },
   ) {
+    crash?.let { text ->
+      item {
+        SectionHeader(stringResource(R.string.diag_crash)) {
+          androidx.compose.material3.TextButton(onClick = { model.clearCrashLog(); crash = null }) { Text(stringResource(R.string.diag_crash_clear)) }
+        }
+        AppCard(container = MaterialTheme.colorScheme.errorContainer) {
+          Text(text.take(3000), style = Readout.code, color = MaterialTheme.colorScheme.onErrorContainer)
+        }
+      }
+    }
     item {
       SectionHeader(stringResource(R.string.diag_access))
       AppCard {

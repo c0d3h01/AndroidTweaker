@@ -37,6 +37,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.RuntimeEnvironment
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
+import com.c0d3h01.androidtweaker.core.update.UpdateState
+import com.c0d3h01.androidtweaker.domain.update.UpdateInfo
+import com.c0d3h01.androidtweaker.feature.settings.UpdateActions
+import com.c0d3h01.androidtweaker.feature.settings.UpdateCard
 
 /**
  * Renders key screens with fixture state on the JVM. Images land in
@@ -109,4 +116,39 @@ class ScreenshotTest {
   @Test fun device() = shoot("07-device", top = TopLevel.DEVICE) { DeviceContent(Fixtures.device) {} }
 
   @Test fun monitor() = shoot("08-live-monitor") { MonitorContent(Fixtures.device) {} }
+
+  // Small phone with large text: wrapping chips, stacked profile cards, single-line safety.
+  @Test @Config(qualifiers = "w320dp-h1600dp-xhdpi")
+  fun smallPhoneTune() {
+    RuntimeEnvironment.setFontScale(1.3f)
+    shoot("09-small-tune-features", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 1, NoTune) }
+  }
+
+  @Test @Config(qualifiers = "w320dp-h1600dp-xhdpi")
+  fun smallPhoneHome() {
+    RuntimeEnvironment.setFontScale(1.3f)
+    shoot("10-small-home", top = TopLevel.HOME) { HomeContent(Fixtures.home, {}, NoHome) }
+  }
+
+  // Tablet: navigation rail, four-column tiles, width-capped content.
+  @Test @Config(qualifiers = "w900dp-h1400dp-xhdpi")
+  fun tabletBattery() = shoot("11-tablet-battery", top = TopLevel.BATTERY) { BatteryContent(Fixtures.battery, {}, NoBattery) }
+
+  @Test fun updateCard() = shoot("12-update-card", dark = false) {
+    androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
+      UpdateCard("3.0.3", UpdateState.Available(Fixtures.update), true, 0, NoUpdates)
+      UpdateCard("3.0.3", UpdateState.Downloading(Fixtures.update, 0.42f), true, 0, NoUpdates)
+      UpdateCard("3.1.0", UpdateState.UpToDate(0), true, 0, NoUpdates)
+    }
+  }
+
+  private object NoUpdates : UpdateActions {
+    override fun check() = Unit
+    override fun download(info: UpdateInfo) = Unit
+    override fun cancel() = Unit
+    override fun install() = Unit
+    override fun skip(info: UpdateInfo) = Unit
+    override fun openPage(url: String) = Unit
+    override fun setAutoCheck(enabled: Boolean) = Unit
+  }
 }

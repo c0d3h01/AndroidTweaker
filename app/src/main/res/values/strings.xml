@@ -146,6 +146,10 @@
     <string name="channel_alarms_desc">Full charge, low battery, custom level and temperature alarms.</string>
     <string name="channel_summary_name">Battery reports</string>
     <string name="channel_summary_desc">Charging summaries, overnight drops and weekly reports.</string>
+    <string name="channel_updates_name">App updates</string>
+    <string name="channel_updates_desc">A new stable AndroidTweaker version is available.</string>
+    <string name="update_notification_title">AndroidTweaker %1$s is available</string>
+    <string name="update_notification_body">Tap to review what\'s new and install.</string>
     <string name="channel_boot_name">Boot tweak apply</string>
     <string name="channel_boot_desc">Reapplies the selected profile after reboot.</string>
     <string name="notice_profile_applied">Profile applied</string>

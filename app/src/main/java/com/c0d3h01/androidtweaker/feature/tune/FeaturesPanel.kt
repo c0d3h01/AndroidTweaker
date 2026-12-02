@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -216,7 +217,7 @@ private fun ActionTile(target: CleanTarget, icon: ImageVector, modifier: Modifie
   val interaction = rememberInteraction()
   val active = running == EngineCommand.Clean(target)
   AppCard(
-    modifier = modifier.pressScale(interaction).height(96.dp),
+    modifier = modifier.pressScale(interaction).heightIn(min = 96.dp),
     onClick = if (enabled) onClick else null,
     container = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
     contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),

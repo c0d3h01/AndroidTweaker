@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -209,9 +211,22 @@ internal fun AccessBanner(mode: AccessMode) {
 private fun ProfilesPanel(state: TuneUiState, profile: Profile, enabled: Boolean, onSelect: (Profile) -> Unit, model: TuneActions) {
   val settings = state.overrides[profile]
   val resources = LocalResources.current
-  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-    Profile.entries.forEach { p ->
-      ProfileCard(p, selected = p == profile, active = state.selection.profile == p, applying = state.engine.pendingProfile == p, onClick = { onSelect(p) }, modifier = Modifier.weight(1f))
+  // Three across on most phones; stacked on very narrow screens or large font sizes.
+  androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val stacked = maxWidth < 340.dp
+    val cards: @Composable (Modifier) -> Unit = { m ->
+      Profile.entries.forEach { p ->
+        ProfileCard(p, selected = p == profile, active = state.selection.profile == p, applying = state.engine.pendingProfile == p, onClick = { onSelect(p) }, modifier = m, compact = stacked)
+      }
+    }
+    if (stacked) {
+      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { cards(Modifier.fillMaxWidth()) }
+    } else {
+      Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Profile.entries.forEach { p ->
+          ProfileCard(p, selected = p == profile, active = state.selection.profile == p, applying = state.engine.pendingProfile == p, onClick = { onSelect(p) }, modifier = Modifier.weight(1f).fillMaxHeight())
+        }
+      }
     }
   }
   AppCard(container = MaterialTheme.colorScheme.surfaceContainerLow) {
@@ -288,7 +303,7 @@ private fun LimitRow(title: String, value: Int?, options: List<Int>, format: (In
 }
 
 @Composable
-private fun ProfileCard(profile: Profile, selected: Boolean, active: Boolean, applying: Boolean, onClick: () -> Unit, modifier: Modifier) {
+private fun ProfileCard(profile: Profile, selected: Boolean, active: Boolean, applying: Boolean, onClick: () -> Unit, modifier: Modifier, compact: Boolean = false) {
   val c = MaterialTheme.colorScheme
   val container by animateColorAsState(if (selected) c.primaryContainer else c.surfaceContainer, Motion.effects(), label = "pc")
   val content by animateColorAsState(if (selected) c.onPrimaryContainer else c.onSurface, Motion.effects(), label = "pcc")
@@ -300,24 +315,36 @@ private fun ProfileCard(profile: Profile, selected: Boolean, active: Boolean, ap
       haptic(HapticFeedbackType.SegmentTick)
       onClick()
     },
-    modifier = modifier.height(148.dp).graphicsLayer { scaleX = lift; scaleY = lift }.pressScale(interaction),
+    modifier = modifier.heightIn(min = if (compact) 72.dp else 140.dp).graphicsLayer { scaleX = lift; scaleY = lift }.pressScale(interaction),
     shape = MaterialTheme.shapes.large,
     color = container,
     contentColor = content,
     border = if (active) BorderStroke(2.dp, LocalSignals.current.good) else null,
     interactionSource = interaction,
   ) {
-    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
-      Icon(profile.icon, null, modifier = Modifier.size(28.dp))
-      Column {
-        Text(stringResource(profile.label), style = MaterialTheme.typography.titleSmall, maxLines = 1)
-        Text(stringResource(profile.tagline), style = MaterialTheme.typography.labelSmall, maxLines = 1, color = content.copy(alpha = 0.7f))
-        VSpace(6.dp)
-        when {
-          applying -> StatusPill(stringResource(R.string.engine_running), c.primary, dot = true)
-          active -> StatusPill(stringResource(R.string.tune_active), LocalSignals.current.good, dot = true)
-          else -> Text(" ", style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+    val status: @Composable () -> Unit = {
+      when {
+        applying -> StatusPill(stringResource(R.string.engine_running), c.primary, dot = true)
+        active -> StatusPill(stringResource(R.string.tune_active), LocalSignals.current.good, dot = true)
+      }
+    }
+    if (compact) {
+      Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(profile.icon, null, modifier = Modifier.size(24.dp))
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+          Text(stringResource(profile.label), style = MaterialTheme.typography.titleSmall)
+          Text(stringResource(profile.tagline), style = MaterialTheme.typography.labelMedium, color = content.copy(alpha = 0.7f))
         }
+        status()
+      }
+    } else {
+      Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
+        Icon(profile.icon, null, modifier = Modifier.size(28.dp))
+        VSpace(20.dp)
+        Text(stringResource(profile.label), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(stringResource(profile.tagline), style = MaterialTheme.typography.labelMedium, maxLines = 2, color = content.copy(alpha = 0.7f))
+        VSpace(8.dp)
+        status()
       }
     }
   }

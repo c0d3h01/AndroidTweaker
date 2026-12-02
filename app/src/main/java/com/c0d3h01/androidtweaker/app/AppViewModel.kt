@@ -30,6 +30,7 @@ class AppViewModel @Inject constructor(
   private val access: ShellAccess,
   private val tuning: TuningController,
   private val monitor: MonitorLauncher,
+  private val updates: com.c0d3h01.androidtweaker.core.update.UpdateManager,
 ) : ViewModel() {
   /** Null until the first DataStore read, so the splash screen can hold. */
   val settings: StateFlow<AppSettings?> = settings.data.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -51,6 +52,7 @@ class AppViewModel @Inject constructor(
     viewModelScope.launch {
       access.restore()
       monitor.startIfEnabled()
+      updates.checkIfDue()
     }
   }
 

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_updates">Updates</string>
+    <string name="update_title">App updates</string>
+    <string name="update_available">Version %1$s is available</string>
+    <string name="update_checking">Checking GitHub…</string>
+    <string name="update_up_to_date">You have the latest version</string>
+    <string name="update_failed">Update didn\'t finish</string>
+    <string name="update_installed">Installed: %1$s</string>
+    <string name="update_installed_checked">Installed: %1$s. Checked %2$s.</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_download">Download %1$s</string>
+    <string name="update_downloading">Downloading, %1$d%%</string>
+    <string name="update_install">Install update</string>
+    <string name="update_whats_new">What\'s new</string>
+    <string name="update_skip">Skip this version</string>
+    <string name="update_on_github">View on GitHub</string>
+    <string name="update_open_page">Open release page</string>
+    <string name="update_no_notes">No release notes.</string>
+    <string name="update_needs_permission">Allow AndroidTweaker to install apps, then tap Install update again.</string>
+    <string name="update_error_network">Couldn\'t reach GitHub. Check your connection and try again.</string>
+    <string name="update_error_checksum">The download was damaged (checksum mismatch) and was deleted. Try again.</string>
+    <string name="update_error_signature">This build is signed with a different key than the one installed, so Android can\'t update in place. Install it from the release page.</string>
+    <string name="update_error_install">Android refused the install. Free some space and try again.</string>
+    <string name="update_auto">Check automatically</string>
+    <string name="update_auto_desc">Once a day, only stable releases. Nothing is installed without your tap.</string>
+    <string name="home_update_title">AndroidTweaker %1$s is ready</string>
+    <string name="home_update_body">See what\'s new and update from Settings.</string>
+    <string name="home_update_action">Update</string>
+
+    <string name="settings_support">Support development</string>
+    <string name="settings_support_title">Sponsor on GitHub</string>
+    <string name="settings_support_body">AndroidTweaker is free and open source. Sponsorship keeps updates and device support coming.</string>
+    <string name="diag_crash">Last crash</string>
+    <string name="diag_crash_clear">Clear</string>
+</resources>

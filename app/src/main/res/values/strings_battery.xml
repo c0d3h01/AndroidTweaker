@@ -10,8 +10,8 @@
     <string name="battery_export_csv">Export CSV</string>
     <string name="battery_export_backup">Export backup (JSON)</string>
     <string name="battery_monitor">Background monitor</string>
-    <string name="battery_monitor_off">Off · alarms, history and charging rules pause</string>
-    <string name="battery_monitor_running">Running · recording history and alarms</string>
+    <string name="battery_monitor_off">Off. Alarms, history and charging rules are paused.</string>
+    <string name="battery_monitor_running">Recording history and watching for alarms</string>
     <string name="battery_monitor_unavailable">Enabled but stopped by the system</string>
     <string name="battery_power_in">Power in</string>
     <string name="battery_power_out">Power draw</string>
@@ -20,10 +20,10 @@
     <string name="battery_voltage">Voltage</string>
     <string name="battery_chart_empty">Collecting data</string>
     <string name="battery_chart_empty_body">Turn on the background monitor; charts fill in over the next hour.</string>
-    <string name="battery_level_24h">Level · last 24 h</string>
+    <string name="battery_level_24h">Level over the last 24 hours</string>
     <string name="battery_scrub_hint">Hold to scrub</string>
-    <string name="battery_drain_screen_on">Drain · screen on</string>
-    <string name="battery_drain_screen_off">Drain · screen off</string>
+    <string name="battery_drain_screen_on">Drain, screen on</string>
+    <string name="battery_drain_screen_off">Drain, screen off</string>
     <string name="battery_health">Battery health</string>
     <string name="battery_capacity_now">Full capacity</string>
     <string name="battery_capacity_design">Design capacity</string>
@@ -33,7 +33,7 @@
     <string name="battery_health_note">Health uses the phone-reported capacity when plausible, otherwise charge sessions of 15% or more. Confidence grows with each charge.</string>
     <string name="battery_charge_quality">Charge quality</string>
     <string name="battery_quality_note" formatted="false">Gentle charges stop near 80%, stay cool and avoid extreme power.</string>
-    <string name="battery_screen_week">Screen &amp; sleep · 7 days</string>
+    <string name="battery_screen_week">Screen and sleep this week</string>
     <string name="battery_screen_empty">Nothing recorded yet. Discharge sessions appear here.</string>
     <string name="battery_screen_on">Screen on</string>
     <string name="battery_screen_off">Screen off</string>
