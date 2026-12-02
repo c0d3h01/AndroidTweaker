@@ -32,7 +32,7 @@
     <string name="battery_kernel_health">Kernel status</string>
     <string name="battery_health_note">Health uses the phone-reported capacity when plausible, otherwise charge sessions of 15% or more. Confidence grows with each charge.</string>
     <string name="battery_charge_quality">Charge quality</string>
-    <string name="battery_quality_note">Gentle charges stop near 80%, stay cool and avoid extreme power.</string>
+    <string name="battery_quality_note" formatted="false">Gentle charges stop near 80%, stay cool and avoid extreme power.</string>
     <string name="battery_screen_week">Screen &amp; sleep · 7 days</string>
     <string name="battery_screen_empty">Nothing recorded yet. Discharge sessions appear here.</string>
     <string name="battery_screen_on">Screen on</string>

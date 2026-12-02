@@ -76,7 +76,7 @@ Feature switches are filtered by `TuningAccess.allowedChanges` against the live 
 
 - Put a calculation in `:domain` if it does not need Android. Add a JVM test next to it.
 - Screens render `UiState` and call actions; they never touch stores, shells or the engine.
-- All privileged work goes through `TuningController` or (for background automation) `TweakEngine` with a `Shell` from `ShellAccess`. Nothing prompts for root except an explicit user action or an authorized boot reapply.
+- All privileged work goes through `TuningController` or (for background automation) `TweakEngine` with a `Shell` from `ShellAccess`. Root is requested only by a user action (connecting, or tapping something that needs root) or an authorized boot reapply. Once granted, `ShellAccess.restore()` quietly reopens the session on later process starts (app, monitor); a denial clears the remembered consent.
 - User-facing text lives in `res/values/strings*.xml`; map domain enums in `ui/text/Labels.kt`.
 - Bump `TweakEngine.ENGINE_VERSION` when bundled scripts change.
 

@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.rounded.TrendingDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,6 +45,7 @@ fun BatteryAlertsScreen(onBack: () -> Unit, model: BatteryViewModel = hiltViewMo
   val state by model.state.collectAsStateWithLifecycle()
   val s = state.settings
   val context = LocalContext.current
+  val resources = LocalResources.current
   val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
   fun update(change: (BatterySettings) -> BatterySettings) {
     if (Build.VERSION.SDK_INT >= 33 &&
@@ -62,7 +64,7 @@ fun BatteryAlertsScreen(onBack: () -> Unit, model: BatteryViewModel = hiltViewMo
         Caption(stringResource(R.string.alerts_refresh_desc), Modifier.padding(horizontal = 16.dp))
         VSpace(8.dp)
         SectionHeader(stringResource(R.string.alerts_icon), Modifier.padding(horizontal = 16.dp))
-        ChoiceChips(StatusIconStyle.entries, s.icon, { context.getString(it.label) }, { v -> update { it.copy(iconStyle = v.code) } })
+        ChoiceChips(StatusIconStyle.entries, s.icon, { resources.getString(it.label) }, { v -> update { it.copy(iconStyle = v.code) } })
         VSpace(12.dp)
       }
     }

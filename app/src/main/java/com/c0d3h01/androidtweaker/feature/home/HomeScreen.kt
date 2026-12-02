@@ -122,21 +122,19 @@ fun HomeContent(state: HomeUiState, onOpen: (Route) -> Unit, model: HomeActions)
             active = state.selection.profile == p,
             pending = state.engine.pendingProfile == p,
             modifier = Modifier.weight(1f),
-            onClick = { if (state.mode.isRoot) model.apply(p) else showAccess() },
+            onClick = { model.apply(p) },
           )
         }
       }
     }
     item(key = "actions") {
       SectionHeader(stringResource(R.string.home_quick_actions))
-      val rooted = state.mode.isRoot
-      val shell = state.mode.hasShell
       TileGrid(
         listOf(
-          { m -> QuickAction(stringResource(R.string.clean_ram), Icons.Rounded.Memory, m, state.engine.running == EngineCommand.Clean(CleanTarget.RAM)) { if (rooted) model.run(EngineCommand.Clean(CleanTarget.RAM)) else showAccess() } },
-          { m -> QuickAction(stringResource(R.string.clean_cache), Icons.Rounded.CleaningServices, m, state.engine.running == EngineCommand.Clean(CleanTarget.CACHE)) { if (rooted) model.run(EngineCommand.Clean(CleanTarget.CACHE)) else showAccess() } },
-          { m -> QuickAction(stringResource(R.string.home_doze_now), Icons.Rounded.Bedtime, m, state.engine.running == EngineCommand.DozeForce) { if (shell) model.run(EngineCommand.DozeForce) else showAccess() } },
-          { m -> QuickAction(stringResource(R.string.home_reapply_features), Icons.Rounded.SettingsSuggest, m, state.engine.running == EngineCommand.Feature) { if (shell) model.run(EngineCommand.Feature) else showAccess() } },
+          { m -> QuickAction(stringResource(R.string.clean_ram), Icons.Rounded.Memory, m, state.engine.running == EngineCommand.Clean(CleanTarget.RAM)) { model.run(EngineCommand.Clean(CleanTarget.RAM)) } },
+          { m -> QuickAction(stringResource(R.string.clean_cache), Icons.Rounded.CleaningServices, m, state.engine.running == EngineCommand.Clean(CleanTarget.CACHE)) { model.run(EngineCommand.Clean(CleanTarget.CACHE)) } },
+          { m -> QuickAction(stringResource(R.string.home_doze_now), Icons.Rounded.Bedtime, m, state.engine.running == EngineCommand.DozeForce) { model.run(EngineCommand.DozeForce) } },
+          { m -> QuickAction(stringResource(R.string.home_reapply_features), Icons.Rounded.SettingsSuggest, m, state.engine.running == EngineCommand.Feature) { model.run(EngineCommand.Feature) } },
         ),
       )
     }

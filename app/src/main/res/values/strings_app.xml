@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="access_title">Shell access</string>
-    <string name="access_body">AndroidTweaker never asks for root on its own. Connect a backend to unlock tuning; everything else works without one.</string>
+    <string name="access_body">Root is only requested when you connect or tap something that needs it. Once granted, AndroidTweaker reconnects automatically. Monitoring works without either.</string>
     <string name="access_current">Current</string>
     <string name="access_root_title">Root</string>
     <string name="access_root_body">Magisk, KernelSU or APatch. Unlocks profiles, charging control and every tweak.</string>
@@ -15,6 +15,11 @@
     <string name="access_needed_root">Needs root</string>
     <string name="access_needed_shell">Needs root or Shizuku</string>
     <string name="access_connect">Connect</string>
+    <string name="access_root_granted">Root connected</string>
+    <string name="access_root_denied">Root unavailable: %1$s</string>
+    <string name="access_root_denied_unknown">request denied</string>
+    <string name="access_shizuku_granted">Shizuku connected</string>
+    <string name="access_shizuku_denied">Shizuku permission denied</string>
 
     <string name="event_applied">%1$s applied</string>
     <string name="event_apply_failed_title">Couldn\'t apply %1$s</string>

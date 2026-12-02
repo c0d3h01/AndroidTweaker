@@ -31,3 +31,13 @@ jobs:
         run: make test-shell
       - name: Build and test
         run: ./gradlew --no-daemon :domain:test :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+      - name: Upload screenshots and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-and-reports
+          path: |
+            app/build/outputs/roborazzi/
+            app/build/reports/lint-results-debug.*
+            app/build/reports/tests/
+          if-no-files-found: ignore

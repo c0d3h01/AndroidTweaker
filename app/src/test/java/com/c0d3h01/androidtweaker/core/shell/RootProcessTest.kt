@@ -18,7 +18,7 @@ class RootProcessTest {
 
   @Test
   fun timesOutAndLeavesTheSessionClosed() {
-    RootProcess(listOf("sh"), timeoutMillis = 100).use { runner ->
+    RootProcess(listOf("sh"), timeoutMillis = 100, grantTimeoutMillis = 100).use { runner ->
       assertThrows(IllegalStateException::class.java) { runner.run("sleep 2") }
       assertFalse(runner.isActive)
       assertThrows(IllegalStateException::class.java) { runner.run("echo unexpected") }

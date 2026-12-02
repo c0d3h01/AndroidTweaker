@@ -1,6 +1,7 @@
 package com.c0d3h01.androidtweaker.core.shell
 
 import com.c0d3h01.androidtweaker.core.common.IoDispatcher
+import com.c0d3h01.androidtweaker.core.data.store.AppSettingsStore
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.access.RootInfo
 import javax.inject.Inject
@@ -9,16 +10,23 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
  * The single place that decides which privileged backend runs a command.
- * Root wins over Shizuku; nothing here prompts unless explicitly asked.
+ *
+ * Root is requested only after a user action (connect, or a tap on something
+ * that needs root). Once granted, the consent is remembered and later process
+ * starts reconnect quietly, so the app, the monitor and boot work keep root
+ * without the user reconnecting every launch. A denial clears the consent.
  */
 @Singleton
 class ShellAccess @Inject constructor(
   private val root: RootShell,
   private val shizuku: ShizukuShell,
+  private val settings: AppSettingsStore,
   @IoDispatcher private val io: CoroutineDispatcher,
 ) {
   private val mutableMode = MutableStateFlow(AccessMode.NONE)
@@ -27,12 +35,14 @@ class ShellAccess @Inject constructor(
   private val mutableRoot = MutableStateFlow<RootInfo?>(null)
   val rootInfo: StateFlow<RootInfo?> = mutableRoot.asStateFlow()
 
+  private val connectLock = Mutex()
+  @Volatile private var restoreAttempted = false
   @Volatile private var probed: Pair<CommandRunner, RootInfo>? = null
 
   val shizukuRunning: Boolean get() = shizuku.running()
   val shizukuInstalled: Boolean get() = shizuku.installed()
 
-  /** Current backend without prompting. Blocking-safe: does not touch the root manager. */
+  /** Current backend without prompting. Never touches the root manager. */
   fun current(requireRoot: Boolean = false): Shell? {
     root.current()?.let { return Shell(AccessMode.ROOT, it) }
     val shell = shizuku.current() ?: return null
@@ -49,12 +59,37 @@ class ShellAccess @Inject constructor(
     mode
   }
 
-  /** Explicit user action: may show the root manager's grant dialog. */
-  suspend fun connectRoot(): RootInfo = withContext(io) {
-    val info = runCatching { root.request() }.fold(
-      onSuccess = { probe() },
-      onFailure = { RootInfo(granted = false, error = it.message) },
-    )
+  /**
+   * A backend for a user-initiated action. When nothing suitable is connected,
+   * this asks for root (the user just tapped something that needs it).
+   */
+  suspend fun obtain(requireRoot: Boolean): Shell? {
+    current(requireRoot)?.let { return it }
+    connectRoot()
+    return current(requireRoot)
+  }
+
+  /** Quietly reopens a previously granted root session; at most once per process. */
+  suspend fun restore(): AccessMode {
+    if (root.current() == null && !restoreAttempted && settings.current().rootGranted) {
+      restoreAttempted = true
+      connectLock.withLock {
+        if (root.current() == null) withContext(io) { runCatching { root.request() } }
+      }
+    }
+    return refresh()
+  }
+
+  /** Explicit request: may show the root manager's grant dialog. */
+  suspend fun connectRoot(): RootInfo = connectLock.withLock {
+    val info = withContext(io) {
+      runCatching { root.request() }.fold(
+        onSuccess = { probe() },
+        onFailure = { RootInfo(granted = false, error = it.message ?: it.javaClass.simpleName) },
+      )
+    }
+    restoreAttempted = true
+    settings.update { it.copy(rootGranted = info.granted && root.current() != null) }
     mutableRoot.value = info
     refresh()
     info
@@ -83,8 +118,9 @@ class ShellAccess @Inject constructor(
       else RootInfo(false, error = root.lastError)
     }
     probed?.takeIf { it.first === runner }?.let { return it.second }
-    return runCatching { RootInfo.parseProbe(runner.run(RootInfo.PROBE_SCRIPT)) }
-      .getOrElse { RootInfo(false, error = it.message) }
-      .also { probed = runner to it }
+    // The session itself proves root; a failed probe only loses the manager details.
+    val info = runCatching { RootInfo.parseProbe(runner.run(RootInfo.PROBE_SCRIPT)) }.getOrElse { RootInfo(true) }
+    probed = runner to info
+    return info
   }
 }

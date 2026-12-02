@@ -79,7 +79,7 @@ class TuningController @Inject constructor(
   /** Persists only what the live backend can enforce, then pushes the switches (debounced). */
   fun updateFeatures(change: (TuningSettings) -> TuningSettings) {
     scope.launch {
-      val mode = access.refresh()
+      val mode = access.restore()
       var changed = false
       tuning.update { current ->
         TuningAccess.allowedChanges(current, change(current), mode).also { changed = it != current }
@@ -88,7 +88,8 @@ class TuningController @Inject constructor(
       featureJob?.cancel()
       featureJob = scope.launch {
         delay(350)
-        val result = engine.run(access.require(), EngineCommand.Feature)
+        val shell = access.current() ?: return@launch
+        val result = engine.run(shell, EngineCommand.Feature)
         if (!result.ok) mutableEvents.tryEmit(TuningEvent.FeaturesFailed)
       }
     }
@@ -96,7 +97,7 @@ class TuningController @Inject constructor(
 
   fun updateProfile(profile: Profile, change: (ProfileSettings) -> ProfileSettings) {
     scope.launch {
-      if (!TuningFeature.PROFILES.available(access.refresh()) || state.value.busy) return@launch
+      if (!TuningFeature.PROFILES.available(access.restore()) || state.value.busy) return@launch
       overrides.update { it.with(profile, change(it[profile])) }
     }
   }
@@ -106,21 +107,20 @@ class TuningController @Inject constructor(
       mutableEvents.tryEmit(TuningEvent.Refused(TuningEvent.Reason.BUSY))
       return
     }
-    val shell = access.current(requireRoot = command.requiresRoot)
-    val refusal = when {
-      access.current() == null -> TuningEvent.Reason.NO_SHELL
-      shell == null -> TuningEvent.Reason.ROOT_REQUIRED
-      command.requiresPrimaryUser && context.getSystemService(UserManager::class.java)?.isSystemUser != true ->
-        TuningEvent.Reason.PRIMARY_USER_REQUIRED
-      else -> null
-    }
-    if (refusal != null || shell == null) {
-      mutableEvents.tryEmit(TuningEvent.Refused(refusal ?: TuningEvent.Reason.NO_SHELL))
+    if (command.requiresPrimaryUser && context.getSystemService(UserManager::class.java)?.isSystemUser != true) {
+      mutableEvents.tryEmit(TuningEvent.Refused(TuningEvent.Reason.PRIMARY_USER_REQUIRED))
       return
     }
     mutableState.update { it.copy(running = command) }
     scope.launch {
       val result = try {
+        // A tap is consent: ask for root here if nothing suitable is connected.
+        val shell = access.obtain(requireRoot = command.requiresRoot)
+        if (shell == null) {
+          val reason = if (access.current() == null) TuningEvent.Reason.NO_SHELL else TuningEvent.Reason.ROOT_REQUIRED
+          mutableEvents.tryEmit(TuningEvent.Refused(reason))
+          return@launch
+        }
         engine.run(shell, command)
       } finally {
         mutableState.update { it.copy(running = null) }

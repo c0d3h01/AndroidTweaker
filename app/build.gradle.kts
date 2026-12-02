@@ -26,8 +26,8 @@ android {
     applicationId = "com.c0d3h01.androidtweaker"
     minSdk = 26
     targetSdk = 36
-    versionCode = 300
-    versionName = "3.0.0"
+    versionCode = 301
+    versionName = "3.0.1"
   }
 
   signingConfigs {
@@ -57,6 +57,12 @@ android {
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
+  }
+
+  lint {
+    ignoreTestSources = true
+    abortOnError = true
+    warningsAsErrors = false
   }
 
   testOptions.unitTests {

@@ -13,4 +13,6 @@ data class AppSettings(
   val activityNotifications: Boolean = true,
   val haptics: Boolean = true,
   val onboarded: Boolean = false,
+  /** The user granted root once; later sessions reconnect without asking again. */
+  val rootGranted: Boolean = false,
 )

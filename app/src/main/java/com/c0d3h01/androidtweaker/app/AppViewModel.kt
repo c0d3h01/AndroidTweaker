@@ -13,7 +13,9 @@ import com.c0d3h01.androidtweaker.domain.access.RootInfo
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -42,17 +44,30 @@ class AppViewModel @Inject constructor(
   val shizukuRunning: Boolean get() = access.shizukuRunning
   val shizukuInstalled: Boolean get() = access.shizukuInstalled
 
+  private val mutableAccessEvents = MutableSharedFlow<AccessEvent>(extraBufferCapacity = 4)
+  val accessEvents: SharedFlow<AccessEvent> = mutableAccessEvents.asSharedFlow()
+
   init {
-    viewModelScope.launch { monitor.startIfEnabled() }
+    viewModelScope.launch {
+      access.restore()
+      monitor.startIfEnabled()
+    }
   }
 
   fun refreshAccess() {
     viewModelScope.launch { access.refresh() }
   }
 
-  fun connectRoot(onResult: (Boolean) -> Unit = {}) = connect { access.connectRoot().granted.also(onResult) }
+  fun connectRoot() = connect {
+    val info = access.connectRoot()
+    mutableAccessEvents.tryEmit(if (info.granted) AccessEvent.RootGranted else AccessEvent.RootDenied(info.error))
+  }
 
-  fun connectShizuku(onResult: (Boolean) -> Unit = {}) = connect { access.connectShizuku().also(onResult) }
+  fun connectShizuku() = connect {
+    val running = access.shizukuRunning
+    val granted = access.connectShizuku()
+    if (running) mutableAccessEvents.tryEmit(if (granted) AccessEvent.ShizukuGranted else AccessEvent.ShizukuDenied)
+  }
 
   fun openShizuku() = access.openShizukuManager()
 
@@ -67,4 +82,11 @@ class AppViewModel @Inject constructor(
       }
     }
   }
+}
+
+sealed interface AccessEvent {
+  data object RootGranted : AccessEvent
+  data class RootDenied(val reason: String?) : AccessEvent
+  data object ShizukuGranted : AccessEvent
+  data object ShizukuDenied : AccessEvent
 }

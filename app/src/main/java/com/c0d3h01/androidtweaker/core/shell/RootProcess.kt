@@ -13,6 +13,8 @@ import java.util.concurrent.TimeoutException
 class RootProcess(
   private val command: List<String> = listOf("su"),
   private val timeoutMillis: Long = 30_000,
+  /** The first command also waits for the root manager's grant prompt. */
+  private val grantTimeoutMillis: Long = 90_000,
 ) : CommandRunner, Closeable {
   private val executor = Executors.newSingleThreadExecutor { work ->
     Thread(work, "AndroidTweaker-su").apply { isDaemon = true }
@@ -27,6 +29,7 @@ class RootProcess(
   @Synchronized
   override fun run(cmd: String): String {
     check(!closed) { "Root session closed" }
+    val first = process == null
     val started = process ?: try {
       ProcessBuilder(command).redirectErrorStream(true).start().also {
         process = it
@@ -39,7 +42,7 @@ class RootProcess(
     val out = checkNotNull(reader)
     val response = executor.submit<String> { exchange(started, out, cmd) }
     return try {
-      response.get(timeoutMillis, TimeUnit.MILLISECONDS)
+      response.get(if (first) maxOf(timeoutMillis, grantTimeoutMillis) else timeoutMillis, TimeUnit.MILLISECONDS)
     } catch (e: TimeoutException) {
       throw fail("Root shell timed out", e)
     } catch (e: InterruptedException) {

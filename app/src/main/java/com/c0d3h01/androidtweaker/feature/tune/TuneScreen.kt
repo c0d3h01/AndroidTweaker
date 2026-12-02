@@ -46,7 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -208,7 +208,7 @@ internal fun AccessBanner(mode: AccessMode) {
 @Composable
 private fun ProfilesPanel(state: TuneUiState, profile: Profile, enabled: Boolean, onSelect: (Profile) -> Unit, model: TuneActions) {
   val settings = state.overrides[profile]
-  val context = LocalContext.current
+  val resources = LocalResources.current
   Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
     Profile.entries.forEach { p ->
       ProfileCard(p, selected = p == profile, active = state.selection.profile == p, applying = state.engine.pendingProfile == p, onClick = { onSelect(p) }, modifier = Modifier.weight(1f))
@@ -220,7 +220,7 @@ private fun ProfilesPanel(state: TuneUiState, profile: Profile, enabled: Boolean
     Text(stringResource(R.string.tune_groups_enabled, settings.enabledCount, ProfileGroup.entries.size), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
   }
   SectionHeader(stringResource(R.string.tune_preset))
-  ChoiceChips(ProfilePreset.entries, settings.preset, { context.getString(it.label) }, { preset -> model.updateProfile(profile) { it.withPreset(preset) } }, enabled = enabled)
+  ChoiceChips(ProfilePreset.entries, settings.preset, { resources.getString(it.label) }, { preset -> model.updateProfile(profile) { it.withPreset(preset) } }, enabled = enabled)
   Caption(
     stringResource(
       when {
@@ -276,14 +276,14 @@ private fun ProfilesPanel(state: TuneUiState, profile: Profile, enabled: Boolean
 
 @Composable
 private fun LimitRow(title: String, value: Int?, options: List<Int>, format: (Int) -> String, enabled: Boolean, onPick: (Int?) -> Unit) {
-  val context = LocalContext.current
+  val resources = LocalResources.current
   Column(Modifier.padding(vertical = 10.dp)) {
     Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
       Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
       Text(value?.let(format) ?: stringResource(R.string.tune_profile_default), style = MaterialTheme.typography.labelLarge, color = if (value == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
     }
     VSpace(8.dp)
-    ChoiceChips(listOf<Int?>(null) + options, value, { it?.let(format) ?: context.getString(R.string.tune_default_short) }, onPick, enabled = enabled)
+    ChoiceChips(listOf<Int?>(null) + options, value, { it?.let(format) ?: resources.getString(R.string.tune_default_short) }, onPick, enabled = enabled)
   }
 }
 

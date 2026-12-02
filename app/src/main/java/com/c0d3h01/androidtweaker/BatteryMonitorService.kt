@@ -128,6 +128,8 @@ class BatteryMonitorService : Service() {
   }
 
   private suspend fun loop() {
+    // Charging and screen-off automation need the shell after a reboot too.
+    runCatching { access.restore() }
     var nextDelay: Long? = null
     var retryDelay = 0L
     while (scope.isActive) {

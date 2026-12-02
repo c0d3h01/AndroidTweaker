@@ -33,7 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
@@ -67,7 +67,7 @@ fun LogsScreen(onBack: () -> Unit, model: SettingsViewModel = hiltViewModel()) {
   var query by rememberSaveable { mutableStateOf("") }
   val clipboard = LocalClipboardManager.current
   val haptic = rememberHaptic()
-  val context = LocalContext.current
+  val resources = LocalResources.current
   val showAccess = LocalShowAccess.current
   LaunchedEffect(source) { model.loadLog(source) }
 
@@ -95,7 +95,7 @@ fun LogsScreen(onBack: () -> Unit, model: SettingsViewModel = hiltViewModel()) {
     item(key = "source") { SegmentedControl(LogSource.entries.map { stringResource(it.label) }, source.ordinal, { source = LogSource.entries[it] }) }
     item(key = "filter") {
       ChoiceChips(LevelFilter.entries, filter, {
-        context.getString(
+        resources.getString(
           when (it) {
             LevelFilter.ALL -> R.string.logs_all
             LevelFilter.ISSUES -> R.string.logs_issues

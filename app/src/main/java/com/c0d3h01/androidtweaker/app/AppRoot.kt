@@ -33,7 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -76,7 +76,7 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
   val snackbar = remember { SnackbarHostState() }
   var showAccess by rememberSaveable { mutableStateOf(false) }
   var failure by remember { mutableStateOf<Pair<String, EngineResult>?>(null) }
-  val context = LocalContext.current
+  val resources = LocalResources.current
 
   LifecycleResumeEffect(Unit) {
     model.refreshAccess()
@@ -88,15 +88,15 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
   LaunchedEffect(Unit) {
     model.events.collect { event ->
       val message = when (event) {
-        is TuningEvent.Applied -> context.getString(R.string.event_applied, context.getString(event.profile.label))
+        is TuningEvent.Applied -> resources.getString(R.string.event_applied, resources.getString(event.profile.label))
         is TuningEvent.ApplyFailed -> {
-          failure = context.getString(R.string.event_apply_failed_title, context.getString(event.profile.label)) to event.result
+          failure = resources.getString(R.string.event_apply_failed_title, resources.getString(event.profile.label)) to event.result
           null
         }
-        is TuningEvent.CommandDone -> if (event.result.ok) context.getString(R.string.event_command_done)
-        else context.getString(R.string.event_command_failed, event.result.exitCode)
-        TuningEvent.FeaturesFailed -> context.getString(R.string.event_features_failed)
-        is TuningEvent.Refused -> context.getString(
+        is TuningEvent.CommandDone -> if (event.result.ok) resources.getString(R.string.event_command_done)
+        else resources.getString(R.string.event_command_failed, event.result.exitCode)
+        TuningEvent.FeaturesFailed -> resources.getString(R.string.event_features_failed)
+        is TuningEvent.Refused -> resources.getString(
           when (event.reason) {
             TuningEvent.Reason.NO_SHELL -> R.string.event_no_shell
             TuningEvent.Reason.ROOT_REQUIRED -> R.string.event_root_required
@@ -106,9 +106,22 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
         )
       }
       if (message != null) {
-        val action = if (event is TuningEvent.Refused && event.reason == TuningEvent.Reason.NO_SHELL) context.getString(R.string.access_connect) else null
+        val action = if (event is TuningEvent.Refused && event.reason == TuningEvent.Reason.NO_SHELL) resources.getString(R.string.access_connect) else null
         if (snackbar.showSnackbar(message, actionLabel = action) == SnackbarResult.ActionPerformed) showAccess = true
       }
+    }
+  }
+
+  LaunchedEffect(Unit) {
+    model.accessEvents.collect { event ->
+      val message = when (event) {
+        AccessEvent.RootGranted -> resources.getString(R.string.access_root_granted)
+        is AccessEvent.RootDenied -> resources.getString(R.string.access_root_denied, event.reason ?: resources.getString(R.string.access_root_denied_unknown))
+        AccessEvent.ShizukuGranted -> resources.getString(R.string.access_shizuku_granted)
+        AccessEvent.ShizukuDenied -> resources.getString(R.string.access_shizuku_denied)
+      }
+      if (event == AccessEvent.RootGranted || event == AccessEvent.ShizukuGranted) showAccess = false
+      snackbar.showSnackbar(message)
     }
   }
 
