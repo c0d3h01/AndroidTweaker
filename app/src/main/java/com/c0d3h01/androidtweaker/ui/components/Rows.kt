@@ -86,7 +86,7 @@ fun SwitchRow(
     }
     Column(Modifier.weight(1f)) {
       Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1.2f))
+        Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f, fill = false))
         if (badge != null) {
           Spacer(Modifier.width(8.dp))
           StatusPill(badge, MaterialTheme.colorScheme.tertiary)
@@ -154,7 +154,7 @@ fun InfoRow(label: String, value: String, modifier: Modifier = Modifier, valueCo
   Row(modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
     Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
     Spacer(Modifier.width(12.dp))
-    Text(value, style = Readout.small, color = valueColor, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f, fill = false))
+    Text(value, style = Readout.small, color = valueColor, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1.2f))
   }
 }
 
