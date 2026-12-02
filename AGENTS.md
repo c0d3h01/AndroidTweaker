@@ -33,6 +33,6 @@ The repository ships an installable build at `app/release/androidtweaker.apk`. E
 
 ## Commits and Pull Requests
 
-Merge pull requests with **squash merge only**: one Conventional Commit per PR on `main`, titled like the PR and ending in `(#<number>)`. Never use merge commits or rebase merges.
+Merge pull requests with **rebase merge** so every commit lands on `main` separately, in order. Do not squash a pull request into one commit. Because each commit becomes permanent history, keep every commit focused and give it its own Conventional Commit message.
 
 Follow the Conventional Commit style used in recent history, such as `fix: handle denied root access` or `feat(app): add battery alerts`. In PRs, summarize the user-visible change, link relevant issues, list verification performed, and attach screenshots for UI changes.
