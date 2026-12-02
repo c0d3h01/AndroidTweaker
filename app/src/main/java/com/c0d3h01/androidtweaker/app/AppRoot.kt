@@ -143,7 +143,7 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
             selected = selected,
             onClick = { nav.openTopLevel(top.route) },
             icon = { Icon(if (selected) top.selectedIcon else top.icon, null) },
-            label = { Text(stringResource(top.label)) },
+            label = { Text(stringResource(top.label), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
           )
         }
       },

@@ -89,7 +89,7 @@ class ScreenshotTest {
           NavigationSuiteScaffold(
             navigationSuiteItems = {
               TopLevel.entries.forEach { t ->
-                item(selected = t == top, onClick = {}, icon = { Icon(if (t == top) t.selectedIcon else t.icon, null) }, label = { Text(stringResource(t.label)) })
+                item(selected = t == top, onClick = {}, icon = { Icon(if (t == top) t.selectedIcon else t.icon, null) }, label = { Text(stringResource(t.label), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) })
               }
             },
             containerColor = MaterialTheme.colorScheme.surface,

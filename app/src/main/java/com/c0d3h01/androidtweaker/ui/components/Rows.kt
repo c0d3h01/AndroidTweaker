@@ -80,13 +80,13 @@ fun SwitchRow(
       .alpha(fade),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    if (icon != null) {
+    if (icon != null && !compactWidth()) {
       IconBadge(icon)
       Spacer(Modifier.width(16.dp))
     }
     Column(Modifier.weight(1f)) {
       Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f, fill = false))
+        Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1.2f))
         if (badge != null) {
           Spacer(Modifier.width(8.dp))
           StatusPill(badge, MaterialTheme.colorScheme.tertiary)
@@ -132,7 +132,7 @@ fun NavRow(
       .alpha(if (enabled) 1f else 0.45f),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    if (icon != null) {
+    if (icon != null && !compactWidth()) {
       IconBadge(icon)
       Spacer(Modifier.width(16.dp))
     }
@@ -199,3 +199,7 @@ fun Reveal(visible: Boolean, content: @Composable () -> Unit) {
     exit = shrinkVertically(Motion.size) + fadeOut(Motion.effects()),
   ) { content() }
 }
+
+/** Phones narrower than 360 dp (or zoomed displays) drop decorative row icons to keep text readable. */
+@Composable
+internal fun compactWidth(): Boolean = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360
