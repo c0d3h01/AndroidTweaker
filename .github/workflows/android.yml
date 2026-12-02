@@ -19,15 +19,27 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
           cache: gradle
       - name: Set up Android SDK
         uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
         with:
           packages: platform-tools
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
+        run: sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
+      - name: Check committed release APK is current
+        run: make check-release
       - name: Check bundled shell scripts
         run: make test-shell
       - name: Build and test
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+        run: ./gradlew --no-daemon :domain:test :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+      - name: Upload screenshots and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-and-reports
+          path: |
+            app/build/outputs/roborazzi/
+            app/build/reports/lint-results-debug.*
+            app/build/reports/tests/
+          if-no-files-found: ignore

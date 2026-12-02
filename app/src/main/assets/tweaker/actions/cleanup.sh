@@ -52,6 +52,12 @@ restore_app() {
 }
 
 # apply_cleanup — the always-on part of the cleanup group.
+# phantom_reset — drop the phantom process override when the user turns the limit off.
+phantom_reset() {
+  device_config delete activity_manager max_phantom_processes >/dev/null 2>&1
+  log "clean: phantom process limit restored"
+}
+
 apply_cleanup() {
   if [ -n "${FEATURE_PHANTOM_LIMIT:-}" ]; then
     settings put global settings_enable_monitor_phantom_procs true >/dev/null 2>&1

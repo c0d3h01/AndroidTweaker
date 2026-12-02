@@ -21,6 +21,20 @@ doze_force() {
   log "doze: forced idle"
 }
 
+# doze_now — enter deep idle immediately, regardless of the screen-off switch.
+doze_now() {
+  dumpsys deviceidle force-idle >/dev/null 2>&1
+  log "doze: forced idle now"
+}
+
+# doze_unlist <pkg>... — undo whitelist entries the user removed.
+doze_unlist() {
+  for _pkg in "$@"; do
+    dumpsys deviceidle whitelist "-$_pkg" >/dev/null 2>&1
+    log "doze: whitelist -$_pkg"
+  done
+}
+
 doze_unforce() {
   dumpsys deviceidle unforce >/dev/null 2>&1
 }

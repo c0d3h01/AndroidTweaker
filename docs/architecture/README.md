@@ -1,54 +1,86 @@
-# Source architecture
+# Architecture
 
-AndroidTweaker uses one Android app module. Code is grouped by the feature a contributor wants to change. Kotlin packages are under `app/src/main/java/com/c0d3h01/androidtweaker/`; tests mirror those packages under `app/src/test/java/`.
+AndroidTweaker 3 is a rebuild of the app layer around unidirectional data flow, dependency injection and a pure domain module. The bundled shell engine (`app/src/main/assets/tweaker/`) is unchanged and remains the only code that touches kernel nodes.
 
-## Start reading here
+```
+┌──────────────────────────── :app (Android) ────────────────────────────┐
+│ feature/*   Compose screens ── ViewModels (StateFlow<UiState>)         │
+│      │                              │ actions                          │
+│ app/        NavigationSuiteScaffold, type-safe routes, access sheet    │
+│ ui/         theme (Material 3 + dynamic color), motion, components     │
+│      ▼                              ▼                                  │
+│ core/       engine ─ shell ─ data (DataStore, Room) ─ platform readers │
+│             automation ─ monitor ─ notify                              │
+│ BatteryMonitorService · TweakApplyService · BootReceiver · Tile · Widget│
+└──────────────────────────────────┬─────────────────────────────────────┘
+                                   │ depends on
+┌──────────────────────── :domain (pure Kotlin/JVM) ─────────────────────┐
+│ models · battery analysis & policies · profile/feature conf builders   │
+│ typed EngineCommand + shell script builders · telemetry parsers · logs │
+└────────────────────────────────────────────────────────────────────────┘
+```
 
-1. [MainActivity](../../app/src/main/java/com/c0d3h01/androidtweaker/MainActivity.kt) creates screen models and handles existing launch destinations.
-2. [AppScreen](../../app/src/main/java/com/c0d3h01/androidtweaker/app/AppScreen.kt) composes navigation; [AppDestination](../../app/src/main/java/com/c0d3h01/androidtweaker/app/AppDestination.kt) defines the sections.
-3. [BatteryScreen](../../app/src/main/java/com/c0d3h01/androidtweaker/battery/BatteryScreen.kt) routes the four battery tabs. [BatteryViewModel](../../app/src/main/java/com/c0d3h01/androidtweaker/battery/BatteryViewModel.kt) owns visible-page reads and actions.
-4. [BatteryMonitorService](../../app/src/main/java/com/c0d3h01/androidtweaker/BatteryMonitorService.kt) owns background lifecycle. Its policies, sessions, reports and notifications live in `battery/monitor/`.
-5. [BatteryRepository](../../app/src/main/java/com/c0d3h01/androidtweaker/battery/BatteryRepository.kt) owns existing local settings/history; `BatteryJson` preserves its format and `BatteryExport` creates share files.
-6. [ChargingController](../../app/src/main/java/com/c0d3h01/androidtweaker/charging/ChargingController.kt) handles optional root charging holds. [TweakEngine](../../app/src/main/java/com/c0d3h01/androidtweaker/engine/TweakEngine.kt) serializes privileged commands through [AccessManager](../../app/src/main/java/com/c0d3h01/androidtweaker/access/AccessManager.kt).
+## Modules
 
-## Ownership
+| Module | Plugin | Owns |
+| --- | --- | --- |
+| `:domain` | `kotlin.jvm` | Everything that can be decided without Android: models, health/drain/quality maths, alert and session policies, report schedule, `features.conf`/profile conf generation, `EngineCommand` and dispatcher script text, telemetry parsing, log classification, legacy 2.x preference/JSON decoding. Tests run on the plain JVM in milliseconds. |
+| `:app` | AGP 9 (built-in Kotlin), Compose, Hilt, KSP, Room | Android adapters, persistence, DI wiring, services, UI. |
+
+The compiler enforces the boundary: `:domain` cannot import Android, so policies stay testable.
+
+## Packages in `:app`
 
 | Package | Owns |
 | --- | --- |
-| `app` | Navigation, app state and cross-feature coordination |
-| `battery` | Readings/models, screen state, settings/history codec, export and formatting |
-| `battery/analysis` | Health, drain, screen-time calculations and the optional UsageStats adapter |
-| `battery/monitor` | Session state machine, alarm/report policies, notification delivery and cadence |
-| `battery/ui` | Live, health, usage and history panels; monitor/alert settings |
-| `charging` | Charging preferences/UI, root hold/release and separate screen-off automation |
-| `access` | Root/Shizuku transport, capability selection, connection UI and access metadata |
-| `engine` | Serialized dispatcher invocation, command policy, extraction/runtime files |
-| `profiles` | Named profiles, per-profile settings, display metadata, editor and apply state/controller |
-| `tuning` | Global setting persistence/configuration and controls grouped by purpose |
-| `device` | Public device overview, privileged telemetry and visible-only hardware state |
-| `settings` | Settings, diagnostics, logs and activity notifications |
-| `home` | Entry summary and feature shortcuts |
-| `ui/components`, `ui/theme` | Reusable presentation, colors and typography |
-| `common` | Small shared sensor-unit/time functions |
+| `app` | `AppRoot` (adaptive navigation suite, `NavHost`, snackbars, apply-failure dialog), `Route`/`TopLevel`, `AccessSheet`, `AppViewModel` |
+| `feature/home` | Dashboard: battery glance, one-tap profile switch, quick actions, system glance |
+| `feature/battery` | Battery screen (hero dial, live tiles, Live/Health/Usage/History panels) and Alerts & monitor settings |
+| `feature/tune` | Profiles (per-profile groups, presets, limits, boot reapply) and Features (charging, thermal, doze, maintenance, bloat, display, network, per-app modes), app picker |
+| `feature/device` | Device overview and the live hardware monitor |
+| `feature/settings` | Settings (shell access, updates, theme, dynamic color, pure black, haptics, notifications, sponsor link), Logs, Diagnostics (including the last on-device crash) |
+| `core/shell` | `RootShell` (one `su` session), `ShizukuShell`, and `ShellAccess` — the single place that picks a backend and publishes `AccessMode` |
+| `core/engine` | `EngineFiles` (versioned extraction), `TweakEngine` (serialized dispatcher runs, Shizuku staging), `TuningController` (one mutation gate, events for the UI) |
+| `core/data` | Typed JSON DataStores with one-shot migrations from 2.x SharedPreferences; Room `battery_history.db` with a one-shot import of the 2.x JSON history |
+| `core/platform` | `BatteryReader`, `HardwareReader`, `SystemStatusReader`, `UsageReader`, `AppCatalog` |
+| `core/automation` | Monitor-owned charging hold and screen-off automation |
+| `core/monitor` | `MonitorLauncher` — start/stop and lifecycle status of the foreground monitor |
+| `core/notify` | Channels (IDs unchanged), battery/alarm/report rendering, activity notices |
+| `core/update` | `UpdateManager` (GitHub stable releases → download → SHA-256 + same-signer check → `PackageInstaller`), daily `UpdateCheckWorker`, install receiver |
+| `ui/theme`, `ui/components`, `ui/text` | Design system and enum → string-resource mapping |
 
-## Follow a battery reading
+## Data flow
 
-Android battery APIs/readable files → `BatteryReader` → `BatteryMonitorService` → `SessionTracker`/`BatteryAlertPolicy` → `BatteryRepository` → battery tabs. `BatteryNotifications` renders policy decisions; `BatteryReportPolicy` checks opportunistic report windows. Visible-page refresh is lifecycle-cancelled and does not start an additional historical recorder.
+**Reading state.** Repositories expose `Flow`s; ViewModels `combine` them into one immutable `UiState` and `stateIn(WhileSubscribed(5s))`. Live sources (battery, hardware) are cold `flow { while(true) … }` loops, so polling stops automatically when the screen leaves composition — no manual lifecycle loops.
 
-Follow a tuning action: feature control → `ProfileController` → compatible preferences/configuration → `TweakEngine` mutex → `EngineCommandPolicy` and `AccessManager` → root/Shizuku → bundled dispatcher. Requested settings and successful physical read-back are different; this refactor does not add capability verification.
+**Changing state.** Screens call an actions interface (`BatteryActions`, `TuneActions`, `HomeActions`) that the ViewModel implements and previews/tests fake. Every privileged mutation goes through `TuningController`:
 
-## Boundaries
+```
+UI action → TuningController (busy gate, access + primary-user checks)
+          → TweakEngine (mutex, writes features.conf / <profile>.conf, Shizuku staging)
+          → Shell (RootShell | ShizukuShell) → bundled dispatcher.sh
+          → EngineResult → selection confirmed on success → TuningEvent → snackbar / dialog
+```
 
-Keep pure calculations free of Android/Compose and privileged backends. Keep Android reads and notification rendering in their named adapters. Screens render state and invoke feature actions; shell execution belongs to the engine. Do not add general `utils`, `helpers` or technical-layer dumping grounds.
+Feature switches are filtered by `TuningAccess.allowedChanges` against the live backend before they are persisted, then pushed to the engine with a 350 ms debounce.
 
-`TuningAccess` defines which groups need root vs shell access, while `TuningPanel` propagates disabled controls consistently. The mutation boundary checks the live backend before persisting changes. The three shell profile files contain their own direct, commented tweak operations; shared safety and detection live in `core/`, and global commands live in `actions/`. `BatterySensors` separates readable sensor fallback from the Android adapter and distinguishes missing current/voltage from measured power.
+**Updates.** `UpdatePolicy` in `:domain` picks the newest stable release above the installed `versionName`; the app verifies and installs it only after the user taps. See [releasing](../releasing.md).
 
-`TuningStore` deliberately retains the existing preference layout. `TuningSettings` combines a feature-owned `ChargingSettings` value with other global switches and renders the same shell configuration. The code has one config writer, not separate stores that could race. `BatteryReader` remains a concrete object; no unused source interface was added.
+**Background.** `BatteryMonitorService` is event driven (battery/screen broadcasts and DataStore changes wake it; timers only when `monitorRefreshDelayMs` asks). Each tick: read → `SessionTracker` → Room → `BatteryAlertPolicy` → `ReportSchedule` → notification/widget → charging and screen-off automation.
 
-Small root Android entry classes remain where they were for compatibility. In particular, widget/tile class identity is retained rather than creating wrappers just to move small files. The empty custom Application was removed. Service lifecycle remains in the root monitor service; extracted policies make a second generic monitor coordinator unnecessary.
+## UI system
 
-## Compatibility and follow-ups
+- Material 3 (Compose BOM 2026.11) with an "instrument panel" brand scheme (tuner-dial lime on graphite), optional dynamic color, light/dark/system and pure-black OLED mode.
+- `NavigationSuiteScaffold` gives a bottom bar on phones and a rail on tablets/foldables; content is width-capped at 840 dp.
+- Motion uses spring tokens only (`ui/theme/Motion.kt`): sprung gauges, odometer-style `RollingText`, sliding segmented control, fade-through between tabs, shared-axis slide for detail screens, press-scale on every tappable surface, and haptic ticks that respect the user's setting.
+- Interactive instruments: `DialGauge`, `RingGauge`, `LinearMeter`, `AreaChart` (press-and-drag scrubbing with a live readout), `Sparkline`, `SegmentBar`, per-core animated bars.
 
-See [preserved contracts](compatibility.md), [implementation ledger](progress.md), [source map](source-map.md) and [feature specs](../specs/README.md). Crash-safe sessions, CSV correction, backup restore, cadence/UI reconciliation and verified charging capability are separate behavior projects, not hidden refactor changes. Remaining hardcoded UI text requires a dedicated localization pass; resource IDs and existing string XML are preserved in this migration.
+## Rules for contributors
 
-See the [bundled engine tree and editing guide](engine-assets.md) for shell source ownership.
+- Put a calculation in `:domain` if it does not need Android. Add a JVM test next to it.
+- Screens render `UiState` and call actions; they never touch stores, shells or the engine.
+- All privileged work goes through `TuningController` or (for background automation) `TweakEngine` with a `Shell` from `ShellAccess`. Root is requested only by a user action (connecting, or tapping something that needs root) or an authorized boot reapply. Once granted, `ShellAccess.restore()` quietly reopens the session on later process starts (app, monitor); a denial clears the remembered consent.
+- User-facing text lives in `res/values/strings*.xml`; map domain enums in `ui/text/Labels.kt`.
+- Bump `TweakEngine.ENGINE_VERSION` when bundled scripts change.
+
+See [compatibility contracts](compatibility.md) and the [engine asset guide](engine-assets.md).

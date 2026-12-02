@@ -1,0 +1,183 @@
+package com.c0d3h01.androidtweaker.feature.settings
+
+import android.os.Build
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AdminPanelSettings
+import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Contrast
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Receipt
+import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.c0d3h01.androidtweaker.R
+import com.c0d3h01.androidtweaker.app.LocalShowAccess
+import com.c0d3h01.androidtweaker.app.Route
+import com.c0d3h01.androidtweaker.core.engine.TweakEngine
+import com.c0d3h01.androidtweaker.domain.settings.ThemeMode
+import com.c0d3h01.androidtweaker.ui.components.AppCard
+import com.c0d3h01.androidtweaker.ui.components.IconBadge
+import com.c0d3h01.androidtweaker.ui.components.InfoRow
+import com.c0d3h01.androidtweaker.ui.components.NavRow
+import com.c0d3h01.androidtweaker.ui.components.Reveal
+import com.c0d3h01.androidtweaker.ui.components.RowDivider
+import com.c0d3h01.androidtweaker.ui.components.RowGroup
+import com.c0d3h01.androidtweaker.ui.components.ScreenScaffold
+import com.c0d3h01.androidtweaker.ui.components.SectionHeader
+import com.c0d3h01.androidtweaker.ui.components.SegmentedControl
+import com.c0d3h01.androidtweaker.ui.components.StatusPill
+import com.c0d3h01.androidtweaker.ui.components.SwitchRow
+import com.c0d3h01.androidtweaker.ui.components.VSpace
+import com.c0d3h01.androidtweaker.ui.text.label
+import com.c0d3h01.androidtweaker.ui.theme.LocalSignals
+
+@Composable
+fun SettingsScreen(onOpen: (Route) -> Unit, model: SettingsViewModel = hiltViewModel()) {
+  val state by model.state.collectAsStateWithLifecycle()
+  val update by model.updateState.collectAsStateWithLifecycle()
+  val updateActions = remember(model) {
+    object : UpdateActions {
+      override fun check() = model.updates.checkNow()
+      override fun download(info: com.c0d3h01.androidtweaker.domain.update.UpdateInfo) = model.updates.download(info)
+      override fun cancel() = model.updates.cancelDownload()
+      override fun install() = model.updates.install()
+      override fun skip(info: com.c0d3h01.androidtweaker.domain.update.UpdateInfo) = model.updates.skip(info)
+      override fun openPage(url: String) {
+        model.openUrl(url)
+      }
+      override fun setAutoCheck(enabled: Boolean) = model.updates.setAutoCheck(enabled)
+    }
+  }
+  val showAccess = LocalShowAccess.current
+  val askNotifications = com.c0d3h01.androidtweaker.ui.components.rememberNotificationPermission()
+  val context = LocalContext.current
+  val signals = LocalSignals.current
+  val version = model.updates.currentVersion
+  LifecycleResumeEffect(Unit) {
+    model.refresh()
+    onPauseOrDispose {}
+  }
+
+  ScreenScaffold(title = stringResource(R.string.nav_settings)) {
+    item(key = "access") {
+      SectionHeader(stringResource(R.string.access_title))
+      AppCard(onClick = showAccess) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          IconBadge(Icons.Rounded.AdminPanelSettings, if (state.mode.isRoot) signals.good else if (state.mode.hasShell) signals.info else MaterialTheme.colorScheme.error)
+          Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
+            Text(stringResource(state.mode.label), style = MaterialTheme.typography.titleMedium)
+            Text(
+              state.root?.takeIf { it.granted }?.let { listOfNotNull(it.manager, it.managerVersion).joinToString(" ") }
+                ?: stringResource(if (state.mode.hasShell) R.string.settings_access_ready else R.string.settings_access_none),
+              style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+          FilledTonalButton(onClick = showAccess) { Text(stringResource(R.string.settings_manage)) }
+        }
+        state.root?.takeIf { it.granted }?.let { root ->
+          VSpace(8.dp)
+          root.selinux?.let { InfoRow("SELinux", it) }
+          root.suPath?.let { InfoRow("su", it) }
+        }
+      }
+    }
+    item(key = "updates") {
+      SectionHeader(stringResource(R.string.settings_updates))
+      UpdateCard(model.updates.currentVersion, update, state.app.autoUpdateCheck, state.app.lastUpdateCheck, updateActions)
+    }
+    item(key = "appearance") {
+      SectionHeader(stringResource(R.string.settings_appearance))
+      RowGroup {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(Icons.Rounded.DarkMode)
+            Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 16.dp))
+          }
+          VSpace(12.dp)
+          SegmentedControl(ThemeMode.entries.map { stringResource(it.label) }, state.app.theme.ordinal, { i -> model.update { it.copy(theme = ThemeMode.entries[i]) } })
+        }
+        RowDivider()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+          SwitchRow(stringResource(R.string.settings_dynamic), state.app.dynamicColor, { v -> model.update { it.copy(dynamicColor = v) } }, description = stringResource(R.string.settings_dynamic_desc), icon = Icons.Rounded.Palette)
+          RowDivider()
+        }
+        SwitchRow(stringResource(R.string.settings_black), state.app.pureBlack, { v -> model.update { it.copy(pureBlack = v) } }, description = stringResource(R.string.settings_black_desc), icon = Icons.Rounded.Contrast)
+        RowDivider()
+        SwitchRow(stringResource(R.string.settings_haptics), state.app.haptics, { v -> model.update { it.copy(haptics = v) } }, description = stringResource(R.string.settings_haptics_desc), icon = Icons.Rounded.Vibration)
+      }
+    }
+    item(key = "notifications") {
+      SectionHeader(stringResource(R.string.settings_notifications))
+      RowGroup {
+        SwitchRow(stringResource(R.string.channel_activity_name), state.app.activityNotifications, { v -> if (v) askNotifications(); model.update { it.copy(activityNotifications = v) } }, description = stringResource(R.string.channel_activity_desc), icon = Icons.Rounded.Notifications)
+        Reveal(state.app.activityNotifications && !state.notificationsAllowed) {
+          Column {
+            RowDivider()
+            NavRow(stringResource(R.string.settings_notifications_blocked), description = stringResource(R.string.settings_notifications_blocked_desc), onClick = model::openNotificationSettings)
+          }
+        }
+        RowDivider()
+        NavRow(stringResource(R.string.battery_alerts), description = stringResource(R.string.settings_battery_alerts_desc), icon = Icons.Rounded.BatteryChargingFull) { onOpen(Route.BatteryAlerts) }
+      }
+    }
+    item(key = "tools") {
+      SectionHeader(stringResource(R.string.settings_tools))
+      RowGroup {
+        NavRow(stringResource(R.string.logs_title), description = stringResource(R.string.settings_logs_desc), icon = Icons.Rounded.Receipt) { onOpen(Route.Logs) }
+        RowDivider()
+        NavRow(stringResource(R.string.diag_title), description = stringResource(R.string.settings_diag_desc), icon = Icons.Rounded.Science) { onOpen(Route.Diagnostics) }
+      }
+    }
+    item(key = "support") {
+      SectionHeader(stringResource(R.string.settings_support))
+      AppCard(onClick = model::openSponsors, container = MaterialTheme.colorScheme.tertiaryContainer) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          IconBadge(Icons.Rounded.Favorite, MaterialTheme.colorScheme.onTertiaryContainer)
+          Column(Modifier.weight(1f).padding(start = 16.dp)) {
+            Text(stringResource(R.string.settings_support_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onTertiaryContainer)
+            Text(stringResource(R.string.settings_support_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
+          }
+        }
+      }
+    }
+    item(key = "about") {
+      SectionHeader(stringResource(R.string.settings_about))
+      RowGroup {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+          InfoRow(stringResource(R.string.settings_version), version)
+          InfoRow(stringResource(R.string.settings_engine), TweakEngine.ENGINE_VERSION)
+          state.selection.profile?.let { InfoRow(stringResource(R.string.settings_active_profile), stringResource(it.label)) }
+        }
+        RowDivider()
+        NavRow(stringResource(R.string.settings_source), description = "github.com/c0d3h01/AndroidTweaker", icon = Icons.Rounded.Code) {
+          model.openUrl("https://github.com/c0d3h01/AndroidTweaker")
+        }
+      }
+      if (state.engine.busy) {
+        VSpace(8.dp)
+        StatusPill(stringResource(R.string.engine_running), MaterialTheme.colorScheme.primary, dot = true)
+      }
+    }
+  }
+}
+

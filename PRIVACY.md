@@ -1,0 +1,44 @@
+# Privacy policy
+
+_Last updated: 2 December 2026 · applies to AndroidTweaker 3.1 and later_
+
+AndroidTweaker is an open-source app that runs entirely on your device. It has no accounts, analytics, advertising, crash reporting service or third-party SDKs that collect data.
+
+## Data the app keeps on your device
+
+| Data | Why | Where |
+| --- | --- | --- |
+| Battery samples (24 hours) and charge/discharge sessions | Charts, health, history, reports | App storage (`battery_history.db`) |
+| Your settings and tuning choices | Restore your configuration | App storage (`files/datastore/`) |
+| Engine log and the last crash report | Troubleshooting, shown in Logs and Diagnostics | App storage |
+| App usage time (only with the optional Usage access grant) | "Apps since last charge" | Read live from Android; not stored |
+
+You can delete battery history from Battery → History, or clear all app data from Android's app settings. Android's own backup (if you enable it) may include settings and battery history. It never includes logs, crash reports or downloaded updates.
+
+## Network
+
+The only network traffic is the **update check**:
+
+- `GET https://api.github.com/repos/c0d3h01/AndroidTweaker/releases`, once a day and when you tap Check for updates;
+- a download of the release APK from GitHub when you choose to update.
+
+These requests carry no identifiers beyond what any HTTPS request does (your IP address and a generic `AndroidTweaker-Updater` user agent). GitHub's [privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) applies to those requests. You can turn off automatic checks in Settings → Updates.
+
+## Sharing
+
+Exports, logs and diagnostics leave your device only when you share them through the Android share sheet, to the app you choose.
+
+## Permissions
+
+| Permission | Used for |
+| --- | --- |
+| Notifications | Monitor notification, alarms, reports, update notice |
+| Foreground service, boot completed | Background monitor; profile reapply after reboot |
+| Usage access (optional, user-granted) | Per-app screen time |
+| Internet, network state | Update check and download |
+| Install packages | Installing an update you confirmed |
+| Shizuku (optional) | Running tuning commands without root |
+
+## Contact
+
+Questions: open a [discussion](https://github.com/c0d3h01/AndroidTweaker/discussions). Security issues: see [SECURITY.md](SECURITY.md).

@@ -17,6 +17,14 @@ apply_apps() {
   fi
 }
 
+# apps_standard <pkg>... — return apps the user removed from a list to the default game mode.
+apps_standard() {
+  for _pkg in "$@"; do
+    cmd game mode standard "$_pkg" >/dev/null 2>&1
+    log "apps: $_pkg -> standard"
+  done
+}
+
 # apps_reset — drop every per-app override this engine may have written.
 apps_reset() {
   for _pkg in ${FEATURE_HEAVY:-} ${FEATURE_LIGHT:-}; do

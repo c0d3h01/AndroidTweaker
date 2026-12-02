@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_estimate_pending">Estimating…</string>
+    <string name="home_quick_profile">Quick profile</string>
+    <string name="home_quick_actions">Quick actions</string>
+    <string name="home_doze_now">Doze now</string>
+    <string name="home_reapply_features">Reapply switches</string>
+    <string name="home_system">System</string>
+    <string name="home_cpu_load">CPU load</string>
+</resources>

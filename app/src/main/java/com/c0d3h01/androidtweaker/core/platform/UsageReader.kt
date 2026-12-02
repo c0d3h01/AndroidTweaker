@@ -1,0 +1,52 @@
+package com.c0d3h01.androidtweaker.core.platform
+
+import android.app.AppOpsManager
+import android.app.usage.UsageStatsManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import com.c0d3h01.androidtweaker.domain.battery.AppUsage
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Optional UsageStats adapter for "which apps ran during this discharge". */
+@Singleton
+class UsageReader @Inject constructor(@ApplicationContext private val context: Context) {
+  fun hasAccess(): Boolean {
+    val ops = context.getSystemService(AppOpsManager::class.java) ?: return false
+    val mode = if (Build.VERSION.SDK_INT >= 29) {
+      ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), context.packageName)
+    } else {
+      @Suppress("DEPRECATION")
+      ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), context.packageName)
+    }
+    return mode == AppOpsManager.MODE_ALLOWED
+  }
+
+  fun settingsIntent(): Intent =
+    Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:${context.packageName}"))
+      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+  fun apps(since: Long, limit: Int = 8): List<AppUsage> {
+    if (!hasAccess()) return emptyList()
+    val manager = context.getSystemService(UsageStatsManager::class.java) ?: return emptyList()
+    val stats = manager.queryUsageStats(UsageStatsManager.INTERVAL_BEST, since, System.currentTimeMillis()).orEmpty()
+    val grouped = linkedMapOf<String, Pair<Long, Int>>()
+    for (stat in stats) {
+      val previous = grouped[stat.packageName]
+      grouped[stat.packageName] = (previous?.first ?: 0L) + stat.totalTimeInForeground to
+        (previous?.second ?: 0) + if (stat.lastTimeUsed >= since) 1 else 0
+    }
+    val total = grouped.values.sumOf { it.first }.coerceAtLeast(1L)
+    val pm = context.packageManager
+    return grouped.entries.filter { it.value.first >= 30_000 }.sortedByDescending { it.value.first }.take(limit)
+      .map { (pkg, value) ->
+        val label = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }
+          .getOrDefault(pkg.substringAfterLast('.'))
+        AppUsage(pkg, label, value.first, value.second, value.first.toFloat() / total)
+      }
+  }
+}

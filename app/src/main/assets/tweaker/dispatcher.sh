@@ -31,10 +31,13 @@ usage: dispatcher.sh <command>
   apply <battery|balanced|performance>
   feature                     apply the global feature switches
   charge [reset]              enforce or release the monitor's charging hold
-  doze [force|restore]        idle timings, forced idle, or restore
+  doze [force|now|restore]    idle timings, forced idle, or restore
+  doze unlist <pkg>...        remove packages from the doze whitelist
   throttle <on|off>           thermal throttling
   clean <ram|cache|logs|art>  one-shot maintenance
   apps | apps-reset           per-app game-mode profiles
+  apps-standard <pkg>...      return packages to the standard game mode
+  phantom-reset               restore the stock phantom process limit
   bloat                       remove the selected bloatware for user 0
   bg-kill | power-save on|off | datasaver on|off
   restore <pkg>               reinstall an app removed for the user
@@ -106,7 +109,12 @@ doze)
   load_features
   case "${2:-apply}" in
   force) doze_force ;;
+  now) doze_now ;;
   unforce) doze_unforce ;;
+  unlist)
+    shift 2
+    doze_unlist "$@"
+    ;;
   restore) doze_restore ;;
   *) apply_doze_features ;;
   esac
@@ -135,6 +143,13 @@ apps)
 apps-reset)
   load_features
   apps_reset
+  ;;
+apps-standard)
+  shift
+  apps_standard "$@"
+  ;;
+phantom-reset)
+  phantom_reset
   ;;
 bloat)
   load_features

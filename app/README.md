@@ -1,20 +1,19 @@
 # AndroidTweaker App
 
-The `app` module builds a Kotlin and Jetpack Compose Material 3 APK. It supports Android 8.0 (API 26) and later and targets Android 16 (API 36).
+The `app` module builds a Kotlin and Jetpack Compose Material 3 APK for Android 8.0 (API 26) and later, targeting API 36 (compiled against 37.2). Pure logic lives in the sibling [`:domain`](../domain) module.
 
 ## Architecture
 
-Read the [source architecture guide](../docs/architecture/README.md) for package ownership and a contributor walkthrough.
+Read the [architecture guide](../docs/architecture/README.md). In short:
 
-- `MainActivity` hosts `app/AppScreen`; `app/AppViewModel` coordinates access and app-wide messages. `profiles/ProfileController` owns serialized tuning mutations, while `device/HardwareViewModel` owns visible-only hardware state.
-- `battery/BatteryViewModel` owns visible-page refresh and actions. `BatteryMonitorService` owns opted-in background collection and delegates to `battery/monitor` for sessions, alarms, reports and notification rendering.
-- `battery/BatteryRepository` retains local settings/history; `BatteryJson` preserves existing serialized formats and `BatteryExport` creates local share files. Pure health/drain calculations live in `battery/analysis`.
-- `access/RootConnection` and `access/ShizukuConnection` provide optional privilege. Public device/battery reads do not request root. ADB-backed Shizuku remains limited to shell-level operations.
-- `engine/TweakEngine` serializes bundled dispatcher commands. `charging/ChargingController` owns charge holds/restoration; `charging/ScreenOffAutomation` owns screen transitions. Runtime paths and stored keys remain compatible.
+- **UI** — `app/AppRoot` hosts an adaptive `NavigationSuiteScaffold` with type-safe routes; each `feature/*` screen renders a `UiState` from its Hilt ViewModel and calls an actions interface.
+- **Core** — `core/shell/ShellAccess` chooses root or Shizuku; `core/engine/TuningController` gates every privileged mutation and `TweakEngine` runs the bundled dispatcher; `core/data` persists typed DataStores and a Room history database.
+- **Updates** — `core/update` checks GitHub releases daily, verifies downloads (SHA-256, package, version, signer) and installs through `PackageInstaller` after the user confirms.
+- **Background** — `BatteryMonitorService` records history, alarms and reports and runs charging/screen-off automation; `TweakApplyService` reapplies an authorized profile after boot.
 
-Battery records, settings, and diagnostic logs stay on the device. Exports use the Android share sheet. App usage is available through the optional Android Usage Access grant.
+Battery records, settings and logs stay on the device. Exports use the Android share sheet. App usage needs the optional Usage Access grant.
 
-Software charging holds require a running monitor and a root connection. Pause attempts to restore the original values of the nodes AndroidTweaker changed. If Android force-stops the app during a hold, reconnect root and restart monitoring with charging rules disabled to restore those values.
+Software charging holds require a running monitor and root. Pausing the monitor restores the nodes AndroidTweaker changed. If Android force-stops the app during a hold, reconnect root and restart monitoring with charging rules disabled to restore them.
 
 ## Release signing
 
@@ -27,8 +26,8 @@ KEY_ALIAS=androidtweaker
 KEY_PASSWORD=your-key-password
 ```
 
-`make release` writes `app/release/androidtweaker.apk`. Use a private key for distribution. The historical shared development key is unsuitable for public releases. In-place Android upgrades require the same package ID and a compatible signing certificate.
+`make release` writes `app/release/androidtweaker.apk`, signed with the project key (certificate SHA-256 `18:D6:52:77…:46:C5`), the same key as the published releases. If Android says "App not installed", run `make install-doctor` with the phone connected over ADB: it compares the built APK with the installed copy and names the cause (different key, or a downgrade). Use a private key for distribution. In-place upgrades require the same package ID and a compatible signing certificate.
 
 ## Verification
 
-Run `make check` for JVM tests, shell syntax, and the simulated charging policy. On stock Android, verify that the Device screen loads without a privilege prompt. Enable battery monitoring, background the app, and check the notification and Pause action. For privileged changes, test on a device with the relevant backend and verify the resulting system setting. Check reboot reapply separately with direct root.
+Run `make check` for domain and app JVM tests (including screenshot rendering), shell syntax and the simulated charging policy. On a device: confirm the 2.x settings and history survive an in-place upgrade; the Device screen loads without a privilege prompt; the monitor notification and Pause action work in the background; privileged changes apply with root and are refused cleanly for Shizuku (ADB); reboot reapply works with direct root.

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and device reports
+    url: https://github.com/c0d3h01/AndroidTweaker/discussions
+    about: Ask how something works or share how AndroidTweaker behaves on your device.
+  - name: Report a security issue privately
+    url: https://github.com/c0d3h01/AndroidTweaker/security/advisories/new
+    about: Please don't open public issues for security problems.

@@ -1,0 +1,170 @@
+package com.c0d3h01.androidtweaker.core.engine
+
+import android.content.Context
+import android.os.UserManager
+import com.c0d3h01.androidtweaker.core.common.ApplicationScope
+import com.c0d3h01.androidtweaker.core.data.store.ProfileOverridesStore
+import com.c0d3h01.androidtweaker.core.data.store.TuningStore
+import com.c0d3h01.androidtweaker.core.monitor.MonitorLauncher
+import com.c0d3h01.androidtweaker.core.notify.ActivityNotifier
+import com.c0d3h01.androidtweaker.core.shell.ShellAccess
+import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
+import com.c0d3h01.androidtweaker.domain.engine.EngineResult
+import com.c0d3h01.androidtweaker.domain.tuning.Profile
+import com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings
+import com.c0d3h01.androidtweaker.domain.tuning.TuningAccess
+import com.c0d3h01.androidtweaker.domain.tuning.TuningFeature
+import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import com.c0d3h01.androidtweaker.domain.engine.FeatureTransitions
+
+/** What is running right now; drives progress UI across every screen. */
+data class EngineActivity(
+  val running: EngineCommand? = null,
+  val lastResult: EngineResult? = null,
+  val lastCommand: EngineCommand? = null,
+) {
+  val busy: Boolean get() = running != null
+  val pendingProfile: Profile? get() = (running as? EngineCommand.Apply)?.profile
+}
+
+/** One-shot outcomes the UI turns into snackbars or dialogs. */
+sealed interface TuningEvent {
+  data class Applied(val profile: Profile) : TuningEvent
+  data class ApplyFailed(val profile: Profile, val result: EngineResult) : TuningEvent
+  data class CommandDone(val command: EngineCommand, val result: EngineResult) : TuningEvent
+  data object FeaturesFailed : TuningEvent
+  data class Refused(val reason: Reason) : TuningEvent
+
+  enum class Reason { NO_SHELL, ROOT_REQUIRED, PRIMARY_USER_REQUIRED, BUSY }
+}
+
+/**
+ * Every tuning mutation goes through here: one gate, one engine, consistent
+ * access checks, and results published to whoever is listening.
+ */
+@Singleton
+class TuningController @Inject constructor(
+  @ApplicationContext private val context: Context,
+  @ApplicationScope private val scope: CoroutineScope,
+  private val engine: TweakEngine,
+  private val access: ShellAccess,
+  private val tuning: TuningStore,
+  private val overrides: ProfileOverridesStore,
+  private val activity: ActivityNotifier,
+  private val monitor: MonitorLauncher,
+) {
+  private val mutableState = MutableStateFlow(EngineActivity())
+  val state: StateFlow<EngineActivity> = mutableState.asStateFlow()
+
+  private val mutableEvents = MutableSharedFlow<TuningEvent>(extraBufferCapacity = 8)
+  val events: SharedFlow<TuningEvent> = mutableEvents.asSharedFlow()
+
+  private val featureLock = Mutex()
+  private var featureJob: Job? = null
+  /** Settings as the device last saw them; undo commands are computed against this. */
+  private var appliedFeatures: TuningSettings? = null
+
+  fun apply(profile: Profile) = launchCommand(EngineCommand.Apply(profile))
+
+  fun run(command: EngineCommand) = launchCommand(command)
+
+  /**
+   * Persists only what the live backend can enforce, then (debounced) pushes the
+   * switches and undoes whatever was turned off since the last push.
+   */
+  fun updateFeatures(change: (TuningSettings) -> TuningSettings) {
+    scope.launch {
+      featureLock.withLock {
+        val mode = access.restore()
+        var before: TuningSettings? = null
+        var changed = false
+        tuning.update { current ->
+          before = current
+          TuningAccess.allowedChanges(current, change(current), mode).also { changed = it != current }
+        }
+        if (!changed || !mode.hasShell) return@withLock
+        // Charging rules and screen-off automations are enforced by the monitor; start it for them.
+        val after = tuning.current()
+        val needsMonitor = after.charging.active || after.screenAutomation
+        val newlyNeeded = needsMonitor && before?.let { !(it.charging.active || it.screenAutomation) } != false
+        if (newlyNeeded) monitor.enable()
+        if (appliedFeatures == null) appliedFeatures = before
+        featureJob?.cancel()
+        featureJob = scope.launch {
+          delay(350)
+          featureLock.withLock { pushFeatures() }
+        }
+      }
+    }
+  }
+
+  private suspend fun pushFeatures() {
+    val shell = access.current() ?: return
+    val target = tuning.current()
+    val base = appliedFeatures ?: target
+    var ok = engine.run(shell, EngineCommand.Feature).ok
+    FeatureTransitions.followUps(base, target).forEach { ok = engine.run(shell, it).ok && ok }
+    appliedFeatures = null
+    if (!ok) mutableEvents.tryEmit(TuningEvent.FeaturesFailed)
+  }
+
+  fun updateProfile(profile: Profile, change: (ProfileSettings) -> ProfileSettings) {
+    scope.launch {
+      if (!TuningFeature.PROFILES.available(access.restore()) || state.value.busy) return@launch
+      overrides.update { it.with(profile, change(it[profile])) }
+    }
+  }
+
+  private fun launchCommand(command: EngineCommand) {
+    if (state.value.busy) {
+      mutableEvents.tryEmit(TuningEvent.Refused(TuningEvent.Reason.BUSY))
+      return
+    }
+    if (command.requiresPrimaryUser && context.getSystemService(UserManager::class.java)?.isSystemUser != true) {
+      mutableEvents.tryEmit(TuningEvent.Refused(TuningEvent.Reason.PRIMARY_USER_REQUIRED))
+      return
+    }
+    mutableState.update { it.copy(running = command) }
+    scope.launch {
+      val result = try {
+        // A tap is consent: ask for root here if nothing suitable is connected.
+        val shell = access.obtain(requireRoot = command.requiresRoot)
+        if (shell == null) {
+          val reason = if (access.current() == null) TuningEvent.Reason.NO_SHELL else TuningEvent.Reason.ROOT_REQUIRED
+          mutableEvents.tryEmit(TuningEvent.Refused(reason))
+          return@launch
+        }
+        engine.run(shell, command)
+      } finally {
+        mutableState.update { it.copy(running = null) }
+      }
+      mutableState.update { it.copy(lastResult = result, lastCommand = command) }
+      when (command) {
+        is EngineCommand.Apply -> if (result.ok) {
+          activity.profileApplied(command.profile)
+          mutableEvents.tryEmit(TuningEvent.Applied(command.profile))
+        } else {
+          mutableEvents.tryEmit(TuningEvent.ApplyFailed(command.profile, result))
+        }
+        else -> mutableEvents.tryEmit(TuningEvent.CommandDone(command, result))
+      }
+      access.refresh()
+    }
+  }
+}

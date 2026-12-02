@@ -1,37 +1,50 @@
 # Contributing
 
-Start with the [source architecture guide](docs/architecture/README.md) and [feature specifications](docs/specs/README.md). The app has one Gradle module and feature-oriented Kotlin packages. Keep changes small enough to review by behavior.
+Thanks for helping. Start with the [architecture guide](docs/architecture/README.md): the code is split into a pure `:domain` module and the Android `:app` module (`feature/`, `core/`, `ui/`).
 
-## Build and checks
+## Set up
 
-Use JDK 17 and an Android SDK with API 36. Set `JAVA_HOME` and `ANDROID_HOME`, then run:
+JDK 17 or newer and an Android SDK with platform `android-37.2`. Set `JAVA_HOME` and `ANDROID_HOME`, then:
 
 ```sh
-make doctor
-make check
-./gradlew :app:assembleDebug :app:assembleRelease :app:lintDebug
+make doctor   # toolchain check
+make check    # domain + app JVM tests, screenshot rendering, shell checks
+make debug    # debug APK
 ```
 
-`make release` stages a signed development build; see [signing instructions](app/README.md). The committed development key is public. Do not use it as a private distribution identity or commit private signing credentials. Existing installations require a compatible certificate for upgrades.
+## Making a change
 
-## Make a change
+- **Logic without Android** (calculations, policies, engine command text, parsers) belongs in `:domain`, with a JVM test next to it.
+- **Screens** render a `UiState` and call an actions interface implemented by their ViewModel. They never touch stores, shells or the engine directly.
+- **Privileged work** goes through `TuningController` (user actions) or `TweakEngine` with a `Shell` from `ShellAccess` (background automation). Root is only requested after a user action.
+- **Strings** go in `res/values/strings*.xml`. Domain enums map to them in `ui/text/Labels.kt`.
+- **Engine scripts** (`app/src/main/assets/tweaker/`) must stay `/system/bin/sh`-compatible, quote paths, and bump `TweakEngine.ENGINE_VERSION`. Add a case to `app/src/test/shell/` for new commands.
+- **Installed-state contracts** (component names, intents, notification IDs, stored formats) are listed in [compatibility.md](docs/architecture/compatibility.md). Changing them needs a migration.
 
-Find the owning feature package first. Battery calculations belong in `battery/analysis`; monitoring decisions in `battery/monitor`; charging holds in `charging`; transport in `access`; dispatcher execution in `engine`. Keep feature panels local and share only presentation used by several features.
+Style: two-space indentation, PascalCase types and composables, camelCase members, snake_case resources.
 
-Use two-space Kotlin/shell indentation, PascalCase types/composables, camelCase functions/properties and snake_case resource names. Put new user-facing strings in Android resources. Prefer names that describe the job over Helper/Manager/Utils abstractions. Add comments for units, device differences and recovery invariants.
+## Every app change ships an APK
 
-For behavior changes, add regression tests that exercise the real calculation/state transition. Move tests with their production feature. Run JVM tests, shell checks, build and lint. Shell assets require `/system/bin/sh` compatibility, quoted paths and an engine version bump when changed.
+In the same commit or pull request:
 
-Preserve preference keys, profile codes, external intent values, notification channels and Android component identities. A source rename does not authorize changing an installed-state contract. See the [compatibility inventory](docs/architecture/compatibility.md).
+1. bump `versionCode` (and `versionName` for user-visible changes) in `app/build.gradle.kts`;
+2. run `make release`;
+3. commit the updated `app/release/androidtweaker.apk`.
 
-## Device validation
+CI fails if the committed APK's version doesn't match the source (`make check-release`).
 
-Non-root paths must work without root prompts. Test denied notifications/Usage Access and absent/denied Shizuku/root. Charging or boot changes also need a compatible rooted physical device: record model, Android version, backend, actual hold/release/read-back and recovery/reboot results. Unit tests or a successful shell exit do not establish hardware compatibility.
+## Pull requests
 
-## Pull requests and reports
+- Use Conventional Commits (`feat:`, `fix:`, `docs:`, `build:` …).
+- Describe the user-visible change and link issues.
+- List what you verified, attaching the screenshots CI renders (artifact *screenshots-and-reports*) for UI changes.
+- For engine, charging or boot changes, record the rooted device you tested on (model, Android version, backend) and the observed result. Unit tests can't prove hardware behavior.
+- Add a line to `CHANGELOG.md` under an *Unreleased* heading.
 
-Use Conventional Commit messages. Explain the user-visible result, linked issue, verification and limitations; attach screenshots for UI changes. Update the corresponding feature spec. Separate structural moves from changes in defaults or algorithms.
+Maintainers publish by tagging. See [releasing](docs/releasing.md).
 
-Use repository issues for reproducible bugs and feature proposals. For sensitive reports, use the repository's private security-reporting option if the maintainer has enabled it; do not post private credentials or unpublished exploit details in a public issue. No private reporting address is established by this document.
+## Reports
 
-Retain the existing LICENSE and review [third-party notices](THIRD_PARTY_NOTICES.md). Check provenance and redistribution notices for any added code, fonts or assets. Public-release maintainers must complete the bundled-asset notice audit before claiming distribution readiness.
+- Bugs and feature requests: [issues](https://github.com/c0d3h01/AndroidTweaker/issues/new/choose). Attach the Diagnostics share.
+- Security problems: private reporting, as described in [SECURITY.md](SECURITY.md).
+- Added code, fonts or images must be compatible with MIT redistribution. Record them in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

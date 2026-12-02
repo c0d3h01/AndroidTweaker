@@ -1,0 +1,49 @@
+name: Bug report
+description: Something doesn't work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting. The Diagnostics share (Settings → Diagnostics → Share) answers most of our questions at once.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Tune → Features
+        2. Turn on …
+        3. …
+  - type: input
+    id: version
+    attributes:
+      label: AndroidTweaker version
+      placeholder: Settings → About, e.g. 3.1.0
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version
+      placeholder: e.g. Pixel 9 Pro, Android 16
+    validations:
+      required: true
+  - type: dropdown
+    id: access
+    attributes:
+      label: Shell access
+      options: [None, Root (Magisk), Root (KernelSU), Root (APatch), Shizuku (ADB), Shizuku (root)]
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics and logs
+      description: Paste the Diagnostics share, and relevant lines from Settings → Logs.
+      render: text

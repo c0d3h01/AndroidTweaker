@@ -1,0 +1,106 @@
+name: Release
+
+# Push a tag that matches versionName in app/build.gradle.kts, e.g. `v3.1.0`.
+# Stable tags (vX.Y.Z) become the latest release that installed apps update to;
+# tags with a suffix (v3.2.0-beta.1) are published as pre-releases and ignored
+# by the in-app updater.
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: platform-tools
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
+
+      - name: Check the tag matches the app version
+        id: version
+        run: |
+          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$tag" != "$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match versionName $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          case "$version" in *-*) echo "prerelease=true" >> "$GITHUB_OUTPUT" ;; *) echo "prerelease=false" >> "$GITHUB_OUTPUT" ;; esac
+
+      - name: Test
+        run: |
+          make test-shell
+          ./gradlew --no-daemon :domain:test :app:testDebugUnitTest :app:lintDebug
+
+      - name: Build signed APK
+        run: ./gradlew --no-daemon :app:assembleRelease
+
+      - name: Package
+        run: |
+          mkdir dist
+          apk="dist/androidtweaker-${{ steps.version.outputs.version }}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$apk" | head -n 3
+          (cd dist && sha256sum "$(basename "$apk")" > "$(basename "$apk").sha256")
+          cat dist/*.sha256
+
+      - name: Write release notes
+        run: |
+          previous=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "${GITHUB_REF_NAME}^" 2>/dev/null || true)
+          {
+            echo "## Changes"
+            if [ -n "$previous" ]; then
+              git log --no-merges --pretty='- %s' "$previous..$GITHUB_REF_NAME"
+            else
+              git log --no-merges --pretty='- %s' -n 30 "$GITHUB_REF_NAME"
+            fi
+            echo
+            echo "## Install"
+            echo "Download \`androidtweaker-${{ steps.version.outputs.version }}.apk\`. Installed copies update from **Settings → Updates**."
+            echo "Verify with \`sha256sum -c androidtweaker-${{ steps.version.outputs.version }}.apk.sha256\`."
+          } > notes.md
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags="--latest"
+          [ "${{ steps.version.outputs.prerelease }}" = "true" ] && flags="--prerelease"
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # A maintainer published this tag by hand; replace its assets with the CI-built ones.
+            gh release upload "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "AndroidTweaker ${{ steps.version.outputs.version }}" \
+              --notes-file notes.md $flags
+          fi
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-screenshots
+          path: app/build/outputs/roborazzi/
+          if-no-files-found: ignore
