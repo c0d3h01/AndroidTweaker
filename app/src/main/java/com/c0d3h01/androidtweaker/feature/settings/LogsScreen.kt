@@ -102,7 +102,7 @@ fun LogsScreen(onBack: () -> Unit, model: SettingsViewModel = hiltViewModel()) {
             LevelFilter.ERRORS -> R.string.logs_errors
           },
         )
-      }, { filter = it }, modifier = Modifier.padding(horizontal = 0.dp))
+      }, { filter = it }, inset = 4.dp)
     }
     item(key = "search") {
       OutlinedTextField(

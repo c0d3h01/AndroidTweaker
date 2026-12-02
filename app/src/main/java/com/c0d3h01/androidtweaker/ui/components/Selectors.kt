@@ -85,10 +85,12 @@ fun <T> ChoiceChips(
   onSelect: (T) -> Unit,
   modifier: Modifier = Modifier,
   enabled: Boolean = true,
+  /** 20 dp lines chips up with row text inside a card; use 4 dp on the page itself. */
+  inset: androidx.compose.ui.unit.Dp = 20.dp,
 ) {
   val haptic = rememberHaptic()
   FlowRow(
-    modifier.fillMaxWidth().padding(horizontal = 20.dp),
+    modifier.fillMaxWidth().padding(horizontal = inset),
     horizontalArrangement = Arrangement.spacedBy(8.dp),
     verticalArrangement = Arrangement.spacedBy(0.dp),
   ) {
