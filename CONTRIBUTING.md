@@ -41,7 +41,7 @@ CI fails if the committed APK's version doesn't match the source (`make check-re
 - For engine, charging or boot changes, record the rooted device you tested on (model, Android version, backend) and the observed result. Unit tests can't prove hardware behavior.
 - Add a line to `CHANGELOG.md` under an *Unreleased* heading.
 
-Maintainers publish by tagging. See [releasing](docs/releasing.md).
+Pull requests are **rebase-merged**: every commit lands on `main` separately, so make each commit focused and give it its own Conventional Commit message. Maintainers publish by tagging. See [releasing](docs/releasing.md).
 
 ## Reports
 
