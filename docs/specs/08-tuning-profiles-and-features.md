@@ -54,6 +54,6 @@ Verify each profile and enabled group against actual read-back, missing nodes an
 
 ## Sources
 
-[TuningSettings.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/tuning/TuningSettings.kt), [TweakGroups.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/profiles/ProfileGroup.kt), [ChargingController.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/charging/ChargingController.kt), [dispatcher.sh](../../app/src/main/assets/tweaker/dispatcher.sh), [profiles](../../app/src/main/assets/tweaker/profiles).
+[TuningSettings.kt](../../domain/src/main/kotlin/com/c0d3h01/androidtweaker/domain/tuning/TuningSettings.kt), [TweakGroups.kt](../../domain/src/main/kotlin/com/c0d3h01/androidtweaker/domain/tuning/Profile.kt), [ChargingAutomation.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/core/automation/ChargingAutomation.kt), [dispatcher.sh](../../app/src/main/assets/tweaker/dispatcher.sh), [profiles](../../app/src/main/assets/tweaker/profiles).
 
 Current screenshots: [three modes](../screenshots/tuning-modes.png) and [disabled controls without access](../screenshots/tuning-access.png).

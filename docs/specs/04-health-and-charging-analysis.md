@@ -28,4 +28,4 @@ Health page includes capacity comparison, history chart and charge sessions. Ver
 
 ## Sources
 
-[Battery.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/battery/BatteryReader.kt), [BatteryMonitorService.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/BatteryMonitorService.kt), [BatteryScreen.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/battery/BatteryScreen.kt).
+[BatteryReader.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/core/platform/BatteryReader.kt), [BatteryMonitorService.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/BatteryMonitorService.kt), [BatteryScreen.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/feature/battery/BatteryScreen.kt).

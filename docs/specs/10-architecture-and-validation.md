@@ -2,15 +2,15 @@
 
 ## Ownership and data flow
 
-Single Kotlin Android module with Compose Material 3. MainActivity hosts AppScreen; AppViewModel owns access/profile/feature state and serializes user tuning operations. BatteryScreen owns visible battery-page state and reads shared BatteryRepository data. BatteryMonitorService owns background session builders, alarms, report checks, widget updates and ChargingController ticks.
+Two Gradle modules: pure `:domain` (models, policies, conf/command builders) and the Android `:app` (Compose Material 3, Hilt, DataStore, Room). MainActivity hosts AppRoot; feature ViewModels expose immutable UI state; TuningController serializes every privileged mutation through TweakEngine. BatteryMonitorService owns background sessions, alarms, report checks, widget updates and ChargingAutomation ticks.
 
-BatteryManager/broadcast/readable sysfs → BatteryReading → foreground monitor → samples/completed sessions → BatteryRepository → battery UI, health/drain estimates and exports. Separately, UI feature/profile changes → preferences/generated configuration → TweakEngine → ShellAccess runner → extracted dispatcher → device settings/nodes and log output.
+BatteryManager/broadcast/readable sysfs → BatteryReading → foreground monitor → samples/completed sessions → BatteryHistoryRepository (Room) → battery UI, health/drain estimates and exports. Separately, UI feature/profile changes → preferences/generated configuration → TweakEngine → ShellAccess runner → extracted dispatcher → device settings/nodes and log output.
 
 There is no cloud battery analysis service, standalone root daemon or Magisk module requirement. The public battery reader and privileged hardware/tuning pipeline are distinct; connecting root does not rewrite BatteryReader's data-source policy.
 
 ## Persisted state
 
-BatteryRepository persists battery settings plus JSON samples/sessions. TuningStore persists global toggles/package lists and generates shell configuration. ProfilePreferences/ProfileSettingsStore retain profile selection, boot behavior and per-profile overrides. Engine assets are versioned; bundled-script changes require an ENGINE_VERSION bump so installed copies refresh. In-memory service sessions and enforcement flags are not durable event logs.
+Typed DataStores persist battery settings, global toggles/package lists, profile selection/boot behavior and per-profile overrides (migrated once from the 2.x SharedPreferences); Room stores samples and sessions. Shell configuration is generated in `:domain`. Engine assets are versioned; bundled-script changes require an ENGINE_VERSION bump so installed copies refresh. In-memory service sessions and enforcement flags are not durable event logs.
 
 ## Build and release
 
@@ -35,4 +35,4 @@ Existing JVM tests cover battery calculations, monitor policy, features, profile
 
 ## Sources
 
-[AppViewModel.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/app/AppViewModel.kt), [TweakEngine.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/engine/TweakEngine.kt), [JVM tests](../../app/src/test/java/com/c0d3h01/androidtweaker), [Makefile](../../Makefile), [app developer guide](../../app/README.md).
+[AppViewModel.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/app/AppViewModel.kt), [TweakEngine.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/core/engine/TweakEngine.kt), [JVM tests](../../app/src/test/java/com/c0d3h01/androidtweaker), [Makefile](../../Makefile), [app developer guide](../../app/README.md).

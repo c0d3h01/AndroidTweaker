@@ -37,4 +37,4 @@ Exercise each threshold crossing, rearm/cooldown, blocked channel, denied notifi
 
 ## Sources
 
-[BatteryMonitorService.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/BatteryMonitorService.kt), [BatteryRepository.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/battery/BatteryRepository.kt), [BatteryTileService.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/BatteryTileService.kt), [BatteryWidgetProvider.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/BatteryWidgetProvider.kt).
+[BatteryMonitorService.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/BatteryMonitorService.kt), [BatteryHistoryRepository.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/core/data/history/BatteryHistoryRepository.kt), [BatteryTileService.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/BatteryTileService.kt), [BatteryWidgetProvider.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/BatteryWidgetProvider.kt).

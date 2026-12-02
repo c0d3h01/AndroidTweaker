@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="access_title">Shell access</string>
+    <string name="access_body">AndroidTweaker never asks for root on its own. Connect a backend to unlock tuning; everything else works without one.</string>
+    <string name="access_current">Current</string>
+    <string name="access_root_title">Root</string>
+    <string name="access_root_body">Magisk, KernelSU or APatch. Unlocks profiles, charging control and every tweak.</string>
+    <string name="access_connect_root">Connect root</string>
+    <string name="access_shizuku_title">Shizuku</string>
+    <string name="access_shizuku_body">No root needed. Runs settings, doze, network, display and app tweaks as ADB shell.</string>
+    <string name="access_grant_shizuku">Grant Shizuku access</string>
+    <string name="access_start_shizuku">Open Shizuku to start it</string>
+    <string name="access_get_shizuku">Get Shizuku</string>
+    <string name="access_connected">Connected</string>
+    <string name="access_needed_root">Needs root</string>
+    <string name="access_needed_shell">Needs root or Shizuku</string>
+    <string name="access_connect">Connect</string>
+
+    <string name="event_applied">%1$s applied</string>
+    <string name="event_apply_failed_title">Couldn\'t apply %1$s</string>
+    <string name="event_apply_failed_body">The engine exited with code %1$d. The log has the details.</string>
+    <string name="event_command_done">Done</string>
+    <string name="event_command_failed">Command failed (exit %1$d)</string>
+    <string name="event_features_failed">Some switches could not be applied</string>
+    <string name="event_no_shell">Connect root or Shizuku first</string>
+    <string name="event_root_required">This needs root</string>
+    <string name="event_primary_user">Only the device owner can remove apps</string>
+    <string name="event_busy">Another action is still running</string>
+    <string name="engine_running">Working…</string>
+</resources>

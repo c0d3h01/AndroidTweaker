@@ -2,86 +2,146 @@ import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
-    alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.compose)
+  alias(libs.plugins.android.application)
+  alias(libs.plugins.kotlin.compose)
+  alias(libs.plugins.kotlin.serialization)
+  alias(libs.plugins.ksp)
+  alias(libs.plugins.hilt)
+  alias(libs.plugins.room)
 }
 
 val localProps = Properties().apply {
-    rootProject.file("app/release.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
-    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
+  rootProject.file("app/release.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
+  rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
 }
 val releaseKey = localProps.getProperty("KEYSTORE_FILE")?.let { rootProject.file(it) }
 
 android {
-    namespace = "com.c0d3h01.androidtweaker"
-    compileSdk = 36
+  namespace = "com.c0d3h01.androidtweaker"
+  compileSdk {
+    version = release(37) { minorApiLevel = 2 }
+  }
 
-    defaultConfig {
-        applicationId = "com.c0d3h01.androidtweaker"
-        minSdk = 26
-        targetSdk = 36
-        versionCode = 201
-        versionName = "2.0.0"
-    }
+  defaultConfig {
+    applicationId = "com.c0d3h01.androidtweaker"
+    minSdk = 26
+    targetSdk = 36
+    versionCode = 300
+    versionName = "3.0.0"
+  }
 
-    signingConfigs {
-        if (releaseKey != null) {
-            create("release") {
-                storeFile = releaseKey
-                storePassword = localProps.getProperty("KEYSTORE_PASSWORD")
-                keyAlias = localProps.getProperty("KEY_ALIAS", "androidtweaker")
-                keyPassword = localProps.getProperty("KEY_PASSWORD")
-            }
-        }
+  signingConfigs {
+    if (releaseKey != null) {
+      create("release") {
+        storeFile = releaseKey
+        storePassword = localProps.getProperty("KEYSTORE_PASSWORD")
+        keyAlias = localProps.getProperty("KEY_ALIAS", "androidtweaker")
+        keyPassword = localProps.getProperty("KEY_PASSWORD")
+      }
     }
+  }
 
-    buildTypes {
-        release {
-            signingConfig = signingConfigs.findByName("release")
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
-        }
+  buildTypes {
+    release {
+      signingConfig = signingConfigs.findByName("release")
+      isMinifyEnabled = true
+      isShrinkResources = true
+      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
+  }
 
-    buildFeatures {
-        compose = true
-    }
+  buildFeatures {
+    compose = true
+  }
 
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+  compileOptions {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+  }
+
+  testOptions.unitTests {
+    isReturnDefaultValues = true
+    isIncludeAndroidResources = true
+    all {
+      it.systemProperty("robolectric.graphicsMode", "NATIVE")
+      it.systemProperty("roborazzi.test.record", System.getProperty("roborazzi.test.record") ?: "true")
+      it.maxHeapSize = "2g"
     }
+  }
 }
 
 kotlin {
-    compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
+  compilerOptions {
+    jvmTarget.set(JvmTarget.JVM_17)
+    optIn.addAll(
+      "androidx.compose.material3.ExperimentalMaterial3Api",
+      "androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",
+      "androidx.compose.animation.ExperimentalSharedTransitionApi",
+      "androidx.compose.foundation.layout.ExperimentalLayoutApi",
+    )
+  }
+}
+
+room {
+  schemaDirectory("$projectDir/schemas")
 }
 
 dependencies {
-    implementation(platform(libs.compose.bom))
-    implementation(libs.compose.ui)
-    implementation(libs.compose.material3)
-    implementation(libs.compose.icons.extended)
-    implementation(libs.activity.compose)
-    implementation(libs.lifecycle.runtime.compose)
-    implementation(libs.lifecycle.viewmodel)
-    implementation(libs.shizuku.api)
-    implementation(libs.shizuku.provider)
-    testImplementation(libs.junit)
-    testImplementation("org.json:json:20240303")
+  implementation(project(":domain"))
+
+  implementation(libs.kotlinx.coroutines.android)
+  implementation(libs.kotlinx.serialization.json)
+  implementation(libs.kotlinx.collections.immutable)
+
+  implementation(libs.androidx.core)
+  implementation(libs.androidx.splashscreen)
+  implementation(libs.androidx.activity.compose)
+  implementation(libs.androidx.lifecycle.runtime.compose)
+  implementation(libs.androidx.lifecycle.viewmodel.compose)
+  implementation(libs.androidx.lifecycle.service)
+  implementation(libs.androidx.navigation.compose)
+  implementation(libs.androidx.datastore)
+  implementation(libs.androidx.glance.appwidget)
+  implementation(libs.androidx.glance.material3)
+  implementation(libs.androidx.room.runtime)
+  implementation(libs.androidx.room.ktx)
+  ksp(libs.androidx.room.compiler)
+
+  implementation(platform(libs.compose.bom))
+  implementation(libs.compose.ui)
+  implementation(libs.compose.ui.tooling.preview)
+  debugImplementation(libs.compose.ui.tooling)
+  implementation(libs.compose.foundation)
+  implementation(libs.compose.animation)
+  implementation(libs.compose.material3)
+  implementation(libs.compose.material3.navigation.suite)
+  implementation(libs.compose.material.icons)
+
+  implementation(libs.hilt.android)
+  ksp(libs.hilt.compiler)
+  implementation(libs.androidx.hilt.navigation.compose)
+
+  implementation(libs.shizuku.api)
+  implementation(libs.shizuku.provider)
+
+  testImplementation(libs.junit)
+  testImplementation(libs.kotlinx.coroutines.test)
+  testImplementation(libs.turbine)
+  testImplementation(libs.robolectric)
+  testImplementation(libs.roborazzi)
+  testImplementation(libs.roborazzi.compose)
+  testImplementation(platform(libs.compose.bom))
+  testImplementation(libs.compose.ui.test.junit4)
+  debugImplementation(libs.compose.ui.test.manifest)
 }
 
 val signedApk = layout.buildDirectory.file("outputs/apk/release/app-release.apk")
 val stagedApk = layout.projectDirectory.file("release/androidtweaker.apk")
 tasks.register("stageReleaseApk") {
-    dependsOn("assembleRelease")
-    doLast {
-        check(releaseKey != null) { "Configure release signing in local.properties before staging an APK." }
-        signedApk.get().asFile.copyTo(stagedApk.asFile, overwrite = true)
-    }
+  dependsOn("assembleRelease")
+  val hasKey = releaseKey != null
+  doLast {
+    check(hasKey) { "Configure release signing in local.properties before staging an APK." }
+    signedApk.get().asFile.copyTo(stagedApk.asFile, overwrite = true)
+  }
 }

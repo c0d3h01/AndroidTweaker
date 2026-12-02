@@ -26,4 +26,4 @@ Test empty history, retention boundaries, sessions spanning midnight/window boun
 
 ## Sources
 
-[BatteryRepository.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/battery/BatteryRepository.kt), [Battery.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/battery/BatteryReader.kt), [BatteryScreen.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/battery/BatteryScreen.kt).
+[BatteryHistoryRepository.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/core/data/history/BatteryHistoryRepository.kt), [BatteryReader.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/core/platform/BatteryReader.kt), [BatteryScreen.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/feature/battery/BatteryScreen.kt).

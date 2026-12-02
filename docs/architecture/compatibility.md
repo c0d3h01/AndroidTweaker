@@ -1,17 +1,36 @@
 # Compatibility contracts
 
-The refactor changes source organization, not installed-app identity or persisted formats.
+3.0 rebuilds the app layer but upgrades 2.x installs in place without losing settings or history.
 
-- Package/application ID: `com.c0d3h01.androidtweaker`; SDK 26 minimum, 36 target/compile.
-- Keep root MainActivity, BootReceiver, BatteryTileService and BatteryWidgetProvider registrations. Keep intent destination values home/battery/device/settings/performance/tweaks/hardware/logs/tools and extra `com.c0d3h01.androidtweaker.extra.SCREEN`.
-- Keep monitor start/stop actions `com.c0d3h01.androidtweaker.BATTERY_MONITOR_START` / `BATTERY_MONITOR_STOP`, boot action `com.c0d3h01.androidtweaker.BOOT_APPLY` and boot extra `profile_code`.
-- Battery preference file `battery`: settings/samples/sessions JSON and overnight_day/weekly_week report markers. Keep compact JSON keys and optional-field behavior.
-- Feature preference file `feature_switches`; preserve every existing switch/package-list key. Per-profile store `tweak_groups`; profile store `profile` with profile/profile_access/reapply_on_boot.
-- Profile codes Battery=1, Balanced=2, Performance=4 (formerly Gaming). Code 3 is retired by the requested mode change; it resolves to no selected profile and cannot authorize boot replay. Performance keeps the old `gaming` preference prefix but writes `custom/performance.conf`. Access modes ROOT, SHIZUKU_ROOT, SHIZUKU, NONE retain their persisted names.
-- Keep generated features.conf/profile configuration keys and existing engine asset/runtime root `tweaker`, the versioned `.engine-*` marker, `tweaks.log`, `custom/charge.restore` and `custom/charge.reason`. Root checks and command exit marker `__AT_EXIT:` remain.
-- Monitor notification ID 43; boot apply ID 41; monitor/alarm/report channels battery_monitor/battery_alarms/battery_reports; boot channel boot_apply. Alarm/report ID bases 500/600.
-- FileProvider `${applicationId}.fileprovider`, Shizuku provider `${applicationId}.shizuku`; retain grants and paths.
-- CSV and backup JSON version 1 remain unchanged, including the documented existing CSV sample-header inconsistency. Correct it separately with regression coverage.
-- Preserve development-key fallback and local signing overrides. No credential values belong in this inventory. Distribution upgrades require the existing intended certificate.
+## Identity
 
-Mechanical migration must not change monitor cadence, alarm defaults, health math, feature defaults or root prompts. Existing widget instances and notification actions require device upgrade checks.
+- Application ID `com.c0d3h01.androidtweaker`; min SDK 26, target SDK 36, compile SDK 37.2. Signing configuration is unchanged.
+- Component class names are kept: `MainActivity`, `BootReceiver`, `BatteryMonitorService`, `TweakApplyService`, `BatteryTileService`, `BatteryWidgetProvider` (now a Glance receiver, so placed widgets keep working).
+- Launch extra `com.c0d3h01.androidtweaker.extra.SCREEN` with values home/battery/device/settings/performance/tweaks/hardware/logs/tools (`core/common/DeepLink`). `performance` and `hardware` open the live monitor; `tools` opens Diagnostics.
+- Monitor actions `…BATTERY_MONITOR_START` / `…BATTERY_MONITOR_STOP`; boot action `…BOOT_APPLY` with extra `profile_code`.
+- Notification IDs 41 (boot), 42 (activity), 43 (monitor), alarm base 500, report base 600; channels `battery_monitor`, `battery_alarms`, `battery_reports`, `activity_updates`, `boot_apply`.
+- FileProvider `${applicationId}.fileprovider` and Shizuku provider `${applicationId}.shizuku`.
+
+## Persisted data and migrations
+
+| 2.x storage | 3.0 storage | Migration |
+| --- | --- | --- |
+| prefs `feature_switches` (every key) | `files/datastore/tuning.json` | `TuningSettings.fromLegacy`, keys removed after import |
+| prefs `tweak_groups` (`battery.*`, `balanced.*`, `gaming.*`) | `profile_overrides.json` | `ProfileSettings.fromLegacy` per profile; Performance keeps the `gaming` prefix on read |
+| prefs `profile` (`profile`, `profile_access`, `reapply_on_boot`) | `profile_selection.json` | Code 3 stays retired and never authorizes boot reapply |
+| prefs `settings` (`notify_activity`) | `app_settings.json` | |
+| prefs `battery` key `settings` | `battery_settings.json` | `BatteryCodec.decodeSettings` (clamped) |
+| prefs `battery` keys `overnight_day`, `weekly_week` | `report_markers.json` | |
+| prefs `battery` keys `samples`, `sessions` (JSON) | Room `battery_history.db` | Imported once by `BatteryHistoryRepository`, then removed |
+
+Each migration reads only its own keys, so stores that shared a 2.x file migrate independently. Migration mappers live in `:domain` and are covered by `LegacyMigrationTest` and `BatteryCodecTest`.
+
+## Engine
+
+- Asset/runtime root `tweaker`, versioned `.engine-<n>` marker, `tweaks.log`, `custom/features.conf`, `custom/<profile>.conf`, `custom/charge.restore`, `custom/charge.reason` and the `__AT_EXIT:` marker are unchanged. `ENGINE_VERSION` stays 8 because no script changed.
+- Generated `features.conf` and profile conf text is byte-compatible with 2.x (covered by `TuningSettingsTest`, `ProfileSettingsTest`).
+- Root-only commands (`apply`, `charge`, `misc`, `clean ram|cache`) are refused for Shizuku (ADB) both in Kotlin (`EngineCommand.requiresRoot`) and inside the shell.
+
+## Exports
+
+CSV and backup JSON (version 1, compact keys) are unchanged, including the documented CSV sample-header inconsistency.

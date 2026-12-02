@@ -31,7 +31,7 @@ The visible Battery screen refreshes readings every 2.5 seconds while resumed, e
 
 MonitorPolicy clamps active refresh to 15–60 seconds despite the legacy stored default of 5 seconds and stored range 2–60. With plugged-in charging control, screen-on polling is at most 20 seconds and screen-off polling is 20 seconds. Otherwise screen-on uses the active delay, screen-off charging uses 30 seconds, idle sampling when needed uses five minutes, and no timer is scheduled when none is needed. Broadcasts can trigger earlier work. These coroutine delays are not a guarantee of exact wakeups during device suspend.
 
-History normally records at roughly 55-second spacing, with state edges allowed sooner. BatteryRepository further deduplicates unchanged charging/screen states less than 20 seconds apart. Samples are retained for 24 hours and capped at 2,000.
+History normally records at roughly 55-second spacing, with state edges allowed sooner. BatteryHistoryRepository further deduplicates unchanged charging/screen states less than 20 seconds apart. Samples are retained for 24 hours and capped at 2,000.
 
 ## Verification and gaps
 
@@ -39,4 +39,4 @@ Verify screen-on/off, charger insertion/removal, paused live viewing, missing fi
 
 ## Sources
 
-[Battery.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/battery/BatteryReader.kt), [MonitorPolicy.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/battery/monitor/MonitorPolicy.kt), [BatteryMonitorService.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/BatteryMonitorService.kt), [BatteryRepository.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/battery/BatteryRepository.kt).
+[BatteryReader.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/core/platform/BatteryReader.kt), [MonitorCadence.kt](../../domain/src/main/kotlin/com/c0d3h01/androidtweaker/domain/battery/monitor/MonitorCadence.kt), [BatteryMonitorService.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/BatteryMonitorService.kt), [BatteryHistoryRepository.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/core/data/history/BatteryHistoryRepository.kt).

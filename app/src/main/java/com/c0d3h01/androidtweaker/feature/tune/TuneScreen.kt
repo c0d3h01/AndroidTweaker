@@ -1,0 +1,324 @@
+package com.c0d3h01.androidtweaker.feature.tune
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Balance
+import androidx.compose.material.icons.rounded.EnergySavingsLeaf
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.RocketLaunch
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.c0d3h01.androidtweaker.R
+import com.c0d3h01.androidtweaker.app.LocalShowAccess
+import com.c0d3h01.androidtweaker.domain.access.AccessMode
+import com.c0d3h01.androidtweaker.domain.tuning.Profile
+import com.c0d3h01.androidtweaker.domain.tuning.ProfileGroup
+import com.c0d3h01.androidtweaker.domain.tuning.ProfilePreset
+import com.c0d3h01.androidtweaker.domain.tuning.ProfileSection
+import com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings
+import com.c0d3h01.androidtweaker.domain.tuning.TuningFeature
+import com.c0d3h01.androidtweaker.ui.components.AppCard
+import com.c0d3h01.androidtweaker.ui.components.Caption
+import com.c0d3h01.androidtweaker.ui.components.ChoiceChips
+import com.c0d3h01.androidtweaker.ui.components.RowDivider
+import com.c0d3h01.androidtweaker.ui.components.RowGroup
+import com.c0d3h01.androidtweaker.ui.components.ScreenScaffold
+import com.c0d3h01.androidtweaker.ui.components.SectionHeader
+import com.c0d3h01.androidtweaker.ui.components.SegmentedControl
+import com.c0d3h01.androidtweaker.ui.components.StatusPill
+import com.c0d3h01.androidtweaker.ui.components.SwitchRow
+import com.c0d3h01.androidtweaker.ui.components.VSpace
+import com.c0d3h01.androidtweaker.ui.components.pressScale
+import com.c0d3h01.androidtweaker.ui.components.rememberHaptic
+import com.c0d3h01.androidtweaker.ui.components.rememberInteraction
+import com.c0d3h01.androidtweaker.ui.text.description
+import com.c0d3h01.androidtweaker.ui.text.label
+import com.c0d3h01.androidtweaker.ui.text.tagline
+import com.c0d3h01.androidtweaker.ui.theme.LocalSignals
+import com.c0d3h01.androidtweaker.ui.theme.Motion
+
+internal val Profile.icon: ImageVector
+  get() = when (this) {
+    Profile.BATTERY -> Icons.Rounded.EnergySavingsLeaf
+    Profile.BALANCED -> Icons.Rounded.Balance
+    Profile.PERFORMANCE -> Icons.Rounded.RocketLaunch
+  }
+
+@Composable
+fun TuneScreen(initialTab: Int, model: TuneViewModel = hiltViewModel()) {
+  val state by model.state.collectAsStateWithLifecycle()
+  val apps by model.apps.collectAsStateWithLifecycle()
+  TuneContent(state, apps, initialTab, model)
+}
+
+@Composable
+fun TuneContent(state: TuneUiState, apps: List<com.c0d3h01.androidtweaker.core.platform.InstalledApp>?, initialTab: Int, model: TuneActions) {
+  var tab by rememberSaveable { mutableIntStateOf(initialTab.coerceIn(0, 1)) }
+  var selected by rememberSaveable { mutableStateOf<Profile?>(null) }
+  val profile = selected ?: state.selection.profile ?: Profile.BALANCED
+  var picker by remember { mutableStateOf<PickerKind?>(null) }
+  val haptic = rememberHaptic()
+  val canProfile = TuningFeature.PROFILES.available(state.mode) && !state.engine.busy
+  val applying = state.engine.pendingProfile == profile
+
+  ScreenScaffold(
+    title = stringResource(R.string.nav_tune),
+    subtitle = stringResource(state.mode.label),
+    floating = {
+      AnimatedVisibility(tab == 0, enter = scaleIn(Motion.bouncy()) + fadeIn(), exit = scaleOut() + fadeOut()) {
+        val interaction = rememberInteraction()
+        ExtendedFloatingActionButton(
+          onClick = {
+            haptic(HapticFeedbackType.Confirm)
+            model.apply(profile)
+          },
+          expanded = !state.engine.busy,
+          icon = {
+            if (applying) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            else Icon(if (state.mode.isRoot) Icons.Rounded.PlayArrow else Icons.Rounded.Lock, null)
+          },
+          text = { Text(stringResource(R.string.tune_apply, stringResource(profile.label))) },
+          interactionSource = interaction,
+          modifier = Modifier.pressScale(interaction),
+        )
+      }
+    },
+  ) {
+    if (!state.mode.isRoot) item(key = "access") { AccessBanner(state.mode) }
+    item(key = "tabs") {
+      SegmentedControl(
+        listOf(stringResource(R.string.tune_tab_profiles), stringResource(R.string.tune_tab_features)),
+        tab, { tab = it },
+      )
+    }
+    item(key = "content") {
+      AnimatedContent(
+        tab,
+        transitionSpec = {
+          val forward = targetState > initialState
+          (slideInHorizontally(Motion.offset) { w -> if (forward) w / 3 else -w / 3 } + fadeIn(Motion.effects()))
+            .togetherWith(slideOutHorizontally(Motion.offset) { w -> if (forward) -w / 3 else w / 3 } + fadeOut(Motion.effects()))
+        },
+        label = "tuneTab",
+      ) { current ->
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+          if (current == 0) {
+            ProfilesPanel(state, profile, canProfile, onSelect = { selected = it }, model = model)
+          } else {
+            FeaturesPanel(state, onPick = { kind -> picker = kind; model.loadApps() }, model = model)
+          }
+        }
+      }
+    }
+  }
+
+  picker?.let { kind ->
+    val f = state.features
+    AppPickerSheet(
+      kind = kind,
+      apps = apps,
+      initial = when (kind) {
+        PickerKind.HEAVY -> f.heavyApps
+        PickerKind.LIGHT -> f.lightApps
+        PickerKind.WHITELIST -> f.dozeWhitelist
+        PickerKind.BLOAT -> f.bloat
+      },
+      icon = model::icon,
+      onSave = { picked ->
+        model.updateFeatures {
+          when (kind) {
+            PickerKind.HEAVY -> it.copy(heavyApps = picked)
+            PickerKind.LIGHT -> it.copy(lightApps = picked)
+            PickerKind.WHITELIST -> it.copy(dozeWhitelist = picked)
+            PickerKind.BLOAT -> it.copy(bloat = picked)
+          }
+        }
+        picker = null
+      },
+      onDismiss = { picker = null },
+    )
+  }
+}
+
+@Composable
+internal fun AccessBanner(mode: AccessMode) {
+  val show = LocalShowAccess.current
+  AppCard(container = MaterialTheme.colorScheme.tertiaryContainer) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      Icon(Icons.Rounded.Lock, null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
+      Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+        Text(
+          stringResource(if (mode.hasShell) R.string.tune_banner_shizuku else R.string.tune_banner_none),
+          style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onTertiaryContainer,
+        )
+        Text(
+          stringResource(if (mode.hasShell) R.string.tune_banner_shizuku_body else R.string.tune_banner_none_body),
+          style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer,
+        )
+      }
+      FilledTonalButton(onClick = show) { Text(stringResource(R.string.access_connect)) }
+    }
+  }
+}
+
+@Composable
+private fun ProfilesPanel(state: TuneUiState, profile: Profile, enabled: Boolean, onSelect: (Profile) -> Unit, model: TuneActions) {
+  val settings = state.overrides[profile]
+  val context = LocalContext.current
+  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Profile.entries.forEach { p ->
+      ProfileCard(p, selected = p == profile, active = state.selection.profile == p, applying = state.engine.pendingProfile == p, onClick = { onSelect(p) }, modifier = Modifier.weight(1f))
+    }
+  }
+  AppCard(container = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Text(stringResource(profile.description), style = MaterialTheme.typography.bodyMedium)
+    VSpace(12.dp)
+    Text(stringResource(R.string.tune_groups_enabled, settings.enabledCount, ProfileGroup.entries.size), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+  }
+  SectionHeader(stringResource(R.string.tune_preset))
+  ChoiceChips(ProfilePreset.entries, settings.preset, { context.getString(it.label) }, { preset -> model.updateProfile(profile) { it.withPreset(preset) } }, enabled = enabled)
+  Caption(
+    stringResource(
+      when {
+        settings.enabledCount == 0 -> R.string.tune_preset_none_note
+        settings.preset == ProfilePreset.ALL -> R.string.tune_preset_all_note
+        settings.preset == ProfilePreset.RECOMMENDED -> R.string.tune_preset_recommended_note
+        else -> R.string.tune_preset_custom_note
+      },
+    ),
+  )
+  ProfileSection.entries.forEach { section ->
+    val groups = ProfileGroup.entries.filter { it.section == section }
+    SectionHeader(stringResource(section.label))
+    RowGroup {
+      groups.forEachIndexed { i, group ->
+        if (i > 0) RowDivider()
+        SwitchRow(
+          title = stringResource(group.label),
+          description = stringResource(group.description),
+          checked = settings.has(group),
+          enabled = enabled,
+          onChange = { on -> model.updateProfile(profile) { it.toggle(group, on) } },
+        )
+      }
+    }
+  }
+  SectionHeader(stringResource(R.string.tune_limits)) {
+    TextButton(onClick = { model.updateProfile(profile) { ProfileSettings() } }, enabled = enabled) {
+      Icon(Icons.Rounded.RestartAlt, null, Modifier.size(18.dp))
+      Text(stringResource(R.string.tune_reset), modifier = Modifier.padding(start = 6.dp))
+    }
+  }
+  RowGroup {
+    LimitRow(stringResource(R.string.tune_cpu_ceiling), settings.cpuCeiling, ProfileSettings.CEILING_OPTIONS, { "$it%" }, enabled) { v -> model.updateProfile(profile) { it.copy(cpuCeiling = v) } }
+    RowDivider()
+    LimitRow(stringResource(R.string.tune_gpu_ceiling), settings.gpuCeiling, ProfileSettings.CEILING_OPTIONS, { "$it%" }, enabled) { v -> model.updateProfile(profile) { it.copy(gpuCeiling = v) } }
+    RowDivider()
+    LimitRow(stringResource(R.string.tune_swappiness), settings.swappiness, ProfileSettings.SWAPPINESS_OPTIONS, { "$it" }, enabled) { v -> model.updateProfile(profile) { it.copy(swappiness = v) } }
+    RowDivider()
+    LimitRow(stringResource(R.string.tune_read_ahead), settings.readAheadKb, ProfileSettings.READ_AHEAD_OPTIONS, { "$it KB" }, enabled) { v -> model.updateProfile(profile) { it.copy(readAheadKb = v) } }
+  }
+  RowGroup {
+    SwitchRow(
+      title = stringResource(R.string.tune_boot_reapply),
+      description = stringResource(if (state.selection.accessMode == AccessMode.ROOT) R.string.tune_boot_reapply_desc else R.string.tune_boot_reapply_locked),
+      checked = state.selection.reapplyOnBoot,
+      enabled = state.selection.accessMode == AccessMode.ROOT || state.selection.reapplyOnBoot,
+      onChange = model::setBootReapply,
+      icon = Icons.Rounded.RestartAlt,
+    )
+  }
+}
+
+@Composable
+private fun LimitRow(title: String, value: Int?, options: List<Int>, format: (Int) -> String, enabled: Boolean, onPick: (Int?) -> Unit) {
+  val context = LocalContext.current
+  Column(Modifier.padding(vertical = 10.dp)) {
+    Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+      Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+      Text(value?.let(format) ?: stringResource(R.string.tune_profile_default), style = MaterialTheme.typography.labelLarge, color = if (value == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
+    }
+    VSpace(8.dp)
+    ChoiceChips(listOf<Int?>(null) + options, value, { it?.let(format) ?: context.getString(R.string.tune_default_short) }, onPick, enabled = enabled)
+  }
+}
+
+@Composable
+private fun ProfileCard(profile: Profile, selected: Boolean, active: Boolean, applying: Boolean, onClick: () -> Unit, modifier: Modifier) {
+  val c = MaterialTheme.colorScheme
+  val container by animateColorAsState(if (selected) c.primaryContainer else c.surfaceContainer, Motion.effects(), label = "pc")
+  val content by animateColorAsState(if (selected) c.onPrimaryContainer else c.onSurface, Motion.effects(), label = "pcc")
+  val lift by animateFloatAsState(if (selected) 1f else 0.97f, Motion.bouncy(), label = "lift")
+  val interaction = rememberInteraction()
+  val haptic = rememberHaptic()
+  Surface(
+    onClick = {
+      haptic(HapticFeedbackType.SegmentTick)
+      onClick()
+    },
+    modifier = modifier.height(148.dp).graphicsLayer { scaleX = lift; scaleY = lift }.pressScale(interaction),
+    shape = MaterialTheme.shapes.large,
+    color = container,
+    contentColor = content,
+    border = if (active) BorderStroke(2.dp, LocalSignals.current.good) else null,
+    interactionSource = interaction,
+  ) {
+    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
+      Icon(profile.icon, null, modifier = Modifier.size(28.dp))
+      Column {
+        Text(stringResource(profile.label), style = MaterialTheme.typography.titleSmall, maxLines = 1)
+        Text(stringResource(profile.tagline), style = MaterialTheme.typography.labelSmall, maxLines = 1, color = content.copy(alpha = 0.7f))
+        VSpace(6.dp)
+        when {
+          applying -> StatusPill(stringResource(R.string.engine_running), c.primary, dot = true)
+          active -> StatusPill(stringResource(R.string.tune_active), LocalSignals.current.good, dot = true)
+          else -> Text(" ", style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+        }
+      }
+    }
+  }
+}

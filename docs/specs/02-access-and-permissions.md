@@ -30,4 +30,4 @@ Test fresh install with every optional permission denied, Usage Access grant/rev
 
 ## Sources
 
-[ShizukuConnection.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/access/ShizukuConnection.kt), [RootConnection.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/access/RootConnection.kt), [Battery.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/battery/BatteryReader.kt), [BootReceiver.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/BootReceiver.kt).
+[ShizukuShell.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/core/shell/ShizukuShell.kt), [RootShell.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/core/shell/RootShell.kt), [BatteryReader.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/core/platform/BatteryReader.kt), [BootReceiver.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/BootReceiver.kt).

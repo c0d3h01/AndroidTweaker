@@ -1,48 +1,42 @@
 package com.c0d3h01.androidtweaker
 
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.mutableStateOf
-import androidx.lifecycle.ViewModelProvider
-import com.c0d3h01.androidtweaker.app.AppScreen
+import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.c0d3h01.androidtweaker.app.AppRoot
 import com.c0d3h01.androidtweaker.app.AppViewModel
-import com.c0d3h01.androidtweaker.battery.BatteryViewModel
-import com.c0d3h01.androidtweaker.device.HardwareViewModel
+import com.c0d3h01.androidtweaker.core.common.DeepLink
+import com.c0d3h01.androidtweaker.domain.settings.AppSettings
 import com.c0d3h01.androidtweaker.ui.theme.AppTheme
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 
-/** A notification tap: the destination plus a nonce so repeated taps still route. */
-data class ScreenRequest(
-  val screen: String,
-  val nonce: Long = System.nanoTime(),
-)
-
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-  private val screenRequest = mutableStateOf<ScreenRequest?>(null)
+  private val model: AppViewModel by viewModels()
+  private val deepLinks = Channel<DeepLink>(Channel.BUFFERED)
 
   override fun onCreate(savedInstanceState: Bundle?) {
+    val splash = installSplashScreen()
+    splash.setKeepOnScreenCondition { model.settings.value == null }
     enableEdgeToEdge(
-      statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-      navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+      statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+      navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
     )
     super.onCreate(savedInstanceState)
-    if (savedInstanceState == null) screenRequest.value = intent.screenRequest()
-    val model = ViewModelProvider(this)[AppViewModel::class.java]
-    val batteryModel = ViewModelProvider(this)[BatteryViewModel::class.java]
-    val hardwareModel = ViewModelProvider(this)[HardwareViewModel::class.java]
-    BatteryMonitorService.start(this)
+    if (savedInstanceState == null) DeepLink.from(intent)?.let(deepLinks::trySend)
     setContent {
-      AppTheme {
-        AppScreen(
-          model = model,
-          batteryModel = batteryModel,
-          hardwareModel = hardwareModel,
-          screenRequest = screenRequest.value,
-        )
+      val settings by model.settings.collectAsStateWithLifecycle()
+      AppTheme(settings ?: AppSettings()) {
+        AppRoot(model, deepLinks.receiveAsFlow())
       }
     }
   }
@@ -50,26 +44,6 @@ class MainActivity : ComponentActivity() {
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)
-    screenRequest.value = intent.screenRequest()
-  }
-
-  private fun Intent.screenRequest(): ScreenRequest? = getStringExtra(EXTRA_SCREEN)?.let { ScreenRequest(it) }
-
-  companion object {
-    const val EXTRA_SCREEN = "com.c0d3h01.androidtweaker.extra.SCREEN"
-    const val SCREEN_BATTERY = "battery"
-    const val SCREEN_HOME = "home"
-    const val SCREEN_DEVICE = "device"
-    const val SCREEN_SETTINGS = "settings"
-    const val SCREEN_PERFORMANCE = "performance"
-    const val SCREEN_TWEAKS = "tweaks"
-    const val SCREEN_HARDWARE = "hardware"
-    const val SCREEN_LOGS = "logs"
-    const val SCREEN_TOOLS = "tools"
-
-    fun launchIntent(
-      context: Context,
-      screen: String,
-    ): Intent = Intent(context, MainActivity::class.java).putExtra(EXTRA_SCREEN, screen)
+    DeepLink.from(intent)?.let(deepLinks::trySend)
   }
 }

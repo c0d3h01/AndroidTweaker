@@ -31,4 +31,4 @@ Open all five main pages without granting root; navigate into each child and bac
 
 ## Sources
 
-[AppScreen.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/app/AppScreen.kt), [BatteryScreen.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/battery/BatteryScreen.kt), [MainActivity.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/MainActivity.kt).
+[AppRoot.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/app/AppRoot.kt), [BatteryScreen.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/feature/battery/BatteryScreen.kt), [MainActivity.kt](../../app/src/main/java/com/c0d3h01/androidtweaker/MainActivity.kt).

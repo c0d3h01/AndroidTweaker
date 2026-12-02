@@ -1,0 +1,97 @@
+package com.c0d3h01.androidtweaker.core.engine
+
+import com.c0d3h01.androidtweaker.core.common.IoDispatcher
+import com.c0d3h01.androidtweaker.core.data.store.ProfileOverridesStore
+import com.c0d3h01.androidtweaker.core.data.store.ProfileSelectionStore
+import com.c0d3h01.androidtweaker.core.data.store.TuningStore
+import com.c0d3h01.androidtweaker.core.shell.Shell
+import com.c0d3h01.androidtweaker.domain.access.AccessMode
+import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
+import com.c0d3h01.androidtweaker.domain.engine.EngineResult
+import com.c0d3h01.androidtweaker.domain.engine.EngineScript
+import com.c0d3h01.androidtweaker.domain.tuning.Profile
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/**
+ * Runs the bundled dispatcher. Every invocation is serialized and mirrors the
+ * current configuration to disk first, so the engine never sees stale switches.
+ */
+@Singleton
+class TweakEngine @Inject constructor(
+  private val files: EngineFiles,
+  private val tuning: TuningStore,
+  private val overrides: ProfileOverridesStore,
+  private val selection: ProfileSelectionStore,
+  @IoDispatcher private val io: CoroutineDispatcher,
+) {
+  private val operations = Mutex()
+  @Volatile private var stagedAssets: String? = null
+
+  suspend fun run(shell: Shell, command: EngineCommand, fromBoot: Boolean = false): EngineResult = withContext(io) {
+    operations.withLock {
+      try {
+        execute(shell, command, fromBoot)
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        EngineResult.failure(e.message ?: e.javaClass.simpleName, System.currentTimeMillis())
+      }
+    }
+  }
+
+  private suspend fun execute(shell: Shell, command: EngineCommand, fromBoot: Boolean): EngineResult {
+    val now = System.currentTimeMillis()
+    val profile = (command as? EngineCommand.Apply)?.profile
+    if (fromBoot && (profile == null || !selection.current().canReapply(profile.code))) {
+      return EngineResult.failure("Boot reapply disabled or profile changed", now, EngineResult.EXIT_BOOT_REFUSED)
+    }
+    if (command.requiresRoot && !shell.mode.isRoot) {
+      return EngineResult.failure("Root access required", now, EngineResult.EXIT_ROOT_REQUIRED)
+    }
+    val dir = files.ensure()
+    val stamp = files.stamp()
+    val features = tuning.current().conf()
+    val profileConf = profile?.let { overrides.current()[it].conf() }
+    val staged = shell.mode == AccessMode.SHIZUKU
+    val script = if (staged) {
+      stagedScript(command, profile, features, profileConf, stamp)
+    } else {
+      if (profile != null) check(files.writeCustom("${profile.commandKey}.conf", profileConf.orEmpty())) { "Could not write profile configuration" }
+      check(files.writeCustom("features.conf", features)) { "Could not write feature configuration" }
+      EngineScript.invoke(dir.absolutePath, command.args, stamp)
+    }
+    val raw = shell.runner.run(if (command.requiresRoot) EngineScript.requireRoot(script) else script)
+    val parsed = EngineScript.parse(raw)
+    val result = EngineResult(parsed.exitCode == 0, parsed.exitCode, parsed.output, now)
+    if (profile != null && result.ok && !fromBoot) selection.update { it.confirmed(profile, shell.mode) }
+    if (staged) files.record("${shell.mode.name} ${command.args} (exit ${result.exitCode})\n${result.output}")
+    return result
+  }
+
+  /** A Shizuku (ADB) shell may be denied the app's private files, so stage a copy in a temp dir. */
+  private fun stagedScript(command: EngineCommand, profile: Profile?, features: String, profileConf: String?, stamp: String) =
+    buildString {
+      appendLine(EngineScript.STAGE_PROLOGUE)
+      append(stagedAssets ?: buildString {
+        files.assetTree().forEach { (path, content) ->
+          if (content == null) appendLine("mkdir -p \"\$MODDIR\"${EngineScript.quote(path)} || exit 1")
+          else appendLine(EngineScript.writeStagedFile(path.removePrefix("/"), content))
+        }
+      }.also { stagedAssets = it })
+      appendLine(EngineScript.writeStagedFile("custom/features.conf", features))
+      if (profile != null) appendLine(EngineScript.writeStagedFile("custom/${profile.commandKey}.conf", profileConf.orEmpty()))
+      appendLine("cd \"\$MODDIR\" || exit 1")
+      append(EngineScript.invoke(".", command.args, stamp))
+    }
+
+  companion object {
+    /** Bump when bundled scripts change so installs refresh their extracted copy. */
+    const val ENGINE_VERSION = "8"
+  }
+}

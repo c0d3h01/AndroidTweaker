@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_manage">Manage</string>
+    <string name="settings_access_ready">Shell commands available</string>
+    <string name="settings_access_none">Tap to connect root or Shizuku</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_dynamic">Dynamic color</string>
+    <string name="settings_dynamic_desc">Match your wallpaper instead of the tuner palette</string>
+    <string name="settings_black">Pure black</string>
+    <string name="settings_black_desc">True black surfaces in dark theme for OLED panels</string>
+    <string name="settings_haptics">Haptic feedback</string>
+    <string name="settings_haptics_desc">Subtle ticks on toggles, sliders and charts</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notifications_blocked">Notifications are blocked</string>
+    <string name="settings_notifications_blocked_desc">Open system settings to allow activity updates</string>
+    <string name="settings_battery_alerts_desc">Monitor, alarms and reports</string>
+    <string name="settings_tools">Tools</string>
+    <string name="settings_logs_desc">Engine, kernel and system logs</string>
+    <string name="settings_diag_desc">Backend, engine and device summary to share</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_engine">Engine</string>
+    <string name="settings_active_profile">Active profile</string>
+    <string name="settings_source">Source code</string>
+
+    <string name="logs_title">Logs</string>
+    <string name="logs_count">%1$d lines</string>
+    <string name="logs_all">All</string>
+    <string name="logs_issues">Warnings &amp; errors</string>
+    <string name="logs_errors">Errors</string>
+    <string name="logs_missing">No engine log yet</string>
+    <string name="logs_missing_body">Apply a profile or feature to start one.</string>
+    <string name="logs_unavailable">Log unavailable</string>
+    <string name="logs_needs_shell">Kernel and system logs need root or Shizuku.</string>
+    <string name="logs_empty">Nothing matches</string>
+
+    <string name="diag_title">Diagnostics</string>
+    <string name="diag_access">Access</string>
+    <string name="diag_backend">Backend</string>
+    <string name="diag_root_granted">Root granted</string>
+    <string name="diag_manager">Manager</string>
+    <string name="diag_error">Last error</string>
+    <string name="diag_engine">Engine</string>
+    <string name="diag_path">Path</string>
+    <string name="diag_profile">Profile</string>
+    <string name="diag_model">Model</string>
+    <string name="diag_thermal_zones">Thermal zones</string>
+</resources>
