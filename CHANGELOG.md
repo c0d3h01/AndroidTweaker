@@ -6,7 +6,7 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 
 ### Added
 - In-app updates from GitHub: a daily check plus a manual one, release notes, a download with progress, SHA-256 and same-signer verification, and installation through Android's package installer. Releases can be skipped, and automatic checks turned off.
-- Tag-driven release pipeline that builds, signs and publishes the APK with a checksum.
+- Release pipeline: when a new version reaches `main`, GitHub Actions tests, builds, signs, tags and publishes the APK with a checksum and these notes.
 - Sponsor on GitHub entry in Settings.
 - The last crash is kept on the device and shown in Diagnostics.
 - Backup and device-transfer rules covering settings and battery history only.
