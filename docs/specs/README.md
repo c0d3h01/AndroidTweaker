@@ -30,4 +30,4 @@ Each feature document includes source references and verification expectations. 
 
 ## Source architecture plan
 
-See the [source architecture](../architecture/README.md), [source map](../architecture/source-map.md) and [implementation ledger](../architecture/progress.md) for feature ownership and completed migration details.
+See the [architecture guide](../architecture/README.md) and [compatibility contracts](../architecture/compatibility.md) for ownership and upgrade guarantees.

@@ -81,13 +81,13 @@ Read the [feature guide and specifications](docs/specs/README.md) for how each f
 <details>
 <summary><strong>For developers and contributors</strong></summary>
 
-The app uses Kotlin, Jetpack Compose, and one Gradle module, with source grouped by feature.
+The app uses Kotlin, Jetpack Compose Material 3, Hilt, DataStore and Room. Pure logic lives in the `:domain` module; Android code in `:app`, grouped into `feature/`, `core/` and `ui/`.
 
-Use **JDK 17** and **Android SDK Platform 36**. Set `JAVA_HOME` and `ANDROID_HOME`, then run:
+Use **JDK 17+** and **Android SDK Platform 37.2**. Set `JAVA_HOME` and `ANDROID_HOME`, then run:
 
 ```sh
 make doctor                 # Check your toolchain
-make check                  # JVM tests and shell checks
+make check                  # Domain + app JVM tests, screenshots, shell checks
 make debug                  # Build a debug APK
 ./gradlew :app:installDebug  # Install on an ADB-connected device
 ```
@@ -97,7 +97,7 @@ Debug APK: `app/build/outputs/apk/debug/app-debug.apk`.
 `make release` stages `app/release/androidtweaker.apk`. Release builds default to the repository's public development key. Configure your own private distribution key using the [release signing guide](app/README.md#release-signing); compatible updates require a compatible signing certificate. Run `./gradlew :app:lintDebug` for Android lint.
 
 - [Source architecture](docs/architecture/README.md)
-- [Source map](docs/architecture/source-map.md)
+- [Compatibility contracts](docs/architecture/compatibility.md)
 - [Contribution guide](CONTRIBUTING.md)
 
 </details>

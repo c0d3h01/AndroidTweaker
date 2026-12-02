@@ -1,6 +1,5 @@
 package com.c0d3h01.androidtweaker.core.data.store
 
-import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileOverrides
@@ -12,7 +11,6 @@ import androidx.datastore.core.DataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import com.c0d3h01.androidtweaker.domain.battery.monitor.ReportMarkers
 
 /** Small typed wrapper: a stream plus atomic read-modify-write. */
@@ -31,11 +29,7 @@ class AppSettingsStore @Inject constructor(store: DataStore<AppSettings>) : Stor
 class TuningStore @Inject constructor(store: DataStore<TuningSettings>) : Store<TuningSettings>(store)
 
 @Singleton
-class ProfileSelectionStore @Inject constructor(store: DataStore<ProfileSelection>) : Store<ProfileSelection>(store) {
-  suspend fun confirm(selection: (ProfileSelection) -> ProfileSelection) = update(selection)
-
-  val reapplyAllowed: Flow<Boolean> = data.map { it.accessMode == AccessMode.ROOT }
-}
+class ProfileSelectionStore @Inject constructor(store: DataStore<ProfileSelection>) : Store<ProfileSelection>(store)
 
 @Singleton
 class ProfileOverridesStore @Inject constructor(store: DataStore<ProfileOverrides>) : Store<ProfileOverrides>(store)
