@@ -10,19 +10,19 @@ Installed copies of AndroidTweaker update themselves from the **latest stable Gi
 
 ## Cut a release
 
-1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`.
-2. `make check && make release`, then commit (including `app/release/androidtweaker.apk`) with a Conventional Commit message.
-3. Tag and push:
+1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`, run `make check && make release`, and add a `## [X.Y.Z] — date` section to `CHANGELOG.md`.
+2. Open a pull request and rebase-merge it into `main`.
 
-   ```sh
-   git tag -a v3.1.0 -m "AndroidTweaker 3.1.0"
-   git push origin v3.1.0
-   ```
+That's all. When the version change lands on `main`, the [Release workflow](../.github/workflows/release.yml) sees that `vX.Y.Z` has no release yet. It runs every test and lint check, builds and signs the APK, creates the `vX.Y.Z` tag on that commit, and publishes `androidtweaker-X.Y.Z.apk` with a `.sha256` file. The notes come from the matching `CHANGELOG.md` section.
 
-The [Release workflow](../.github/workflows/release.yml) then checks that the tag equals `versionName`, runs every test and lint, builds the signed APK, and publishes `androidtweaker-<version>.apk` plus a `.sha256` file with notes generated from the commits since the previous tag.
+Other ways in:
+- **Push a tag** `vX.Y.Z` matching `versionName`. The workflow checks they agree, then publishes.
+- **Actions → Release → Run workflow** publishes the current `main` version if it is missing, for example after a GitHub outage swallowed the push event.
 
-- `vX.Y.Z` is published as the **latest** release; the updater offers it to everyone on an older version.
-- `vX.Y.Z-suffix` is published as a **pre-release**; the updater ignores it, so it is safe for testers.
+A version that already has a release is never republished, so documentation-only merges are harmless.
+
+- `X.Y.Z` is published as the **latest** release; the updater offers it to everyone on an older version.
+- `X.Y.Z-suffix` is published as a **pre-release**; the updater ignores it, so it is safe for testers.
 
 ## How the updater decides
 
