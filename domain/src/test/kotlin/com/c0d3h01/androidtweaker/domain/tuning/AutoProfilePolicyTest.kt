@@ -1,0 +1,131 @@
+package com.c0d3h01.androidtweaker.domain.tuning
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AutoProfilePolicyTest {
+  private val game = "com.example.game"
+  private val reader = "com.example.reader"
+  private val rules = AutoProfileSettings(
+    enabled = true,
+    performanceApps = setOf(game),
+    batteryApps = setOf(reader),
+    lowBattery = 20,
+    thermalLimit = 42,
+  )
+
+  private fun inputs(
+    now: Long,
+    level: Int = 80,
+    charging: Boolean = false,
+    temp: Float? = 33f,
+    app: String? = null,
+    minute: Int = 12 * 60,
+  ) = AutoInputs(level, charging, temp, app, minute, now)
+
+  @Test
+  fun noRuleKeepsTheBaseWithoutApplying() {
+    val d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(0), AutoState())
+    assertNull(d.apply)
+    assertEquals(AutoReason.BASE, d.reason)
+  }
+
+  @Test
+  fun openingARuleAppSwitchesImmediately() {
+    val d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(1_000, app = game), AutoState(Profile.BALANCED, since = 900))
+    assertEquals(Profile.PERFORMANCE, d.apply)
+    assertEquals(AutoReason.APP, d.reason)
+  }
+
+  @Test
+  fun leavingTheAppSettlesBeforeRevertingSoAGlanceCostsNothing() {
+    var state = AutoState(Profile.PERFORMANCE, AutoReason.APP, since = 0)
+    // Pull down the shade for a few seconds: the launcher is foreground, but not for long.
+    var d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(60_000, app = "launcher"), state)
+    assertNull(d.apply)
+    assertEquals(10_000L, d.recheckInMs)
+    state = d.state
+    d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(64_000, app = game), state)
+    assertNull(d.apply)
+    assertNull(d.state.pending)
+    // Really gone: revert after the settle time.
+    state = d.state
+    d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(70_000), state)
+    state = d.state
+    d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(80_000), state)
+    assertEquals(Profile.BALANCED, d.apply)
+    assertEquals(AutoReason.BASE, d.reason)
+  }
+
+  @Test
+  fun dwellLimitsNonUrgentSwitchRate() {
+    val state = AutoState(Profile.PERFORMANCE, AutoReason.APP, since = 0, pending = Profile.BALANCED, pendingSince = 2_000)
+    val d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(15_000), state)
+    assertNull(d.apply)
+    assertEquals(15_000L, d.recheckInMs)
+  }
+
+  @Test
+  fun heatOverridesEverythingAndReleasesWithHysteresis() {
+    var d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(1_000, temp = 42.5f, app = game), AutoState(Profile.PERFORMANCE, AutoReason.APP, since = 900))
+    assertEquals(Profile.BATTERY, d.apply)
+    assertEquals(AutoReason.THERMAL, d.reason)
+    // 40 °C is under the limit but not 3 °C under it: stay held.
+    d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(120_000, temp = 40f, app = game), d.state)
+    assertNull(d.apply)
+    assertTrue(d.state.thermalHold)
+    // Cooled to 38.9 °C: the game gets Performance back at once.
+    d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(240_000, temp = 38.9f, app = game), d.state)
+    assertEquals(Profile.PERFORMANCE, d.apply)
+    assertFalse(d.state.thermalHold)
+  }
+
+  @Test
+  fun lowBatteryHoldsUntilChargedPastTheBand() {
+    var d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(0, level = 20), AutoState(Profile.BALANCED, since = -60_000))
+    d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(20_000, level = 20), d.state)
+    assertEquals(Profile.BATTERY, d.apply)
+    assertEquals(AutoReason.LOW_BATTERY, d.reason)
+    d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(600_000, level = 23), d.state)
+    assertTrue(d.state.lowHold)
+    assertEquals(AutoReason.LOW_BATTERY, d.reason)
+    // Plugging in lifts the hold.
+    d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(700_000, level = 23, charging = true), d.state)
+    assertFalse(d.state.lowHold)
+    assertEquals(AutoReason.BASE, d.reason)
+  }
+
+  @Test
+  fun batteryAppsWinOverPerformanceForTheSamePackage() {
+    val both = rules.copy(performanceApps = setOf(game, reader))
+    val d = AutoProfilePolicy.decide(both, Profile.BALANCED, inputs(0, app = reader), AutoState(Profile.BALANCED, since = -60_000))
+    assertEquals(Profile.BATTERY, d.apply)
+  }
+
+  @Test
+  fun nightWindowCrossesMidnightAndChargingProfileIsLowestRule() {
+    val night = rules.copy(night = true, nightStart = 23 * 60, nightEnd = 7 * 60, chargingProfile = Profile.PERFORMANCE.code)
+    assertTrue(night.inNight(23 * 60 + 30))
+    assertTrue(night.inNight(3 * 60))
+    assertFalse(night.inNight(7 * 60))
+    val idle = AutoState(Profile.BALANCED, since = -60_000)
+    val atNight = AutoProfilePolicy.decide(night, Profile.BALANCED, inputs(0, charging = true, minute = 2 * 60), idle)
+    assertEquals(AutoReason.NIGHT, atNight.reason)
+    val evening = AutoProfilePolicy.decide(night, Profile.BALANCED, inputs(0, charging = true, minute = 20 * 60), idle)
+    assertEquals(AutoReason.CHARGING, evening.reason)
+    assertEquals(Profile.PERFORMANCE, evening.target)
+  }
+
+  @Test
+  fun settingsAreClampedAndCleaned() {
+    val s = AutoProfileSettings(performanceApps = setOf("bad name", game), lowBattery = 90, thermalLimit = 10, nightStart = -60, chargingProfile = 3).sanitized()
+    assertEquals(setOf(game), s.performanceApps)
+    assertEquals(50, s.lowBattery)
+    assertEquals(36, s.thermalLimit)
+    assertEquals(23 * 60, s.nightStart)
+    assertEquals(-1, s.chargingProfile)
+  }
+}

@@ -115,8 +115,16 @@ data class ProfileSettings(
     return buildString {
       appendLine("# AndroidTweaker — generated per-profile overrides. Rewritten on every apply.")
       appendLine("TWEAK_GROUPS=\"$keys\"")
-      clean.cpuCeiling?.let { appendLine("[ -n \"\${CPU_MAXFREQ:-}\" ] && CPU_MAX_FREQ=\$((CPU_MAXFREQ * $it / 100))") }
-      clean.gpuCeiling?.let { appendLine("[ -n \"\${GPU_MAXFREQ:-}\" ] && GPU_MAX_FREQ_SET=\$((GPU_MAXFREQ * $it / 100))") }
+      clean.cpuCeiling?.let {
+        // Engine 10+ applies the percentage per cluster; CPU_MAX_FREQ serves older engines.
+        appendLine("CPU_CEILING_PCT=$it")
+        appendLine("[ -n \"\${CPU_MAXFREQ:-}\" ] && CPU_MAX_FREQ=\$((CPU_MAXFREQ * $it / 100))")
+      }
+      clean.gpuCeiling?.let {
+        appendLine("[ -n \"\${GPU_MAXFREQ:-}\" ] && GPU_MAX_FREQ_SET=\$((GPU_MAXFREQ * $it / 100))")
+        // Snap to a step the GPU offers when the engine can read its table.
+        appendLine("command -v gpu_freq >/dev/null 2>&1 && GPU_MAX_FREQ_SET=\$(gpu_freq ceil $it)")
+      }
       clean.swappiness?.let { appendLine("VM_SWAPPINESS=$it") }
       clean.readAheadKb?.let { appendLine("IO_READ_AHEAD=$it") }
     }
