@@ -56,6 +56,8 @@ remember_stock() {
 }
 
 write() {
+  # An empty value means "no target" (an unknown table or a cleared override).
+  [ -n "$2" ] || return 1
   if [ ! -f "$1" ]; then
     TW_MISSING=$((TW_MISSING + 1))
     log "skip: $1 missing" >/dev/null
