@@ -43,7 +43,7 @@ The compiler enforces the boundary: `:domain` cannot import Android, so policies
 | `core/engine` | `EngineFiles` (versioned extraction), `TweakEngine` (serialized dispatcher runs, Shizuku staging), `TuningController` (one mutation gate, events for the UI) |
 | `core/data` | Typed JSON DataStores with one-shot migrations from 2.x SharedPreferences; Room `battery_history.db` with a one-shot import of the 2.x JSON history |
 | `core/platform` | `BatteryReader`, `HardwareReader`, `SystemStatusReader`, `UsageReader`, `AppCatalog` |
-| `core/automation` | Monitor-owned charging hold and screen-off automation |
+| `core/automation` | Monitor-owned charging hold, screen-off automation and Smart switching (`SmartSwitching` runs the pure `AutoProfilePolicy` from `:domain`) |
 | `core/monitor` | `MonitorLauncher` — start/stop and lifecycle status of the foreground monitor |
 | `core/notify` | Channels (IDs unchanged), battery/alarm/report rendering, activity notices |
 | `core/update` | `UpdateManager` (GitHub stable releases → download → SHA-256 + same-signer check → `PackageInstaller`), daily `UpdateCheckWorker`, install receiver |
@@ -66,7 +66,7 @@ Feature switches are filtered by `TuningAccess.allowedChanges` against the live 
 
 **Updates.** `UpdatePolicy` in `:domain` picks the newest stable release above the installed `versionName`; the app verifies and installs it only after the user taps. See [releasing](../releasing.md).
 
-**Background.** `BatteryMonitorService` is event driven (battery/screen broadcasts and DataStore changes wake it; timers only when `monitorRefreshDelayMs` asks). Each tick: read → `SessionTracker` → Room → `BatteryAlertPolicy` → `ReportSchedule` → notification/widget → charging and screen-off automation.
+**Background.** `BatteryMonitorService` is event driven (battery/screen broadcasts and DataStore changes wake it; timers only when `monitorRefreshDelayMs` asks). Each tick: read → `SessionTracker` → Room → `BatteryAlertPolicy` → `ReportSchedule` → notification/widget → charging and screen-off automation → Smart switching. Smart switching applies profiles with `confirm = false`, so the user's confirmed profile (used for boot reapply) stays the base it returns to.
 
 ## UI system
 

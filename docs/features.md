@@ -37,8 +37,27 @@ Requires root or Shizuku. Each control shows what it needs.
 
 - Battery, Balanced and Performance, each with 15 engine groups (CPU, GPU, scheduler, I/O, memory, thermal, doze, network, display and more) that you can switch on and off.
 - Presets: All, Recommended (leaves thermal alone) or None.
-- Limits: CPU and GPU ceiling, swappiness and read-ahead.
+- Limits: CPU and GPU ceiling (a percentage of each cluster's own maximum), swappiness and read-ahead.
 - **Reapply on boot** restores the active profile after a restart.
+- **Restore stock values** writes back every kernel value the app changed, without a reboot.
+- After an apply, the app reports how many settings changed, were already set or were refused.
+
+Profiles work per CPU cluster: Battery caps each cluster near 70% of its own maximum, and Performance raises each cluster's floor without pinning it at maximum, so cores race to idle instead of heating up and throttling. Thermal limits stay in place unless you enable the thermal group.
+
+<p align="center"><img src="screenshots/tune-auto.png" alt="Tune Auto: Smart switching rules" width="220" /></p>
+
+**Auto** (root): Smart switching changes profile from what the phone is doing and returns to yours when no rule matches. Rules, highest priority first:
+
+| Rule | Profile | Detail |
+| --- | --- | --- |
+| Heat guard | Battery | At 40, 42 or 45 °C battery temperature, until it cools 3 °C |
+| Low battery | Battery | At 15, 20 or 30% while unplugged, until 5 points higher |
+| Battery apps | Battery | While one is on screen (needs Usage access) |
+| Performance apps | Performance | While one is on screen (needs Usage access) |
+| Night hours | Battery | 22:00–7:00, 23:00–7:00 or 0:00–8:00 |
+| While charging | Your choice | While plugged in |
+
+Heat and app rules act at once. Other changes wait 10 seconds and a profile is kept at least 30 seconds. Smart switching runs in the battery monitor and never changes the profile used for boot reapply.
 
 **Features:**
 
