@@ -45,6 +45,7 @@ run_profile() (
   GPU_MAXFREQ=900000000 GPU_TOPMIN_FREQ=300000000 GPU_HALF=450000000 GPU_MINPL=5
   MPDECISION=start
   . "$engine/${PROFILE_TEST_CORE:-core}/common.sh"
+  [ -f "$engine/core/freq.sh" ] && . "$engine/core/freq.sh"
   # Stable command traces let the direct scripts be compared with the previous
   # implementation. No command can reach a real device in this harness.
   write() { printf 'write|%s|%s\n' "${1#"$fixture"}" "$2"; }

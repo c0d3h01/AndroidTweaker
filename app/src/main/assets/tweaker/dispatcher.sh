@@ -14,6 +14,7 @@ fi
 export MODDIR
 
 . "$MODDIR/core/common.sh"
+. "$MODDIR/core/freq.sh"
 . "$MODDIR/core/notify.sh"
 . "$MODDIR/core/detect.sh"
 . "$MODDIR/actions/display.sh"
@@ -25,10 +26,16 @@ export MODDIR
 . "$MODDIR/actions/apps.sh"
 . "$MODDIR/actions/maintenance.sh"
 
+# Remember original node values (root only: Shizuku sessions cannot write sysfs).
+if is_root && [ -d "$MODDIR/custom" ]; then
+  STOCK_SNAPSHOT="$MODDIR/custom/stock.snapshot"
+fi
+
 usage() {
   cat >&2 <<'EOF'
 usage: dispatcher.sh <command>
   apply <battery|balanced|performance>
+  stock restore               put every node this engine changed back to its original value
   feature                     apply the global feature switches
   charge [reset]              enforce or release the monitor's charging hold
   doze [force|now|restore]    idle timings, forced idle, or restore
@@ -83,6 +90,7 @@ do_apply() {
     esac
   fi
   apply_features
+  print_summary
   notify "Applied : $1"
 }
 
@@ -95,7 +103,14 @@ apply)
 feature)
   load_features
   apply_features
+  print_summary
   notify "Features applied"
+  ;;
+stock)
+  case "${2:-}" in
+  restore) restore_stock ;;
+  *) usage ;;
+  esac
   ;;
 charge)
   load_features
