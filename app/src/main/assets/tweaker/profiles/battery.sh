@@ -93,12 +93,9 @@ apply_profile() {
       fi
     fi
 
-    for _clk in "$_S"/sys/devices/system/cpu/cpufreq/policy*/ "$_S"/sys/devices/system/cpu/cpu*/cpufreq/; do
-      if [ -e "${_clk}scaling_min_freq" ]; then
-        write "${_clk}scaling_min_freq" "${CPU_MIN_FREQ-100000}"
-        write "${_clk}scaling_max_freq" "${CPU_MAX_FREQ-$CPU_HALF}"
-      fi
-    done
+    # Battery: stock floor; each cluster capped near its efficiency knee (~70% of its max),
+    # where voltage and energy per instruction climb steeply for little extra speed.
+    apply_cpu_bounds 0 70
 
     if [ -n "${CPU_CORE_CTL-1}" ]; then
       for _ctl in "$_S"/sys/devices/system/cpu/cpu*/core_ctl; do
@@ -125,8 +122,8 @@ apply_profile() {
     write "$GPU_DIR/devfreq/adrenoboost" "${GPU_ADRENOBOOST-0}"
     write "$GPU_DIR/force_no_nap" "${GPU_NONAP-0}"
     write "$GPU_DIR/bus_split" "${GPU_BUS_SPLIT-1}"
-    write "$GPU_DIR/devfreq/max_freq" "${GPU_MAX_FREQ_SET-$GPU_HALF}"
-    write "$GPU_DIR/devfreq/min_freq" "${GPU_MIN_FREQ_SET-100000000}"
+    write "$GPU_DIR/devfreq/max_freq" "${GPU_MAX_FREQ_SET-$(gpu_freq ceil 70)}"
+    write "$GPU_DIR/devfreq/min_freq" "${GPU_MIN_FREQ_SET-$(gpu_freq floor 0)}"
     write "$GPU_DIR/default_pwrlevel" "${GPU_DEF_PWRLEVEL-$GPU_MINPL}"
     write "$GPU_DIR/force_bus_on" "${GPU_FORCE_BUS-0}"
     write "$GPU_DIR/force_clk_on" "${GPU_FORCE_CLK-0}"

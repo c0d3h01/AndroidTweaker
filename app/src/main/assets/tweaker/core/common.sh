@@ -38,13 +38,32 @@ has() {
   [ -e "$1" ]
 }
 
+TW_WRITTEN=0
+TW_UNCHANGED=0
+TW_MISSING=0
+TW_FAILED=0
+
+# STOCK_SNAPSHOT: file that keeps the first value seen for every node this
+# engine changes, so `stock restore` can put the device back exactly.
+remember_stock() {
+  [ -n "${STOCK_SNAPSHOT:-}" ] || return 0
+  [ "${STOCK_RESTORING:-0}" = "1" ] && return 0
+  case "$2" in *"
+"*) return 0 ;; esac
+  _key=$(printf '%s\t' "$1")
+  grep -qF "$_key" "$STOCK_SNAPSHOT" 2>/dev/null && return 0
+  printf '%s\t%s\n' "$1" "$2" >>"$STOCK_SNAPSHOT" 2>/dev/null
+}
+
 write() {
   if [ ! -f "$1" ]; then
+    TW_MISSING=$((TW_MISSING + 1))
     log "skip: $1 missing" >/dev/null
     return 1
   fi
   _curval=$(cat "$1" 2>/dev/null)
   if [ "$_curval" = "$2" ]; then
+    TW_UNCHANGED=$((TW_UNCHANGED + 1))
     log "skip: $1 already $2" >/dev/null
     return 1
   fi
@@ -52,13 +71,52 @@ write() {
     log "dry-run: $1 $_curval -> $2"
     return 0
   fi
+  remember_stock "$1" "$_curval"
   chmod +w "$1" 2>/dev/null
   if ! echo "$2" >"$1" 2>/dev/null; then
+    TW_FAILED=$((TW_FAILED + 1))
     log "fail: $1 -> $2"
     return 1
   fi
+  TW_WRITTEN=$((TW_WRITTEN + 1))
   log "write: $1 $_curval -> $2"
   return 0
+}
+
+# One machine-readable line the app turns into "N changed, M already set…".
+print_summary() {
+  echo "summary: written=$TW_WRITTEN unchanged=$TW_UNCHANGED missing=$TW_MISSING failed=$TW_FAILED"
+}
+
+# restore_stock — write every remembered original value back, then forget them.
+restore_stock() {
+  _snap="${STOCK_SNAPSHOT:-$MODDIR/custom/stock.snapshot}"
+  if [ ! -s "$_snap" ]; then
+    log "stock: nothing recorded to restore"
+    print_summary
+    return 0
+  fi
+  STOCK_RESTORING=1
+  _tab=$(printf '\t')
+  # Ceilings first: the kernel rejects a stock minimum above a lowered maximum.
+  for _pass in max rest; do
+    while IFS="$_tab" read -r _path _val; do
+      [ -n "$_path" ] || continue
+      case "$_pass:$_path" in max:*max_freq | rest:*) ;; *) continue ;; esac
+      case "$_pass:$_path" in rest:*max_freq) continue ;; esac
+      # Selector nodes read back as "a [b] c"; the active choice is in brackets.
+      case "$_val" in *"["*"]"*)
+        _val=${_val#*[}
+        _val=${_val%%]*}
+        ;;
+      esac
+      write "$_path" "$_val" || :
+    done <"$_snap"
+  done
+  STOCK_RESTORING=0
+  rm -f "$_snap"
+  log "stock: restored recorded values"
+  print_summary
 }
 
 is_root() {

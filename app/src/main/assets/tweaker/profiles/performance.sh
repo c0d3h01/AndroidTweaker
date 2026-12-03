@@ -76,8 +76,9 @@ apply_profile() {
     done
 
     if [ -d "$_S/sys/module/cpu_boost" ]; then
-      if [ -n "${CPU_BOOST_FREQ-0:$CPU_MAXFREQ 1:$CPU_MAXFREQ 2:$CPU_MAXFREQ 3:$CPU_MAXFREQ 4:$CPU_MAXFREQ 5:$CPU_MAXFREQ 6:$CPU_MAXFREQ 7:$CPU_MAXFREQ}" ]; then
-        write "$_S/sys/module/cpu_boost/parameters/input_boost_freq" "${CPU_BOOST_FREQ-0:$CPU_MAXFREQ 1:$CPU_MAXFREQ 2:$CPU_MAXFREQ 3:$CPU_MAXFREQ 4:$CPU_MAXFREQ 5:$CPU_MAXFREQ 6:$CPU_MAXFREQ 7:$CPU_MAXFREQ}"
+      _boost=${CPU_BOOST_FREQ-$(cpu_boost_map 60)}
+      if [ -n "$_boost" ]; then
+        write "$_S/sys/module/cpu_boost/parameters/input_boost_freq" "$_boost"
       fi
       if [ -n "${CPU_BOOST_MS-128}" ]; then
         write "$_S/sys/module/cpu_boost/parameters/input_boost_ms" "${CPU_BOOST_MS-128}"
@@ -87,18 +88,18 @@ apply_profile() {
       if [ -n "${CPU_IBOOST_DUR-128}" ]; then
         write "$_S/sys/module/cpu_input_boost/parameters/input_boost_duration" "${CPU_IBOOST_DUR-128}"
       fi
-      if [ -n "${CPU_IBOOST_FREQ-$CPU_MAXFREQ}" ]; then
-        write "$_S/sys/module/cpu_input_boost/parameters/input_boost_freq_hp" "${CPU_IBOOST_FREQ-$CPU_MAXFREQ}"
-        write "$_S/sys/module/cpu_input_boost/parameters/input_boost_freq_lp" "${CPU_IBOOST_FREQ-$CPU_MAXFREQ}"
-      fi
+      # hp boosts the big cluster and lp the little one: each gets a step from its
+      # own table, so a touch never asks little cores for the prime core's clock.
+      _hp=${CPU_IBOOST_FREQ-$(cluster_freq last 60)}
+      _lp=${CPU_IBOOST_FREQ-$(cluster_freq first 60)}
+      [ -n "$_hp" ] && write "$_S/sys/module/cpu_input_boost/parameters/input_boost_freq_hp" "$_hp"
+      [ -n "$_lp" ] && write "$_S/sys/module/cpu_input_boost/parameters/input_boost_freq_lp" "$_lp"
     fi
 
-    for _clk in "$_S"/sys/devices/system/cpu/cpufreq/policy*/ "$_S"/sys/devices/system/cpu/cpu*/cpufreq/; do
-      if [ -e "${_clk}scaling_min_freq" ]; then
-        write "${_clk}scaling_min_freq" "${CPU_MIN_FREQ-$CPU_MAXFREQ}"
-        write "${_clk}scaling_max_freq" "${CPU_MAX_FREQ-$CPU_MAXFREQ}"
-      fi
-    done
+    # Performance: raise each cluster's floor to 30% of its range for fast ramp-up,
+    # but never pin min = max. Cores still reach idle (race to idle), which is faster
+    # and cooler than holding every core at full clock.
+    apply_cpu_bounds 30 100
 
     if [ -n "${CPU_CORE_CTL-}" ]; then
       for _ctl in "$_S"/sys/devices/system/cpu/cpu*/core_ctl; do
@@ -117,24 +118,25 @@ apply_profile() {
 
   # GPU clocks and idle policy: tune frame response versus idle power.
   # GPU frequency values are in Hz. Vendor-specific nodes may be absent.
-  # Performance retains legacy thermal-bypass requests; these can increase heat.
+  # Performance raises the GPU floor but keeps idle and thermal limits: a GPU that
+  # cannot nap heats up and then throttles harder than it ever boosted.
   if want gpu; then
     _S=${SYSFS_ROOT:-}
-    write "$GPU_DIR/throttling" "${GPU_THROTTLE-0}"
+    write "$GPU_DIR/throttling" "${GPU_THROTTLE-1}"
     write "$GPU_DIR/thermal_pwrlevel" "${GPU_PWRLEVEL-0}"
     write "$GPU_DIR/devfreq/adrenoboost" "${GPU_ADRENOBOOST-2}"
-    write "$GPU_DIR/force_no_nap" "${GPU_NONAP-1}"
+    write "$GPU_DIR/force_no_nap" "${GPU_NONAP-0}"
     write "$GPU_DIR/bus_split" "${GPU_BUS_SPLIT-0}"
     write "$GPU_DIR/devfreq/max_freq" "${GPU_MAX_FREQ_SET-$GPU_MAXFREQ}"
-    write "$GPU_DIR/devfreq/min_freq" "${GPU_MIN_FREQ_SET-$GPU_TOPMIN_FREQ}"
+    write "$GPU_DIR/devfreq/min_freq" "${GPU_MIN_FREQ_SET-$(gpu_freq floor 40)}"
     write "$GPU_DIR/default_pwrlevel" "${GPU_DEF_PWRLEVEL-$(cat "$GPU_DIR/max_pwrlevel" 2>/dev/null)}"
-    write "$GPU_DIR/force_bus_on" "${GPU_FORCE_BUS-1}"
-    write "$GPU_DIR/force_clk_on" "${GPU_FORCE_CLK-1}"
-    write "$GPU_DIR/force_rail_on" "${GPU_FORCE_RAIL-1}"
-    write "$GPU_DIR/idle_timer" "${GPU_IDLE_TIMER-1050}"
+    write "$GPU_DIR/force_bus_on" "${GPU_FORCE_BUS-0}"
+    write "$GPU_DIR/force_clk_on" "${GPU_FORCE_CLK-0}"
+    write "$GPU_DIR/force_rail_on" "${GPU_FORCE_RAIL-0}"
+    write "$GPU_DIR/idle_timer" "${GPU_IDLE_TIMER-80}"
 
     if [ -e "$_S/proc/gpufreq/gpufreq_limited_thermal_ignore" ]; then
-      write "$_S/proc/gpufreq/gpufreq_limited_thermal_ignore" "${GPU_THERMAL_IGNORE-1}"
+      write "$_S/proc/gpufreq/gpufreq_limited_thermal_ignore" "${GPU_THERMAL_IGNORE-0}"
     fi
     if [ -e "$_S/proc/mali/dvfs_enable" ]; then
       write "$_S/proc/mali/dvfs_enable" "1"

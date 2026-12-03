@@ -50,6 +50,7 @@ test-shell: lint-shell ## Test charging policy against simulated device files
 	sh app/src/test/shell/profile_test.sh
 	sh app/src/test/shell/dispatcher_test.sh
 	sh app/src/test/shell/features_test.sh
+	sh app/src/test/shell/freq_test.sh
 
 check: test test-shell ## JVM tests, shell syntax, and charging policy
 
