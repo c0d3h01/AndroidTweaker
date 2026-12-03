@@ -40,6 +40,14 @@ class ProfileSettingsTest {
   }
 
   @Test
+  fun ceilingsArePassedAsPercentagesForPerClusterTargets() {
+    val conf = ProfileSettings(cpuCeiling = 75, gpuCeiling = 60).conf()
+    assertTrue(conf.contains("CPU_CEILING_PCT=75\n"))
+    assertTrue(conf.contains("GPU_MAX_FREQ_SET=${'$'}(gpu_freq ceil 60)"))
+    assertFalse(ProfileSettings().conf().contains("CPU_CEILING_PCT"))
+  }
+
+  @Test
   fun limitsAreClampedBeforeTheyReachTheShell() {
     val conf = ProfileSettings(cpuCeiling = 5, swappiness = 900, readAheadKb = 1).conf()
     assertTrue(conf.contains("* 20 / 100"))

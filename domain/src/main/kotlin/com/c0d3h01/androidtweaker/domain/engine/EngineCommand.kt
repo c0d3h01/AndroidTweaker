@@ -26,11 +26,13 @@ sealed class EngineCommand(val args: String) {
   data class PowerSave(val on: Boolean) : EngineCommand("power-save ${if (on) "on" else "off"}")
   data class DataSaver(val on: Boolean) : EngineCommand("datasaver ${if (on) "on" else "off"}")
   data object Misc : EngineCommand("misc")
+  /** Writes back every node value recorded before the app first changed it. */
+  data object RestoreStock : EngineCommand("stock restore")
 
   /** Root-only work; Shizuku (ADB) sessions are refused before the shell runs. */
   val requiresRoot: Boolean
     get() = when (this) {
-      is Apply, Charge, ChargeReset, Misc -> true
+      is Apply, Charge, ChargeReset, Misc, RestoreStock -> true
       is Clean -> target.requiresRoot
       else -> false
     }
@@ -45,6 +47,24 @@ enum class CleanTarget(val key: String, val requiresRoot: Boolean) {
   RAM("ram", true), CACHE("cache", true), LOGS("logs", false), ART("art", false)
 }
 
+/**
+ * What an apply measured on the device, from the engine's closing
+ * `summary: written=N unchanged=N missing=N failed=N` line.
+ */
+data class ApplyReport(val written: Int, val unchanged: Int, val missing: Int, val failed: Int) {
+  /** Nodes this device exposes for the selected groups. */
+  val supported: Int get() = written + unchanged + failed
+
+  companion object {
+    private val LINE = Regex("""summary: written=(\d+) unchanged=(\d+) missing=(\d+) failed=(\d+)""")
+
+    /** The last summary in [output] (a profile apply prints one), or null for engines before 10. */
+    fun parse(output: String): ApplyReport? = LINE.findAll(output).lastOrNull()?.destructured?.let { (w, u, m, f) ->
+      ApplyReport(w.toInt(), u.toInt(), m.toInt(), f.toInt())
+    }
+  }
+}
+
 /** Outcome of one engine run. */
 data class EngineResult(
   val ok: Boolean,
@@ -52,6 +72,8 @@ data class EngineResult(
   val output: String,
   val at: Long,
 ) {
+  val report: ApplyReport? get() = ApplyReport.parse(output)
+
   companion object {
     const val EXIT_ROOT_REQUIRED = 126
     const val EXIT_BOOT_REFUSED = 125
