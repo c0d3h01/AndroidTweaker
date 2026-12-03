@@ -2,6 +2,24 @@
 
 All notable changes to AndroidTweaker. Versions follow [semantic versioning](https://semver.org); only stable `vX.Y.Z` releases reach the in-app updater.
 
+## [3.2.0] — 2026-12-03
+
+### Added
+- **Smart switching** (Tune → Auto, root): picks Battery when the phone is hot or low, Performance or Battery while chosen apps are on screen, Battery overnight and a chosen profile while charging, then returns to your own profile. Heat and app rules act at once; other changes settle for 10 seconds and a profile is kept at least 30 seconds, so a glance at another app costs nothing.
+- **Restore stock values**: the engine records each kernel value before it first changes it, and one tap writes them all back without a reboot.
+- **Measured results**: after an apply, the app says how many settings changed, were already set or were refused by the kernel.
+
+### Changed
+- Profiles are cluster-aware (engine 10). CPU and GPU targets are worked out from each cluster's own frequency table and snapped to real steps, instead of one value from the fastest core written to every cluster.
+  - Battery caps each cluster near 70% of its own maximum, where energy per instruction starts climbing steeply.
+  - Performance raises the floor to 30% of each cluster's range and never pins minimum to maximum, so cores finish sooner and sleep sooner instead of heating up and throttling.
+  - The Performance GPU keeps napping and keeps its thermal limits.
+  - Input boost asks each cluster for its own step. The CPU and GPU ceiling limits apply per cluster.
+
+### Fixed
+- Frequency writes are ordered so the kernel never rejects a minimum above the current maximum.
+- An empty value is never written to a kernel node.
+
 ## [3.1.0] — 2026-12-02
 
 ### Added
