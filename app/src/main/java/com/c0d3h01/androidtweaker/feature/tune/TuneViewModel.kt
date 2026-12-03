@@ -2,6 +2,9 @@ package com.c0d3h01.androidtweaker.feature.tune
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.c0d3h01.androidtweaker.core.automation.SmartStatus
+import com.c0d3h01.androidtweaker.core.automation.SmartSwitching
+import com.c0d3h01.androidtweaker.core.data.store.AutoProfileStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileOverridesStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileSelectionStore
 import com.c0d3h01.androidtweaker.core.data.store.TuningStore
@@ -9,9 +12,11 @@ import com.c0d3h01.androidtweaker.core.engine.EngineActivity
 import com.c0d3h01.androidtweaker.core.engine.TuningController
 import com.c0d3h01.androidtweaker.core.platform.AppCatalog
 import com.c0d3h01.androidtweaker.core.platform.InstalledApp
+import com.c0d3h01.androidtweaker.core.platform.UsageReader
 import com.c0d3h01.androidtweaker.core.shell.ShellAccess
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
+import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileOverrides
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSelection
@@ -33,20 +38,28 @@ data class TuneUiState(
   val overrides: ProfileOverrides = ProfileOverrides(),
   val features: TuningSettings = TuningSettings(),
   val engine: EngineActivity = EngineActivity(),
+  val auto: AutoProfileSettings = AutoProfileSettings(),
+  val smart: SmartStatus = SmartStatus(),
 )
 
 @HiltViewModel
 class TuneViewModel @Inject constructor(
+  @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
   access: ShellAccess,
   private val selectionStore: ProfileSelectionStore,
   overridesStore: ProfileOverridesStore,
   tuningStore: TuningStore,
   private val controller: TuningController,
   private val catalog: AppCatalog,
+  autoStore: AutoProfileStore,
+  smart: SmartSwitching,
+  private val usage: UsageReader,
 ) : ViewModel(), TuneActions {
-  val state: StateFlow<TuneUiState> = combine(
+  private val base = combine(
     access.mode, selectionStore.data, overridesStore.data, tuningStore.data, controller.state,
   ) { mode, selection, overrides, features, engine -> TuneUiState(mode, selection, overrides, features, engine) }
+
+  val state: StateFlow<TuneUiState> = combine(base, autoStore.data, smart.status) { s, auto, status -> s.copy(auto = auto, smart = status) }
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TuneUiState())
 
   private val mutableApps = MutableStateFlow<List<InstalledApp>?>(null)
@@ -66,6 +79,21 @@ class TuneViewModel @Inject constructor(
 
   override fun updateFeatures(change: (TuningSettings) -> TuningSettings) {
     controller.updateFeatures(change)
+  }
+
+  override fun updateSmart(change: (AutoProfileSettings) -> AutoProfileSettings) {
+    controller.updateSmartSwitching(change)
+  }
+
+  override fun openUsageAccess() {
+    // Some builds have no per-app page; fall back to the list of apps.
+    runCatching { appContext.startActivity(usage.settingsIntent()) }.onFailure {
+      runCatching {
+        appContext.startActivity(
+          android.content.Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+      }
+    }
   }
 
   override fun setBootReapply(enabled: Boolean) {
@@ -88,6 +116,8 @@ interface TuneActions {
   fun updateProfile(profile: Profile, change: (ProfileSettings) -> ProfileSettings)
   fun updateFeatures(change: (TuningSettings) -> TuningSettings)
   fun setBootReapply(enabled: Boolean)
+  fun updateSmart(change: (AutoProfileSettings) -> AutoProfileSettings)
+  fun openUsageAccess()
   fun loadApps()
   fun icon(packageName: String): android.graphics.drawable.Drawable?
 }

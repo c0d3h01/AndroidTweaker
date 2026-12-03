@@ -15,6 +15,9 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import com.c0d3h01.androidtweaker.core.automation.ChargingAutomation
 import com.c0d3h01.androidtweaker.core.automation.ScreenOffAutomation
+import com.c0d3h01.androidtweaker.core.automation.SmartSwitching
+import com.c0d3h01.androidtweaker.core.data.store.AutoProfileStore
+import com.c0d3h01.androidtweaker.core.data.store.ProfileSelectionStore
 import com.c0d3h01.androidtweaker.core.data.history.BatteryHistoryRepository
 import com.c0d3h01.androidtweaker.core.data.store.BatterySettingsStore
 import com.c0d3h01.androidtweaker.core.data.store.ReportMarkersStore
@@ -71,6 +74,9 @@ class BatteryMonitorService : Service() {
   @Inject lateinit var access: ShellAccess
   @Inject lateinit var charging: ChargingAutomation
   @Inject lateinit var screenOff: ScreenOffAutomation
+  @Inject lateinit var smart: SmartSwitching
+  @Inject lateinit var autoProfiles: AutoProfileStore
+  @Inject lateinit var selection: ProfileSelectionStore
 
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private val changes = Channel<Unit>(Channel.CONFLATED)
@@ -121,6 +127,8 @@ class BatteryMonitorService : Service() {
       launcher.report(MonitorStatus.RUNNING)
       scope.launch { settingsStore.data.drop(1).collect { changes.trySend(Unit) } }
       scope.launch { tuning.data.drop(1).collect { changes.trySend(Unit) } }
+      scope.launch { autoProfiles.data.drop(1).collect { changes.trySend(Unit) } }
+      scope.launch { selection.data.drop(1).collect { changes.trySend(Unit) } }
       changes.trySend(Unit)
       scope.launch { loop() }
     }
@@ -191,12 +199,15 @@ class BatteryMonitorService : Service() {
     )
     publish(reading, settings, next, now)
 
+    var smartNext: Long? = null
     if (elapsed >= automationRetryAt) {
       try {
         // Reconnect a granted root session that ended, but only when automation needs it.
-        if (features.charging.active || features.screenAutomation || charging.ownsHold()) access.restore()
+        val smartOn = autoProfiles.current().enabled
+        if (features.charging.active || features.screenAutomation || charging.ownsHold() || smartOn) access.restore()
         charging.tick(reading, previous, features)
         screenOff.tick(reading, previous, features)
+        smartNext = smart.tick(reading)
       } catch (cancelled: CancellationException) {
         throw cancelled
       } catch (failure: Exception) {
@@ -204,7 +215,7 @@ class BatteryMonitorService : Service() {
         automationRetryAt = elapsed + 60_000L
       }
     }
-    return next
+    return listOfNotNull(next, smartNext).minOrNull()
   }
 
   private suspend fun reports(reading: BatteryReading, settings: BatterySettings, now: Long) {
@@ -247,6 +258,7 @@ class BatteryMonitorService : Service() {
   }
 
   private suspend fun shutDown() {
+    runCatching { smart.release() }.onFailure { if (it is CancellationException) throw it }
     val restored = try {
       charging.release()
     } catch (cancelled: CancellationException) {

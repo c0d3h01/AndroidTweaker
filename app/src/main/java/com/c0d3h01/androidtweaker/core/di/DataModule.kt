@@ -15,6 +15,7 @@ import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.battery.BatteryCodec
 import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
+import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileOverrides
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSelection
@@ -98,6 +99,11 @@ object DataModule {
         weeklyWeek = legacy["weekly_week"] as? String,
       )
     }),
+  )
+
+  @Provides @Singleton
+  fun autoProfiles(@ApplicationContext context: Context): DataStore<AutoProfileSettings> = jsonStore(
+    context, "automation", AutoProfileSettings.serializer(), AutoProfileSettings(), storeScope(),
   )
 
   @Provides @Singleton

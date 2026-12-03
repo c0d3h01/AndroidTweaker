@@ -1,0 +1,129 @@
+package com.c0d3h01.androidtweaker.core.automation
+
+import android.os.SystemClock
+import android.util.Log
+import com.c0d3h01.androidtweaker.core.data.store.AutoProfileStore
+import com.c0d3h01.androidtweaker.core.data.store.ProfileSelectionStore
+import com.c0d3h01.androidtweaker.core.engine.TweakEngine
+import com.c0d3h01.androidtweaker.core.platform.UsageReader
+import com.c0d3h01.androidtweaker.core.shell.ShellAccess
+import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
+import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
+import com.c0d3h01.androidtweaker.domain.tuning.AutoInputs
+import com.c0d3h01.androidtweaker.domain.tuning.AutoProfilePolicy
+import com.c0d3h01.androidtweaker.domain.tuning.AutoReason
+import com.c0d3h01.androidtweaker.domain.tuning.AutoState
+import com.c0d3h01.androidtweaker.domain.tuning.Profile
+import java.time.LocalTime
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** What Smart switching is doing, for the Tune screen. */
+data class SmartStatus(
+  val active: Boolean = false,
+  val profile: Profile? = null,
+  val reason: AutoReason = AutoReason.BASE,
+  val foreground: String? = null,
+  val since: Long = 0L,
+  val usageAccess: Boolean = true,
+)
+
+/**
+ * Runs [AutoProfilePolicy] on every battery-monitor tick and applies what it
+ * decides. Applies are not confirmed, so the user's own profile stays the base
+ * that is restored when no rule matches or Smart switching is turned off.
+ */
+@Singleton
+class SmartSwitching @Inject constructor(
+  private val store: AutoProfileStore,
+  private val selection: ProfileSelectionStore,
+  private val engine: TweakEngine,
+  private val access: ShellAccess,
+  private val usage: UsageReader,
+) {
+  private var state = AutoState()
+  private var base: Profile? = null
+  private var retryAt = 0L
+  private val mutableStatus = MutableStateFlow(SmartStatus())
+  val status: StateFlow<SmartStatus> = mutableStatus.asStateFlow()
+
+  /** Returns how soon the monitor should tick again for this feature, or null. */
+  suspend fun tick(reading: BatteryReading): Long? {
+    val settings = store.current().sanitized()
+    val chosen = selection.current().profile
+    if (!settings.enabled || chosen == null) {
+      restoreBase(chosen)
+      mutableStatus.value = SmartStatus()
+      return null
+    }
+    // A profile applied by hand is on the device now and becomes the new base.
+    if (chosen != base) {
+      base = chosen
+      state = state.copy(profile = chosen, reason = AutoReason.BASE, since = SystemClock.elapsedRealtime(), pending = null)
+    }
+    val foreground = if (reading.screenOn && settings.hasAppRules) usage.foreground() else null
+    val now = SystemClock.elapsedRealtime()
+    val inputs = AutoInputs(
+      // An unknown level never triggers the low-battery rule.
+      level = reading.level ?: 100,
+      charging = reading.isPlugged,
+      tempC = reading.tempC,
+      foreground = foreground,
+      minuteOfDay = LocalTime.now().let { it.hour * 60 + it.minute },
+      now = now,
+    )
+    val decision = AutoProfilePolicy.decide(settings, chosen, inputs, state)
+    var next = decision.recheckInMs
+    val target = decision.apply
+    if (target == null) {
+      state = decision.state
+    } else if (now >= retryAt) {
+      val shell = access.current(requireRoot = true)
+      val ok = shell != null && engine.run(shell, EngineCommand.Apply(target), confirm = false).ok
+      if (ok) {
+        state = decision.state
+      } else {
+        Log.w(TAG, "Smart switching could not apply ${target.commandKey}")
+        retryAt = now + RETRY_MS
+        state = decision.state.copy(profile = state.profile, since = state.since)
+        next = RETRY_MS
+      }
+    }
+    mutableStatus.value = SmartStatus(
+      active = true,
+      profile = state.profile,
+      reason = state.reason,
+      foreground = foreground,
+      since = state.since,
+      usageAccess = !settings.hasAppRules || usage.hasAccess(),
+    )
+    // Watch the foreground app closely only while it can matter.
+    val poll = if (reading.screenOn && settings.hasAppRules) FOREGROUND_POLL_MS else null
+    return listOfNotNull(next, poll).minOrNull()
+  }
+
+  /** Called when the monitor stops: nothing will watch the rules any more. */
+  suspend fun release() {
+    restoreBase(selection.current().profile)
+    mutableStatus.value = SmartStatus()
+  }
+
+  /** Puts the user's profile back after Smart switching left something else applied. */
+  private suspend fun restoreBase(chosen: Profile?) {
+    val current = state.profile
+    state = AutoState()
+    base = null
+    if (chosen == null || current == null || current == chosen) return
+    val shell = access.current(requireRoot = true) ?: return
+    engine.run(shell, EngineCommand.Apply(chosen), confirm = false)
+  }
+
+  private companion object {
+    const val TAG = "SmartSwitching"
+    const val FOREGROUND_POLL_MS = 4_000L
+    const val RETRY_MS = 60_000L
+  }
+}

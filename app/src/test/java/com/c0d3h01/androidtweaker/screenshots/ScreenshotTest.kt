@@ -71,6 +71,8 @@ class ScreenshotTest {
     override fun updateProfile(profile: Profile, change: (ProfileSettings) -> ProfileSettings) = Unit
     override fun updateFeatures(change: (TuningSettings) -> TuningSettings) = Unit
     override fun setBootReapply(enabled: Boolean) = Unit
+    override fun updateSmart(change: (com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings) -> com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings) = Unit
+    override fun openUsageAccess() = Unit
     override fun loadApps() = Unit
     override fun icon(packageName: String): Drawable? = null
   }
@@ -112,6 +114,7 @@ class ScreenshotTest {
   @Test fun tuneProfiles() = shoot("05-tune-profiles", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 0, NoTune) }
 
   @Test fun tuneFeatures() = shoot("06-tune-features", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 1, NoTune) }
+  @Test fun tuneAuto() = shoot("06b-tune-auto", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 2, NoTune) }
 
   @Test fun device() = shoot("07-device", top = TopLevel.DEVICE) { DeviceContent(Fixtures.device) {} }
 

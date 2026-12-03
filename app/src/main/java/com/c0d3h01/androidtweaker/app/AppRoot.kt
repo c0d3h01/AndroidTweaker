@@ -52,6 +52,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.c0d3h01.androidtweaker.R
+import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.core.common.DeepLink
 import com.c0d3h01.androidtweaker.core.engine.TuningEvent
 import com.c0d3h01.androidtweaker.domain.engine.EngineResult
@@ -97,13 +98,26 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
   LaunchedEffect(Unit) {
     model.events.collect { event ->
       val message = when (event) {
-        is TuningEvent.Applied -> resources.getString(R.string.event_applied, resources.getString(event.profile.label))
+        is TuningEvent.Applied -> {
+          val name = resources.getString(event.profile.label)
+          val r = event.report
+          when {
+            r == null -> resources.getString(R.string.event_applied, name)
+            r.failed > 0 -> resources.getString(R.string.event_applied_partial, name, r.written, r.failed)
+            else -> resources.getString(R.string.event_applied_report, name, r.written, r.unchanged)
+          }
+        }
         is TuningEvent.ApplyFailed -> {
           failure = resources.getString(R.string.event_apply_failed_title, resources.getString(event.profile.label)) to event.result
           null
         }
-        is TuningEvent.CommandDone -> if (event.result.ok) resources.getString(R.string.event_command_done)
-        else resources.getString(R.string.event_command_failed, event.result.exitCode)
+        is TuningEvent.CommandDone -> when {
+          !event.result.ok -> resources.getString(R.string.event_command_failed, event.result.exitCode)
+          event.command == EngineCommand.RestoreStock -> event.result.report?.takeIf { it.written + it.unchanged + it.failed > 0 }
+            ?.let { resources.getString(R.string.event_stock_restored, it.written) }
+            ?: resources.getString(R.string.event_stock_nothing)
+          else -> resources.getString(R.string.event_command_done)
+        }
         TuningEvent.FeaturesFailed -> resources.getString(R.string.event_features_failed)
         is TuningEvent.Refused -> resources.getString(
           when (event.reason) {

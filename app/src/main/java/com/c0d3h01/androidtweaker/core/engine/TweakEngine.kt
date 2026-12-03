@@ -33,10 +33,14 @@ class TweakEngine @Inject constructor(
   private val operations = Mutex()
   @Volatile private var stagedAssets: String? = null
 
-  suspend fun run(shell: Shell, command: EngineCommand, fromBoot: Boolean = false): EngineResult = withContext(io) {
+  /**
+   * [confirm] records a successful apply as the user's chosen profile. Smart
+   * switching passes false so its temporary choices never replace that base.
+   */
+  suspend fun run(shell: Shell, command: EngineCommand, fromBoot: Boolean = false, confirm: Boolean = true): EngineResult = withContext(io) {
     operations.withLock {
       try {
-        execute(shell, command, fromBoot)
+        execute(shell, command, fromBoot, confirm)
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
@@ -45,7 +49,7 @@ class TweakEngine @Inject constructor(
     }
   }
 
-  private suspend fun execute(shell: Shell, command: EngineCommand, fromBoot: Boolean): EngineResult {
+  private suspend fun execute(shell: Shell, command: EngineCommand, fromBoot: Boolean, confirm: Boolean): EngineResult {
     val now = System.currentTimeMillis()
     val profile = (command as? EngineCommand.Apply)?.profile
     if (fromBoot && (profile == null || !selection.current().canReapply(profile.code))) {
@@ -69,7 +73,7 @@ class TweakEngine @Inject constructor(
     val raw = shell.runner.run(if (command.requiresRoot) EngineScript.requireRoot(script) else script, timeoutFor(command))
     val parsed = EngineScript.parse(raw)
     val result = EngineResult(parsed.exitCode == 0, parsed.exitCode, parsed.output, now)
-    if (profile != null && result.ok && !fromBoot) selection.update { it.confirmed(profile, shell.mode) }
+    if (profile != null && result.ok && !fromBoot && confirm) selection.update { it.confirmed(profile, shell.mode) }
     if (staged) files.record("${shell.mode.name} ${command.args} (exit ${result.exitCode})\n${result.output}")
     return result
   }
@@ -93,7 +97,7 @@ class TweakEngine @Inject constructor(
   /** Engine work can legitimately take minutes; a timeout also ends the root session. */
   private fun timeoutFor(command: EngineCommand): Long = when (command) {
     is EngineCommand.Clean -> 10 * 60_000L
-    is EngineCommand.Apply, EngineCommand.Misc, EngineCommand.Bloat -> 3 * 60_000L
+    is EngineCommand.Apply, EngineCommand.Misc, EngineCommand.Bloat, EngineCommand.RestoreStock -> 3 * 60_000L
     else -> 90_000L
   }
 

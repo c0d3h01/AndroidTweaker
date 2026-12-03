@@ -126,6 +126,14 @@ object Fixtures {
       heavyApps = setOf("com.game.one", "com.game.two"), bloat = setOf("com.oem.weather", "com.oem.store", "com.facebook.appmanager"),
     ),
     engine = EngineActivity(),
+    auto = com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings(
+      enabled = true, performanceApps = setOf("com.game.one", "com.game.two"), batteryApps = setOf("com.reader"),
+      night = true, chargingProfile = com.c0d3h01.androidtweaker.domain.tuning.Profile.BALANCED.code,
+    ),
+    smart = com.c0d3h01.androidtweaker.core.automation.SmartStatus(
+      active = true, profile = com.c0d3h01.androidtweaker.domain.tuning.Profile.PERFORMANCE,
+      reason = com.c0d3h01.androidtweaker.domain.tuning.AutoReason.APP,
+    ),
   )
 
   val update = com.c0d3h01.androidtweaker.domain.update.UpdateInfo(
