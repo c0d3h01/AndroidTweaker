@@ -58,6 +58,8 @@ class DocsScreenshotTest {
     override fun updateProfile(profile: Profile, change: (ProfileSettings) -> ProfileSettings) = Unit
     override fun updateFeatures(change: (TuningSettings) -> TuningSettings) = Unit
     override fun setBootReapply(enabled: Boolean) = Unit
+    override fun updateSmart(change: (com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings) -> com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings) = Unit
+    override fun openUsageAccess() = Unit
     override fun loadApps() = Unit
     override fun icon(packageName: String): Drawable? = null
   }
@@ -92,6 +94,7 @@ class DocsScreenshotTest {
   @Test fun battery() = shoot("battery", TopLevel.BATTERY) { BatteryContent(Fixtures.battery, {}, battery) }
   @Test fun profiles() = shoot("tune-profiles", TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 0, tune) }
   @Test fun features() = shoot("tune-features", TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 1, tune) }
+  @Test fun auto() = shoot("tune-auto", TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 2, tune) }
   @Test fun device() = shoot("device", TopLevel.DEVICE) { DeviceContent(Fixtures.device) {} }
   @Test fun monitor() = shoot("live-monitor", null) { MonitorContent(Fixtures.device) {} }
 }

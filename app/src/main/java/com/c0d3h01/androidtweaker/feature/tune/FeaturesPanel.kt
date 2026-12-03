@@ -198,10 +198,10 @@ internal fun FeaturesPanel(state: TuneUiState, onPick: (PickerKind) -> Unit, mod
 }
 
 @Composable
-private fun pluralApps(count: Int) = androidx.compose.ui.res.pluralStringResource(R.plurals.apps_count, count, count)
+internal fun pluralApps(count: Int) = androidx.compose.ui.res.pluralStringResource(R.plurals.apps_count, count, count)
 
 @Composable
-private fun ChipRow(title: String, description: String?, chips: @Composable () -> Unit) {
+internal fun ChipRow(title: String, description: String?, chips: @Composable () -> Unit) {
   Column(Modifier.padding(vertical = 12.dp)) {
     Column(Modifier.padding(horizontal = 20.dp)) {
       Text(title, style = MaterialTheme.typography.titleSmall)

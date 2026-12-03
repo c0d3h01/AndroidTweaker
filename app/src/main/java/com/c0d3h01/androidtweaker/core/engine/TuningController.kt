@@ -8,7 +8,10 @@ import com.c0d3h01.androidtweaker.core.data.store.TuningStore
 import com.c0d3h01.androidtweaker.core.monitor.MonitorLauncher
 import com.c0d3h01.androidtweaker.core.notify.ActivityNotifier
 import com.c0d3h01.androidtweaker.core.shell.ShellAccess
+import com.c0d3h01.androidtweaker.core.data.store.AutoProfileStore
+import com.c0d3h01.androidtweaker.domain.engine.ApplyReport
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
+import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
 import com.c0d3h01.androidtweaker.domain.engine.EngineResult
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings
@@ -45,7 +48,7 @@ data class EngineActivity(
 
 /** One-shot outcomes the UI turns into snackbars or dialogs. */
 sealed interface TuningEvent {
-  data class Applied(val profile: Profile) : TuningEvent
+  data class Applied(val profile: Profile, val report: ApplyReport?) : TuningEvent
   data class ApplyFailed(val profile: Profile, val result: EngineResult) : TuningEvent
   data class CommandDone(val command: EngineCommand, val result: EngineResult) : TuningEvent
   data object FeaturesFailed : TuningEvent
@@ -66,6 +69,8 @@ class TuningController @Inject constructor(
   private val access: ShellAccess,
   private val tuning: TuningStore,
   private val overrides: ProfileOverridesStore,
+  private val autoProfiles: AutoProfileStore,
+  private val selection: com.c0d3h01.androidtweaker.core.data.store.ProfileSelectionStore,
   private val activity: ActivityNotifier,
   private val monitor: MonitorLauncher,
 ) {
@@ -131,6 +136,14 @@ class TuningController @Inject constructor(
     }
   }
 
+  /** Smart switching runs in the battery monitor, so turning it on starts the monitor. */
+  fun updateSmartSwitching(change: (AutoProfileSettings) -> AutoProfileSettings) {
+    scope.launch {
+      val updated = autoProfiles.update { change(it).sanitized() }
+      if (updated.enabled) monitor.enable()
+    }
+  }
+
   private fun launchCommand(command: EngineCommand) {
     if (state.value.busy) {
       mutableEvents.tryEmit(TuningEvent.Refused(TuningEvent.Reason.BUSY))
@@ -158,11 +171,15 @@ class TuningController @Inject constructor(
       when (command) {
         is EngineCommand.Apply -> if (result.ok) {
           activity.profileApplied(command.profile)
-          mutableEvents.tryEmit(TuningEvent.Applied(command.profile))
+          mutableEvents.tryEmit(TuningEvent.Applied(command.profile, result.report))
         } else {
           mutableEvents.tryEmit(TuningEvent.ApplyFailed(command.profile, result))
         }
-        else -> mutableEvents.tryEmit(TuningEvent.CommandDone(command, result))
+        else -> {
+          // Stock values are on the device now, so no profile is active any more.
+          if (command == EngineCommand.RestoreStock && result.ok) selection.update { it.copy(code = -1) }
+          mutableEvents.tryEmit(TuningEvent.CommandDone(command, result))
+        }
       }
       access.refresh()
     }

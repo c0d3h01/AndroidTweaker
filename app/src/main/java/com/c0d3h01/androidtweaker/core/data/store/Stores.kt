@@ -2,6 +2,7 @@ package com.c0d3h01.androidtweaker.core.data.store
 
 import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
+import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileOverrides
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSelection
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
@@ -39,3 +40,6 @@ class BatterySettingsStore @Inject constructor(store: DataStore<BatterySettings>
 
 @Singleton
 class ReportMarkersStore @Inject constructor(store: DataStore<ReportMarkers>) : Store<ReportMarkers>(store)
+
+@Singleton
+class AutoProfileStore @Inject constructor(store: DataStore<AutoProfileSettings>) : Store<AutoProfileSettings>(store)

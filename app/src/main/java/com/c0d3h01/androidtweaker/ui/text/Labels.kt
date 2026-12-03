@@ -16,6 +16,7 @@ import com.c0d3h01.androidtweaker.domain.logs.LogSource
 import com.c0d3h01.androidtweaker.domain.settings.ThemeMode
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileGroup
+import com.c0d3h01.androidtweaker.domain.tuning.AutoReason
 import com.c0d3h01.androidtweaker.domain.tuning.ProfilePreset
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSection
 import com.c0d3h01.androidtweaker.domain.tuning.Resolution
@@ -192,4 +193,14 @@ import com.c0d3h01.androidtweaker.domain.tuning.Resolution
     StatusIconStyle.PERCENT -> R.string.icon_percent
     StatusIconStyle.PERCENT_TEMP -> R.string.icon_percent_temp
     StatusIconStyle.RING -> R.string.icon_ring
+  }
+
+@get:StringRes val AutoReason.label: Int
+  get() = when (this) {
+    AutoReason.THERMAL -> R.string.auto_reason_thermal
+    AutoReason.LOW_BATTERY -> R.string.auto_reason_low_battery
+    AutoReason.APP -> R.string.auto_reason_app
+    AutoReason.NIGHT -> R.string.auto_reason_night
+    AutoReason.CHARGING -> R.string.auto_reason_charging
+    AutoReason.BASE -> R.string.auto_reason_base
   }

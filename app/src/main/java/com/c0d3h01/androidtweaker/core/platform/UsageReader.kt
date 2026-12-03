@@ -1,6 +1,7 @@
 package com.c0d3h01.androidtweaker.core.platform
 
 import android.app.AppOpsManager
+import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
@@ -30,6 +31,29 @@ class UsageReader @Inject constructor(@ApplicationContext private val context: C
     Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:${context.packageName}"))
       .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
+  @Volatile private var foreground: String? = null
+  @Volatile private var scannedTo = 0L
+
+  /**
+   * The app on screen, from usage events. Reads only events since the last
+   * call, so polling every few seconds stays cheap; null without Usage access.
+   */
+  fun foreground(): String? {
+    if (!hasAccess()) return null
+    val manager = context.getSystemService(UsageStatsManager::class.java) ?: return null
+    val now = System.currentTimeMillis()
+    val from = if (scannedTo == 0L || now - scannedTo > FOREGROUND_LOOKBACK_MS) now - FOREGROUND_LOOKBACK_MS else scannedTo
+    val events = runCatching { manager.queryEvents(from, now) }.getOrNull() ?: return foreground
+    val event = UsageEvents.Event()
+    while (events.hasNextEvent()) {
+      events.getNextEvent(event)
+      @Suppress("DEPRECATION")
+      if (event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND) foreground = event.packageName
+    }
+    scannedTo = now
+    return foreground
+  }
+
   fun apps(since: Long, limit: Int = 8): List<AppUsage> {
     if (!hasAccess()) return emptyList()
     val manager = context.getSystemService(UsageStatsManager::class.java) ?: return emptyList()
@@ -48,5 +72,9 @@ class UsageReader @Inject constructor(@ApplicationContext private val context: C
           .getOrDefault(pkg.substringAfterLast('.'))
         AppUsage(pkg, label, value.first, value.second, value.first.toFloat() / total)
       }
+  }
+
+  private companion object {
+    const val FOREGROUND_LOOKBACK_MS = 6 * 60 * 60_000L
   }
 }

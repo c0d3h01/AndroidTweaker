@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.RocketLaunch
+import androidx.compose.material.icons.rounded.SettingsBackupRestore
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
@@ -99,7 +100,7 @@ fun TuneScreen(initialTab: Int, model: TuneViewModel = hiltViewModel()) {
 
 @Composable
 fun TuneContent(state: TuneUiState, apps: List<com.c0d3h01.androidtweaker.core.platform.InstalledApp>?, initialTab: Int, model: TuneActions) {
-  var tab by rememberSaveable { mutableIntStateOf(initialTab.coerceIn(0, 1)) }
+  var tab by rememberSaveable { mutableIntStateOf(initialTab.coerceIn(0, 2)) }
   var selected by rememberSaveable { mutableStateOf<Profile?>(null) }
   val profile = selected ?: state.selection.profile ?: Profile.BALANCED
   var picker by remember { mutableStateOf<PickerKind?>(null) }
@@ -133,7 +134,7 @@ fun TuneContent(state: TuneUiState, apps: List<com.c0d3h01.androidtweaker.core.p
     if (!state.mode.isRoot) item(key = "access") { AccessBanner(state.mode) }
     item(key = "tabs") {
       SegmentedControl(
-        listOf(stringResource(R.string.tune_tab_profiles), stringResource(R.string.tune_tab_features)),
+        listOf(stringResource(R.string.tune_tab_profiles), stringResource(R.string.tune_tab_features), stringResource(R.string.tune_tab_auto)),
         tab, { tab = it },
       )
     }
@@ -148,10 +149,11 @@ fun TuneContent(state: TuneUiState, apps: List<com.c0d3h01.androidtweaker.core.p
         label = "tuneTab",
       ) { current ->
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-          if (current == 0) {
-            ProfilesPanel(state, profile, canProfile, onSelect = { selected = it }, model = model)
-          } else {
-            FeaturesPanel(state, onPick = { kind -> picker = kind; model.loadApps() }, model = model)
+          val pick = { kind: PickerKind -> picker = kind; model.loadApps() }
+          when (current) {
+            0 -> ProfilesPanel(state, profile, canProfile, onSelect = { selected = it }, model = model)
+            1 -> FeaturesPanel(state, onPick = pick, model = model)
+            else -> AutoPanel(state, onPick = pick, model = model)
           }
         }
       }
@@ -168,15 +170,21 @@ fun TuneContent(state: TuneUiState, apps: List<com.c0d3h01.androidtweaker.core.p
         PickerKind.LIGHT -> f.lightApps
         PickerKind.WHITELIST -> f.dozeWhitelist
         PickerKind.BLOAT -> f.bloat
+        PickerKind.AUTO_PERFORMANCE -> state.auto.performanceApps
+        PickerKind.AUTO_BATTERY -> state.auto.batteryApps
       },
       icon = model::icon,
       onSave = { picked ->
-        model.updateFeatures {
-          when (kind) {
-            PickerKind.HEAVY -> it.copy(heavyApps = picked)
-            PickerKind.LIGHT -> it.copy(lightApps = picked)
-            PickerKind.WHITELIST -> it.copy(dozeWhitelist = picked)
-            PickerKind.BLOAT -> it.copy(bloat = picked)
+        when (kind) {
+          PickerKind.AUTO_PERFORMANCE -> model.updateSmart { it.copy(performanceApps = picked) }
+          PickerKind.AUTO_BATTERY -> model.updateSmart { it.copy(batteryApps = picked) }
+          else -> model.updateFeatures {
+            when (kind) {
+              PickerKind.HEAVY -> it.copy(heavyApps = picked)
+              PickerKind.LIGHT -> it.copy(lightApps = picked)
+              PickerKind.WHITELIST -> it.copy(dozeWhitelist = picked)
+              else -> it.copy(bloat = picked)
+            }
           }
         }
         picker = null
@@ -285,6 +293,14 @@ private fun ProfilesPanel(state: TuneUiState, profile: Profile, enabled: Boolean
       enabled = state.selection.accessMode == AccessMode.ROOT || state.selection.reapplyOnBoot,
       onChange = model::setBootReapply,
       icon = Icons.Rounded.RestartAlt,
+    )
+    RowDivider()
+    com.c0d3h01.androidtweaker.ui.components.NavRow(
+      title = stringResource(R.string.tune_restore_stock),
+      description = stringResource(R.string.tune_restore_stock_desc),
+      icon = Icons.Rounded.SettingsBackupRestore,
+      enabled = enabled,
+      onClick = { model.run(com.c0d3h01.androidtweaker.domain.engine.EngineCommand.RestoreStock) },
     )
   }
 }
