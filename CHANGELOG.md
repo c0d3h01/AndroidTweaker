@@ -2,6 +2,11 @@
 
 All notable changes to AndroidTweaker. Versions follow [semantic versioning](https://semver.org); only stable `vX.Y.Z` releases reach the in-app updater.
 
+## [3.2.2] — 2026-12-07
+
+### Added
+- The splash screen sweeps the speedometer needle on Android 12 and newer, then fades into the app. Android 8–11 uses the same fade with the static mark.
+
 ## [3.2.1] — 2026-12-07
 
 ### Changed

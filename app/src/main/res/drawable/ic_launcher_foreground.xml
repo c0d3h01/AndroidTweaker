@@ -9,11 +9,17 @@
         android:strokeLineCap="round"
         android:pathData="M35.6,69.4 A24,24 0 0,1 56.1,30.1" />
     <path
+        android:name="splash_arc"
         android:strokeColor="#BFFF3C"
         android:strokeWidth="6"
         android:strokeLineCap="round"
         android:pathData="M65.6,33 A24,24 0 0,1 72.4,69.4" />
-    <path
-        android:fillColor="#BFFF3C"
-        android:pathData="M50.4,51.5 L65.9,42.2 Q67.5,41.3 66.5,43 L58.7,58.9 C56.9,62.5 52.3,63 49.7,60.3 C47.2,57.7 47.7,53.2 50.4,51.5 Z" />
+    <group
+        android:name="splash_needle"
+        android:pivotX="53.5"
+        android:pivotY="56.5">
+        <path
+            android:fillColor="#BFFF3C"
+            android:pathData="M50.4,51.5 L65.9,42.2 Q67.5,41.3 66.5,43 L58.7,58.9 C56.9,62.5 52.3,63 49.7,60.3 C47.2,57.7 47.7,53.2 50.4,51.5 Z" />
+    </group>
 </vector>
