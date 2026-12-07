@@ -2,6 +2,11 @@
 
 All notable changes to AndroidTweaker. Versions follow [semantic versioning](https://semver.org); only stable `vX.Y.Z` releases reach the in-app updater.
 
+## [3.2.1] — 2026-12-07
+
+### Changed
+- Redesigned the launcher and splash screen with a lime speedometer mark. The launcher icon supports Android's themed icons.
+
 ## [3.2.0] — 2026-12-03
 
 ### Added
