@@ -5,7 +5,7 @@
     <!-- Navigation -->
     <string name="nav_home">Home</string>
     <string name="nav_battery">Battery</string>
-    <string name="nav_tune">Tune</string>
+    <string name="nav_tune">Tweaks</string>
     <string name="nav_device">Device</string>
     <string name="nav_settings">Settings</string>
     <string name="action_back">Back</string>

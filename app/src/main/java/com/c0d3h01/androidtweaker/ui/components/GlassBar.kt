@@ -10,7 +10,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.domain.settings.BarEffect
@@ -36,7 +35,7 @@ internal fun Modifier.glassBar(state: HazeState, shape: Shape): Modifier {
   val colors = MaterialTheme.colorScheme
   val surface by animateColorAsState(colors.surfaceContainerHigh, Motion.effects(), label = "barSurface")
   val outline = Brush.linearGradient(
-    listOf(colors.outline.copy(alpha = 0.44f), colors.primary.copy(alpha = 0.20f), colors.outline.copy(alpha = 0.22f)),
+    listOf(colors.onSurface.copy(alpha = 0.34f), colors.primary.copy(alpha = 0.12f), colors.outline.copy(alpha = 0.28f)),
   )
   val appearance = if (effect == BarEffect.SOLID) {
     Modifier.background(surface)
@@ -46,10 +45,10 @@ internal fun Modifier.glassBar(state: HazeState, shape: Shape): Modifier {
       state,
       HazeStyle(
         backgroundColor = colors.surface,
-        tint = HazeTint(surface.copy(alpha = if (clear) 0.76f else 0.90f)),
-        fallbackTint = HazeTint(surface.copy(alpha = if (clear) 0.94f else 0.98f)),
-        blurRadius = if (clear) 14.dp else 30.dp,
-        noiseFactor = if (clear) 0.025f else 0.06f,
+        tint = HazeTint(surface.copy(alpha = if (clear) 0.52f else 0.90f)),
+        fallbackTint = HazeTint(surface.copy(alpha = if (clear) 0.86f else 0.98f)),
+        blurRadius = if (clear) 20.dp else 30.dp,
+        noiseFactor = if (clear) 0.012f else 0.06f,
       ),
     )
   }

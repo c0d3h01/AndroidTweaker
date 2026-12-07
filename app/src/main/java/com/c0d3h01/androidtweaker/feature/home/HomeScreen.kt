@@ -21,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -101,13 +102,14 @@ fun HomeContent(state: HomeUiState, onOpen: (Route) -> Unit, model: HomeActions)
       }
     }
     item(key = "battery") {
-      AppCard(onClick = { onOpen(Route.Battery) }, container = MaterialTheme.colorScheme.surfaceContainerLow) {
+      AppCard(onClick = { onOpen(Route.Battery(showUsage = true)) }, container = MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(verticalAlignment = Alignment.CenterVertically) {
           Box(contentAlignment = Alignment.Center) {
             RingGauge(reading?.level?.div(100f), levelColor(reading), size = 104.dp, stroke = 11.dp)
             RollingText(reading?.level?.let { "$it%" } ?: "—", Readout.medium)
           }
           Column(Modifier.weight(1f).padding(start = 20.dp)) {
+            Text(stringResource(R.string.home_battery_usage), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             Text(reading?.let { stringResource(it.statusLabel) } ?: stringResource(R.string.status_reading), style = MaterialTheme.typography.titleMedium)
             Text(
               when {
@@ -128,8 +130,13 @@ fun HomeContent(state: HomeUiState, onOpen: (Route) -> Unit, model: HomeActions)
     }
     item(key = "profiles") {
       SectionHeader(stringResource(R.string.home_quick_profile)) {
-        if (state.engine.pendingProfile != null) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+        TextButton(onClick = { onOpen(Route.Tune(1)) }) { Text(stringResource(R.string.home_all_tweaks)) }
       }
+      Text(
+        stringResource(R.string.home_profile_benefit),
+        modifier = Modifier.padding(start = 4.dp, bottom = 10.dp),
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Profile.entries.forEach { p ->
           QuickProfile(
@@ -154,7 +161,9 @@ fun HomeContent(state: HomeUiState, onOpen: (Route) -> Unit, model: HomeActions)
       )
     }
     item(key = "system") {
-      SectionHeader(stringResource(R.string.home_system))
+      SectionHeader(stringResource(R.string.home_system)) {
+        TextButton(onClick = { onOpen(Route.Device) }) { Text(stringResource(R.string.home_device_details)) }
+      }
       val snap = state.snapshot
       AppCard(onClick = { onOpen(Route.Monitor) }) {
         Row(verticalAlignment = Alignment.CenterVertically) {

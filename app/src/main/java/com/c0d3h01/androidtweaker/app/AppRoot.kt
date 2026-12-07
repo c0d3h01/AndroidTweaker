@@ -155,9 +155,11 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
         popExitTransition = { if (isTopLevelSwitch()) fadeThroughOut() else slideOut(back = true) },
       ) {
         composable<Route.Home> { HomeScreen(onOpen = nav::openTopLevelOrDetail) }
-        composable<Route.Battery> { BatteryScreen(onOpenAlerts = { nav.navigate(Route.BatteryAlerts) }) }
+        composable<Route.Battery> { entry ->
+          BatteryScreen(onOpenAlerts = { nav.navigate(Route.BatteryAlerts) }, showUsage = entry.toRoute<Route.Battery>().showUsage)
+        }
         composable<Route.Tune> { entry -> TuneScreen(initialTab = entry.toRoute<Route.Tune>().tab) }
-        composable<Route.Device> { DeviceScreen(onOpenMonitor = { nav.navigate(Route.Monitor) }) }
+        composable<Route.Device> { DeviceScreen(onBack = nav::popBackStack, onOpenMonitor = { nav.navigate(Route.Monitor) }) }
         composable<Route.Settings> { SettingsScreen(onOpen = nav::openTopLevelOrDetail) }
         composable<Route.Monitor> { MonitorScreen(onBack = nav::popBackStack) }
         composable<Route.Logs> { LogsScreen(onBack = nav::popBackStack) }
@@ -202,7 +204,14 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
 }
 
 private fun NavBackStackEntry?.isOn(top: TopLevel): Boolean =
-  this?.destination?.hierarchy?.any { it.hasRoute(top.route::class) } == true
+  this?.destination?.hierarchy?.any { destination ->
+    destination.hasRoute(top.route::class) || when (top) {
+      TopLevel.HOME -> destination.hasRoute<Route.Device>() || destination.hasRoute<Route.Monitor>()
+      TopLevel.BATTERY -> destination.hasRoute<Route.BatteryAlerts>()
+      TopLevel.SETTINGS -> destination.hasRoute<Route.Diagnostics>() || destination.hasRoute<Route.Logs>()
+      TopLevel.TUNE -> false
+    }
+  } == true
 
 private val topLevelClasses = TopLevel.entries.map { it.route::class }
 
@@ -224,7 +233,11 @@ fun NavHostController.openTopLevel(route: Route) {
   navigate(route) {
     popUpTo(graph.findStartDestination().id) { saveState = true }
     launchSingleTop = true
-    restoreState = route !is Route.Tune || route.tab == 0
+    restoreState = when (route) {
+      is Route.Tune -> route.tab == 0
+      is Route.Battery -> !route.showUsage
+      else -> true
+    }
   }
 }
 
