@@ -1,7 +1,10 @@
 package com.c0d3h01.androidtweaker
 
+import android.animation.ValueAnimator
 import android.content.Intent
 import android.os.Bundle
+import android.view.animation.AccelerateInterpolator
+import android.view.animation.DecelerateInterpolator
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -9,6 +12,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.splashscreen.SplashScreenViewProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.c0d3h01.androidtweaker.app.AppRoot
 import com.c0d3h01.androidtweaker.app.AppViewModel
@@ -27,6 +31,7 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     val splash = installSplashScreen()
     splash.setKeepOnScreenCondition { model.settings.value == null }
+    splash.setOnExitAnimationListener(::animateSplashExit)
     enableEdgeToEdge(
       statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
       navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
@@ -39,6 +44,33 @@ class MainActivity : ComponentActivity() {
         AppRoot(model, deepLinks.receiveAsFlow())
       }
     }
+  }
+
+  private fun animateSplashExit(splash: SplashScreenViewProvider) {
+    if (!ValueAnimator.areAnimatorsEnabled()) {
+      splash.remove()
+      return
+    }
+
+    // Let the needle finish its sweep as the splash fades over the ready app.
+    val elapsed = System.currentTimeMillis() - splash.iconAnimationStartMillis
+    val delay = (splash.iconAnimationDurationMillis - elapsed - 120L).coerceIn(0L, 200L)
+    val duration = 180L
+    splash.iconView.animate()
+      .translationY(-8f * resources.displayMetrics.density)
+      .scaleX(0.92f)
+      .scaleY(0.92f)
+      .setStartDelay(delay)
+      .setDuration(duration)
+      .setInterpolator(DecelerateInterpolator())
+      .start()
+    splash.view.animate()
+      .alpha(0f)
+      .setStartDelay(delay)
+      .setDuration(duration)
+      .setInterpolator(AccelerateInterpolator())
+      .withEndAction(splash::remove)
+      .start()
   }
 
   override fun onNewIntent(intent: Intent) {
