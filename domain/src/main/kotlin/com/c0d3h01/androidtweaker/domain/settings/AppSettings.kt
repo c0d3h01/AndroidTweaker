@@ -32,5 +32,5 @@ data class AppSettings(
   /** Null follows the installed build, including for existing settings files. */
   val updateChannel: UpdateChannel? = null,
   val palette: ThemePalette = ThemePalette.LIME,
-  val barEffect: BarEffect = BarEffect.FROSTED,
+  val barEffect: BarEffect = BarEffect.CLEAR,
 )

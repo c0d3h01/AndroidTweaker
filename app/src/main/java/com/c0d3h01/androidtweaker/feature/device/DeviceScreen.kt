@@ -45,16 +45,17 @@ import com.c0d3h01.androidtweaker.ui.theme.LocalSignals
 import com.c0d3h01.androidtweaker.ui.theme.Readout
 
 @Composable
-fun DeviceScreen(onOpenMonitor: () -> Unit, model: DeviceViewModel = hiltViewModel()) {
+fun DeviceScreen(onBack: () -> Unit, onOpenMonitor: () -> Unit, model: DeviceViewModel = hiltViewModel()) {
   val state by model.state.collectAsStateWithLifecycle()
-  DeviceContent(state, onOpenMonitor)
+  DeviceContent(state, onBack, onOpenMonitor)
 }
 
 @Composable
-fun DeviceContent(state: DeviceUiState, onOpenMonitor: () -> Unit) {
+fun DeviceContent(state: DeviceUiState, onBack: () -> Unit, onOpenMonitor: () -> Unit) {
   val snap = state.snapshot
   val device = snap?.device
   ScreenScaffold(
+    onBack = onBack,
     title = device?.model ?: stringResource(R.string.nav_device),
     subtitle = device?.let { listOfNotNull(it.manufacturer, it.soc).joinToString(" · ") },
   ) {

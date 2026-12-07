@@ -146,7 +146,7 @@ private fun FloatingDock(
       Box(Modifier.matchParentSize()) {
         Box(
           Modifier.offset(x = indicatorX).width(cellWidth).fillMaxHeight().padding(horizontal = 2.dp)
-            .background(colors.primaryContainer, tileShape),
+            .background(colors.primaryContainer.copy(alpha = 0.86f), tileShape),
         )
       }
     }

@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="home_estimate_pending">Estimating…</string>
-    <string name="home_quick_profile">Quick profile</string>
+    <string name="home_quick_profile">Performance profiles</string>
     <string name="home_quick_actions">Quick actions</string>
     <string name="home_doze_now">Doze now</string>
     <string name="home_reapply_features">Reapply switches</string>
     <string name="home_system">System</string>
     <string name="home_cpu_load">CPU load</string>
+    <string name="home_all_tweaks">Explore tweaks</string>
+    <string name="home_battery_usage">View battery usage</string>
+    <string name="home_device_details">Device details</string>
+    <string name="home_profile_benefit">Choose a profile for gaming, everyday use or longer battery life.</string>
 </resources>

@@ -27,7 +27,7 @@ val AppShapes = Shapes(
 
 /** Whether interactions should emit haptic ticks. */
 val LocalHaptics = staticCompositionLocalOf { true }
-val LocalBarEffect = staticCompositionLocalOf { BarEffect.FROSTED }
+val LocalBarEffect = staticCompositionLocalOf { BarEffect.CLEAR }
 
 @Composable
 fun AppTheme(settings: AppSettings = AppSettings(), content: @Composable () -> Unit) {

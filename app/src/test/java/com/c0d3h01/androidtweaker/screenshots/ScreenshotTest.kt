@@ -117,7 +117,7 @@ class ScreenshotTest {
   @Test fun tuneFeatures() = shoot("06-tune-features", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 1, NoTune) }
   @Test fun tuneAuto() = shoot("06b-tune-auto", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 2, NoTune) }
 
-  @Test fun device() = shoot("07-device", top = TopLevel.DEVICE) { DeviceContent(Fixtures.device) {} }
+  @Test fun device() = shoot("07-device", top = TopLevel.HOME) { DeviceContent(Fixtures.device, {}) {} }
 
   @Test fun monitor() = shoot("08-live-monitor") { MonitorContent(Fixtures.device) {} }
 
@@ -161,6 +161,8 @@ class ScreenshotTest {
     }
     compose.onNode(hasScrollAction()).performScrollToIndex(18)
     compose.onNodeWithText("Pinned header").assertIsDisplayed()
+    org.junit.Assert.assertEquals(listOf(TopLevel.HOME, TopLevel.TUNE, TopLevel.BATTERY, TopLevel.SETTINGS), TopLevel.entries)
+    compose.onNodeWithText("Tweaks").performClick().assertIsSelected()
     compose.onNodeWithText("Battery").performClick().assertIsSelected()
   }
 
@@ -177,6 +179,8 @@ class ScreenshotTest {
         }
       }
     }
+    compose.onNodeWithText("Clear").assertIsSelected()
+    compose.onNodeWithText("Frosted").performClick().assertIsSelected()
     compose.onNodeWithText("Glacier").performClick().assertIsSelected()
     compose.onNodeWithText("Clear").performClick().assertIsSelected()
     compose.mainClock.advanceTimeBy(600)

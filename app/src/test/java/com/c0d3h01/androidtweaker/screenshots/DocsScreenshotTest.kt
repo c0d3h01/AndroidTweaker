@@ -79,6 +79,6 @@ class DocsScreenshotTest {
   @Test fun profiles() = shoot("tune-profiles", TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 0, tune) }
   @Test fun features() = shoot("tune-features", TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 1, tune) }
   @Test fun auto() = shoot("tune-auto", TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 2, tune) }
-  @Test fun device() = shoot("device", TopLevel.DEVICE) { DeviceContent(Fixtures.device) {} }
+  @Test fun device() = shoot("device", TopLevel.HOME) { DeviceContent(Fixtures.device, {}) {} }
   @Test fun monitor() = shoot("live-monitor", null) { MonitorContent(Fixtures.device) {} }
 }
