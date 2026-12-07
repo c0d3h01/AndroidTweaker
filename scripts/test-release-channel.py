@@ -2,6 +2,7 @@
 """Tests for release branch policy and the shared Android build sequence."""
 
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -29,6 +30,7 @@ class ReleaseChannelTest(unittest.TestCase):
             return subprocess.run(
                 [sys.executable, str(SCRIPT), branch, "--published"],
                 cwd=folder,
+                env={key: value for key, value in os.environ.items() if key != "GITHUB_OUTPUT"},
                 input="\n".join(map(json.dumps, published)),
                 capture_output=True,
                 text=True,
