@@ -2,15 +2,10 @@ package com.c0d3h01.androidtweaker.screenshots
 
 import android.app.Application
 import android.graphics.drawable.Drawable
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.text.style.TextOverflow
+import com.c0d3h01.androidtweaker.app.AppNavigation
 import com.c0d3h01.androidtweaker.app.TopLevel
 import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
@@ -71,18 +66,7 @@ class DocsScreenshotTest {
   private fun shoot(name: String, top: TopLevel?, dark: Boolean = true, content: @Composable () -> Unit) {
     compose.setContent {
       AppTheme(AppSettings(theme = if (dark) ThemeMode.DARK else ThemeMode.LIGHT, dynamicColor = false)) {
-        if (top == null) content() else NavigationSuiteScaffold(
-          navigationSuiteItems = {
-            TopLevel.entries.forEach { t ->
-              item(
-                selected = t == top, onClick = {},
-                icon = { Icon(if (t == top) t.selectedIcon else t.icon, null) },
-                label = { Text(stringResource(t.label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-              )
-            }
-          },
-          containerColor = MaterialTheme.colorScheme.surface,
-        ) { content() }
+        if (top == null) content() else AppNavigation(top, onSelect = {}) { content() }
       }
     }
     compose.mainClock.advanceTimeBy(3_000)

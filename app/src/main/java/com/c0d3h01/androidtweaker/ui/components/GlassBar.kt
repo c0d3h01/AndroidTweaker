@@ -1,0 +1,57 @@
+package com.c0d3h01.androidtweaker.ui.components
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.dp
+import com.c0d3h01.androidtweaker.domain.settings.BarEffect
+import com.c0d3h01.androidtweaker.ui.theme.LocalBarEffect
+import com.c0d3h01.androidtweaker.ui.theme.Motion
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
+
+/** Clearance for the content and floating actions drawn underneath the phone dock. */
+internal val LocalDockClearance = staticCompositionLocalOf { 0.dp }
+internal val LocalBarBackdrop = staticCompositionLocalOf<HazeState?> { null }
+
+@Composable
+internal fun Modifier.barBackdrop(state: HazeState): Modifier =
+  if (LocalBarEffect.current == BarEffect.SOLID || !state.blurEnabled) this else hazeSource(state)
+
+@Composable
+internal fun Modifier.glassBar(state: HazeState, shape: Shape): Modifier {
+  val effect = LocalBarEffect.current
+  val colors = MaterialTheme.colorScheme
+  val surface by animateColorAsState(colors.surfaceContainerHigh, Motion.effects(), label = "barSurface")
+  val outline = Brush.linearGradient(
+    listOf(colors.outline.copy(alpha = 0.44f), colors.primary.copy(alpha = 0.20f), colors.outline.copy(alpha = 0.22f)),
+  )
+  val appearance = if (effect == BarEffect.SOLID) {
+    Modifier.background(surface)
+  } else {
+    val clear = effect == BarEffect.CLEAR
+    Modifier.hazeEffect(
+      state,
+      HazeStyle(
+        backgroundColor = colors.surface,
+        tint = HazeTint(surface.copy(alpha = if (clear) 0.76f else 0.90f)),
+        fallbackTint = HazeTint(surface.copy(alpha = if (clear) 0.94f else 0.98f)),
+        blurRadius = if (clear) 14.dp else 30.dp,
+        noiseFactor = if (clear) 0.025f else 0.06f,
+      ),
+    )
+  }
+  return clip(shape).then(appearance).border(1.dp, outline, shape)
+}

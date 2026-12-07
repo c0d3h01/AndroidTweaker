@@ -1,43 +1,57 @@
 package com.c0d3h01.androidtweaker.ui.components
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.R
+import dev.chrisbanes.haze.rememberHazeState
 
-/**
- * Standard screen: collapsing large app bar, optional pull-to-refresh, and a
- * width-capped lazy column so tablets and foldables read comfortably.
- */
+/** Pinned header above a width-capped list that can scroll behind both bars. */
 @Composable
 fun ScreenScaffold(
   title: String,
@@ -51,53 +65,88 @@ fun ScreenScaffold(
   floating: (@Composable () -> Unit)? = null,
   content: LazyListScope.() -> Unit,
 ) {
-  val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+  val haze = LocalBarBackdrop.current ?: rememberHazeState()
+  val dockClearance = LocalDockClearance.current
+  val colors = MaterialTheme.colorScheme
+  val headerShape = RoundedCornerShape(bottomStart = 19.dp, bottomEnd = 19.dp)
   Scaffold(
-    modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
+    modifier = modifier,
     contentWindowInsets = WindowInsets(0, 0, 0, 0),
-    containerColor = MaterialTheme.colorScheme.surface,
+    containerColor = colors.surface,
     topBar = {
-      LargeFlexibleTopAppBar(
-        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        subtitle = subtitle?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
-        navigationIcon = {
+      Box(
+        Modifier.fillMaxWidth().glassBar(haze, headerShape)
+          .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+        contentAlignment = Alignment.Center,
+      ) {
+        Row(
+          Modifier.widthIn(max = 840.dp).fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 6.dp),
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
           if (onBack != null) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.action_back)) }
+            IconButton(onClick = onBack) {
+              Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.action_back))
+            }
+          } else {
+            Image(
+              painterResource(R.drawable.ic_launcher_foreground), null,
+              Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFF131B1B)),
+            )
           }
-        },
-        actions = actions,
-        scrollBehavior = scroll,
-        colors = TopAppBarDefaults.topAppBarColors(
-          containerColor = MaterialTheme.colorScheme.surface,
-          scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-        ),
-      )
+          Column(Modifier.weight(1f)) {
+            Text(
+              title, Modifier.semantics { heading() },
+              style = MaterialTheme.typography.titleLarge, color = colors.onSurface,
+              maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            subtitle?.let {
+              Text(
+                it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+              )
+            }
+          }
+          actions()
+        }
+      }
     },
+    bottomBar = { Spacer(Modifier.height(dockClearance)) },
     floatingActionButton = floating ?: {},
   ) { padding ->
-    val list: @Composable () -> Unit = {
-      // Landscape cutouts and gesture insets on the sides; room at the bottom for a FAB.
-      Box(
-        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
-        contentAlignment = Alignment.TopCenter,
-      ) {
-        LazyColumn(
-          state = listState,
-          modifier = Modifier.widthIn(max = 840.dp).fillMaxSize(),
-          contentPadding = PaddingValues(
-            start = 16.dp, end = 16.dp,
-            top = padding.calculateTopPadding() + 4.dp,
-            bottom = if (floating != null) 112.dp else 32.dp,
-          ),
-          verticalArrangement = Arrangement.spacedBy(12.dp),
-          content = content,
-        )
+    Box(
+      Modifier.fillMaxSize().background(colors.surface).barBackdrop(haze)
+        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
+    ) {
+      val list: @Composable () -> Unit = {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+          LazyColumn(
+            state = listState,
+            modifier = Modifier.widthIn(max = 840.dp).fillMaxSize(),
+            contentPadding = PaddingValues(
+              start = 16.dp, end = 16.dp,
+              top = padding.calculateTopPadding() + 12.dp,
+              bottom = padding.calculateBottomPadding() + if (floating != null) 112.dp else 24.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content,
+          )
+        }
       }
-    }
-    if (onRefresh != null) {
-      PullToRefreshBox(isRefreshing = refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) { list() }
-    } else {
-      list()
+      if (onRefresh != null) {
+        val refreshState = rememberPullToRefreshState()
+        PullToRefreshBox(
+          isRefreshing = refreshing, onRefresh = onRefresh, state = refreshState, modifier = Modifier.fillMaxSize(),
+          indicator = {
+            PullToRefreshDefaults.Indicator(
+              state = refreshState, isRefreshing = refreshing,
+              modifier = Modifier.align(Alignment.TopCenter).padding(top = padding.calculateTopPadding()),
+            )
+          },
+        ) { list() }
+      } else {
+        list()
+      }
     }
   }
 }

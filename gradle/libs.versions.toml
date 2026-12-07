@@ -1,4 +1,5 @@
 [versions]
+haze = "1.7.3"
 agp = "9.5.3"
 kotlin = "2.3.21"
 ksp = "2.3.14"
@@ -24,6 +25,7 @@ robolectric = "4.18.1"
 roborazzi = "1.80.0"
 
 [libraries]
+haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }

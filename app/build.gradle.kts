@@ -26,8 +26,8 @@ android {
     applicationId = "com.c0d3h01.androidtweaker"
     minSdk = 26
     targetSdk = 36
-    versionCode = 330
-    versionName = "3.3.0"
+    versionCode = 331
+    versionName = "3.3.1"
     // Both update channels use this GitHub repository and the same application ID.
     buildConfigField("String", "UPDATE_REPOSITORY", "\"c0d3h01/AndroidTweaker\"")
   }
@@ -125,6 +125,7 @@ dependencies {
   implementation(libs.compose.animation)
   implementation(libs.compose.material3)
   implementation(libs.compose.material3.navigation.suite)
+  implementation(libs.haze)
   implementation(libs.compose.material.icons)
 
   implementation(libs.hilt.android)

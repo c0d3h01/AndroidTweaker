@@ -4,15 +4,21 @@ import android.app.Application
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import com.c0d3h01.androidtweaker.app.AppNavigation
 import com.c0d3h01.androidtweaker.app.TopLevel
 import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
@@ -42,6 +48,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.core.update.UpdateState
 import com.c0d3h01.androidtweaker.domain.update.UpdateInfo
+import com.c0d3h01.androidtweaker.ui.components.ScreenScaffold
+import com.c0d3h01.androidtweaker.feature.settings.AppearanceCard
 import com.c0d3h01.androidtweaker.feature.settings.UpdateActions
 import com.c0d3h01.androidtweaker.feature.settings.UpdateCard
 
@@ -88,14 +96,7 @@ class ScreenshotTest {
         if (top == null) {
           Box(Modifier.fillMaxSize()) { content() }
         } else {
-          NavigationSuiteScaffold(
-            navigationSuiteItems = {
-              TopLevel.entries.forEach { t ->
-                item(selected = t == top, onClick = {}, icon = { Icon(if (t == top) t.selectedIcon else t.icon, null) }, label = { Text(stringResource(t.label), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) })
-              }
-            },
-            containerColor = MaterialTheme.colorScheme.surface,
-          ) { content() }
+          AppNavigation(top, onSelect = {}) { content() }
         }
       }
     }
@@ -143,6 +144,43 @@ class ScreenshotTest {
       UpdateCard("3.0.3", UpdateState.Downloading(Fixtures.update, 0.42f), true, 0, NoUpdates, betaUpdates = true)
       UpdateCard("3.1.0", UpdateState.UpToDate(0), true, 0, NoUpdates, betaUpdates = false)
     }
+  }
+
+  @Test
+  @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+  fun glassHeaderAndDockStayVisibleWhileScrolling() {
+    compose.setContent {
+      var selection by remember { mutableStateOf(TopLevel.HOME) }
+      AppTheme(AppSettings(theme = ThemeMode.DARK, dynamicColor = false)) {
+        AppNavigation(selection, onSelect = { selection = it }) {
+          ScreenScaffold(title = "Pinned header") {
+            items(40) { index -> androidx.compose.material3.Text("Scroll content $index") }
+          }
+        }
+      }
+    }
+    compose.onNode(hasScrollAction()).performScrollToIndex(18)
+    compose.onNodeWithText("Pinned header").assertIsDisplayed()
+    compose.onNodeWithText("Battery").performClick().assertIsSelected()
+  }
+
+  @Test
+  @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+  fun paletteAndBarStylesPreviewLive() {
+    compose.setContent {
+      var settings by remember { mutableStateOf(AppSettings(theme = ThemeMode.DARK, dynamicColor = false)) }
+      AppTheme(settings) {
+        AppNavigation(TopLevel.SETTINGS, onSelect = {}) {
+          ScreenScaffold(title = "Appearance") {
+            item { AppearanceCard(settings) { change -> settings = change(settings) } }
+          }
+        }
+      }
+    }
+    compose.onNodeWithText("Glacier").performClick().assertIsSelected()
+    compose.onNodeWithText("Clear").performClick().assertIsSelected()
+    compose.mainClock.advanceTimeBy(600)
+    compose.onRoot().captureRoboImage("build/outputs/roborazzi/docs/appearance-glacier.png")
   }
 
   private object NoUpdates : UpdateActions {

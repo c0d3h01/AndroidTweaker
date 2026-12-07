@@ -5,6 +5,12 @@ import kotlinx.serialization.Serializable
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+@Serializable
+enum class ThemePalette { LIME, GLACIER, EMBER }
+
+@Serializable
+enum class BarEffect { SOLID, FROSTED, CLEAR }
+
 /** App-level presentation and notification preferences. */
 @Serializable
 data class AppSettings(
@@ -25,4 +31,6 @@ data class AppSettings(
   val notifiedVersion: String? = null,
   /** Null follows the installed build, including for existing settings files. */
   val updateChannel: UpdateChannel? = null,
+  val palette: ThemePalette = ThemePalette.LIME,
+  val barEffect: BarEffect = BarEffect.FROSTED,
 )
