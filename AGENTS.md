@@ -29,7 +29,7 @@ The repository ships an installable build at `app/release/androidtweaker.apk`. E
 2. run `make release` to rebuild and stage the signed APK from source;
 3. commit the updated `app/release/androidtweaker.apk`.
 
-`make check-release` (also run in CI) fails when the committed APK's versionCode differs from the source. Publishing is tag-driven: see `docs/releasing.md`. Only stable `vX.Y.Z` tags reach users through the in-app updater.
+`make check-release` (also run in CI) fails when the committed APK's versionCode differs from the source. Publishing follows the release branch: `main` publishes stable releases and `beta` publishes opt-in prereleases. See `docs/releasing.md`.
 
 ## Commits and Pull Requests
 

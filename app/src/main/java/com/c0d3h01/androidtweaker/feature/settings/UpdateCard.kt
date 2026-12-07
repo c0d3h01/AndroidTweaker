@@ -53,14 +53,22 @@ interface UpdateActions {
   fun skip(info: UpdateInfo)
   fun openPage(url: String)
   fun setAutoCheck(enabled: Boolean)
+  fun setBetaUpdates(enabled: Boolean)
 }
 
 /** One surface for the whole update flow; its content follows the state. */
 @Composable
-fun UpdateCard(current: String, state: UpdateState, autoCheck: Boolean, lastChecked: Long, actions: UpdateActions) {
+fun UpdateCard(
+  current: String,
+  state: UpdateState,
+  autoCheck: Boolean,
+  lastChecked: Long,
+  actions: UpdateActions,
+  betaUpdates: Boolean,
+) {
   val context = LocalContext.current
   val signals = LocalSignals.current
-  var notes by remember { mutableStateOf<UpdateInfo?>(null) }
+  var notes by remember(betaUpdates) { mutableStateOf<UpdateInfo?>(null) }
   AppCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 20.dp, bottom = 6.dp)) {
     AnimatedContent(state, contentKey = { it::class }, label = "update") { s ->
       Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
@@ -106,6 +114,7 @@ fun UpdateCard(current: String, state: UpdateState, autoCheck: Boolean, lastChec
                     UpdateError.NETWORK -> R.string.update_error_network
                     UpdateError.CHECKSUM -> R.string.update_error_checksum
                     UpdateError.SIGNATURE -> R.string.update_error_signature
+                    UpdateError.BUILD -> R.string.update_error_build
                     UpdateError.INSTALL -> R.string.update_error_install
                   },
                 )
@@ -133,7 +142,7 @@ fun UpdateCard(current: String, state: UpdateState, autoCheck: Boolean, lastChec
           else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             when {
               s is UpdateState.Ready || s is UpdateState.NeedsPermission -> Button(onClick = actions::install) { Text(stringResource(R.string.update_install)) }
-              s is UpdateState.Failed && s.error == UpdateError.SIGNATURE && info != null ->
+              s is UpdateState.Failed && (s.error == UpdateError.SIGNATURE || s.error == UpdateError.BUILD) && info != null ->
                 Button(onClick = { actions.openPage(info.pageUrl) }) { Text(stringResource(R.string.update_open_page)) }
               info != null -> Button(onClick = { actions.download(info) }) { Text(stringResource(R.string.update_download, sizeText(info.apk.size))) }
               else -> FilledTonalButton(onClick = actions::check) { Text(stringResource(R.string.update_check)) }
@@ -144,6 +153,14 @@ fun UpdateCard(current: String, state: UpdateState, autoCheck: Boolean, lastChec
         VSpace(8.dp)
       }
     }
+    RowDivider()
+    SwitchRow(
+      stringResource(R.string.update_beta),
+      betaUpdates,
+      actions::setBetaUpdates,
+      description = stringResource(if (betaUpdates) R.string.update_beta_on else R.string.update_beta_off),
+      enabled = state.canChangeChannel,
+    )
     RowDivider()
     SwitchRow(stringResource(R.string.update_auto), autoCheck, actions::setAutoCheck, description = stringResource(R.string.update_auto_desc))
   }

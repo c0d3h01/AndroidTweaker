@@ -11,6 +11,8 @@ data class Version(
   val preRelease: List<String> = emptyList(),
 ) : Comparable<Version> {
   val isStable: Boolean get() = preRelease.isEmpty()
+  val isBeta: Boolean get() = preRelease.size == 2 && preRelease[0] == "beta" &&
+    !preRelease[1].startsWith('0') && (preRelease[1].toIntOrNull() ?: 0) > 0
 
   override fun compareTo(other: Version): Int {
     compareValues(major, other.major).takeIf { it != 0 }?.let { return it }
@@ -44,9 +46,9 @@ data class Version(
     fun parse(text: String?): Version? {
       val m = PATTERN.matchEntire(text?.trim() ?: return null) ?: return null
       return Version(
-        m.groupValues[1].toInt(),
-        m.groupValues[2].toInt(),
-        m.groupValues[3].ifEmpty { "0" }.toInt(),
+        m.groupValues[1].toIntOrNull() ?: return null,
+        m.groupValues[2].toIntOrNull() ?: return null,
+        m.groupValues[3].ifEmpty { "0" }.toIntOrNull() ?: return null,
         m.groupValues[4].takeIf { it.isNotEmpty() }?.split('.') ?: emptyList(),
       )
     }

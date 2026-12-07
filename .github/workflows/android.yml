@@ -3,7 +3,7 @@ name: Android checks
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, beta]
 
 permissions:
   contents: read
@@ -16,6 +16,21 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Validate release channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
+        run: |
+          case "$TARGET_BRANCH" in
+            main|beta)
+              set -o pipefail
+              gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+                --jq '.[] | {tag_name, draft, prerelease, assets: [.assets[] | {name}]} | @json' \
+                | python3 scripts/release-channel.py "$TARGET_BRANCH" --published
+              ;;
+          esac
+      - name: Test release rules
+        run: python3 scripts/test-release-channel.py
       - uses: actions/setup-java@v6
         with:
           distribution: temurin

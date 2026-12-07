@@ -1,6 +1,11 @@
 # Changelog
 
-All notable changes to AndroidTweaker. Versions follow [semantic versioning](https://semver.org); only stable `vX.Y.Z` releases reach the in-app updater.
+All notable changes to AndroidTweaker. Versions follow [semantic versioning](https://semver.org); stable releases are the default, and beta releases are available by opt-in.
+
+## [3.3.0] — 2026-12-07
+
+### Added
+- Opt in to beta releases in Settings → Updates. Beta users can also install newer stable releases without reinstalling AndroidTweaker.
 
 ## [3.2.2] — 2026-12-07
 

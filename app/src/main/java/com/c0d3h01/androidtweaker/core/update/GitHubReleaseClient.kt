@@ -21,9 +21,19 @@ import kotlinx.serialization.json.Json
 class GitHubReleaseClient @Inject constructor() {
   private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
 
-  fun releases(): List<GitHubRelease> {
-    val url = "https://api.github.com/repos/${BuildConfig.UPDATE_REPOSITORY}/releases?per_page=15"
-    return json.decodeFromString(open(url, accept = "application/vnd.github+json").use { it.inputStream.bufferedReader().readText() })
+  suspend fun releases(): List<GitHubRelease> {
+    val releases = mutableListOf<GitHubRelease>()
+    var page = 1
+    do {
+      currentCoroutineContext().ensureActive()
+      val url = "https://api.github.com/repos/${BuildConfig.UPDATE_REPOSITORY}/releases?per_page=100&page=$page"
+      val hasNext = open(url, accept = "application/vnd.github+json").use { response ->
+        releases += response.inputStream.bufferedReader().use { json.decodeFromString<List<GitHubRelease>>(it.readText()) }
+        response.linkHeader?.contains("rel=\"next\"") == true
+      }
+      page++
+    } while (hasNext)
+    return releases
   }
 
   fun text(url: String): String = open(url).use { it.inputStream.bufferedReader().readText() }
@@ -90,6 +100,7 @@ class GitHubReleaseClient @Inject constructor() {
   class Closeable(private val connection: HttpURLConnection) : java.io.Closeable {
     val inputStream get() = connection.inputStream
     val contentLengthLong get() = connection.contentLengthLong
+    val linkHeader: String? get() = connection.getHeaderField("Link")
     override fun close() = connection.disconnect()
   }
 }

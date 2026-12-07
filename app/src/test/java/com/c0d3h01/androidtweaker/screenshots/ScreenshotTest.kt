@@ -139,9 +139,9 @@ class ScreenshotTest {
 
   @Test fun updateCard() = shoot("12-update-card", dark = false) {
     androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
-      UpdateCard("3.0.3", UpdateState.Available(Fixtures.update), true, 0, NoUpdates)
-      UpdateCard("3.0.3", UpdateState.Downloading(Fixtures.update, 0.42f), true, 0, NoUpdates)
-      UpdateCard("3.1.0", UpdateState.UpToDate(0), true, 0, NoUpdates)
+      UpdateCard("3.0.3", UpdateState.Available(Fixtures.update), true, 0, NoUpdates, betaUpdates = false)
+      UpdateCard("3.0.3", UpdateState.Downloading(Fixtures.update, 0.42f), true, 0, NoUpdates, betaUpdates = true)
+      UpdateCard("3.1.0", UpdateState.UpToDate(0), true, 0, NoUpdates, betaUpdates = false)
     }
   }
 
@@ -153,5 +153,6 @@ class ScreenshotTest {
     override fun skip(info: UpdateInfo) = Unit
     override fun openPage(url: String) = Unit
     override fun setAutoCheck(enabled: Boolean) = Unit
+    override fun setBetaUpdates(enabled: Boolean) = Unit
   }
 }

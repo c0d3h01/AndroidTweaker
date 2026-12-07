@@ -3,6 +3,9 @@ package com.c0d3h01.androidtweaker.domain.update
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+@Serializable
+enum class UpdateChannel { STABLE, BETA }
+
 /** The subset of the GitHub Releases API the updater reads. */
 @Serializable
 data class GitHubRelease(
@@ -24,9 +27,16 @@ data class GitHubAsset(
   /** "sha256:<hex>" when GitHub computed it. */
   val digest: String? = null,
   @SerialName("content_type") val contentType: String? = null,
-)
+) {
+  val versionCode: Int?
+    get() = BUILD_SUFFIX.find(name)?.groupValues?.get(1)?.toIntOrNull()
 
-/** A newer stable build the app can download and install. */
+  private companion object {
+    val BUILD_SUFFIX = Regex("""-build\.([1-9][0-9]*)\.apk$""")
+  }
+}
+
+/** A newer build the app can download and install. */
 data class UpdateInfo(
   val version: Version,
   val tag: String,
@@ -43,20 +53,30 @@ data class UpdateInfo(
 
 object UpdatePolicy {
   /**
-   * Picks the newest published stable release that is newer than [current] and
-   * carries an APK. Drafts, pre-releases and pre-release tags are ignored, and
-   * a version the user chose to skip is not offered again.
+   * Stable serves final releases. Beta also serves beta prereleases. When an
+   * asset advertises its Android build number, reject non-upgrade builds early.
    */
-  fun newest(current: Version, releases: List<GitHubRelease>, skipped: String? = null): UpdateInfo? =
+  fun newest(
+    current: Version,
+    releases: List<GitHubRelease>,
+    skipped: String? = null,
+    channel: UpdateChannel = UpdateChannel.STABLE,
+    currentVersionCode: Int = 0,
+  ): UpdateInfo? =
     releases.asSequence()
-      .filter { !it.draft && !it.prerelease }
-      .mapNotNull { r -> Version.parse(r.tag)?.takeIf { it.isStable }?.let { it to r } }
+      .filterNot { it.draft }
+      .mapNotNull { r -> Version.parse(r.tag)?.let { it to r } }
+      .filter { (v, r) ->
+        if (r.prerelease) channel == UpdateChannel.BETA && v.isBeta else v.isStable
+      }
       .filter { (v, _) -> v > current && v.toString() != skipped }
       .sortedByDescending { it.first }
       .mapNotNull { (v, r) ->
-        val apk = r.assets.filter { it.name.endsWith(".apk", ignoreCase = true) }
-          .sortedByDescending { it.name.contains("androidtweaker", ignoreCase = true) }
-          .firstOrNull() ?: return@mapNotNull null
+        val apks = r.assets.filter { it.name.endsWith(".apk", ignoreCase = true) }
+        val apk = apks.firstOrNull { it.name.startsWith("androidtweaker-$v-build.") && it.versionCode != null }
+          ?: apks.firstOrNull { it.name.contains("androidtweaker", ignoreCase = true) }
+          ?: apks.firstOrNull() ?: return@mapNotNull null
+        if (apk.versionCode?.let { it <= currentVersionCode } == true) return@mapNotNull null
         UpdateInfo(
           version = v,
           tag = r.tag,
