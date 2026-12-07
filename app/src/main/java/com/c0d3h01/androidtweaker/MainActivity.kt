@@ -18,6 +18,7 @@ import com.c0d3h01.androidtweaker.app.AppRoot
 import com.c0d3h01.androidtweaker.app.AppViewModel
 import com.c0d3h01.androidtweaker.core.common.DeepLink
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
+import com.c0d3h01.androidtweaker.ui.components.UserGuide
 import com.c0d3h01.androidtweaker.ui.theme.AppTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.channels.Channel
@@ -42,6 +43,7 @@ class MainActivity : ComponentActivity() {
       val settings by model.settings.collectAsStateWithLifecycle()
       AppTheme(settings ?: AppSettings()) {
         AppRoot(model, deepLinks.receiveAsFlow())
+        if (settings?.onboarded == false) UserGuide(onClose = model::finishGuide)
       }
     }
   }

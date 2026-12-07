@@ -113,4 +113,25 @@ class TelemetryTest {
     assertEquals("587\u00A0MHz", formatHz(587_000_000))
     assertEquals("1.5\u00A0GB", formatBytes(1_610_612_736))
   }
+
+  @Test fun cpuCountersExcludeGuestAndTreatIoWaitAsIdle() {
+    val first = parseCpuTicks("cpu 10 0 20 60 10 0 0 0 5 0")!!
+    val next = parseCpuTicks("cpu 15 0 25 85 15 0 0 0 8 0")!!
+    assertEquals(25f, next.usageSince(first)!!, 0.001f)
+    assertNull(next.usageSince(next))
+    assertNull(first.usageSince(next))
+    assertNull(parseCpuTicks("permission denied"))
+  }
+
+  @Test fun sensorPercentPreservesDecimalAndRejectsInvalidReadings() {
+    assertEquals(43, parseSensorPercent("42.8 %"))
+    assertNull(parseSensorPercent("101%"))
+    assertNull(parseSensorPercent("-5%"))
+    assertNull(parseSensorPercent("20 50"))
+  }
+  @Test fun batterySensorUsesTenthsEvenBelowRoomTemperature() {
+    assertEquals(15.0f, batteryTempFromTenths(150)!!, 0f)
+    assertEquals(-2.4f, batteryTempFromTenths(-24)!!, 0f)
+    assertNull(batteryTempFromTenths(Int.MIN_VALUE.toLong()))
+  }
 }

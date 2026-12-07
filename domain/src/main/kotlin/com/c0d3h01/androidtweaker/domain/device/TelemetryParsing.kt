@@ -245,3 +245,25 @@ fun formatBytes(bytes: Long?): String =
     else -> String.format(Locale.US, "%.0f\u00A0KB", bytes / 1024.0)
   }
 
+
+/** Linux includes guest time in user/nice already. Only the first eight fields contribute. */
+data class CpuTicks(val busy: Long, val idle: Long) {
+  fun usageSince(previous: CpuTicks): Float? {
+    val work = busy - previous.busy
+    val rest = idle - previous.idle
+    if (work < 0 || rest < 0 || work + rest <= 0) return null
+    return 100f * work / (work + rest)
+  }
+}
+
+fun parseCpuTicks(line: String): CpuTicks? {
+  val fields = line.trim().split(Regex("\\s+"))
+  if (fields.first() != "cpu" || fields.size < 5) return null
+  val counts = fields.drop(1).take(8).map { it.toLongOrNull()?.takeIf { n -> n >= 0 } ?: return null }
+  val idle = counts[3] + counts.getOrElse(4) { 0L }
+  return CpuTicks(counts.sum() - idle, idle)
+}
+
+fun parseSensorPercent(text: String): Int? =
+  text.trim().removeSuffix("%").trim().toDoubleOrNull()?.takeIf { it in 0.0..100.0 }
+    ?.let { kotlin.math.round(it).toInt() }

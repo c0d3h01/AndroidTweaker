@@ -1,0 +1,35 @@
+<resources>
+    <string name="help_about">About %1$s</string>
+    <string name="guide_progress">Quick guide · %1$d of %2$d</string>
+    <string name="guide_title">Quick guide</string>
+    <string name="guide_home">Start with your phone</string>
+    <string name="guide_home_body">Home shows your battery level, temperature and active profile. Tap View battery usage to see how you use your phone, or open System to see what the hardware is doing.</string>
+    <string name="guide_tune">Choose a performance profile</string>
+    <string name="guide_tune_body">Start with Balanced for everyday use. Performance favors speed and can increase heat. Battery favors lower power use. Open Tweaks to compare profiles and tap the info icons before changing individual features. Some controls need root or Shizuku access.</string>
+    <string name="guide_battery">Understand your battery</string>
+    <string name="guide_battery_body">Live shows the latest battery reading. Usage shows screen time and app activity. Enable the background monitor in Battery to collect history over time. A time-to-empty estimate can change when you start a game or plug in a charger.</string>
+    <string name="guide_monitor">Read the live monitor</string>
+    <string name="guide_monitor_body">Tap the System card on Home. CPU speed shows how fast the cores are clocked. CPU usage shows how much time the processor spent working between samples, when Android exposes those counters. A dash means the reading is unavailable.</string>
+    <string name="guide_next">Next</string>
+    <string name="guide_skip">Skip</string>
+    <string name="guide_done">Done</string>
+    <string name="remove_title">Uninstall AndroidTweaker</string>
+    <string name="remove_body">Android will ask you to confirm. Uninstalling deletes settings, battery history, private logs and downloaded updates. Files you exported stay where you saved them. To undo supported device tweaks, use Restore stock values under Tweaks → Profiles before uninstalling.</string>
+    <string name="remove_continue">Continue to uninstall</string>
+    <string name="remove_unavailable">Open Android Settings → Apps → AndroidTweaker to uninstall.</string>
+    <string name="help_feat_charging">A charge limit pauses charging near the percentage you choose. Bypass lets a supported phone run from the charger. The temperature fuse pauses charging when the battery gets too warm. These controls depend on the charging hardware.</string>
+    <string name="help_feat_thermal">When a phone gets hot, it normally slows its processor to cool down. Keep thermal protection enabled for everyday use. Disabling throttling can increase heat and shorten battery life.</string>
+    <string name="help_feat_doze">Doze reduces background work while your phone rests. Forcing it can delay messages or syncing. Add apps that need timely updates to the allowed list.</string>
+    <string name="help_feat_maintenance">Android normally manages memory and temporary files. Clearing them can help troubleshoot a problem, but apps may take longer to open afterward. Cleaning logs also removes information useful for diagnosing issues.</string>
+    <string name="help_picker_bloat">Select individual packages you recognize. Removing a system component for your user can break features that depend on it. Use the restore arrow beside a listed package to bring it back.</string>
+    <string name="help_feat_display">Resolution changes how much detail the screen renders. A higher refresh rate can make motion smoother and draw more power. Available rates depend on the display.</string>
+    <string name="help_feat_network">Keeping Wi-Fi awake helps background connections stay available. Scanning lets Android look for networks even when you are not actively using Wi-Fi. Both can affect standby power use.</string>
+    <string name="help_feat_app_profiles">Put demanding apps such as games in the heavy group and simpler apps in the light group. Review each list, then apply the app settings.</string>
+    <string name="monitor_waiting">Waiting for a sample</string>
+    <string name="monitor_stale">Last reading</string>
+    <string name="monitor_missing">Reading unavailable. Retrying…</string>
+    <string name="monitor_captured">Sampled at %1$s</string>
+    <string name="monitor_cpu_usage">CPU usage</string>
+    <string name="monitor_cpu_help">CPU usage comes from changes in Android’s processor time counters. The bars below show each core’s current clock speed as a fraction of its maximum. Some phones restrict access to these readings.</string>
+    <string name="help_limits">CPU and GPU ceilings cap the top speed of the processor and graphics chip. Swappiness changes how readily Android moves memory pages into swap. Read-ahead controls how much storage data Android fetches in advance. Leave these at their profile defaults unless you have a specific workload to test.</string>
+</resources>

@@ -73,25 +73,27 @@ internal fun LivePanel(state: BatteryUiState) {
     AppCard { EmptyState(Icons.Rounded.AutoGraph, stringResource(R.string.battery_chart_empty), body = stringResource(R.string.battery_chart_empty_body)) }
     return
   }
+  // Keep nearby samples distinct on the float chart axis.
+  val startMillis = state.samples.first().at
   AppCard {
     SectionHeader(stringResource(R.string.battery_level_24h)) {
       Text(stringResource(R.string.battery_scrub_hint), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     VSpace(8.dp)
     AreaChart(
-      points = state.samples.map { ChartPoint(it.at.toFloat(), it.level.toFloat()) },
+      points = state.samples.map { ChartPoint((it.at - startMillis).toFloat(), it.level.toFloat()) },
       color = primary,
       minY = 0f,
       maxY = 100f,
-      label = { "${it.y.toInt()}% · ${TimeText.clock(context, it.x.toLong())}" },
+      label = { "${it.y.toInt()}% · ${TimeText.clock(context, startMillis + it.x.toLong())}" },
     )
   }
-  val temps = state.samples.mapNotNull { s -> s.tempC?.let { ChartPoint(s.at.toFloat(), it) } }
+  val temps = state.samples.mapNotNull { s -> s.tempC?.let { ChartPoint((s.at - startMillis).toFloat(), it) } }
   if (temps.size >= 2) {
     AppCard {
       SectionHeader(stringResource(R.string.battery_temperature))
       VSpace(8.dp)
-      AreaChart(points = temps, color = signals.warn, height = 120.dp, label = { "${formatTemp(it.y)} · ${TimeText.clock(context, it.x.toLong())}" })
+      AreaChart(points = temps, color = signals.warn, height = 120.dp, label = { "${formatTemp(it.y)} · ${TimeText.clock(context, startMillis + it.x.toLong())}" })
     }
   }
   TileGrid(
