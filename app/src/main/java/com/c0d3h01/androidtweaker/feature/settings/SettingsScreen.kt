@@ -1,6 +1,5 @@
 package com.c0d3h01.androidtweaker.feature.settings
 
-import android.os.Build
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -8,14 +7,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.Contrast
-import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.material.icons.rounded.Science
-import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,7 +29,6 @@ import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.app.LocalShowAccess
 import com.c0d3h01.androidtweaker.app.Route
 import com.c0d3h01.androidtweaker.core.engine.TweakEngine
-import com.c0d3h01.androidtweaker.domain.settings.ThemeMode
 import com.c0d3h01.androidtweaker.domain.update.UpdateChannel
 import com.c0d3h01.androidtweaker.ui.components.AppCard
 import com.c0d3h01.androidtweaker.ui.components.IconBadge
@@ -45,7 +39,6 @@ import com.c0d3h01.androidtweaker.ui.components.RowDivider
 import com.c0d3h01.androidtweaker.ui.components.RowGroup
 import com.c0d3h01.androidtweaker.ui.components.ScreenScaffold
 import com.c0d3h01.androidtweaker.ui.components.SectionHeader
-import com.c0d3h01.androidtweaker.ui.components.SegmentedControl
 import com.c0d3h01.androidtweaker.ui.components.StatusPill
 import com.c0d3h01.androidtweaker.ui.components.SwitchRow
 import com.c0d3h01.androidtweaker.ui.components.VSpace
@@ -117,24 +110,7 @@ fun SettingsScreen(onOpen: (Route) -> Unit, model: SettingsViewModel = hiltViewM
     }
     item(key = "appearance") {
       SectionHeader(stringResource(R.string.settings_appearance))
-      RowGroup {
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-          Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(Icons.Rounded.DarkMode)
-            Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 16.dp))
-          }
-          VSpace(12.dp)
-          SegmentedControl(ThemeMode.entries.map { stringResource(it.label) }, state.app.theme.ordinal, { i -> model.update { it.copy(theme = ThemeMode.entries[i]) } })
-        }
-        RowDivider()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-          SwitchRow(stringResource(R.string.settings_dynamic), state.app.dynamicColor, { v -> model.update { it.copy(dynamicColor = v) } }, description = stringResource(R.string.settings_dynamic_desc), icon = Icons.Rounded.Palette)
-          RowDivider()
-        }
-        SwitchRow(stringResource(R.string.settings_black), state.app.pureBlack, { v -> model.update { it.copy(pureBlack = v) } }, description = stringResource(R.string.settings_black_desc), icon = Icons.Rounded.Contrast)
-        RowDivider()
-        SwitchRow(stringResource(R.string.settings_haptics), state.app.haptics, { v -> model.update { it.copy(haptics = v) } }, description = stringResource(R.string.settings_haptics_desc), icon = Icons.Rounded.Vibration)
-      }
+      AppearanceCard(state.app, model::update)
     }
     item(key = "notifications") {
       SectionHeader(stringResource(R.string.settings_notifications))

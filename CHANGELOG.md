@@ -2,6 +2,12 @@
 
 All notable changes to AndroidTweaker. Versions follow [semantic versioning](https://semver.org); stable releases are the default, and beta releases are available by opt-in.
 
+## [3.3.1] — 2026-12-07
+
+### Added
+- Pinned glass headers and a floating phone navigation dock, with solid, frosted, and clear bar styles.
+- Glacier and Ember palettes alongside the original Lime palette. Appearance changes preview live.
+
 ## [3.3.0] — 2026-12-07
 
 ### Added

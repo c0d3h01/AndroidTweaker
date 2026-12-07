@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
+import com.c0d3h01.androidtweaker.domain.settings.BarEffect
 import com.c0d3h01.androidtweaker.domain.settings.ThemeMode
 
 val AppShapes = Shapes(
@@ -26,6 +27,7 @@ val AppShapes = Shapes(
 
 /** Whether interactions should emit haptic ticks. */
 val LocalHaptics = staticCompositionLocalOf { true }
+val LocalBarEffect = staticCompositionLocalOf { BarEffect.FROSTED }
 
 @Composable
 fun AppTheme(settings: AppSettings = AppSettings(), content: @Composable () -> Unit) {
@@ -38,8 +40,7 @@ fun AppTheme(settings: AppSettings = AppSettings(), content: @Composable () -> U
   var scheme = when {
     settings.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
       if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    dark -> BrandDark
-    else -> BrandLight
+    else -> appPalette(settings.palette, dark)
   }
   if (dark && settings.pureBlack) {
     scheme = scheme.copy(
@@ -52,6 +53,7 @@ fun AppTheme(settings: AppSettings = AppSettings(), content: @Composable () -> U
   CompositionLocalProvider(
     LocalSignals provides if (dark) DarkSignals else LightSignals,
     LocalHaptics provides settings.haptics,
+    LocalBarEffect provides settings.barEffect,
   ) {
     MaterialTheme(colorScheme = scheme, typography = AppTypography, shapes = AppShapes, content = content)
   }

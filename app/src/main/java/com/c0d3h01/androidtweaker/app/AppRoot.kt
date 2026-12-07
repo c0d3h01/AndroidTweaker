@@ -10,18 +10,13 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -31,11 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -149,40 +141,28 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
   }
 
   CompositionLocalProvider(LocalShowAccess provides { showAccess = true }) {
-    NavigationSuiteScaffold(
-      navigationSuiteItems = {
-        TopLevel.entries.forEach { top ->
-          val selected = backStack.isOn(top)
-          item(
-            selected = selected,
-            onClick = { nav.openTopLevel(top.route) },
-            icon = { Icon(if (selected) top.selectedIcon else top.icon, null) },
-            label = { Text(stringResource(top.label), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
-          )
-        }
-      },
-      containerColor = MaterialTheme.colorScheme.surface,
+    AppNavigation(
+      selection = TopLevel.entries.firstOrNull { backStack.isOn(it) },
+      onSelect = { nav.openTopLevel(it.route) },
+      overlay = { SnackbarHost(snackbar) },
     ) {
-      Box(Modifier.fillMaxSize()) {
-        NavHost(
-          navController = nav,
-          startDestination = Route.Home,
-          enterTransition = { if (isTopLevelSwitch()) fadeThroughIn() else slideIn() },
-          exitTransition = { if (isTopLevelSwitch()) fadeThroughOut() else slideOut() },
-          popEnterTransition = { if (isTopLevelSwitch()) fadeThroughIn() else slideIn(back = true) },
-          popExitTransition = { if (isTopLevelSwitch()) fadeThroughOut() else slideOut(back = true) },
-        ) {
-          composable<Route.Home> { HomeScreen(onOpen = nav::openTopLevelOrDetail) }
-          composable<Route.Battery> { BatteryScreen(onOpenAlerts = { nav.navigate(Route.BatteryAlerts) }) }
-          composable<Route.Tune> { entry -> TuneScreen(initialTab = entry.toRoute<Route.Tune>().tab) }
-          composable<Route.Device> { DeviceScreen(onOpenMonitor = { nav.navigate(Route.Monitor) }) }
-          composable<Route.Settings> { SettingsScreen(onOpen = nav::openTopLevelOrDetail) }
-          composable<Route.Monitor> { MonitorScreen(onBack = nav::popBackStack) }
-          composable<Route.Logs> { LogsScreen(onBack = nav::popBackStack) }
-          composable<Route.Diagnostics> { DiagnosticsScreen(onBack = nav::popBackStack) }
-          composable<Route.BatteryAlerts> { BatteryAlertsScreen(onBack = nav::popBackStack) }
-        }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(16.dp))
+      NavHost(
+        navController = nav,
+        startDestination = Route.Home,
+        enterTransition = { if (isTopLevelSwitch()) fadeThroughIn() else slideIn() },
+        exitTransition = { if (isTopLevelSwitch()) fadeThroughOut() else slideOut() },
+        popEnterTransition = { if (isTopLevelSwitch()) fadeThroughIn() else slideIn(back = true) },
+        popExitTransition = { if (isTopLevelSwitch()) fadeThroughOut() else slideOut(back = true) },
+      ) {
+        composable<Route.Home> { HomeScreen(onOpen = nav::openTopLevelOrDetail) }
+        composable<Route.Battery> { BatteryScreen(onOpenAlerts = { nav.navigate(Route.BatteryAlerts) }) }
+        composable<Route.Tune> { entry -> TuneScreen(initialTab = entry.toRoute<Route.Tune>().tab) }
+        composable<Route.Device> { DeviceScreen(onOpenMonitor = { nav.navigate(Route.Monitor) }) }
+        composable<Route.Settings> { SettingsScreen(onOpen = nav::openTopLevelOrDetail) }
+        composable<Route.Monitor> { MonitorScreen(onBack = nav::popBackStack) }
+        composable<Route.Logs> { LogsScreen(onBack = nav::popBackStack) }
+        composable<Route.Diagnostics> { DiagnosticsScreen(onBack = nav::popBackStack) }
+        composable<Route.BatteryAlerts> { BatteryAlertsScreen(onBack = nav::popBackStack) }
       }
     }
   }

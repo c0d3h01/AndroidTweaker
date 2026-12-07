@@ -13,7 +13,9 @@ import com.c0d3h01.androidtweaker.domain.battery.analysis.HealthGrade
 import com.c0d3h01.androidtweaker.domain.battery.analysis.QualityTier
 import com.c0d3h01.androidtweaker.domain.engine.CleanTarget
 import com.c0d3h01.androidtweaker.domain.logs.LogSource
+import com.c0d3h01.androidtweaker.domain.settings.BarEffect
 import com.c0d3h01.androidtweaker.domain.settings.ThemeMode
+import com.c0d3h01.androidtweaker.domain.settings.ThemePalette
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileGroup
 import com.c0d3h01.androidtweaker.domain.tuning.AutoReason
@@ -203,4 +205,19 @@ import com.c0d3h01.androidtweaker.domain.tuning.Resolution
     AutoReason.NIGHT -> R.string.auto_reason_night
     AutoReason.CHARGING -> R.string.auto_reason_charging
     AutoReason.BASE -> R.string.auto_reason_base
+  }
+
+
+@get:StringRes val ThemePalette.label: Int
+  get() = when (this) {
+    ThemePalette.LIME -> R.string.palette_lime
+    ThemePalette.GLACIER -> R.string.palette_glacier
+    ThemePalette.EMBER -> R.string.palette_ember
+  }
+
+@get:StringRes val BarEffect.label: Int
+  get() = when (this) {
+    BarEffect.SOLID -> R.string.bar_solid
+    BarEffect.FROSTED -> R.string.bar_frosted
+    BarEffect.CLEAR -> R.string.bar_clear
   }
