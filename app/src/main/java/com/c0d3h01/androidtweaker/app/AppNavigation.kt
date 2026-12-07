@@ -3,6 +3,8 @@ package com.c0d3h01.androidtweaker.app
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -146,7 +148,11 @@ private fun FloatingDock(
       Box(Modifier.matchParentSize()) {
         Box(
           Modifier.offset(x = indicatorX).width(cellWidth).fillMaxHeight().padding(horizontal = 2.dp)
-            .background(colors.primaryContainer.copy(alpha = 0.86f), tileShape),
+            .background(
+              Brush.verticalGradient(listOf(colors.primary.copy(alpha = 0.20f), colors.primary.copy(alpha = 0.07f))),
+              tileShape,
+            )
+            .border(1.dp, colors.primary.copy(alpha = 0.30f), tileShape),
         )
       }
     }
@@ -155,7 +161,7 @@ private fun FloatingDock(
         val active = selection == destination
         val interaction = rememberInteraction()
         val tint by animateColorAsState(
-          if (active) colors.onPrimaryContainer else colors.onSurfaceVariant, Motion.effects(), label = "dockItemColor",
+          if (active) colors.primary else colors.onSurfaceVariant, Motion.effects(), label = "dockItemColor",
         )
         Column(
           Modifier.weight(1f).heightIn(min = 62.dp).clip(tileShape)

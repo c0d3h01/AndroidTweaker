@@ -64,7 +64,7 @@ detect_devices() {
 
   GPU_MODEL=""
   if [ -e "$_gpum/gpu_model" ]; then
-    GPU_MODEL=$(cat "$_gpum/gpu_model" | awk '{print $1}')
+    read -r GPU_MODEL _model_details < "$_gpum/gpu_model" || :
   fi
   GPU_GOVNAME=""
   if [ -e "$GPU_DEVFREQ/gpu_governor" ]; then
@@ -82,9 +82,18 @@ detect_devices() {
 
   GPU_TOPMIN_FREQ=""
   if [ -e "$GPU_DIR/devfreq/available_frequencies" ]; then
-    GPU_TOPMIN_FREQ=$(cat "$GPU_DIR/devfreq/available_frequencies" | awk -v var="$GPU_TOPMIN" '{print $var}')
-    if [ "$GPU_TOPMIN_FREQ" != "$(cat "$GPU_DIR/max_gpuclk")" ]; then
-      GPU_TOPMIN_FREQ=$(cat "$GPU_DIR/devfreq/available_frequencies" | awk '{print $1}')
+    _index=0
+    _first_freq=""
+    for _freq in $(cat "$GPU_DIR/devfreq/available_frequencies"); do
+      [ -n "$_first_freq" ] || _first_freq=$_freq
+      _index=$((_index + 1))
+      if [ "$_index" = "$GPU_TOPMIN" ]; then
+        GPU_TOPMIN_FREQ=$_freq
+        break
+      fi
+    done
+    if [ -z "$GPU_TOPMIN_FREQ" ] || [ "$GPU_TOPMIN_FREQ" != "$(cat "$GPU_DIR/max_gpuclk" 2>/dev/null)" ]; then
+      GPU_TOPMIN_FREQ=$_first_freq
     fi
   fi
 

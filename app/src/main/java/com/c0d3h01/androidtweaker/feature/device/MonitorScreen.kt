@@ -87,7 +87,7 @@ fun MonitorContent(state: DeviceUiState, onBack: () -> Unit) {
         else -> R.string.monitor_missing
       }
       StatusPill(stringResource(label), if (fresh) signals.good else MaterialTheme.colorScheme.onSurfaceVariant,
-        dot = fresh, modifier = Modifier.padding(end = 12.dp))
+        dot = fresh)
     },
   ) {
     if (snap == null) {

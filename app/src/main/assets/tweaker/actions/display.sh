@@ -1,7 +1,7 @@
 #!/system/bin/sh
 # Standalone display actions; mode-specific writes live directly in profiles/.
 set_resolution() {
-  _nat=$(wm size 2>/dev/null | awk '/Physical size/ {print $3}')
+  _nat=$(wm size 2>/dev/null | sed -n 's/^Physical size: //p')
   case "$1" in
   default)
     wm size reset >/dev/null 2>&1
