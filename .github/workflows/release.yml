@@ -1,30 +1,28 @@
 name: Release
 
-# Publishes a signed APK as a GitHub release. Three ways in:
-# - a version bump lands on main: if `v<versionName>` has no release yet, it is
-#   tagged and published from that commit (the normal path);
-# - a maintainer pushes a tag `vX.Y.Z` matching versionName;
-# - "Run workflow" by hand (publishes the current main version if missing).
-# Stable versions become the latest release that installed apps update to;
-# versions with a suffix (3.2.0-beta.1) are pre-releases the updater ignores.
+# main publishes stable updates and beta publishes prereleases.
 on:
   push:
-    branches: [main]
+    branches: [main, beta]
     paths:
       - app/build.gradle.kts
+      - scripts/release-channel.py
       - .github/workflows/release.yml
-    tags: ['v*.*.*']
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: release
+  group: release-branch-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   release:
+    # Only one channel at a time can validate and publish a new versionCode.
+    concurrency:
+      group: androidtweaker-publish
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -38,25 +36,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
-          tag="v$version"
-          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match versionName $version"
-            exit 1
-          fi
-          skip=false
-          if [ "$GITHUB_REF_TYPE" != "tag" ] && gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release $tag already exists; nothing to publish."
-            skip=true
-          fi
-          prerelease=false
-          case "$version" in *-*) prerelease=true ;; esac
-          {
-            echo "version=$version"
-            echo "tag=$tag"
-            echo "skip=$skip"
-            echo "prerelease=$prerelease"
-          } >> "$GITHUB_OUTPUT"
+          set -o pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | {tag_name, draft, prerelease, assets: [.assets[] | {name}]} | @json' \
+            | python3 scripts/release-channel.py "$GITHUB_REF_NAME" --published
 
       - uses: actions/setup-java@v6
         if: steps.version.outputs.skip == 'false'
@@ -76,7 +59,7 @@ jobs:
       - name: Test
         if: steps.version.outputs.skip == 'false'
         run: |
-          make test-shell
+          make check-release test-shell
           ./gradlew --no-daemon :domain:test :app:testDebugUnitTest :app:lintDebug
 
       - name: Build signed APK
@@ -85,12 +68,26 @@ jobs:
 
       - name: Package
         if: steps.version.outputs.skip == 'false'
+        env:
+          APK_NAME: ${{ steps.version.outputs.apk }}
+          VERSION_NAME: ${{ steps.version.outputs.version }}
+          VERSION_CODE: ${{ steps.version.outputs.code }}
         run: |
           mkdir dist
-          apk="dist/androidtweaker-${{ steps.version.outputs.version }}.apk"
+          apk="dist/$APK_NAME"
           cp app/build/outputs/apk/release/app-release.apk "$apk"
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$apk" | head -n 3
-          (cd dist && sha256sum "$(basename "$apk")" > "$(basename "$apk").sha256")
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          cert=$("$tools/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          if [[ "$cert" != 18d652773c0efeac56923f28d0deb8ed6136e6dbe025eae7af981994384146c5 ]]; then
+            echo "::error::The APK must use AndroidTweaker’s existing release certificate."
+            exit 1
+          fi
+          badging=$("$tools/aapt2" dump badging "$apk")
+          if [[ "$badging" != *"package: name='com.c0d3h01.androidtweaker' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'"* ]]; then
+            echo "::error::The APK package or version differs from the release configuration."
+            exit 1
+          fi
+          (cd dist && sha256sum "$APK_NAME" > "$APK_NAME.sha256")
           cat dist/*.sha256
 
       - name: Write release notes
@@ -99,7 +96,7 @@ jobs:
           version="${{ steps.version.outputs.version }}"
           # The matching CHANGELOG.md section, without its heading.
           awk -v v="$version" '
-            $0 ~ "^## \\[" v "\\]" { on = 1; next }
+            index($0, "## [" v "]") == 1 { on = 1; next }
             on && /^## / { exit }
             on { print }
           ' CHANGELOG.md > changes.md
@@ -107,7 +104,7 @@ jobs:
             previous=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD^ 2>/dev/null || true)
             if [ -n "$previous" ]; then git log --no-merges --pretty='- %s' "$previous..HEAD"; else git log --no-merges --pretty='- %s' -n 20; fi > changes.md
           fi
-          apk="androidtweaker-$version.apk"
+          apk="${{ steps.version.outputs.apk }}"
           {
             cat changes.md
             echo
@@ -118,6 +115,10 @@ jobs:
             echo "Installed copies update from **Settings → Updates**. Verify the download with \`sha256sum -c $apk.sha256\`."
             echo
             echo "Requires Android 8.0 or newer. Full history: [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/CHANGELOG.md) · Support: [GitHub Sponsors](https://github.com/sponsors/c0d3h01)"
+            if [ "${{ steps.version.outputs.prerelease }}" = "true" ]; then
+              echo
+              echo "Enable **Settings → Updates → Beta updates** to keep receiving beta builds."
+            fi
           } > notes.md
 
       - name: Publish
@@ -126,18 +127,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="${{ steps.version.outputs.tag }}"
-          flags="--latest"
-          [ "${{ steps.version.outputs.prerelease }}" = "true" ] && flags="--prerelease"
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            # A maintainer published this tag by hand; replace its assets with the CI-built ones.
-            gh release upload "$tag" dist/* --repo "$GITHUB_REPOSITORY" --clobber
-          else
-            gh release create "$tag" dist/* \
-              --repo "$GITHUB_REPOSITORY" \
-              --target "$GITHUB_SHA" \
-              --title "AndroidTweaker ${{ steps.version.outputs.version }}" \
-              --notes-file notes.md $flags
+          flags=(--latest)
+          if [[ "${{ steps.version.outputs.prerelease }}" == true ]]; then
+            flags=(--prerelease --latest=false)
           fi
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            if [[ "$(git rev-parse "refs/tags/$tag^{commit}")" != "$GITHUB_SHA" ]]; then
+              echo "::error::$tag points to a different commit."
+              exit 1
+            fi
+            flags+=(--verify-tag)
+          fi
+          gh release create "$tag" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "AndroidTweaker ${{ steps.version.outputs.version }}" \
+            --notes-file notes.md "${flags[@]}"
 
       - name: Upload screenshots
         if: always() && steps.version.outputs.skip == 'false'

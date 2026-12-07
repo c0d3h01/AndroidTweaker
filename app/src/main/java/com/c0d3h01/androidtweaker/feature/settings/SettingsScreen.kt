@@ -35,6 +35,7 @@ import com.c0d3h01.androidtweaker.app.LocalShowAccess
 import com.c0d3h01.androidtweaker.app.Route
 import com.c0d3h01.androidtweaker.core.engine.TweakEngine
 import com.c0d3h01.androidtweaker.domain.settings.ThemeMode
+import com.c0d3h01.androidtweaker.domain.update.UpdateChannel
 import com.c0d3h01.androidtweaker.ui.components.AppCard
 import com.c0d3h01.androidtweaker.ui.components.IconBadge
 import com.c0d3h01.androidtweaker.ui.components.InfoRow
@@ -66,6 +67,8 @@ fun SettingsScreen(onOpen: (Route) -> Unit, model: SettingsViewModel = hiltViewM
         model.openUrl(url)
       }
       override fun setAutoCheck(enabled: Boolean) = model.updates.setAutoCheck(enabled)
+      override fun setBetaUpdates(enabled: Boolean) =
+        model.updates.setChannel(if (enabled) UpdateChannel.BETA else UpdateChannel.STABLE)
     }
   }
   val showAccess = LocalShowAccess.current
@@ -103,7 +106,14 @@ fun SettingsScreen(onOpen: (Route) -> Unit, model: SettingsViewModel = hiltViewM
     }
     item(key = "updates") {
       SectionHeader(stringResource(R.string.settings_updates))
-      UpdateCard(model.updates.currentVersion, update, state.app.autoUpdateCheck, state.app.lastUpdateCheck, updateActions)
+      UpdateCard(
+        version,
+        update,
+        state.app.autoUpdateCheck,
+        state.app.lastUpdateCheck,
+        updateActions,
+        betaUpdates = (state.app.updateChannel ?: model.updates.defaultChannel) == UpdateChannel.BETA,
+      )
     }
     item(key = "appearance") {
       SectionHeader(stringResource(R.string.settings_appearance))

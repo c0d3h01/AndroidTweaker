@@ -1,10 +1,13 @@
 package com.c0d3h01.androidtweaker.core.update
 
+import android.app.NotificationManager
 import android.content.Context
 import com.c0d3h01.androidtweaker.BuildConfig
 import com.c0d3h01.androidtweaker.core.common.ApplicationScope
 import com.c0d3h01.androidtweaker.core.common.IoDispatcher
 import com.c0d3h01.androidtweaker.core.data.store.AppSettingsStore
+import com.c0d3h01.androidtweaker.core.notify.NotificationChannels
+import com.c0d3h01.androidtweaker.domain.update.UpdateChannel
 import com.c0d3h01.androidtweaker.domain.update.UpdateInfo
 import com.c0d3h01.androidtweaker.domain.update.UpdatePolicy
 import com.c0d3h01.androidtweaker.domain.update.Version
@@ -23,6 +26,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 sealed interface UpdateState {
+  val canChangeChannel: Boolean get() = this !is Checking && this !is Downloading && this !is Installing
+
   data object Idle : UpdateState
   data object Checking : UpdateState
   data class UpToDate(val checkedAt: Long) : UpdateState
@@ -34,10 +39,10 @@ sealed interface UpdateState {
   data class Failed(val error: UpdateError, val detail: String? = null, val info: UpdateInfo? = null) : UpdateState
 }
 
-enum class UpdateError { NETWORK, CHECKSUM, SIGNATURE, INSTALL }
+enum class UpdateError { NETWORK, CHECKSUM, SIGNATURE, BUILD, INSTALL }
 
 /**
- * Checks GitHub for the newest stable release, downloads it, verifies the
+ * Checks GitHub for the newest release on the selected channel, downloads it, verifies the
  * SHA-256 and that it is this app signed with the same key, then hands it to
  * the system installer. Nothing is installed without the user's tap.
  */
@@ -56,7 +61,8 @@ class UpdateManager @Inject constructor(
 
   val currentVersion: String = BuildConfig.VERSION_NAME
   private val current: Version = Version.parse(BuildConfig.VERSION_NAME) ?: Version(0, 0, 0)
-  private var job: Job? = null
+  val defaultChannel: UpdateChannel = if (current.isBeta) UpdateChannel.BETA else UpdateChannel.STABLE
+  @Volatile private var job: Job? = null
 
   private val updatesDir get() = File(context.cacheDir, "updates")
 
@@ -70,17 +76,32 @@ class UpdateManager @Inject constructor(
   }
 
   /** Returns the offered update, or null when up to date / on failure. */
-  suspend fun check(): UpdateInfo? {
-    if (state.value is UpdateState.Checking || state.value is UpdateState.Downloading) return null
-    mutableState.value = UpdateState.Checking
+  suspend fun check(): UpdateInfo? = check(channel = null)
+
+  private suspend fun check(channel: UpdateChannel?): UpdateInfo? {
+    val previous = state.value
+    if (!previous.canChangeChannel) return null
+    if (channel == null && (previous is UpdateState.Ready || previous is UpdateState.NeedsPermission)) return null
+    if (!mutableState.compareAndSet(previous, UpdateState.Checking)) return null
     return try {
+      if (channel != null) {
+        settings.update { it.copy(updateChannel = channel, lastUpdateCheck = 0L) }
+        context.getSystemService(NotificationManager::class.java)?.cancel(NotificationChannels.ID_UPDATE)
+      }
       val releases = withContext(io) { client.releases() }
       val now = System.currentTimeMillis()
-      val skipped = settings.update { it.copy(lastUpdateCheck = now) }.skippedVersion
-      val info = UpdatePolicy.newest(current, releases, skipped)
+      val selected = settings.update { it.copy(lastUpdateCheck = now) }
+      val info = UpdatePolicy.newest(
+        current,
+        releases,
+        skipped = selected.skippedVersion,
+        channel = selected.updateChannel ?: defaultChannel,
+        currentVersionCode = BuildConfig.VERSION_CODE,
+      )
       mutableState.value = info?.let { UpdateState.Available(it) } ?: UpdateState.UpToDate(now)
       info
     } catch (e: CancellationException) {
+      mutableState.value = if (channel == null) previous else UpdateState.Idle
       throw e
     } catch (e: Exception) {
       mutableState.value = UpdateState.Failed(UpdateError.NETWORK, e.message)
@@ -88,14 +109,23 @@ class UpdateManager @Inject constructor(
     }
   }
 
+  fun setChannel(channel: UpdateChannel) {
+    scope.launch { check(channel) }
+  }
+
   fun checkNow() {
     scope.launch { check() }
   }
 
   fun download(info: UpdateInfo) {
-    if (job?.isActive == true) return
+    val previous = state.value
+    val offered = when (previous) {
+      is UpdateState.Available -> previous.info
+      is UpdateState.Failed -> previous.info
+      else -> return
+    }
+    if (offered != info || !mutableState.compareAndSet(previous, UpdateState.Downloading(info, 0f))) return
     job = scope.launch {
-      mutableState.value = UpdateState.Downloading(info, 0f)
       try {
         val file = withContext(io) {
           updatesDir.listFiles()?.forEach { it.delete() }
@@ -108,9 +138,10 @@ class UpdateManager @Inject constructor(
             target.delete()
             throw VerificationFailure(UpdateError.CHECKSUM, "SHA-256 mismatch")
           }
-          verifier.check(target)?.let { problem ->
+          verifier.check(target, info.apk.versionCode)?.let { problem ->
             target.delete()
-            throw VerificationFailure(UpdateError.SIGNATURE, problem.name)
+            val error = if (problem == ApkVerifier.Problem.DIFFERENT_SIGNER) UpdateError.SIGNATURE else UpdateError.BUILD
+            throw VerificationFailure(error, problem.name)
           }
           target
         }
@@ -133,17 +164,19 @@ class UpdateManager @Inject constructor(
 
   /** Installs a verified download, asking for the install permission first when needed. */
   fun install() {
-    val (info, file) = when (val s = state.value) {
-      is UpdateState.Ready -> s.info to s.file
-      is UpdateState.NeedsPermission -> s.info to s.file
+    val previous = state.value
+    val (info, file) = when (previous) {
+      is UpdateState.Ready -> previous.info to previous.file
+      is UpdateState.NeedsPermission -> previous.info to previous.file
       else -> return
     }
     if (!installer.canInstall()) {
-      mutableState.value = UpdateState.NeedsPermission(info, file)
-      installer.openInstallPermission()
+      if (mutableState.compareAndSet(previous, UpdateState.NeedsPermission(info, file))) {
+        installer.openInstallPermission()
+      }
       return
     }
-    mutableState.value = UpdateState.Installing(info)
+    if (!mutableState.compareAndSet(previous, UpdateState.Installing(info))) return
     scope.launch {
       runCatching { withContext(io) { installer.install(file) } }
         .onFailure { mutableState.value = UpdateState.Failed(UpdateError.INSTALL, it.message, info) }
@@ -157,9 +190,17 @@ class UpdateManager @Inject constructor(
   }
 
   fun skip(info: UpdateInfo) {
+    if (!mutableState.compareAndSet(UpdateState.Available(info), UpdateState.Checking)) return
     scope.launch {
-      settings.update { it.copy(skippedVersion = info.version.toString()) }
-      mutableState.value = UpdateState.UpToDate(System.currentTimeMillis())
+      try {
+        settings.update { it.copy(skippedVersion = info.version.toString()) }
+        mutableState.value = UpdateState.UpToDate(System.currentTimeMillis())
+      } catch (e: CancellationException) {
+        mutableState.value = UpdateState.Available(info)
+        throw e
+      } catch (e: Exception) {
+        mutableState.value = UpdateState.Failed(UpdateError.NETWORK, e.message, info)
+      }
     }
   }
 

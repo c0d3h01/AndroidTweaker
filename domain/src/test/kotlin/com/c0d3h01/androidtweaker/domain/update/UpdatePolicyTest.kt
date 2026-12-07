@@ -13,6 +13,7 @@ class UpdatePolicyTest {
     assertEquals(Version(3, 1, 0), Version.parse("v3.1.0"))
     assertEquals(Version(1, 5, 0), Version.parse("1.5"))
     assertNull(Version.parse("latest"))
+    assertNull(Version.parse("2147483648.0.0"))
     assertTrue(v("3.0.10") > v("3.0.9"))
     assertTrue(v("3.1.0") > v("3.1.0-rc.1"))
     assertTrue(v("3.1.0-rc.2") > v("3.1.0-rc.1"))
@@ -39,6 +40,38 @@ class UpdatePolicyTest {
     assertEquals(v("3.1.2"), info.version)
     assertEquals("abc123", info.sha256)
     assertEquals("https://dl/v3.1.2.apk", info.apk.url)
+  }
+
+  @Test fun betaIsOptInAndStillOffersTheStablePromotion() {
+    val stable = release("v3.3.0")
+    val beta = release("v3.4.0-beta.2", prerelease = true)
+    val releases = listOf(beta, stable, release("v3.4.0-beta.10", prerelease = true))
+    assertEquals(stable.tag, UpdatePolicy.newest(v("3.2.0"), releases)?.tag)
+    assertEquals("v3.4.0-beta.10", UpdatePolicy.newest(v("3.2.0"), releases, channel = UpdateChannel.BETA)?.tag)
+    assertEquals(stable.tag, UpdatePolicy.newest(v("3.3.0-beta.1"), releases)?.tag)
+    assertEquals(stable.tag, UpdatePolicy.newest(v("3.3.0-beta.1"), listOf(stable), channel = UpdateChannel.BETA)?.tag)
+    assertNull(UpdatePolicy.newest(v("3.4.0-beta.2"), releases))
+  }
+
+  @Test fun betaRequiresMatchingReleaseMetadataAndANewerBuildCode() {
+    fun build(tag: String, code: Int, prerelease: Boolean = true, draft: Boolean = false): GitHubRelease {
+      val asset = GitHubAsset("androidtweaker-${v(tag)}-build.$code.apk", "https://dl/$tag.apk")
+      return release(tag, prerelease, draft).copy(assets = listOf(asset))
+    }
+    val releases = listOf(
+      build("v3.9.0-beta.1", 390, prerelease = false),
+      build("v3.8.0-rc.1", 380),
+      build("v3.7.0-beta.1", 370, draft = true),
+      build("v3.6.0-beta.01", 360),
+      build("v3.5.1-beta.1", 330),
+      build("v3.5.0-beta.2", 331),
+      build("v3.5.0-beta.1", 332),
+    )
+    val current = v("3.3.0")
+    assertEquals(331, UpdatePolicy.newest(current, releases, channel = UpdateChannel.BETA, currentVersionCode = 330)?.apk?.versionCode)
+    assertEquals("v3.5.0-beta.1", UpdatePolicy.newest(current, releases, channel = UpdateChannel.BETA, currentVersionCode = 331)?.tag)
+    assertNull(UpdatePolicy.newest(current, releases, channel = UpdateChannel.BETA, currentVersionCode = 332))
+    assertEquals("v3.5.0-beta.1", UpdatePolicy.newest(current, releases, "3.5.0-beta.2", UpdateChannel.BETA, 330)?.tag)
   }
 
   @Test fun nothingWhenCurrentIsNewestOrSkipped() {

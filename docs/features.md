@@ -14,7 +14,7 @@ AndroidTweaker has five sections. Everything outside **Tune** works without root
 - **Quick profile:** one tap applies Battery, Balanced or Performance. If root isn't connected yet, the tap asks for it.
 - **Quick actions:** Free RAM, Clear cache, Doze now, and Reapply switches.
 - **System glance:** CPU load trend, memory use and the hottest sensor. Tap it to open the live monitor.
-- **Update banner:** appears when a newer stable release is available.
+- **Update banner:** appears when a newer release is available on your update channel.
 
 ## Battery
 

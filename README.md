@@ -45,15 +45,15 @@ See the [feature guide](docs/features.md) for details on each screen.
 
 ## Install
 
-1. Download `androidtweaker-<version>.apk` from the [latest release](https://github.com/c0d3h01/AndroidTweaker/releases/latest).
+1. Download the APK from the [latest stable release](https://github.com/c0d3h01/AndroidTweaker/releases/latest).
 2. Open it and allow your browser or file manager to install apps when Android asks.
 3. Optional: connect **root** (Magisk, KernelSU, APatch) or **[Shizuku](https://shizuku.rikka.app/)** from the access pill on the Home screen.
 
-Each release includes a `.sha256` file. Verify a download with `sha256sum -c androidtweaker-<version>.apk.sha256`.
+Each release includes a `.sha256` file. To verify a download, keep both files in the same folder and run `sha256sum -c *.apk.sha256`.
 
 ### Updates
 
-AndroidTweaker checks GitHub once a day for a newer **stable** release (Settings → Updates). It downloads the update, verifies the checksum and that the APK is signed with the same key as your installed copy, and then asks you to confirm the install. Pre-releases are never offered, and you can turn automatic checks off.
+AndroidTweaker checks GitHub once a day for updates. Stable releases are the default. Turn on **Beta updates** in **Settings → Updates** to try prereleases from the [releases page](https://github.com/c0d3h01/AndroidTweaker/releases). Switching back to stable waits for a stable build that can upgrade your installation. The app verifies the checksum and signature, and you confirm every install. You can turn automatic checks off in the same screen.
 
 ## Privacy
 
