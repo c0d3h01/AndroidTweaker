@@ -12,6 +12,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -118,7 +119,8 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
       }
       if (message != null) {
         val action = if (event is TuningEvent.Refused && event.reason == TuningEvent.Reason.NO_SHELL) resources.getString(R.string.access_connect) else null
-        if (snackbar.showSnackbar(message, actionLabel = action) == SnackbarResult.ActionPerformed) showAccess = true
+        if (snackbar.showSnackbar(message, actionLabel = action, withDismissAction = action != null,
+          duration = if (action == null) SnackbarDuration.Short else SnackbarDuration.Long) == SnackbarResult.ActionPerformed) showAccess = true
       }
     }
   }

@@ -1,6 +1,8 @@
 package com.c0d3h01.androidtweaker.app
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,11 +13,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -47,8 +51,14 @@ fun AccessSheet(
   onDismiss: () -> Unit,
 ) {
   ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
-      Text(stringResource(R.string.access_title), style = MaterialTheme.typography.headlineSmall)
+    Column(Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState())
+      .padding(start = 20.dp, end = 20.dp, bottom = 16.dp)) {
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.access_title), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+        IconButton(onClick = onDismiss) {
+          Icon(Icons.Rounded.Close, contentDescription = stringResource(android.R.string.cancel))
+        }
+      }
       VSpace(4.dp)
       Text(stringResource(R.string.access_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
       VSpace(12.dp)
