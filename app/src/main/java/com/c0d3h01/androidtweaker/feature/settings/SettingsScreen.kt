@@ -1,5 +1,17 @@
 package com.c0d3h01.androidtweaker.feature.settings
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.DeleteForever
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import com.c0d3h01.androidtweaker.ui.components.UserGuide
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -67,6 +79,8 @@ fun SettingsScreen(onOpen: (Route) -> Unit, model: SettingsViewModel = hiltViewM
   val showAccess = LocalShowAccess.current
   val askNotifications = com.c0d3h01.androidtweaker.ui.components.rememberNotificationPermission()
   val context = LocalContext.current
+  var guide by rememberSaveable { mutableStateOf(false) }
+  var uninstall by rememberSaveable { mutableStateOf(false) }
   val signals = LocalSignals.current
   val version = model.updates.currentVersion
   LifecycleResumeEffect(Unit) {
@@ -75,6 +89,9 @@ fun SettingsScreen(onOpen: (Route) -> Unit, model: SettingsViewModel = hiltViewM
   }
 
   ScreenScaffold(title = stringResource(R.string.nav_settings)) {
+    item(key = "guide") {
+      RowGroup { NavRow(stringResource(R.string.guide_title), icon = Icons.Outlined.Info) { guide = true } }
+    }
     item(key = "access") {
       SectionHeader(stringResource(R.string.access_title))
       AppCard(onClick = showAccess) {
@@ -164,6 +181,30 @@ fun SettingsScreen(onOpen: (Route) -> Unit, model: SettingsViewModel = hiltViewM
         StatusPill(stringResource(R.string.engine_running), MaterialTheme.colorScheme.primary, dot = true)
       }
     }
+    item(key = "uninstall") {
+      RowGroup {
+        NavRow(stringResource(R.string.remove_title), icon = Icons.Outlined.DeleteForever, enabled = !state.engine.busy) { uninstall = true }
+      }
+    }
   }
-}
 
+  if (guide) UserGuide { guide = false }
+  if (uninstall) AlertDialog(
+    onDismissRequest = { uninstall = false },
+    title = { Text(stringResource(R.string.remove_title)) },
+    text = { Text(stringResource(R.string.remove_body)) },
+    confirmButton = {
+      TextButton(enabled = !state.engine.busy, onClick = {
+        uninstall = false
+        try {
+          context.startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", context.packageName, null)))
+        } catch (_: ActivityNotFoundException) {
+          Toast.makeText(context, R.string.remove_unavailable, Toast.LENGTH_LONG).show()
+        } catch (_: SecurityException) {
+          Toast.makeText(context, R.string.remove_unavailable, Toast.LENGTH_LONG).show()
+        }
+      }) { Text(stringResource(R.string.remove_continue)) }
+    },
+    dismissButton = { TextButton(onClick = { uninstall = false }) { Text(stringResource(R.string.action_cancel)) } },
+  )
+}

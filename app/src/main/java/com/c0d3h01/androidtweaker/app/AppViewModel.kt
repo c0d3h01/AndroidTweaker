@@ -26,14 +26,14 @@ import kotlinx.coroutines.launch
 /** App-wide chrome state: theme, access backend, engine activity and one-shot events. */
 @HiltViewModel
 class AppViewModel @Inject constructor(
-  settings: AppSettingsStore,
+  private val settingsStore: AppSettingsStore,
   private val access: ShellAccess,
   private val tuning: TuningController,
   private val monitor: MonitorLauncher,
   private val updates: com.c0d3h01.androidtweaker.core.update.UpdateManager,
 ) : ViewModel() {
   /** Null until the first DataStore read, so the splash screen can hold. */
-  val settings: StateFlow<AppSettings?> = settings.data.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+  val settings: StateFlow<AppSettings?> = settingsStore.data.stateIn(viewModelScope, SharingStarted.Eagerly, null)
   val mode: StateFlow<AccessMode> = access.mode
   val rootInfo: StateFlow<RootInfo?> = access.rootInfo
   val engine: StateFlow<EngineActivity> = tuning.state
@@ -70,6 +70,10 @@ class AppViewModel @Inject constructor(
     val running = access.shizukuRunning
     val granted = access.connectShizuku()
     if (running) mutableAccessEvents.tryEmit(if (granted) AccessEvent.ShizukuGranted else AccessEvent.ShizukuDenied)
+  }
+
+  fun finishGuide() {
+    viewModelScope.launch { settingsStore.update { it.copy(onboarded = true) } }
   }
 
   fun openShizuku() = access.openShizukuManager()
