@@ -33,7 +33,7 @@ The compiler enforces the boundary: `:domain` cannot import Android, so policies
 
 | Package | Owns |
 | --- | --- |
-| `app` | `AppRoot` (adaptive navigation suite, `NavHost`, snackbars, apply-failure dialog), `Route`/`TopLevel`, `AccessSheet`, `AppViewModel` |
+| `app` | `AppRoot` (floating phone dock and adaptive navigation rail, `NavHost`, snackbars, apply-failure dialog), `Route`/`TopLevel`, `AccessSheet`, `AppViewModel` |
 | `feature/home` | Dashboard: battery glance, one-tap profile switch, quick actions, system glance |
 | `feature/battery` | Battery screen (hero dial, live tiles, Live/Health/Usage/History panels) and Alerts & monitor settings |
 | `feature/tune` | Profiles (per-profile groups, presets, limits, boot reapply) and Features (charging, thermal, doze, maintenance, bloat, display, network, per-app modes), app picker |
