@@ -53,7 +53,14 @@ class SmartSwitching @Inject constructor(
   /** Returns how soon the monitor should tick again for this feature, or null. */
   suspend fun tick(reading: BatteryReading): Long? {
     val settings = store.current().sanitized()
-    val chosen = selection.current().profile
+    val selected = selection.current()
+    if (selected.bootApplyPending) {
+      state = AutoState()
+      base = null
+      mutableStatus.value = SmartStatus()
+      return null
+    }
+    val chosen = selected.profile
     if (!settings.enabled || chosen == null) {
       restoreBase(chosen)
       mutableStatus.value = SmartStatus()

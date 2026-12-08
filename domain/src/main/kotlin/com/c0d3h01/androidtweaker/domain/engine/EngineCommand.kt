@@ -19,6 +19,7 @@ sealed class EngineCommand(val args: String) {
   data class SetResolution(val resolution: Resolution) : EngineCommand("resolution ${resolution.key}")
   data class PeakFps(val hz: Int) : EngineCommand("fps $hz")
   data class Clean(val target: CleanTarget) : EngineCommand("clean ${target.key}")
+  data class CompileArt(val mode: ArtMode, val includeSystem: Boolean) : EngineCommand("compile-art")
   data object Apps : EngineCommand("apps")
   data object Bloat : EngineCommand("bloat")
   data class Restore(val packageName: String) : EngineCommand("restore $packageName")
@@ -26,7 +27,6 @@ sealed class EngineCommand(val args: String) {
   data class PowerSave(val on: Boolean) : EngineCommand("power-save ${if (on) "on" else "off"}")
   data class DataSaver(val on: Boolean) : EngineCommand("datasaver ${if (on) "on" else "off"}")
   data object Misc : EngineCommand("misc")
-  /** Writes back every node value recorded before the app first changed it. */
 
   /** Root-only work; Shizuku (ADB) sessions are refused before the shell runs. */
   val requiresRoot: Boolean
@@ -40,6 +40,21 @@ sealed class EngineCommand(val args: String) {
   val requiresPrimaryUser: Boolean get() = this is Bloat || this is Restore
 
   override fun toString(): String = args
+}
+
+enum class ArtMode(val filter: String) {
+  PROFILE_GUIDED("speed-profile"),
+  SPEED("speed"),
+  VERIFY("verify"),
+}
+
+data class ArtProgress(
+  val total: Int,
+  val completed: Int = 0,
+  val failed: Int = 0,
+  val packageName: String? = null,
+) {
+  val pending: Int get() = total - completed - failed
 }
 
 enum class CleanTarget(val key: String, val requiresRoot: Boolean) {

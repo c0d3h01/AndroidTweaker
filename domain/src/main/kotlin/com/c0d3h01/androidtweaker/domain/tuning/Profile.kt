@@ -24,14 +24,15 @@ data class ProfileSelection(
   val code: Int = -1,
   val access: String? = null,
   val reapplyOnBoot: Boolean = false,
+  val bootApplyPending: Boolean = false,
 ) {
   val profile: Profile? get() = Profile.fromCode(code)
   val accessMode: AccessMode? get() = AccessMode.fromName(access)
 
   fun canReapply(code: Int): Boolean =
-    code != -1 && reapplyOnBoot && accessMode == AccessMode.ROOT && profile?.code == code
+    code != -1 && reapplyOnBoot && !bootApplyPending && accessMode == AccessMode.ROOT && profile?.code == code
 
-  fun confirmed(profile: Profile, mode: AccessMode): ProfileSelection = copy(code = profile.code, access = mode.name)
+  fun confirmed(profile: Profile, mode: AccessMode): ProfileSelection = copy(code = profile.code, access = mode.name, bootApplyPending = false)
 }
 
 enum class ProfileSection { CORE, MEMORY, POWER, NETWORK, DISPLAY, SYSTEM }

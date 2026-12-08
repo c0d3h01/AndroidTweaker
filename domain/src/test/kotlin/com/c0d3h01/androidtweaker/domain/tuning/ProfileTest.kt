@@ -24,6 +24,16 @@ class ProfileTest {
   }
 
   @Test
+  fun interruptedBootApplyBlocksAnotherBootUntilProfileIsConfirmed() {
+    val selection = ProfileSelection(reapplyOnBoot = true).confirmed(Profile.BALANCED, AccessMode.ROOT)
+    assertTrue(selection.canReapply(Profile.BALANCED.code))
+    val interrupted = selection.copy(bootApplyPending = true)
+    assertFalse(interrupted.canReapply(Profile.BALANCED.code))
+    assertTrue(interrupted.reapplyOnBoot)
+    assertTrue(interrupted.confirmed(Profile.BALANCED, AccessMode.ROOT).canReapply(Profile.BALANCED.code))
+  }
+
+  @Test
   fun unknownIsNull() {
     assertNull(Profile.fromCode(0))
     assertNull(Profile.fromCode(5))

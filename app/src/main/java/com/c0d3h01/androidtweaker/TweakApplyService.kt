@@ -59,7 +59,8 @@ class TweakApplyService : Service() {
     scope.launch {
       val result = runCatching {
         check(selection.current().canReapply(profile.code)) { "Boot reapply disabled or profile changed" }
-        engine.run(Shell(AccessMode.ROOT, access.requestRootBlocking()), EngineCommand.Apply(profile), fromBoot = true)
+        val result = engine.run(Shell(AccessMode.ROOT, access.requestRootBlocking()), EngineCommand.Apply(profile), fromBoot = true)
+        if (result.ok && selection.current().bootApplyPending) result.copy(ok = false) else result
       }.getOrElse { EngineResult.failure(it.message ?: "Boot apply failed", System.currentTimeMillis()) }
       files.record(if (result.ok) "boot: reapplied $name" else "boot: failed $name (${result.output.trim().take(300)})")
       getSystemService(NotificationManager::class.java)?.notify(

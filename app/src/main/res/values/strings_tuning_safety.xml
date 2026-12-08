@@ -1,0 +1,23 @@
+<resources>
+    <string name="art_progress">%1$d succeeded · %2$d pending · %3$d failed · %4$d total</string>
+    <string name="art_details">Execution details</string>
+    <string name="art_no_packages">No eligible packages found.</string>
+    <string name="art_description">Profile guided compiles frequently used code. Speed compiles more code and can use more storage. Verify checks bytecode with minimal compilation.</string>
+    <string name="art_profile">Profile guided</string>
+    <string name="art_speed">Speed</string>
+    <string name="art_verify">Verify</string>
+    <string name="art_system">Include system apps</string>
+    <string name="art_start">Start compilation</string>
+    <string name="tune_boot_paused">Automatic tuning paused after an incomplete boot apply. Apply a profile successfully to resume.</string>
+    <string name="tune_sustained">Set sustained performance preset</string>
+    <string name="tune_sustained_note">Replaces the Balanced group selection with CPU controls only and sets an 80% ceiling. Apply Balanced to use it. Thermal controls remain managed separately.</string>
+    <string name="tune_apply_coverage">%1$d written · %2$d unchanged · %3$d unavailable · %4$d failed</string>
+    <string name="monitor_comparison">Workload comparison</string>
+    <string name="monitor_comparison_note">Run the same workload before and after applying tweaks. Each capture averages ten samples. Battery draw requires unplugged readings.</string>
+    <string name="monitor_comparison_values">%1$s peak CPU average · %2$s battery · %3$s draw</string>
+    <string name="monitor_baseline">Before</string>
+    <string name="monitor_after">After</string>
+    <string name="monitor_capture_baseline">Capture baseline</string>
+    <string name="monitor_capture_after">Capture after</string>
+    <string name="monitor_clear_comparison">Clear comparison</string>
+</resources>

@@ -36,6 +36,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedButton
+import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import androidx.compose.material3.TextButton
 import com.c0d3h01.androidtweaker.ui.components.FeatureInfo
 import androidx.compose.runtime.Composable
@@ -244,6 +246,19 @@ private fun ProfilesPanel(state: TuneUiState, profile: Profile, enabled: Boolean
     Text(stringResource(R.string.tune_groups_enabled, settings.enabledCount, ProfileGroup.entries.size), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
   }
   Caption(stringResource(R.string.tune_group_restart_note))
+  if (state.selection.bootApplyPending) Caption(stringResource(R.string.tune_boot_paused))
+  if (profile == Profile.BALANCED) {
+    OutlinedButton(enabled = enabled, onClick = {
+      model.updateProfile(profile) { it.copy(groups = setOf(ProfileGroup.CPU.key), cpuCeiling = 80) }
+    }) { Text(stringResource(R.string.tune_sustained)) }
+    Caption(stringResource(R.string.tune_sustained_note))
+  }
+  state.engine.lastResult?.takeIf { state.engine.lastCommand == EngineCommand.Apply(profile) }?.report?.let { report ->
+    Caption(stringResource(R.string.tune_apply_coverage, report.written, report.unchanged, report.missing, report.failed))
+    var showDetails by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    TextButton(onClick = { showDetails = !showDetails }) { Text(stringResource(R.string.art_details)) }
+    if (showDetails) Caption(state.engine.lastResult.output)
+  }
   SectionHeader(stringResource(R.string.tune_preset))
   ChoiceChips(ProfilePreset.entries, settings.preset, { resources.getString(it.label) }, { preset -> model.updateProfile(profile) { it.withPreset(preset) } }, enabled = enabled, inset = 4.dp)
   Caption(

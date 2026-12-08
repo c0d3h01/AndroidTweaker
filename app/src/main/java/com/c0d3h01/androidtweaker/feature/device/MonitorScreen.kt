@@ -17,6 +17,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.TextButton
+import com.c0d3h01.androidtweaker.domain.battery.formatPower
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.delay
@@ -95,6 +100,7 @@ fun MonitorContent(state: DeviceUiState, onBack: () -> Unit) {
       else item { AppCard { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { repeat(6) { Skeleton(height = 22.dp) } } } }
       return@ScreenScaffold
     }
+    item(key = "compare") { WorkloadComparison(state.comparisonSamples, fresh) }
     item(key = "cores") {
       AppCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -237,5 +243,44 @@ private fun CoreBars(cores: List<CoreSample>) {
         Text("${core.index}", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
       }
     }
+  }
+}
+
+
+@Composable
+private fun WorkloadComparison(samples: List<ComparisonSample>, fresh: Boolean) {
+  var baselineAt by rememberSaveable { mutableStateOf<Long?>(null) }
+  var baseline by rememberSaveable { mutableStateOf<String?>(null) }
+  var result by rememberSaveable { mutableStateOf<String?>(null) }
+  val baselineEnd = baselineAt
+  val latest = samples.lastOrNull()
+  val ready = fresh && samples.size == 10 && latest != null &&
+    latest.at - samples.first().at in 15_000L..30_000L &&
+    (baselineEnd == null || samples.first().at > baselineEnd)
+  val clock = samples.mapNotNull { it.clockKHz }.takeIf { it.size == samples.size && it.isNotEmpty() }?.average()?.toLong()
+  val temp = samples.mapNotNull { it.temperatureC }.takeIf { it.size == samples.size && it.isNotEmpty() }?.average()?.toFloat()
+  val power = samples.mapNotNull { it.drawW }.takeIf { it.size == samples.size && it.isNotEmpty() }?.average()?.toFloat()
+  val summary = stringResource(R.string.monitor_comparison_values, formatKHz(clock), formatTemp(temp), formatPower(power))
+
+  AppCard {
+    Text(stringResource(R.string.monitor_comparison), style = MaterialTheme.typography.titleMedium)
+    Caption(stringResource(R.string.monitor_comparison_note))
+    baseline?.let { InfoRow(stringResource(R.string.monitor_baseline), it) }
+    result?.let { InfoRow(stringResource(R.string.monitor_after), it) }
+    if (result == null) {
+      TextButton(enabled = ready, onClick = {
+        if (baselineEnd == null) {
+          baselineAt = latest?.at
+          baseline = summary
+        } else {
+          result = summary
+        }
+      }) { Text(stringResource(if (baselineEnd == null) R.string.monitor_capture_baseline else R.string.monitor_capture_after)) }
+    }
+    if (baselineEnd != null) TextButton(onClick = {
+      baselineAt = null
+      baseline = null
+      result = null
+    }) { Text(stringResource(R.string.monitor_clear_comparison)) }
   }
 }
