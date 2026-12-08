@@ -60,6 +60,12 @@ class HardwareReader @Inject constructor(
       )
     }
 
+  fun cpuTicks(): CpuTicks? {
+    val line = runCatching { File("/proc/stat").bufferedReader().use { it.readLine() } }.getOrNull()
+      ?: access.current()?.runner?.let { runCatching { it.run("head -n 1 /proc/stat") }.getOrNull() }
+    return line?.let(::parseCpuTicks)
+  }
+
   private fun readDevice(): DeviceInfo {
     val soc =
       when {
@@ -200,18 +206,9 @@ class HardwareReader @Inject constructor(
       fileText(File(dir, "gpu_model"))
         ?: fileText(File(dir, "model"))
         ?: guessGpuModel(dir)
-    val busy =
-      fileText(File(dir, "gpu_busy_percentage"))
-        ?.filter { it.isDigit() }
-        ?.toIntOrNull()
-        ?: fileText(File(dir, "utilization"))
-          ?.filter { it.isDigit() }
-          ?.toIntOrNull()
-        ?: fileText(File(dir, "load"))
-          ?.filter { it.isDigit() }
-          ?.toIntOrNull()
-          ?.takeIf { it <= 100 }
-        ?: fileText(File(dir, "gpubusy"))?.let(::gpuBusyPercent)
+    val busy = listOf("gpu_busy_percentage", "utilization", "load").firstNotNullOfOrNull { name ->
+      fileText(File(dir, name))?.let(::parseSensorPercent)
+    } ?: fileText(File(dir, "gpubusy"))?.let(::gpuBusyPercent)
     val temp =
       fileLong(File(dir, "temp"))
         ?.let { normalizeTempC(it) }
@@ -275,10 +272,7 @@ class HardwareReader @Inject constructor(
       maxHz = normalizeHz(first("devfreq/max_freq", "max_freq")),
       governor = fields["devfreq/governor"] ?: fields["gpu_governor"] ?: fields["governor"],
       busyPercent =
-        (fields["gpu_busy_percentage"] ?: fields["utilization"] ?: fields["load"])
-          ?.filter { it.isDigit() }
-          ?.toIntOrNull()
-          ?.takeIf { it in 0..100 }
+        listOf("gpu_busy_percentage", "utilization", "load").firstNotNullOfOrNull { fields[it]?.let(::parseSensorPercent) }
           ?: fields["gpubusy"]?.let(::gpuBusyPercent),
       tempC = fields["temp"]?.toLongOrNull()?.let { normalizeTempC(it) },
     )

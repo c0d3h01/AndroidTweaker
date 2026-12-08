@@ -65,3 +65,6 @@ fun Long.toEnergyCapacity(voltageMv: Int?): Int? {
   }
   return (uwh / mv).toInt().takeIf { it in 1_000..20_000 }
 }
+
+/** Both EXTRA_TEMPERATURE and Linux power_supply/temp use tenths of a degree Celsius. */
+fun batteryTempFromTenths(raw: Long): Float? = raw.takeIf { it in -500L..1_500L }?.let { it / 10f }
