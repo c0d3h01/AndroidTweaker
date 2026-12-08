@@ -194,6 +194,8 @@ class ScreenshotTest {
     compose.setContent { AppTheme(AppSettings()) { UserGuide { closed = true } } }
     compose.onNodeWithText("Next").performClick()
     compose.onNodeWithText("Choose a performance profile").assertIsDisplayed()
+    compose.onNodeWithText("Tweaks → Profiles, Features, or Auto").assertIsDisplayed()
+    compose.onRoot().captureRoboImage("build/outputs/roborazzi/docs/quick-guide.png")
     compose.onNodeWithText("Back").performClick()
     compose.onNodeWithText("Start with your phone").assertIsDisplayed()
     repeat(3) { compose.onNodeWithText("Next").performClick() }

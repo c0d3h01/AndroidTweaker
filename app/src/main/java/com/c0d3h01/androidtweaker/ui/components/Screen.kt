@@ -122,10 +122,11 @@ fun ScreenScaffold(
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
           LazyColumn(
             state = listState,
+            overscrollEffect = null,
             modifier = Modifier.widthIn(max = 840.dp).fillMaxSize(),
             contentPadding = PaddingValues(
               start = 16.dp, end = 16.dp,
-              top = padding.calculateTopPadding() + 12.dp,
+              top = padding.calculateTopPadding() + 8.dp,
               bottom = padding.calculateBottomPadding() + if (floating != null) 112.dp else 24.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
