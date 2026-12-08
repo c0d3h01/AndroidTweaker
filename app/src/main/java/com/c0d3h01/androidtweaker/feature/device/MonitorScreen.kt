@@ -16,6 +16,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import java.text.DateFormat
+import java.util.Date
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
+import com.c0d3h01.androidtweaker.ui.components.FeatureInfo
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -63,14 +69,30 @@ fun MonitorScreen(onBack: () -> Unit, model: DeviceViewModel = hiltViewModel()) 
 fun MonitorContent(state: DeviceUiState, onBack: () -> Unit) {
   val snap = state.snapshot
   val signals = LocalSignals.current
+  val sampledAt = snap?.capturedAt
+  val fresh by produceState(false, sampledAt, state.lastReadFailed) {
+    val remaining = if (sampledAt == null) 0L else 6_000L - (System.currentTimeMillis() - sampledAt)
+    value = !state.lastReadFailed && remaining in 1L..6_000L
+    if (value) { delay(remaining); value = false }
+  }
   ScreenScaffold(
     title = stringResource(R.string.device_live_monitor),
-    subtitle = snap?.device?.soc,
+    subtitle = sampledAt?.let { stringResource(R.string.monitor_captured, DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(it))) },
     onBack = onBack,
-    actions = { StatusPill(stringResource(R.string.monitor_live), signals.good, dot = true, modifier = Modifier.padding(end = 12.dp)) },
+    actions = {
+      val label = when {
+        fresh -> R.string.monitor_live
+        snap != null -> R.string.monitor_stale
+        state.loading -> R.string.monitor_waiting
+        else -> R.string.monitor_missing
+      }
+      StatusPill(stringResource(label), if (fresh) signals.good else MaterialTheme.colorScheme.onSurfaceVariant,
+        dot = fresh, modifier = Modifier.padding(end = 12.dp))
+    },
   ) {
     if (snap == null) {
-      item { AppCard { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { repeat(6) { Skeleton(height = 22.dp) } } } }
+      if (!state.loading) item { Caption(stringResource(R.string.monitor_missing)) }
+      else item { AppCard { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { repeat(6) { Skeleton(height = 22.dp) } } } }
       return@ScreenScaffold
     }
     item(key = "cores") {
@@ -81,7 +103,11 @@ fun MonitorContent(state: DeviceUiState, onBack: () -> Unit) {
             RollingText(formatKHz(snap.cpu.peakKHz), Readout.large)
             Text(stringResource(R.string.monitor_cores_online, snap.cpu.onlineCount, snap.cpu.cores.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
           }
-          RingGauge(snap.cpu.averageLoad, MaterialTheme.colorScheme.primary, size = 64.dp, stroke = 7.dp)
+          FeatureInfo(R.string.monitor_cpu_usage, R.string.monitor_cpu_help)
+        }
+        InfoRow(stringResource(R.string.monitor_cpu_usage), state.cpuLoad.lastOrNull()?.let { "${it.roundToInt()}%" } ?: "—")
+        if (snap.cpu.cores.isNotEmpty()) {
+          Caption(stringResource(R.string.monitor_load_note))
         }
         VSpace(16.dp)
         if (snap.cpu.cores.isEmpty()) {
@@ -97,7 +123,6 @@ fun MonitorContent(state: DeviceUiState, onBack: () -> Unit) {
             height = 96.dp, minY = 0f, maxY = 100f,
             label = { "${it.y.toInt()}%" },
           )
-          Caption(stringResource(R.string.monitor_load_note))
         }
       }
     }
@@ -174,7 +199,7 @@ fun MonitorContent(state: DeviceUiState, onBack: () -> Unit) {
           LinearMeter(mem.usedFraction, MaterialTheme.colorScheme.primary, height = 12.dp)
           VSpace(8.dp)
           if (mem.swapTotalBytes != null && mem.swapTotalBytes!! > 0) {
-            InfoRow(stringResource(R.string.monitor_swap), "${formatBytes(mem.swapTotalBytes!! - (mem.swapFreeBytes ?: 0))} / ${formatBytes(mem.swapTotalBytes)}")
+            InfoRow(stringResource(R.string.monitor_swap), "${formatBytes(mem.swapFreeBytes?.let { mem.swapTotalBytes!! - it })} / ${formatBytes(mem.swapTotalBytes)}")
           }
           mem.zramBytes?.let { InfoRow(stringResource(R.string.device_zram), formatBytes(it)) }
         }
@@ -206,7 +231,7 @@ private fun CoreBars(cores: List<CoreSample>) {
         Canvas(Modifier.fillMaxWidth().weight(1f)) {
           val r = CornerRadius(size.width / 3)
           drawRoundRect(track, cornerRadius = r)
-          val h = size.height * load.coerceAtLeast(0.04f)
+          val h = size.height * load
           drawRoundRect(color, topLeft = Offset(0f, size.height - h), size = Size(size.width, h), cornerRadius = r)
         }
         Text("${core.index}", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))

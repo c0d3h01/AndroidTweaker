@@ -37,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import com.c0d3h01.androidtweaker.ui.components.FeatureInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -271,6 +272,7 @@ private fun ProfilesPanel(state: TuneUiState, profile: Profile, enabled: Boolean
     }
   }
   SectionHeader(stringResource(R.string.tune_limits)) {
+    FeatureInfo(R.string.tune_limits, R.string.help_limits)
     TextButton(onClick = { model.updateProfile(profile) { ProfileSettings() } }, enabled = enabled) {
       Icon(Icons.Rounded.RestartAlt, null, Modifier.size(18.dp))
       Text(stringResource(R.string.tune_reset), modifier = Modifier.padding(start = 6.dp))

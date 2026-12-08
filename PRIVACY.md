@@ -13,7 +13,7 @@ AndroidTweaker is an open-source app that runs entirely on your device. It has n
 | Engine log and the last crash report | Troubleshooting, shown in Logs and Diagnostics | App storage |
 | App usage time (only with the optional Usage access grant) | "Apps since last charge" | Read live from Android; not stored |
 
-You can delete battery history from Battery → History, or clear all app data from Android's app settings. Android's own backup (if you enable it) may include settings and battery history. It never includes logs, crash reports or downloaded updates.
+You can delete battery history from Battery → History, or clear all app data from Android's app settings. Settings → Uninstall AndroidTweaker opens Android’s removal prompt. Removing the app deletes its private data. Settings and history are excluded from automatic backup and device transfer. Files you exported separately stay where you saved them.
 
 ## Network
 

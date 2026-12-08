@@ -14,6 +14,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.onNodeWithContentDescription
+import com.c0d3h01.androidtweaker.ui.components.UserGuide
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -185,6 +187,25 @@ class ScreenshotTest {
     compose.onNodeWithText("Clear").performClick().assertIsSelected()
     compose.mainClock.advanceTimeBy(600)
     compose.onRoot().captureRoboImage("build/outputs/roborazzi/docs/appearance-glacier.png")
+  }
+
+  @Test fun guideSupportsBackAndCompletion() {
+    var closed = false
+    compose.setContent { AppTheme(AppSettings()) { UserGuide { closed = true } } }
+    compose.onNodeWithText("Next").performClick()
+    compose.onNodeWithText("Choose a performance profile").assertIsDisplayed()
+    compose.onNodeWithText("Back").performClick()
+    compose.onNodeWithText("Start with your phone").assertIsDisplayed()
+    repeat(3) { compose.onNodeWithText("Next").performClick() }
+    compose.onNodeWithText("Done").performClick()
+    compose.runOnIdle { org.junit.Assert.assertTrue(closed) }
+  }
+
+  @Test fun monitorExplainsItsMeasurements() {
+    compose.setContent { AppTheme(AppSettings()) { MonitorContent(Fixtures.device) {} } }
+    compose.onNodeWithContentDescription("About CPU usage").performClick()
+    compose.onNodeWithText("OK").performClick()
+    compose.onNodeWithContentDescription("About CPU usage").assertIsDisplayed()
   }
 
   private object NoUpdates : UpdateActions {

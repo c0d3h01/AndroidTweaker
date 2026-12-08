@@ -39,7 +39,7 @@
     <string name="monitor_cpu">Fastest core</string>
     <string name="monitor_cores_online">%1$d of %2$d cores online</string>
     <string name="monitor_cpu_hidden">CPU nodes are hidden on this device. Connect root to read them.</string>
-    <string name="monitor_load_note">Average clock position across online cores.</string>
+    <string name="monitor_load_note">Core bars show clock speed relative to each core’s maximum.</string>
     <string name="monitor_gpu">GPU</string>
     <string name="monitor_range">Range</string>
     <string name="monitor_governor">Governor</string>

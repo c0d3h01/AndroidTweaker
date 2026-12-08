@@ -1,5 +1,6 @@
 package com.c0d3h01.androidtweaker.feature.tune
 
+import com.c0d3h01.androidtweaker.ui.components.FeatureInfo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -80,7 +81,10 @@ internal fun FeaturesPanel(state: TuneUiState, onPick: (PickerKind) -> Unit, mod
   fun charge(change: (ChargingSettings) -> ChargingSettings) = set { it.copy(charging = change(it.charging)) }
   var confirmBloat by remember { mutableStateOf(false) }
 
-  SectionHeader(stringResource(R.string.feat_charging)) { if (!state.mode.isRoot) StatusPill(rootBadge, MaterialTheme.colorScheme.tertiary) }
+  SectionHeader(stringResource(R.string.feat_charging)) {
+    if (!state.mode.isRoot) StatusPill(rootBadge, MaterialTheme.colorScheme.tertiary)
+    FeatureInfo(R.string.feat_charging, R.string.help_feat_charging)
+  }
   RowGroup {
     ChipRow(stringResource(R.string.feat_charge_limit), stringResource(R.string.feat_charge_limit_desc)) {
       ChoiceChips(ChargingSettings.LIMIT_OPTIONS, f.charging.chargeLimit, { if (it == 0) resources.getString(R.string.off) else "$it%" }, { v -> charge { it.copy(chargeLimit = v) } }, enabled = on(TuningFeature.CHARGING))
@@ -94,12 +98,17 @@ internal fun FeaturesPanel(state: TuneUiState, onPick: (PickerKind) -> Unit, mod
   }
   Caption(stringResource(R.string.feat_charging_note))
 
-  SectionHeader(stringResource(R.string.feat_thermal)) { if (!state.mode.isRoot) StatusPill(rootBadge, MaterialTheme.colorScheme.tertiary) }
+  SectionHeader(stringResource(R.string.feat_thermal)) {
+    if (!state.mode.isRoot) StatusPill(rootBadge, MaterialTheme.colorScheme.tertiary)
+    FeatureInfo(R.string.feat_thermal, R.string.help_feat_thermal)
+  }
   RowGroup {
     SwitchRow(stringResource(R.string.feat_throttle), f.throttleOff, { v -> set { it.copy(throttleOff = v) } }, description = stringResource(R.string.feat_throttle_desc), icon = Icons.Rounded.Thermostat, enabled = on(TuningFeature.THERMAL))
   }
 
-  SectionHeader(stringResource(R.string.feat_doze))
+  SectionHeader(stringResource(R.string.feat_doze)) {
+    FeatureInfo(R.string.feat_doze, R.string.help_feat_doze)
+  }
   RowGroup {
     SwitchRow(stringResource(R.string.feat_force_doze), f.forceDoze, { v -> set { it.copy(forceDoze = v) } }, description = stringResource(R.string.feat_force_doze_desc), icon = Icons.Rounded.Bedtime, enabled = on(TuningFeature.POWER))
     RowDivider()
@@ -113,7 +122,9 @@ internal fun FeaturesPanel(state: TuneUiState, onPick: (PickerKind) -> Unit, mod
   }
   Caption(stringResource(R.string.feat_doze_note))
 
-  SectionHeader(stringResource(R.string.feat_maintenance))
+  SectionHeader(stringResource(R.string.feat_maintenance)) {
+    FeatureInfo(R.string.feat_maintenance, R.string.help_feat_maintenance)
+  }
   Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
     ActionTile(CleanTarget.RAM, Icons.Rounded.Memory, Modifier.weight(1f), !busy, state.engine.running) { model.run(EngineCommand.Clean(CleanTarget.RAM)) }
     ActionTile(CleanTarget.CACHE, Icons.Rounded.CleaningServices, Modifier.weight(1f), !busy, state.engine.running) { model.run(EngineCommand.Clean(CleanTarget.CACHE)) }
@@ -130,7 +141,9 @@ internal fun FeaturesPanel(state: TuneUiState, onPick: (PickerKind) -> Unit, mod
     }
   }
 
-  SectionHeader(stringResource(R.string.picker_bloat))
+  SectionHeader(stringResource(R.string.picker_bloat)) {
+    FeatureInfo(R.string.picker_bloat, R.string.help_picker_bloat)
+  }
   RowGroup {
     NavRow(stringResource(R.string.feat_bloat_pick), value = pluralApps(f.bloat.size), icon = Icons.Outlined.DeleteForever, enabled = on(TuningFeature.PACKAGES)) { onPick(PickerKind.BLOAT) }
     f.bloat.sorted().take(8).forEach { pkg ->
@@ -152,7 +165,9 @@ internal fun FeaturesPanel(state: TuneUiState, onPick: (PickerKind) -> Unit, mod
     }
   }
 
-  SectionHeader(stringResource(R.string.feat_display))
+  SectionHeader(stringResource(R.string.feat_display)) {
+    FeatureInfo(R.string.feat_display, R.string.help_feat_display)
+  }
   RowGroup {
     ChipRow(stringResource(R.string.feat_resolution), null) {
       ChoiceChips(Resolution.entries, f.resolutionPreset, { resources.getString(it.label) }, { v -> set { it.copy(resolution = v.key) } }, enabled = on(TuningFeature.DISPLAY))
@@ -163,14 +178,18 @@ internal fun FeaturesPanel(state: TuneUiState, onPick: (PickerKind) -> Unit, mod
     }
   }
 
-  SectionHeader(stringResource(R.string.feat_network))
+  SectionHeader(stringResource(R.string.feat_network)) {
+    FeatureInfo(R.string.feat_network, R.string.help_feat_network)
+  }
   RowGroup {
     SwitchRow(stringResource(R.string.feat_wifi_awake), f.wifiSleep, { v -> set { it.copy(wifiSleep = v) } }, description = stringResource(R.string.feat_wifi_awake_desc), icon = Icons.Rounded.Wifi, enabled = on(TuningFeature.NETWORK))
     RowDivider()
     SwitchRow(stringResource(R.string.feat_scan), f.scanAlways, { v -> set { it.copy(scanAlways = v) } }, description = stringResource(R.string.feat_scan_desc), icon = Icons.Rounded.WifiFind, enabled = on(TuningFeature.NETWORK))
   }
 
-  SectionHeader(stringResource(R.string.feat_app_profiles))
+  SectionHeader(stringResource(R.string.feat_app_profiles)) {
+    FeatureInfo(R.string.feat_app_profiles, R.string.help_feat_app_profiles)
+  }
   RowGroup {
     NavRow(stringResource(R.string.picker_heavy), description = stringResource(R.string.feat_heavy_desc), value = pluralApps(f.heavyApps.size), icon = Icons.Rounded.SportsEsports, enabled = on(TuningFeature.PACKAGES)) { onPick(PickerKind.HEAVY) }
     RowDivider()
