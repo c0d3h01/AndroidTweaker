@@ -7,6 +7,7 @@ MODDIR="$fixture/engine"
 SYSFS_ROOT="$fixture/sysfs"
 battery="$SYSFS_ROOT/sys/class/power_supply/battery"
 mkdir -p "$MODDIR/custom" "$battery"
+STOCK_SNAPSHOT="$MODDIR/custom/kernel.snapshot"
 
 . app/src/main/assets/tweaker/core/common.sh
 . app/src/main/assets/tweaker/actions/charging.sh

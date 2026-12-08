@@ -9,6 +9,7 @@
     <string name="tune_banner_shizuku">Shizuku (ADB) connected</string>
     <string name="tune_banner_shizuku_body">Profiles, charging and thermal controls need root.</string>
     <string name="tune_groups_enabled">%1$d of %2$d engine groups enabled</string>
+    <string name="tune_group_restart_note">Turning a group off skips its tweaks on future applies. Restart to clear runtime changes.</string>
     <string name="tune_preset">Preset</string>
     <string name="tune_preset_none_note">Nothing will be applied for this profile.</string>
     <string name="tune_preset_all_note">Every engine group is applied.</string>

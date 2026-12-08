@@ -32,9 +32,9 @@ if [ "${1:-}" = stock ]; then
   exit 2
 fi
 
-# Remember original node values (root only: Shizuku sessions cannot write sysfs).
-if is_root && [ -d "$MODDIR/custom" ]; then
-  STOCK_SNAPSHOT="$MODDIR/custom/stock.snapshot"
+STOCK_SNAPSHOT="$MODDIR/custom/kernel.snapshot"
+if ! prepare_stock_snapshot "$STOCK_SNAPSHOT" 2>/dev/null; then
+  STOCK_SNAPSHOT=
 fi
 
 usage() {
