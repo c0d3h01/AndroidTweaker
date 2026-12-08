@@ -64,7 +64,7 @@ The three files deliberately repeat their actual commands so each mode is readab
 
 Global feature switches and one-shot commands live under `actions/`; profile-specific operations live in the profile itself. The existing `misc` command invokes `actions/maintenance.sh`. Command arguments, configuration names, charging restoration state and `tweaks.log` are preserved.
 
-Root uses the extracted app-private tree. ADB Shizuku stages the same tree in a temporary directory. Bumping `TweakEngine.ENGINE_VERSION` (currently 10) refreshes installed scripts. Thermal changes are opt-in and can increase temperature; node availability and actual benefits remain device-specific.
+Root uses the extracted app-private tree. ADB Shizuku stages the same tree in a temporary directory. Bumping `TweakEngine.ENGINE_VERSION` (currently 11) refreshes installed scripts. Thermal changes are opt-in and can increase temperature; node availability and actual benefits remain device-specific.
 
 ## Verification
 

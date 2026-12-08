@@ -2,6 +2,20 @@
 
 All notable changes to AndroidTweaker. Versions follow [semantic versioning](https://semver.org); stable releases are the default, and beta releases are available by opt-in.
 
+## [3.4.1] — 2026-12-07
+
+- Aligned the fixed header with the content and made the active dock tab translucent.
+- Removed the engine’s dependency on `awk` for display resolution and GPU detection on Android 8.
+
+## [3.4.0] — 2026-12-07
+
+- Added a skippable guide, contextual help and an uninstall action. Automatic backup and device transfer exclude private app data.
+- Added timestamped CPU usage readings from kernel counters and corrected battery temperature, GPU percentage and history chart calculations.
+
+## [3.3.2] — 2026-12-07
+
+- Grouped navigation into four tabs with direct access to performance tweaks and battery usage. New installs default to Clear glass.
+
 ## [3.3.1] — 2026-12-07
 
 ### Added
