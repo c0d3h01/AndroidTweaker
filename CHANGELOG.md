@@ -2,6 +2,10 @@
 
 All notable changes to AndroidTweaker. Versions follow [semantic versioning](https://semver.org); stable releases are the default, and beta releases are available by opt-in.
 
+## [3.4.2] — 2026-12-08
+
+- Promotes the beta-tested four-tab glass navigation, quick guide and live monitoring to the stable channel.
+
 ## [3.4.2-beta.1] — 2026-12-08
 
 - Opens the beta update channel for the 3.4.1 feature set, including glass navigation, guided tuning controls and live monitoring.
