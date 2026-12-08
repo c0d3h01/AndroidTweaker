@@ -3,13 +3,13 @@
     <string name="guide_progress">Quick guide · %1$d of %2$d</string>
     <string name="guide_title">Quick guide</string>
     <string name="guide_home">Start with your phone</string>
-    <string name="guide_home_body">Home shows your battery level, temperature and active profile. Tap View battery usage to see how you use your phone, or open System to see what the hardware is doing.</string>
+    <string name="guide_home_body">Check your battery, selected profile and shell access from Home.</string>
     <string name="guide_tune">Choose a performance profile</string>
-    <string name="guide_tune_body">Start with Balanced for everyday use. Performance favors speed and can increase heat. Battery favors lower power use. Open Tweaks to compare profiles and tap the info icons before changing individual features. Some controls need root or Shizuku access.</string>
+    <string name="guide_tune_body">Choose a profile for your workload, then review the result after applying.</string>
     <string name="guide_battery">Understand your battery</string>
-    <string name="guide_battery_body">Live shows the latest battery reading. Usage shows screen time and app activity. Enable the background monitor in Battery to collect history over time. A time-to-empty estimate can change when you start a game or plug in a charger.</string>
+    <string name="guide_battery_body">Use Live for the latest readings and Usage to understand what was active since your last charge.</string>
     <string name="guide_monitor">Read the live monitor</string>
-    <string name="guide_monitor_body">Tap the System card on Home. CPU speed shows how fast the cores are clocked. CPU usage shows how much time the processor spent working between samples, when Android exposes those counters. A dash means the reading is unavailable.</string>
+    <string name="guide_monitor_body">Check the sample time before comparing readings. A dash means the device did not provide that measurement.</string>
     <string name="guide_next">Next</string>
     <string name="guide_skip">Skip</string>
     <string name="guide_done">Done</string>
@@ -32,4 +32,19 @@
     <string name="monitor_cpu_usage">CPU usage</string>
     <string name="monitor_cpu_help">CPU usage comes from changes in Android’s processor time counters. The bars below show each core’s current clock speed as a fraction of its maximum. Some phones restrict access to these readings.</string>
     <string name="help_limits">CPU and GPU ceilings cap the top speed of the processor and graphics chip. Swappiness changes how readily Android moves memory pages into swap. Read-ahead controls how much storage data Android fetches in advance. Leave these at their profile defaults unless you have a specific workload to test.</string>
+    <string name="guide_home_route">Home → View battery usage or Explore tweaks</string>
+    <string name="guide_tune_route">Tweaks → Profiles, Features, or Auto</string>
+    <string name="guide_battery_route">Battery → Live, Health, Usage, or History</string>
+    <string name="guide_monitor_route">Home → System card</string>
+    <string name="guide_access_title">Shell access</string>
+    <string name="guide_access_detail">Battery and device readings work without a shell where Android exposes them. Shizuku can change supported system settings. Kernel profiles require root.</string>
+    <string name="guide_shortcuts_title">Start with one change</string>
+    <string name="guide_shortcuts_detail">Open Explore tweaks to review the controls. Change one setting at a time so you can compare its effect in the live monitor.</string>
+    <string name="guide_profiles_title">Battery, Balanced and Performance</string>
+    <string name="guide_profiles_detail">Balanced is a starting point for everyday use. Battery favors lower power use. Performance can increase heat and power draw. Review written, unavailable and failed counts after applying.</string>
+    <string name="guide_reapply_detail">Enable this to apply the same profile after restart. Turn it off before restarting if you want to clear runtime tweaks without reapplying them. Reset persistent settings, such as display overrides, separately.</string>
+    <string name="guide_art_detail">Profile guided uses app profiles. Speed can trade storage and processing time for more compilation. Verify checks bytecode with minimal compilation. Watch the per-package progress before starting another tuning task.</string>
+    <string name="guide_usage_detail">Usage shows screen activity and time spent in apps. Grant Usage access to see per-app activity since the last charge.</string>
+    <string name="guide_history_detail">Enable the background monitor to collect battery history and run alerts. Time-to-empty estimates can shift when your workload changes.</string>
+    <string name="guide_logs_detail">If a setting fails, open Settings → Tools → Logs to see which control was unavailable or rejected.</string>
 </resources>
