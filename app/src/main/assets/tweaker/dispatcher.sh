@@ -146,7 +146,7 @@ clean)
   ram) clean_ram ;;
   cache) clean_cache ;;
   logs) clean_logs ;;
-  art) clean_art ;;
+  art) echo "Use the ART compilation panel to select a mode and packages." >&2; exit 2 ;;
   *) usage ;;
   esac
   ;;

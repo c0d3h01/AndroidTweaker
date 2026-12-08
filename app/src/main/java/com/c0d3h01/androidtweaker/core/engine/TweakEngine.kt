@@ -6,6 +6,7 @@ import com.c0d3h01.androidtweaker.core.data.store.ProfileSelectionStore
 import com.c0d3h01.androidtweaker.core.data.store.TuningStore
 import com.c0d3h01.androidtweaker.core.shell.Shell
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
+import com.c0d3h01.androidtweaker.domain.engine.ArtProgress
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.engine.EngineResult
 import com.c0d3h01.androidtweaker.domain.engine.EngineScript
@@ -37,16 +38,57 @@ class TweakEngine @Inject constructor(
    * [confirm] records a successful apply as the user's chosen profile. Smart
    * switching passes false so its temporary choices never replace that base.
    */
-  suspend fun run(shell: Shell, command: EngineCommand, fromBoot: Boolean = false, confirm: Boolean = true): EngineResult = withContext(io) {
+  suspend fun run(shell: Shell, command: EngineCommand, fromBoot: Boolean = false, confirm: Boolean = true, onArtProgress: (ArtProgress) -> Unit = {}): EngineResult = withContext(io) {
     operations.withLock {
       try {
-        execute(shell, command, fromBoot, confirm)
+        if (command is EngineCommand.CompileArt) compileArt(shell, command, onArtProgress)
+        else execute(shell, command, fromBoot, confirm)
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
         EngineResult.failure(e.message ?: e.javaClass.simpleName, System.currentTimeMillis())
       }
     }
+  }
+
+  private fun compileArt(
+    shell: Shell,
+    command: EngineCommand.CompileArt,
+    onProgress: (ArtProgress) -> Unit,
+  ): EngineResult {
+    fun runTool(commandLine: String, timeout: Long): EngineScript.Parsed {
+      val output = shell.runner.run("$commandLine 2>&1; echo ${EngineScript.EXIT_MARKER}$?", timeout)
+      return EngineScript.parse(output)
+    }
+    val now = System.currentTimeMillis()
+    val listing = runTool(if (command.includeSystem) "pm list packages" else "pm list packages -3", 30_000L)
+    if (listing.exitCode != 0) return EngineResult.failure(listing.output, now, listing.exitCode)
+    val packages = listing.output.lineSequence()
+      .filter { it.startsWith("package:") }
+      .map { it.removePrefix("package:").trim() }
+      .filter { it.matches(Regex("[A-Za-z0-9_]+(?:[.][A-Za-z0-9_]+)*")) }
+      .distinct().sorted().toList()
+    var progress = ArtProgress(packages.size)
+    onProgress(progress)
+    val report = mutableListOf<String>()
+    for (name in packages) {
+      onProgress(progress.copy(packageName = name))
+      val result = try {
+        runTool("cmd package compile -m ${command.mode.filter} ${EngineScript.quote(name)}", 180_000L)
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        return EngineResult.failure((report + "$name: ${e.message}").joinToString("\n"), now)
+      }
+      val passed = result.exitCode == 0 && result.output.lineSequence().any { it.trim() == "Success" }
+      progress = if (passed) progress.copy(completed = progress.completed + 1)
+        else progress.copy(failed = progress.failed + 1)
+      val line = "ART $name: ${if (passed) "success" else "failed"} · ${result.output.trim().take(400)}"
+      report += line
+      files.record(line)
+      onProgress(progress)
+    }
+    return EngineResult(progress.failed == 0, if (progress.failed == 0) 0 else 1, report.joinToString("\n"), now)
   }
 
   private suspend fun execute(shell: Shell, command: EngineCommand, fromBoot: Boolean, confirm: Boolean): EngineResult {
@@ -70,10 +112,28 @@ class TweakEngine @Inject constructor(
       check(files.writeCustom("features.conf", features)) { "Could not write feature configuration" }
       EngineScript.invoke(dir.absolutePath, command.args, stamp)
     }
+    if (fromBoot && profile != null) {
+      var authorized = false
+      selection.update {
+        authorized = it.canReapply(profile.code)
+        if (authorized) it.copy(bootApplyPending = true) else it
+      }
+      if (!authorized) return EngineResult.failure("Boot reapply no longer authorized", now, EngineResult.EXIT_BOOT_REFUSED)
+    } else if (profile != null && !confirm && selection.current().bootApplyPending) {
+      return EngineResult.failure("Automatic tuning paused after interrupted boot apply", now, EngineResult.EXIT_BOOT_REFUSED)
+    }
     val raw = shell.runner.run(if (command.requiresRoot) EngineScript.requireRoot(script) else script, timeoutFor(command))
     val parsed = EngineScript.parse(raw)
     val result = EngineResult(parsed.exitCode == 0, parsed.exitCode, parsed.output, now)
-    if (profile != null && result.ok && !fromBoot && confirm) selection.update { it.confirmed(profile, shell.mode) }
+    if (fromBoot && result.ok && result.report?.failed == 0) {
+      selection.update { it.copy(bootApplyPending = false) }
+    }
+    if (profile != null && result.ok && !fromBoot && confirm) {
+      selection.update {
+        val confirmed = it.confirmed(profile, shell.mode)
+        confirmed.copy(bootApplyPending = it.bootApplyPending && result.report?.failed != 0)
+      }
+    }
     if (staged) files.record("${shell.mode.name} ${command.args} (exit ${result.exitCode})\n${result.output}")
     return result
   }
@@ -103,6 +163,6 @@ class TweakEngine @Inject constructor(
 
   companion object {
     /** Bump when bundled scripts change so installs refresh their extracted copy. */
-    const val ENGINE_VERSION = "13"
+    const val ENGINE_VERSION = "14"
   }
 }

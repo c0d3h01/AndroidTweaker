@@ -49,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.R
+import com.c0d3h01.androidtweaker.domain.engine.ArtMode
 import com.c0d3h01.androidtweaker.domain.engine.CleanTarget
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.tuning.ChargingSettings
@@ -79,6 +80,9 @@ internal fun FeaturesPanel(state: TuneUiState, onPick: (PickerKind) -> Unit, mod
   val resources = LocalResources.current
   fun set(change: (TuningSettings) -> TuningSettings) = model.updateFeatures(change)
   fun charge(change: (ChargingSettings) -> ChargingSettings) = set { it.copy(charging = change(it.charging)) }
+  var showArt by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+  var artMode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(ArtMode.PROFILE_GUIDED) }
+  var includeSystem by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
   var confirmBloat by remember { mutableStateOf(false) }
 
   SectionHeader(stringResource(R.string.feat_charging)) {
@@ -131,7 +135,7 @@ internal fun FeaturesPanel(state: TuneUiState, onPick: (PickerKind) -> Unit, mod
   }
   Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
     ActionTile(CleanTarget.LOGS, Icons.Rounded.DeleteSweep, Modifier.weight(1f), !busy, state.engine.running) { model.run(EngineCommand.Clean(CleanTarget.LOGS)) }
-    ActionTile(CleanTarget.ART, Icons.Rounded.SettingsBackupRestore, Modifier.weight(1f), !busy, state.engine.running) { model.run(EngineCommand.Clean(CleanTarget.ART)) }
+    ActionTile(CleanTarget.ART, Icons.Rounded.SettingsBackupRestore, Modifier.weight(1f), !busy, state.engine.running) { showArt = true }
   }
   RowGroup {
     SwitchRow(stringResource(R.string.feat_logging), f.disableLogs, { v -> set { it.copy(disableLogs = v) } }, description = stringResource(R.string.feat_logging_desc), icon = Icons.Rounded.BugReport, enabled = on(TuningFeature.LOGGING), badge = if (state.mode.isRoot) null else rootBadge)
@@ -199,6 +203,44 @@ internal fun FeaturesPanel(state: TuneUiState, onPick: (PickerKind) -> Unit, mod
     FilledTonalButton(onClick = { model.run(EngineCommand.Apps) }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.feat_apps_apply)) }
     FilledTonalButton(onClick = { model.run(EngineCommand.Misc) }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.feat_misc)) }
   }
+
+  state.engine.artProgress?.let { art ->
+    AppCard {
+      Text(stringResource(R.string.clean_art), style = MaterialTheme.typography.titleMedium)
+      Text(stringResource(R.string.art_progress, art.completed, art.pending, art.failed, art.total))
+      art.packageName?.let { Caption(it) }
+      val result = state.engine.lastResult
+      if (state.engine.running == null && state.engine.lastCommand is EngineCommand.CompileArt && result != null) {
+        var details by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+        TextButton(onClick = { details = !details }) { Text(stringResource(R.string.art_details)) }
+        if (details) Caption(result.output.takeLast(6000).ifBlank { stringResource(R.string.art_no_packages) })
+      }
+    }
+  }
+  if (showArt) AlertDialog(
+    onDismissRequest = { showArt = false },
+    title = { Text(stringResource(R.string.clean_art)) },
+    text = {
+      Column {
+        Caption(stringResource(R.string.art_description))
+        ChoiceChips(ArtMode.entries, artMode, { mode ->
+          resources.getString(when (mode) {
+            ArtMode.PROFILE_GUIDED -> R.string.art_profile
+            ArtMode.SPEED -> R.string.art_speed
+            ArtMode.VERIFY -> R.string.art_verify
+          })
+        }, { artMode = it })
+        SwitchRow(stringResource(R.string.art_system), includeSystem, { includeSystem = it })
+      }
+    },
+    confirmButton = {
+      TextButton(enabled = !busy, onClick = {
+        showArt = false
+        model.run(EngineCommand.CompileArt(artMode, includeSystem))
+      }) { Text(stringResource(R.string.art_start)) }
+    },
+    dismissButton = { TextButton(onClick = { showArt = false }) { Text(stringResource(R.string.action_cancel)) } },
+  )
 
   if (confirmBloat) {
     AlertDialog(

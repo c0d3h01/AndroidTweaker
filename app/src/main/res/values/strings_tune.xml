@@ -56,7 +56,7 @@
     <string name="auto_usage_title">Usage access needed</string>
     <string name="auto_usage_body">App rules need to know which app is on screen. Android asks for Usage access; nothing leaves your phone.</string>
     <string name="auto_usage_grant">Grant</string>
-    <string name="auto_note">Heat and app rules act at once. Other changes wait 10 seconds to make sure they stick, and a profile is kept at least 30 seconds, so a quick glance at another app costs nothing.</string>
+    <string name="auto_note">Thermal protection acts immediately. An app rule starts after four seconds in the foreground. Other changes wait at least ten seconds, and an active profile is normally held for at least thirty seconds.</string>
     <string name="picker_auto_perf_body">Apps that get the Performance profile while on screen.</string>
     <string name="picker_auto_battery_body">Apps that get the Battery profile while on screen. Wins over Performance.</string>
 

@@ -5,6 +5,7 @@ import com.c0d3h01.androidtweaker.domain.device.CpuTicks
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.c0d3h01.androidtweaker.core.common.IoDispatcher
+import com.c0d3h01.androidtweaker.core.platform.BatteryReader
 import com.c0d3h01.androidtweaker.core.platform.HardwareReader
 import com.c0d3h01.androidtweaker.core.platform.SystemStatusReader
 import com.c0d3h01.androidtweaker.core.shell.ShellAccess
@@ -35,14 +36,23 @@ data class DeviceUiState(
   val clusterHistory: Map<String, List<Float>> = emptyMap(),
   val loading: Boolean = true,
   val lastReadFailed: Boolean = false,
+  val comparisonSamples: List<ComparisonSample> = emptyList(),
 )
 
-private data class Sample(val snapshot: TelemetrySnapshot?, val system: SystemStatus?, val usage: Float?)
+data class ComparisonSample(val at: Long, val clockKHz: Long?, val temperatureC: Float?, val drawW: Float?)
+
+private data class Sample(
+  val snapshot: TelemetrySnapshot?,
+  val system: SystemStatus?,
+  val usage: Float?,
+  val battery: com.c0d3h01.androidtweaker.domain.battery.BatteryReading?,
+)
 
 /** Samples only while a screen collects, every two seconds. */
 @HiltViewModel
 class DeviceViewModel @Inject constructor(
   private val hardware: HardwareReader,
+  private val battery: BatteryReader,
   private val status: SystemStatusReader,
   access: ShellAccess,
   @IoDispatcher io: CoroutineDispatcher,
@@ -61,7 +71,7 @@ class DeviceViewModel @Inject constructor(
       val ticks = snapshot?.let { hardware.cpuTicks() }
       val usage = previous?.let { ticks?.usageSince(it) }
       previous = ticks
-      emit(Sample(snapshot, runCatching { status.read() }.getOrNull(), usage))
+      emit(Sample(snapshot, runCatching { status.read() }.getOrNull(), usage, runCatching { battery.read() }.getOrNull()))
       delay((2_000L - (SystemClock.elapsedRealtime() - started)).coerceAtLeast(250L))
     }
   }.flowOn(io)
@@ -72,6 +82,10 @@ class DeviceViewModel @Inject constructor(
       acc.copy(
         snapshot = snap,
         lastReadFailed = false,
+        comparisonSamples = (acc.comparisonSamples + ComparisonSample(
+          snap.capturedAt, snap.cpu.peakKHz, s.battery?.tempC,
+          s.battery?.takeUnless { it.isPlugged }?.powerW?.let { kotlin.math.abs(it) },
+        )).takeLast(10),
         system = s.system,
         loading = false,
         cpuPeak = snap.cpu.peakKHz?.let { (acc.cpuPeak + it.toFloat()).takeLast(HISTORY) } ?: acc.cpuPeak,

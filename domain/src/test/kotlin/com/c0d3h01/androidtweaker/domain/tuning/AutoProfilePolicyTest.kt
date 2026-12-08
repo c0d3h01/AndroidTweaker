@@ -34,8 +34,11 @@ class AutoProfilePolicyTest {
   }
 
   @Test
-  fun openingARuleAppSwitchesImmediately() {
-    val d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(1_000, app = game), AutoState(Profile.BALANCED, since = 900))
+  fun openingARuleAppSwitchesAfterForegroundSettles() {
+    val first = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(1_000, app = game), AutoState(Profile.BALANCED, since = 900))
+    assertNull(first.apply)
+    assertEquals(4_000L, first.recheckInMs)
+    val d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(5_000, app = game), first.state)
     assertEquals(Profile.PERFORMANCE, d.apply)
     assertEquals(AutoReason.APP, d.reason)
   }
@@ -77,10 +80,12 @@ class AutoProfilePolicyTest {
     d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(120_000, temp = 40f, app = game), d.state)
     assertNull(d.apply)
     assertTrue(d.state.thermalHold)
-    // Cooled to 38.9 °C: the game gets Performance back at once.
+    // Cooled to 38.9 °C: the game gets Performance after the foreground debounce.
     d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(240_000, temp = 38.9f, app = game), d.state)
-    assertEquals(Profile.PERFORMANCE, d.apply)
+    assertNull(d.apply)
     assertFalse(d.state.thermalHold)
+    d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(244_000, temp = 38.9f, app = game), d.state)
+    assertEquals(Profile.PERFORMANCE, d.apply)
   }
 
   @Test
@@ -101,7 +106,8 @@ class AutoProfilePolicyTest {
   @Test
   fun batteryAppsWinOverPerformanceForTheSamePackage() {
     val both = rules.copy(performanceApps = setOf(game, reader))
-    val d = AutoProfilePolicy.decide(both, Profile.BALANCED, inputs(0, app = reader), AutoState(Profile.BALANCED, since = -60_000))
+    val first = AutoProfilePolicy.decide(both, Profile.BALANCED, inputs(0, app = reader), AutoState(Profile.BALANCED, since = -60_000))
+    val d = AutoProfilePolicy.decide(both, Profile.BALANCED, inputs(4_000, app = reader), first.state)
     assertEquals(Profile.BATTERY, d.apply)
   }
 

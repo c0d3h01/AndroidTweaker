@@ -41,6 +41,7 @@ data class EngineActivity(
   val running: EngineCommand? = null,
   val lastResult: EngineResult? = null,
   val lastCommand: EngineCommand? = null,
+  val artProgress: com.c0d3h01.androidtweaker.domain.engine.ArtProgress? = null,
 ) {
   val busy: Boolean get() = running != null
   val pendingProfile: Profile? get() = (running as? EngineCommand.Apply)?.profile
@@ -153,7 +154,9 @@ class TuningController @Inject constructor(
       mutableEvents.tryEmit(TuningEvent.Refused(TuningEvent.Reason.PRIMARY_USER_REQUIRED))
       return
     }
-    mutableState.update { it.copy(running = command) }
+    mutableState.update {
+      it.copy(running = command, artProgress = if (command is EngineCommand.CompileArt) null else it.artProgress)
+    }
     scope.launch {
       val result = try {
         // A tap is consent: ask for root here if nothing suitable is connected.
@@ -163,7 +166,9 @@ class TuningController @Inject constructor(
           mutableEvents.tryEmit(TuningEvent.Refused(reason))
           return@launch
         }
-        engine.run(shell, command)
+        engine.run(shell, command, onArtProgress = { progress ->
+          mutableState.update { it.copy(artProgress = progress) }
+        })
       } finally {
         mutableState.update { it.copy(running = null) }
       }

@@ -57,7 +57,7 @@ Profiles work per CPU cluster: Battery caps each cluster near 70% of its own max
 | Night hours | Battery | 22:00–7:00, 23:00–7:00 or 0:00–8:00 |
 | While charging | Your choice | While plugged in |
 
-Heat and app rules act at once. Other changes wait 10 seconds and a profile is kept at least 30 seconds. Smart switching runs in the battery monitor and never changes the profile used for boot reapply.
+Heat acts immediately. A matching foreground app must settle for four seconds. Other changes wait 10 seconds and a profile is kept at least 30 seconds. Smart switching runs in the battery monitor and never changes the profile used for boot reapply.
 
 **Features:**
 
@@ -66,7 +66,7 @@ Heat and app rules act at once. Other changes wait 10 seconds and a profile is k
 | Health & charging | Charge limit, charging bypass, temperature fuse | Root |
 | Thermal | Disable throttling | Root |
 | Doze & battery | Force doze on screen off, kill background apps, auto battery saver, auto data saver, doze whitelist | Shizuku or root |
-| Maintenance | Free RAM and clear cache (root); clear logs, recompile ART, reduce debug logging, phantom-process limit | Shizuku or root |
+| Maintenance | Free RAM and clear cache (root); clear logs, ART compilation, reduce debug logging, phantom-process limit | Shizuku or root |
 | Bloatware | Pick apps to remove for the main user; restore any of them | Shizuku or root |
 | Display | Resolution (native, 75%, 16:9), refresh-rate cap | Shizuku or root |
 | Network | Keep Wi-Fi awake while charging, always-on scanning | Shizuku or root |
@@ -74,11 +74,16 @@ Heat and app rules act at once. Other changes wait 10 seconds and a profile is k
 
 Turning a feature off undoes it: the display resets, removed apps leave the whitelist or game mode, and the phantom limit is restored. Charging rules and screen-off automation run in the background monitor, which turns on when you enable one.
 
+**ART compilation:** Choose Profile guided, Speed, or Verify, and optionally include system packages. The panel tracks completed requests, pending packages and failures. Per-package output is available in the panel and in Logs.
+
+**Boot recovery:** An incomplete boot apply pauses automatic tuning. The preference stays saved. A clean manual apply clears the pause.
+
 ## Device details and live monitor
 
 From Home, tap **Device details** in the System section for hardware information, or tap the System card for live readings. CPU usage comes from changes in kernel time counters between samples. The per-core bars show clock speed relative to the maximum. The header timestamps the sample and identifies a stale reading when sampling stalls.
 
 - **About this device:** model, chipset, Android version and security patch, kernel, GPU, display, memory and storage.
+- **Workload comparison:** Capture two separate ten-sample windows for peak CPU clocks, battery temperature, and unplugged power draw. Use the same workload and conditions for both captures.
 - **Live monitor:** per-core CPU bars, clusters with clock history, GPU load, every thermal zone, and memory and swap. Sensors that Android hides from apps are read through root or Shizuku when either is connected.
 
 ## Settings

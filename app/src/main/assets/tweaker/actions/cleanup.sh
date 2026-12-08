@@ -25,11 +25,6 @@ clean_logs() {
   log "clean: log buffers cleared"
 }
 
-# clean_art — recompile the app dex files with Android's own compiler.
-clean_art() {
-  cmd package compile -m speed-profile -f -a >/dev/null 2>&1
-  log "clean: ART dex recompiled (speed-profile)"
-}
 
 # remove_bloat — uninstall packages for the main device user.
 remove_bloat() {

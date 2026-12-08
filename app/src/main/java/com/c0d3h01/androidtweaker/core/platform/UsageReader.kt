@@ -42,13 +42,18 @@ class UsageReader @Inject constructor(@ApplicationContext private val context: C
     if (!hasAccess()) return null
     val manager = context.getSystemService(UsageStatsManager::class.java) ?: return null
     val now = System.currentTimeMillis()
-    val from = if (scannedTo == 0L || now - scannedTo > FOREGROUND_LOOKBACK_MS) now - FOREGROUND_LOOKBACK_MS else scannedTo
-    val events = runCatching { manager.queryEvents(from, now) }.getOrNull() ?: return foreground
+    val reset = scannedTo == 0L || now < scannedTo || now - scannedTo > FOREGROUND_LOOKBACK_MS
+    if (reset) foreground = null
+    val from = if (reset) now - FOREGROUND_LOOKBACK_MS else scannedTo
+    val events = runCatching { manager.queryEvents(from, now) }.getOrNull() ?: return null
     val event = UsageEvents.Event()
     while (events.hasNextEvent()) {
       events.getNextEvent(event)
       @Suppress("DEPRECATION")
-      if (event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND) foreground = event.packageName
+      when (event.eventType) {
+        UsageEvents.Event.MOVE_TO_FOREGROUND -> foreground = event.packageName
+        UsageEvents.Event.MOVE_TO_BACKGROUND -> if (foreground == event.packageName) foreground = null
+      }
     }
     scannedTo = now
     return foreground

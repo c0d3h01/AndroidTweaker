@@ -75,7 +75,7 @@ write() {
   [ -n "$2" ] || return 1
   if [ ! -f "$1" ]; then
     TW_MISSING=$((TW_MISSING + 1))
-    log "skip: $1 missing" >/dev/null
+    log "skip: $1 missing"
     return 1
   fi
   # These kernel endpoints trigger one-shot operations and store no setting.
@@ -110,6 +110,15 @@ write() {
     log "fail: $1 -> $2"
     return 1
   fi
+  case "$1" in
+    */cpufreq/*/scaling_min_freq | */cpufreq/*/scaling_max_freq | */cpufreq/scaling_min_freq | */cpufreq/scaling_max_freq)
+      if ! _actual=$(cat "$1" 2>/dev/null) || [ "$_actual" != "$2" ]; then
+        TW_FAILED=$((TW_FAILED + 1))
+        log "fail: $1 requested $2, read back ${_actual:-unavailable}"
+        return 1
+      fi
+      ;;
+  esac
   TW_WRITTEN=$((TW_WRITTEN + 1))
   log "write: $1 $_curval -> $2"
   return 0

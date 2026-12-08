@@ -135,12 +135,12 @@ object AutoProfilePolicy {
     if (target == current) {
       return AutoDecision(null, target, reason, held.copy(profile = current, reason = reason, pending = null), null)
     }
-    // Heat is a safety limit and opening an app is an explicit intent: act at once.
-    val urgent = reason == AutoReason.THERMAL || reason == AutoReason.APP
-    if (urgent) return switched(target, reason, held, inputs.now)
+    // Thermal protection takes precedence over the app-switch debounce.
+    if (reason == AutoReason.THERMAL) return switched(target, reason, held, inputs.now)
 
     val pendingSince = if (state.pending == target) state.pendingSince else inputs.now
-    val readyAt = maxOf(pendingSince + SETTLE_MS, state.since + DWELL_MS)
+    val readyAt = if (reason == AutoReason.APP) pendingSince + 4_000L
+      else maxOf(pendingSince + SETTLE_MS, state.since + DWELL_MS)
     return if (inputs.now >= readyAt) {
       switched(target, reason, held, inputs.now)
     } else {
