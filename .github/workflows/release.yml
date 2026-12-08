@@ -75,9 +75,13 @@ jobs:
         run: |
           mkdir dist
           apk="dist/$APK_NAME"
-          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          if [[ "$GITHUB_REF_NAME" == beta ]]; then
+            cp app/release/androidtweaker.apk "$apk"
+          else
+            cp app/build/outputs/apk/release/app-release.apk "$apk"
+          fi
           tools="$ANDROID_HOME/build-tools/37.0.0"
-          cert=$("$tools/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          cert=$("$tools/apksigner" verify --print-certs "$apk" | sed -nE 's/^Signer #1( \(certificate #1\))? certificate SHA-256 digest: //p')
           if [[ "$cert" != 18d652773c0efeac56923f28d0deb8ed6136e6dbe025eae7af981994384146c5 ]]; then
             echo "::error::The APK must use AndroidTweaker’s existing release certificate."
             exit 1
