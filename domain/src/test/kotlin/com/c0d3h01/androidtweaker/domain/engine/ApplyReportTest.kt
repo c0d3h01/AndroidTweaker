@@ -2,7 +2,6 @@ package com.c0d3h01.androidtweaker.domain.engine
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ApplyReportTest {
@@ -17,11 +16,5 @@ class ApplyReportTest {
   @Test
   fun olderEnginesHaveNoReport() {
     assertNull(ApplyReport.parse("Applied balanced"))
-  }
-
-  @Test
-  fun restoreStockNeedsRoot() {
-    assertTrue(EngineCommand.RestoreStock.requiresRoot)
-    assertEquals("stock restore", EngineCommand.RestoreStock.args)
   }
 }

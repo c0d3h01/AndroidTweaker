@@ -52,7 +52,7 @@ The design rules behind those numbers:
 
 ## Stock snapshot, restore and summary
 
-The first time an apply changes a node, `write` records its original value in `custom/stock.snapshot`. `stock restore` writes every recorded value back (ceilings first), then deletes the snapshot, which returns the device to how it booted without a reboot. Each apply ends with a measured line, `summary: written=N unchanged=N missing=N failed=N`, which the app shows after applying.
+The first time an apply changes a node, `write` records its original value in `custom/stock.snapshot`. The legacy `stock restore` command exits with an error before the engine dispatches any writes. Existing snapshots remain in app storage. Each apply ends with a measured line, `summary: written=N unchanged=N missing=N failed=N`, which the app shows after applying.
 
 ## Saved overrides
 
@@ -64,8 +64,8 @@ The three files deliberately repeat their actual commands so each mode is readab
 
 Global feature switches and one-shot commands live under `actions/`; profile-specific operations live in the profile itself. The existing `misc` command invokes `actions/maintenance.sh`. Command arguments, configuration names, charging restoration state and `tweaks.log` are preserved.
 
-Root uses the extracted app-private tree. ADB Shizuku stages the same tree in a temporary directory. Bumping `TweakEngine.ENGINE_VERSION` (currently 11) refreshes installed scripts. Thermal changes are opt-in and can increase temperature; node availability and actual benefits remain device-specific.
+Root uses the extracted app-private tree. ADB Shizuku stages the same tree in a temporary directory. Bumping `TweakEngine.ENGINE_VERSION` (currently 12) refreshes installed scripts. Thermal changes are opt-in and can increase temperature; node availability and actual benefits remain device-specific.
 
 ## Verification
 
-`make test-shell` checks syntax recursively, simulated charging, per-cluster frequency targets and stock restore on a three-cluster fixture (`freq_test.sh`), dispatcher loading from a path with spaces, and all three profiles against recorded pre-rewrite command traces. Profile traces cover defaults, saved overrides and disabled groups with representative simulated kernel nodes. They do not establish physical-device performance or root/Shizuku behavior. Run `make check` for JVM tests as well.
+`make test-shell` checks syntax recursively, simulated charging, per-cluster frequency targets and legacy restore rejection on a three-cluster fixture (`freq_test.sh`), dispatcher loading from a path with spaces, and all three profiles against recorded pre-rewrite command traces. Profile traces cover defaults, saved overrides and disabled groups with representative simulated kernel nodes. They do not establish physical-device performance or root/Shizuku behavior. Run `make check` for JVM tests as well.

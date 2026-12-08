@@ -24,8 +24,6 @@
     <string name="event_applied">%1$s applied</string>
     <string name="event_applied_report">%1$s applied · %2$d changed, %3$d already set</string>
     <string name="event_applied_partial">%1$s applied · %2$d changed, %3$d refused by the kernel</string>
-    <string name="event_stock_restored">Stock values restored · %1$d changed</string>
-    <string name="event_stock_nothing">Nothing to restore</string>
     <string name="event_apply_failed_title">Couldn\'t apply %1$s</string>
     <string name="event_apply_failed_body">The engine exited with code %1$d. The log has the details.</string>
     <string name="event_command_done">Done</string>

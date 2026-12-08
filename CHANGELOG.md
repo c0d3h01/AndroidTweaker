@@ -2,6 +2,10 @@
 
 All notable changes to AndroidTweaker. Versions follow [semantic versioning](https://semver.org); stable releases are the default, and beta releases are available by opt-in.
 
+## [3.4.3] — 2026-12-08
+
+- Disabled live stock restore and kept the existing Reapply on boot switch for controlling profile application after restart.
+
 ## [3.4.2] — 2026-12-08
 
 - Promotes the beta-tested four-tab glass navigation, quick guide and live monitoring to the stable channel.

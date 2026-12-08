@@ -97,12 +97,12 @@ class TweakEngine @Inject constructor(
   /** Engine work can legitimately take minutes; a timeout also ends the root session. */
   private fun timeoutFor(command: EngineCommand): Long = when (command) {
     is EngineCommand.Clean -> 10 * 60_000L
-    is EngineCommand.Apply, EngineCommand.Misc, EngineCommand.Bloat, EngineCommand.RestoreStock -> 3 * 60_000L
+    is EngineCommand.Apply, EngineCommand.Misc, EngineCommand.Bloat -> 3 * 60_000L
     else -> 90_000L
   }
 
   companion object {
     /** Bump when bundled scripts change so installs refresh their extracted copy. */
-    const val ENGINE_VERSION = "11"
+    const val ENGINE_VERSION = "12"
   }
 }
