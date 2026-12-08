@@ -43,17 +43,32 @@ TW_UNCHANGED=0
 TW_MISSING=0
 TW_FAILED=0
 
-# STOCK_SNAPSHOT: file that keeps the first value seen for every node this
-# engine changes, so `stock restore` can put the device back exactly.
-remember_stock() {
-  [ -n "${STOCK_SNAPSHOT:-}" ] || return 0
-  [ "${STOCK_RESTORING:-0}" = "1" ] && return 0
-  case "$2" in *"
-"*) return 0 ;; esac
-  _key=$(printf '%s\t' "$1")
-  grep -qF "$_key" "$STOCK_SNAPSHOT" 2>/dev/null && return 0
-  printf '%s\t%s\n' "$1" "$2" >>"$STOCK_SNAPSHOT" 2>/dev/null
-}
+# Record the first observed value during this boot. Keep the legacy snapshot
+# separate so installations with older records never reuse them for new writes.
+prepare_stock_snapshot() (
+  _boot=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null) || return 1
+  case "$_boot" in '' | *[!0-9a-f-]*) return 1 ;; esac
+  IFS= read -r _saved < "$1" 2>/dev/null || _saved=
+  [ "$_saved" != "boot=$_boot" ] || return 0
+  umask 077
+  _next=$(mktemp "$1.XXXXXX") || return 1
+  trap 'rm -f "$_next"' EXIT
+  printf 'boot=%s\n' "$_boot" > "$_next" && mv -f "$_next" "$1"
+)
+
+remember_stock() (
+  [ -n "${STOCK_SNAPSHOT:-}" ] || return 1
+  _tab=$(printf '\t')
+  case "$2" in '' | *"$_tab"* | *"
+"*) return 1 ;; esac
+  if [ -f "$STOCK_SNAPSHOT" ]; then
+    while IFS="$_tab" read -r _path _value; do
+      [ "$_path" != "$1" ] || return 0
+    done < "$STOCK_SNAPSHOT"
+  fi
+  umask 077
+  printf '%s\t%s\n' "$1" "$2" >> "$STOCK_SNAPSHOT"
+)
 
 write() {
   # An empty value means "no target" (an unknown table or a cleared override).
@@ -63,7 +78,19 @@ write() {
     log "skip: $1 missing" >/dev/null
     return 1
   fi
-  _curval=$(cat "$1" 2>/dev/null)
+  # These kernel endpoints trigger one-shot operations and store no setting.
+  case "$1" in
+    "${SYSFS_ROOT:-}"/proc/sys/vm/drop_caches | "${SYSFS_ROOT:-}"/proc/sys/vm/compact_memory)
+      _curval=
+      ;;
+    *)
+      if ! _curval=$(cat "$1" 2>/dev/null) || [ -z "$_curval" ]; then
+        TW_FAILED=$((TW_FAILED + 1))
+        log "skip: $1 previous value unreadable"
+        return 1
+      fi
+      ;;
+  esac
   if [ "$_curval" = "$2" ]; then
     TW_UNCHANGED=$((TW_UNCHANGED + 1))
     log "skip: $1 already $2" >/dev/null
@@ -73,9 +100,12 @@ write() {
     log "dry-run: $1 $_curval -> $2"
     return 0
   fi
-  remember_stock "$1" "$_curval"
-  chmod +w "$1" 2>/dev/null
-  if ! echo "$2" >"$1" 2>/dev/null; then
+  if [ -n "$_curval" ] && ! remember_stock "$1" "$_curval" 2>/dev/null; then
+    TW_FAILED=$((TW_FAILED + 1))
+    log "skip: $1 previous value could not be saved"
+    return 1
+  fi
+  if ! printf '%s\n' "$2" 2>/dev/null >"$1"; then
     TW_FAILED=$((TW_FAILED + 1))
     log "fail: $1 -> $2"
     return 1

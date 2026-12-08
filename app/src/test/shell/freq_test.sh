@@ -72,6 +72,30 @@ case "$map" in *"0:1200000"*"4:1600000"*"7:1800000") ;; *) echo "unexpected boos
 [ "$(cluster_freq first 60)" = 1200000 ] || { echo "little boost wrong" >&2; exit 1; }
 [ "$(cluster_freq last 60)" = 1800000 ] || { echo "big boost wrong" >&2; exit 1; }
 
+# A new boot starts a new baseline, and a second invocation keeps it.
+(
+  STOCK_SNAPSHOT="$fixture/kernel.snapshot"
+  printf 'boot=old\nobsolete\tvalue\n' > "$STOCK_SNAPSHOT"
+  prepare_stock_snapshot "$STOCK_SNAPSHOT"
+  [ "$(wc -l < "$STOCK_SNAPSHOT")" -eq 1 ]
+  remember_stock "$cpu/cpufreq/policy7/scaling_min_freq" 2400000
+  prepare_stock_snapshot "$STOCK_SNAPSHOT"
+  remember_stock "$cpu/cpufreq/policy7/scaling_min_freq" 600000
+  [ "$(wc -l < "$STOCK_SNAPSHOT")" -eq 2 ]
+  grep -q '2400000$' "$STOCK_SNAPSHOT"
+)
+
+# A failed snapshot write must leave the target untouched.
+(
+  STOCK_SNAPSHOT="$fixture/no-directory/kernel.snapshot"
+  if write "$cpu/cpufreq/policy7/scaling_min_freq" 600000; then exit 1; fi
+  check 7 scaling_min_freq 2400000
+)
+# Empty previous values are unavailable, even if the node exists.
+: > "$fixture/empty"
+if write "$fixture/empty" target; then exit 1; fi
+[ ! -s "$fixture/empty" ]
+
 # The legacy command must preserve live nodes and existing recovery data.
 cp "$STOCK_SNAPSHOT" "$fixture/expected.snapshot"
 cp -R "$engine/." "$MODDIR/"

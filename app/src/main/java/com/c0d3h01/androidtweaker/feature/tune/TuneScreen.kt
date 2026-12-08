@@ -243,6 +243,7 @@ private fun ProfilesPanel(state: TuneUiState, profile: Profile, enabled: Boolean
     VSpace(12.dp)
     Text(stringResource(R.string.tune_groups_enabled, settings.enabledCount, ProfileGroup.entries.size), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
   }
+  Caption(stringResource(R.string.tune_group_restart_note))
   SectionHeader(stringResource(R.string.tune_preset))
   ChoiceChips(ProfilePreset.entries, settings.preset, { resources.getString(it.label) }, { preset -> model.updateProfile(profile) { it.withPreset(preset) } }, enabled = enabled, inset = 4.dp)
   Caption(

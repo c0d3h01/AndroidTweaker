@@ -52,7 +52,7 @@ The design rules behind those numbers:
 
 ## Stock snapshot, restore and summary
 
-The first time an apply changes a node, `write` records its original value in `custom/stock.snapshot`. The legacy `stock restore` command exits with an error before the engine dispatches any writes. Existing snapshots remain in app storage. Each apply ends with a measured line, `summary: written=N unchanged=N missing=N failed=N`, which the app shows after applying.
+Before a kernel setting changes, `write` requires a readable value and records the first observed value in the boot-scoped `custom/kernel.snapshot`. The legacy snapshot is kept separately. One-shot cache and memory operations have no setting to record. The legacy `stock restore` command exits with an error before the engine dispatches any writes. Existing snapshots remain in app storage. Each apply ends with a measured line, `summary: written=N unchanged=N missing=N failed=N`, which the app shows after applying.
 
 ## Saved overrides
 
@@ -64,7 +64,7 @@ The three files deliberately repeat their actual commands so each mode is readab
 
 Global feature switches and one-shot commands live under `actions/`; profile-specific operations live in the profile itself. The existing `misc` command invokes `actions/maintenance.sh`. Command arguments, configuration names, charging restoration state and `tweaks.log` are preserved.
 
-Root uses the extracted app-private tree. ADB Shizuku stages the same tree in a temporary directory. Bumping `TweakEngine.ENGINE_VERSION` (currently 12) refreshes installed scripts. Thermal changes are opt-in and can increase temperature; node availability and actual benefits remain device-specific.
+Root uses the extracted app-private tree. ADB Shizuku stages the same tree in a temporary directory. Bumping `TweakEngine.ENGINE_VERSION` (currently 13) refreshes installed scripts. Thermal changes are opt-in and can increase temperature; node availability and actual benefits remain device-specific.
 
 ## Verification
 
