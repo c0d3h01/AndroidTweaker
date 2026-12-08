@@ -1,6 +1,9 @@
 package com.c0d3h01.androidtweaker.feature.home
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -80,10 +83,11 @@ fun HomeContent(state: HomeUiState, onOpen: (Route) -> Unit, model: HomeActions)
     title = stringResource(R.string.app_name),
     subtitle = state.snapshot?.device?.let { listOfNotNull(it.manufacturer, it.model).joinToString(" ") },
     actions = {
-      Surface(onClick = showAccess, shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.padding(end = 12.dp)) {
-        Box(Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
-          StatusPill(stringResource(state.mode.label), if (state.mode.isRoot) signals.good else if (state.mode.hasShell) signals.info else MaterialTheme.colorScheme.error, dot = state.mode.hasShell)
-        }
+      Box(
+        Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = showAccess),
+        contentAlignment = Alignment.Center,
+      ) {
+        StatusPill(stringResource(state.mode.label), if (state.mode.isRoot) signals.good else if (state.mode.hasShell) signals.info else MaterialTheme.colorScheme.error, dot = state.mode.hasShell)
       }
     },
   ) {

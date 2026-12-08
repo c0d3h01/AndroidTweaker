@@ -26,8 +26,8 @@ android {
     applicationId = "com.c0d3h01.androidtweaker"
     minSdk = 26
     targetSdk = 36
-    versionCode = 340
-    versionName = "3.4.0"
+    versionCode = 341
+    versionName = "3.4.1"
     // Both update channels use this GitHub repository and the same application ID.
     buildConfigField("String", "UPDATE_REPOSITORY", "\"c0d3h01/AndroidTweaker\"")
   }
