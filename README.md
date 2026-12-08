@@ -6,7 +6,7 @@
 
 ### Know your battery. Tune your phone.
 
-Live battery stats, health and smart alerts on any Android phone. One-tap performance profiles, charge limits and thermal control with root or Shizuku. Free, open source, no ads, no tracking.
+Live battery stats, health and smart alerts on any Android phone. Root unlocks performance profiles, charge limits and thermal controls. Shizuku supports selected system settings. Free, open source, no ads, no tracking.
 
 [![Latest release](https://img.shields.io/github/v/release/c0d3h01/AndroidTweaker?sort=semver&display_name=tag&label=release)](https://github.com/c0d3h01/AndroidTweaker/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/c0d3h01/AndroidTweaker/total)](https://github.com/c0d3h01/AndroidTweaker/releases)
@@ -21,9 +21,9 @@ Android 8.0 and newer · phones, tablets and foldables · free and open source
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/home.png" alt="Home: battery ring, quick profile switch, quick actions and system load" width="230" />
+  <img src="docs/screenshots/home.png" alt="Home: battery ring, quick profile switch, quick actions and relative CPU clock speed" width="230" />
   <img src="docs/screenshots/battery.png" alt="Battery: live dial, power, temperature, current and voltage, 24-hour level chart" width="230" />
-  <img src="docs/screenshots/tune-profiles.png" alt="Tune: Battery, Balanced and Performance profiles with per-group switches" width="230" />
+  <img src="docs/screenshots/tune-profiles.png" alt="Tweaks: Battery, Balanced and Performance profiles with per-group switches" width="230" />
 </p>
 
 ## What it does
@@ -39,7 +39,7 @@ Android 8.0 and newer · phones, tablets and foldables · free and open source
 | Battery / Balanced / Performance kernel profiles, reapplied at boot | | | ✓ |
 | Charge limit, charging bypass, temperature fuse, thermal control | | | ✓ |
 
-Everything is opt-in. Nothing changes on your device until you turn it on, and turning a feature off undoes it.
+Home opens battery usage, performance profiles and device details. The other three tabs are **Tweaks**, **Battery** and **Settings**. The first-launch guide is also available under **Settings → Quick guide**.
 
 See the [feature guide](docs/features.md) for details on each screen.
 
@@ -57,7 +57,7 @@ AndroidTweaker checks GitHub once a day for updates. Stable releases are the def
 
 ## Privacy
 
-Battery history, settings and logs stay on your phone. The app has no accounts, analytics or ads. Its only network request is the update check to GitHub's public API, which you can turn off. Read the full [privacy policy](PRIVACY.md).
+Battery history, settings and logs stay on your phone. The app has no accounts, analytics or ads. The updater contacts GitHub to check for releases and download an APK when you choose to update. Read the full [privacy policy](PRIVACY.md).
 
 ## Support the project
 
@@ -85,7 +85,7 @@ make release    # build and stage the signed app/release/androidtweaker.apk
 
 - [Architecture](docs/architecture/README.md) and [compatibility contracts](docs/architecture/compatibility.md)
 - [Bundled shell engine](docs/architecture/engine-assets.md)
-- [Releasing](docs/releasing.md): tag `vX.Y.Z`, and GitHub Actions builds, signs and publishes the release
+- [Releasing](docs/releasing.md) — branch and version requirements for stable and beta publication
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 ## License

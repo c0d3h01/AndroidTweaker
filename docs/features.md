@@ -1,16 +1,16 @@
 # Feature guide
 
-AndroidTweaker has five sections. Everything outside **Tune** works without root.
+Use **Home**, **Tweaks**, **Battery** and **Settings** in the floating phone dock or tablet navigation rail. The first-launch guide introduces the screens. Open **Settings → Quick guide** to revisit it.
 
 <p align="center">
   <img src="screenshots/battery.png" alt="Battery screen" width="220" />
-  <img src="screenshots/tune-features.png" alt="Tune features" width="220" />
+  <img src="screenshots/tune-features.png" alt="Tweaks features" width="220" />
   <img src="screenshots/live-monitor.png" alt="Live monitor" width="220" />
 </p>
 
 ## Home
 
-- **Battery at a glance:** level, status, time left or time to full, temperature and power.
+- **Battery at a glance:** level, status, time left or time to full, temperature and power. Tap **View battery usage** to open the Usage tab.
 - **Quick profile:** one tap applies Battery, Balanced or Performance. If root isn't connected yet, the tap asks for it.
 - **Quick actions:** Free RAM, Clear cache, Doze now, and Reapply switches.
 - **System glance:** Relative CPU clock speed trend, memory use and the hottest sensor. Tap it to open the live monitor.
@@ -29,7 +29,7 @@ AndroidTweaker has five sections. Everything outside **Tune** works without root
 
 Widget: a 2×2 battery dial that follows your wallpaper colors. Quick Settings tile: live level, time left, and a tap to pause or resume the monitor.
 
-## Tune
+## Tweaks
 
 Requires root or Shizuku. Each control shows what it needs.
 
@@ -44,7 +44,7 @@ Requires root or Shizuku. Each control shows what it needs.
 
 Profiles work per CPU cluster: Battery caps each cluster near 70% of its own maximum, and Performance raises each cluster's floor without pinning it at maximum, so cores race to idle instead of heating up and throttling. Thermal limits stay in place unless you enable the thermal group.
 
-<p align="center"><img src="screenshots/tune-auto.png" alt="Tune Auto: Smart switching rules" width="220" /></p>
+<p align="center"><img src="screenshots/tune-auto.png" alt="Tweaks Auto: Smart switching rules" width="220" /></p>
 
 **Auto** (root): Smart switching changes profile from what the phone is doing and returns to yours when no rule matches. Rules, highest priority first:
 
@@ -74,16 +74,21 @@ Heat and app rules act at once. Other changes wait 10 seconds and a profile is k
 
 Turning a feature off undoes it: the display resets, removed apps leave the whitelist or game mode, and the phantom limit is restored. Charging rules and screen-off automation run in the background monitor, which turns on when you enable one.
 
-## Device
+## Device details and live monitor
+
+From Home, tap **Device details** in the System section for hardware information, or tap the System card for live readings. CPU usage comes from changes in kernel time counters between samples. The per-core bars show clock speed relative to the maximum. The header timestamps the sample and identifies a stale reading when sampling stalls.
 
 - **About this device:** model, chipset, Android version and security patch, kernel, GPU, display, memory and storage.
 - **Live monitor:** per-core CPU bars, clusters with clock history, GPU load, every thermal zone, and memory and swap. Sensors that Android hides from apps are read through root or Shizuku when either is connected.
 
 ## Settings
 
+![Glacier palette in the Appearance controls](screenshots/appearance-glacier.png)
+
 - **Shell access:** connect root or Shizuku and see manager, SELinux and `su` details. A granted root session reconnects on its own.
 - **Updates:** check for updates, read release notes, download, install or skip, and turn the daily check on or off.
-- **Appearance:** system, light or dark theme, wallpaper colors (Android 12+), pure black for OLED, and haptics.
+- **Appearance:** Clear glass is the default. Choose Solid, Frosted or Clear bars and preview the Lime, Glacier or Ember palette. Other options include the system, light or dark theme, wallpaper colors (Android 12+), pure black for OLED, and haptics.
 - **Notifications:** activity notices after confirmed actions, plus a shortcut to Alerts & monitor.
 - **Tools:** Logs (engine, kernel and system, with filters, search and share) and Diagnostics (backend, engine, device and the last crash, ready to share in a bug report).
+- **Uninstall AndroidTweaker:** Android asks for confirmation before removing private settings, logs, updates and history. Separately exported files stay in their chosen location. To undo supported kernel changes first, open **Tweaks → Profiles → Restore stock values**.
 - **Support development:** GitHub Sponsors.
