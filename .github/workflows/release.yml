@@ -81,7 +81,7 @@ jobs:
             cp app/build/outputs/apk/release/app-release.apk "$apk"
           fi
           tools="$ANDROID_HOME/build-tools/37.0.0"
-          cert=$("$tools/apksigner" verify --print-certs "$apk" | sed -nE 's/^Signer #1( \(certificate #1\))? certificate SHA-256 digest: //p')
+          cert=$("$tools/apksigner" verify --print-certs "$apk" | sed -nE 's/^(Signer #[0-9]+|V[0-9]+ Signer:) certificate SHA-256 digest: ([0-9a-f]{64})$/\2/p' | sort -u)
           if [[ "$cert" != 18d652773c0efeac56923f28d0deb8ed6136e6dbe025eae7af981994384146c5 ]]; then
             echo "::error::The APK must use AndroidTweaker’s existing release certificate."
             exit 1
