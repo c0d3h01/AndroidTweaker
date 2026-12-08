@@ -10,7 +10,7 @@ import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
 import com.c0d3h01.androidtweaker.domain.battery.BatteryStatus
 import com.c0d3h01.androidtweaker.domain.battery.Plugged
 import com.c0d3h01.androidtweaker.domain.battery.batteryCurrentMa
-import com.c0d3h01.androidtweaker.domain.battery.normalizeTempC
+import com.c0d3h01.androidtweaker.domain.battery.batteryTempFromTenths
 import com.c0d3h01.androidtweaker.domain.battery.resolveBatteryCurrentMa
 import com.c0d3h01.androidtweaker.domain.battery.resolveBatteryVoltageMv
 import com.c0d3h01.androidtweaker.domain.battery.toEnergyCapacity
@@ -62,7 +62,7 @@ class BatteryReader @Inject constructor(@ApplicationContext private val context:
       ?: sticky?.let {
         val raw = it.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
         val scale = it.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
-        if (raw >= 0 && scale > 0) (raw * 100f / scale).roundToInt() else null
+        if (scale > 0 && raw in 0..scale) (raw * 100f / scale).roundToInt() else null
       }
     val frameworkCurrent = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
     val current = batteryCurrentMa(frameworkCurrent)?.takeIf { it != 0 } ?: resolveBatteryCurrentMa(
@@ -74,8 +74,8 @@ class BatteryReader @Inject constructor(@ApplicationContext private val context:
     val broadcastVoltage = sticky?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1)
     val voltage = broadcastVoltage?.takeIf { it > 1_000 } ?: resolveBatteryVoltageMv(broadcastVoltage, sensors.longs("voltage_now"))
     val temp = sticky?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
-      ?.takeUnless { it == Int.MIN_VALUE }?.let { it / 10f }
-      ?: sensors.long("temp")?.let(::normalizeTempC)
+      ?.toLong()?.let(::batteryTempFromTenths)
+      ?: sensors.longs("temp").firstNotNullOfOrNull(::batteryTempFromTenths)
     val counter = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER)?.takeIf { it > 0 }?.toLong()
       ?: sensors.long("charge_counter")?.takeIf { it > 0 }
     val full = sensors.long("charge_full")?.toMahCapacity() ?: sensors.long("energy_full")?.toEnergyCapacity(voltage)
@@ -90,8 +90,8 @@ class BatteryReader @Inject constructor(@ApplicationContext private val context:
       chargeCounterUah = counter,
       designMah = designCapacity(),
       fullMah = full?.takeIf { it > 0 },
-      cycles = sensors.long("cycle_count")?.toInt()?.takeIf { it > 0 }
-        ?: sticky?.getIntExtra("android.os.extra.CYCLE_COUNT", -1)?.takeIf { it > 0 },
+      cycles = sensors.long("cycle_count")?.takeIf { it in 0..Int.MAX_VALUE.toLong() }?.toInt()
+        ?: sticky?.getIntExtra("android.os.extra.CYCLE_COUNT", -1)?.takeIf { it >= 0 },
       health = sensors.text("health"),
       screenOn = context.getSystemService(PowerManager::class.java)?.isInteractive ?: true,
     )

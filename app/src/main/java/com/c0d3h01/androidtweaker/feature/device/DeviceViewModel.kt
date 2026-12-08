@@ -1,5 +1,7 @@
 package com.c0d3h01.androidtweaker.feature.device
 
+import android.os.SystemClock
+import com.c0d3h01.androidtweaker.domain.device.CpuTicks
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.c0d3h01.androidtweaker.core.common.IoDispatcher
@@ -32,9 +34,10 @@ data class DeviceUiState(
   val hottest: List<Float> = emptyList(),
   val clusterHistory: Map<String, List<Float>> = emptyMap(),
   val loading: Boolean = true,
+  val lastReadFailed: Boolean = false,
 )
 
-private data class Sample(val snapshot: TelemetrySnapshot?, val system: SystemStatus?)
+private data class Sample(val snapshot: TelemetrySnapshot?, val system: SystemStatus?, val usage: Float?)
 
 /** Samples only while a screen collects, every two seconds. */
 @HiltViewModel
@@ -45,7 +48,9 @@ class DeviceViewModel @Inject constructor(
   @IoDispatcher io: CoroutineDispatcher,
 ) : ViewModel() {
   private val samples = flow {
+    var previous: CpuTicks? = null
     while (true) {
+      val started = SystemClock.elapsedRealtime()
       val snapshot = try {
         hardware.read()
       } catch (e: CancellationException) {
@@ -53,20 +58,24 @@ class DeviceViewModel @Inject constructor(
       } catch (_: Exception) {
         null
       }
-      emit(Sample(snapshot, runCatching { status.read() }.getOrNull()))
-      delay(2_000)
+      val ticks = snapshot?.let { hardware.cpuTicks() }
+      val usage = previous?.let { ticks?.usageSince(it) }
+      previous = ticks
+      emit(Sample(snapshot, runCatching { status.read() }.getOrNull(), usage))
+      delay((2_000L - (SystemClock.elapsedRealtime() - started)).coerceAtLeast(250L))
     }
   }.flowOn(io)
 
   val state: StateFlow<DeviceUiState> = samples
     .runningFold(DeviceUiState()) { acc, s ->
-      val snap = s.snapshot ?: return@runningFold acc.copy(system = s.system, loading = false)
+      val snap = s.snapshot ?: return@runningFold acc.copy(system = s.system, loading = false, lastReadFailed = true, cpuLoad = emptyList())
       acc.copy(
         snapshot = snap,
+        lastReadFailed = false,
         system = s.system,
         loading = false,
         cpuPeak = snap.cpu.peakKHz?.let { (acc.cpuPeak + it.toFloat()).takeLast(HISTORY) } ?: acc.cpuPeak,
-        cpuLoad = snap.cpu.averageLoad?.let { (acc.cpuLoad + it * 100f).takeLast(HISTORY) } ?: acc.cpuLoad,
+        cpuLoad = s.usage?.let { (acc.cpuLoad + it).takeLast(HISTORY) }.orEmpty(),
         hottest = snap.thermal.maxOfOrNull { it.tempC }?.let { (acc.hottest + it).takeLast(HISTORY) } ?: acc.hottest,
         clusterHistory = snap.cpu.clusters.associate { c ->
           val prev = acc.clusterHistory[c.key].orEmpty()
