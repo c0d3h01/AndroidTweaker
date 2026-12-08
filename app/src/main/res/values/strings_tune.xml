@@ -23,12 +23,10 @@
     <string name="tune_profile_default">Profile default</string>
     <string name="tune_default_short">Default</string>
     <string name="tune_boot_reapply">Reapply on boot</string>
-    <string name="tune_boot_reapply_desc">Restores the active profile after every reboot</string>
+    <string name="tune_boot_reapply_desc">Applies your selected profile after a restart. Turn this off before restarting to skip profile reapply. Persistent settings such as display overrides can be reset separately.</string>
     <string name="tune_boot_reapply_locked">Apply a profile with root first</string>
     <string name="tuning_root_badge">Root</string>
     <string name="tune_tab_auto">Auto</string>
-    <string name="tune_restore_stock">Restore stock values</string>
-    <string name="tune_restore_stock_desc">Writes back every kernel value the app changed, without a reboot</string>
 
     <string name="auto_enable">Smart switching</string>
     <string name="auto_enable_desc">Picks a profile from what your phone is doing, then returns to yours. Runs in the battery monitor.</string>

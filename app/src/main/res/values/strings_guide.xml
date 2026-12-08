@@ -14,7 +14,7 @@
     <string name="guide_skip">Skip</string>
     <string name="guide_done">Done</string>
     <string name="remove_title">Uninstall AndroidTweaker</string>
-    <string name="remove_body">Android will ask you to confirm. Uninstalling deletes settings, battery history, private logs and downloaded updates. Files you exported stay where you saved them. To undo supported device tweaks, use Restore stock values under Tweaks → Profiles before uninstalling.</string>
+    <string name="remove_body">Android will ask you to confirm. Uninstalling deletes settings, battery history, private logs and downloaded updates. Files you exported stay where you saved them. To skip profile reapply, turn off Reapply on boot under Tweaks → Profiles and restart. Persistent settings such as display overrides can be reset separately.</string>
     <string name="remove_continue">Continue to uninstall</string>
     <string name="remove_unavailable">Open Android Settings → Apps → AndroidTweaker to uninstall.</string>
     <string name="help_feat_charging">A charge limit pauses charging near the percentage you choose. Bypass lets a supported phone run from the charger. The temperature fuse pauses charging when the battery gets too warm. These controls depend on the charging hardware.</string>

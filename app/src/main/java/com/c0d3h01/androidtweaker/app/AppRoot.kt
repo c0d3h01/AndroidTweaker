@@ -44,7 +44,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.c0d3h01.androidtweaker.R
-import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.core.common.DeepLink
 import com.c0d3h01.androidtweaker.core.engine.TuningEvent
 import com.c0d3h01.androidtweaker.domain.engine.EngineResult
@@ -105,9 +104,6 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
         }
         is TuningEvent.CommandDone -> when {
           !event.result.ok -> resources.getString(R.string.event_command_failed, event.result.exitCode)
-          event.command == EngineCommand.RestoreStock -> event.result.report?.takeIf { it.written + it.unchanged + it.failed > 0 }
-            ?.let { resources.getString(R.string.event_stock_restored, it.written) }
-            ?: resources.getString(R.string.event_stock_nothing)
           else -> resources.getString(R.string.event_command_done)
         }
         TuningEvent.FeaturesFailed -> resources.getString(R.string.event_features_failed)

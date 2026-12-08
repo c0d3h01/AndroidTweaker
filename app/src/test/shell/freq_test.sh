@@ -1,5 +1,5 @@
 #!/bin/sh
-# Per-cluster frequency targets, write ordering, stock snapshot and restore,
+# Per-cluster frequency targets, write ordering, stock snapshot and legacy-command rejection,
 # against a fixture shaped like a 3-cluster phone. Never touches the host.
 set -eu
 engine=$(cd app/src/main/assets/tweaker && pwd -P)
@@ -72,22 +72,15 @@ case "$map" in *"0:1200000"*"4:1600000"*"7:1800000") ;; *) echo "unexpected boos
 [ "$(cluster_freq first 60)" = 1200000 ] || { echo "little boost wrong" >&2; exit 1; }
 [ "$(cluster_freq last 60)" = 1800000 ] || { echo "big boost wrong" >&2; exit 1; }
 
-# The snapshot kept the first value seen per node, and restore puts it back.
-grep -q "policy7/scaling_max_freq	3000000" "$STOCK_SNAPSHOT"
-grep -q "policy0/scaling_min_freq	300000" "$STOCK_SNAPSHOT"
-summary=$(restore_stock)
-check 0 scaling_min_freq 300000
-check 0 scaling_max_freq 1800000
-check 7 scaling_min_freq 600000
+# The legacy command must preserve live nodes and existing recovery data.
+cp "$STOCK_SNAPSHOT" "$fixture/expected.snapshot"
+cp -R "$engine/." "$MODDIR/"
+if MODDIR="$MODDIR" sh "$engine/dispatcher.sh" stock restore > "$fixture/restore.log" 2>&1; then
+  echo 'Legacy live restore unexpectedly succeeded' >&2
+  exit 1
+fi
+grep -q 'Live stock restore is disabled' "$fixture/restore.log"
+cmp "$STOCK_SNAPSHOT" "$fixture/expected.snapshot"
+check 7 scaling_min_freq 2400000
 check 7 scaling_max_freq 3000000
-[ ! -e "$STOCK_SNAPSHOT" ] || { echo "snapshot not cleared" >&2; exit 1; }
-case "$summary" in *"summary: written="*) ;; *) echo "missing summary: $summary" >&2; exit 1 ;; esac
-
-# Selector nodes ("a [b] c") restore to the bracketed choice.
-mkdir -p "$fixture/block"
-echo "mq-deadline [kyber] none" > "$fixture/block/scheduler"
-printf '%s\t%s\n' "$fixture/block/scheduler" "[mq-deadline] kyber none" > "$STOCK_SNAPSHOT"
-restore_stock > /dev/null
-[ "$(cat "$fixture/block/scheduler")" = "mq-deadline" ] || { echo "selector restore failed" >&2; exit 1; }
-
-echo 'Frequency targets and stock restore OK'
+echo 'Frequency targets and disabled stock restore OK'

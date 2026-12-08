@@ -296,14 +296,7 @@ private fun ProfilesPanel(state: TuneUiState, profile: Profile, enabled: Boolean
       onChange = model::setBootReapply,
       icon = Icons.Rounded.RestartAlt,
     )
-    RowDivider()
-    com.c0d3h01.androidtweaker.ui.components.NavRow(
-      title = stringResource(R.string.tune_restore_stock),
-      description = stringResource(R.string.tune_restore_stock_desc),
-      icon = Icons.Rounded.SettingsBackupRestore,
-      enabled = enabled,
-      onClick = { model.run(com.c0d3h01.androidtweaker.domain.engine.EngineCommand.RestoreStock) },
-    )
+
   }
 }
 

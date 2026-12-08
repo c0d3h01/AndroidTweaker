@@ -176,8 +176,6 @@ class TuningController @Inject constructor(
           mutableEvents.tryEmit(TuningEvent.ApplyFailed(command.profile, result))
         }
         else -> {
-          // Stock values are on the device now, so no profile is active any more.
-          if (command == EngineCommand.RestoreStock && result.ok) selection.update { it.copy(code = -1) }
           mutableEvents.tryEmit(TuningEvent.CommandDone(command, result))
         }
       }

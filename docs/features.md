@@ -39,7 +39,7 @@ Requires root or Shizuku. Each control shows what it needs.
 - Presets: All, Recommended (leaves thermal alone) or None.
 - Limits: CPU and GPU ceiling (a percentage of each cluster's own maximum), swappiness and read-ahead.
 - **Reapply on boot** restores the active profile after a restart.
-- **Restore stock values** writes back every kernel value the app changed, without a reboot.
+- To skip profile reapply, turn off **Reapply on boot** and restart. Reset persistent settings such as display overrides separately.
 - After an apply, the app reports how many settings changed, were already set or were refused.
 
 Profiles work per CPU cluster: Battery caps each cluster near 70% of its own maximum, and Performance raises each cluster's floor without pinning it at maximum, so cores race to idle instead of heating up and throttling. Thermal limits stay in place unless you enable the thermal group.
@@ -90,5 +90,5 @@ From Home, tap **Device details** in the System section for hardware information
 - **Appearance:** Clear glass is the default. Choose Solid, Frosted or Clear bars and preview the Lime, Glacier or Ember palette. Other options include the system, light or dark theme, wallpaper colors (Android 12+), pure black for OLED, and haptics.
 - **Notifications:** activity notices after confirmed actions, plus a shortcut to Alerts & monitor.
 - **Tools:** Logs (engine, kernel and system, with filters, search and share) and Diagnostics (backend, engine, device and the last crash, ready to share in a bug report).
-- **Uninstall AndroidTweaker:** Android asks for confirmation before removing private settings, logs, updates and history. Separately exported files stay in their chosen location. To undo supported kernel changes first, open **Tweaks → Profiles → Restore stock values**.
+- **Uninstall AndroidTweaker:** Android asks for confirmation before removing private settings, logs, updates and history. Separately exported files stay in their chosen location. Reset persistent settings such as display overrides separately before uninstalling.
 - **Support development:** GitHub Sponsors.

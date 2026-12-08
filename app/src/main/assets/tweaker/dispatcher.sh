@@ -26,6 +26,12 @@ export MODDIR
 . "$MODDIR/actions/apps.sh"
 . "$MODDIR/actions/maintenance.sh"
 
+# Reject legacy live restoration before dispatching any actions.
+if [ "${1:-}" = stock ]; then
+  echo "Live stock restore is disabled. Turn off Reapply on boot and restart." >&2
+  exit 2
+fi
+
 # Remember original node values (root only: Shizuku sessions cannot write sysfs).
 if is_root && [ -d "$MODDIR/custom" ]; then
   STOCK_SNAPSHOT="$MODDIR/custom/stock.snapshot"
@@ -35,7 +41,6 @@ usage() {
   cat >&2 <<'EOF'
 usage: dispatcher.sh <command>
   apply <battery|balanced|performance>
-  stock restore               put every node this engine changed back to its original value
   feature                     apply the global feature switches
   charge [reset]              enforce or release the monitor's charging hold
   doze [force|now|restore]    idle timings, forced idle, or restore
@@ -105,12 +110,6 @@ feature)
   apply_features
   print_summary
   notify "Features applied"
-  ;;
-stock)
-  case "${2:-}" in
-  restore) restore_stock ;;
-  *) usage ;;
-  esac
   ;;
 charge)
   load_features

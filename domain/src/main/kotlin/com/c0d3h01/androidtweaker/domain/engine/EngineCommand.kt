@@ -27,12 +27,11 @@ sealed class EngineCommand(val args: String) {
   data class DataSaver(val on: Boolean) : EngineCommand("datasaver ${if (on) "on" else "off"}")
   data object Misc : EngineCommand("misc")
   /** Writes back every node value recorded before the app first changed it. */
-  data object RestoreStock : EngineCommand("stock restore")
 
   /** Root-only work; Shizuku (ADB) sessions are refused before the shell runs. */
   val requiresRoot: Boolean
     get() = when (this) {
-      is Apply, Charge, ChargeReset, Misc, RestoreStock -> true
+      is Apply, Charge, ChargeReset, Misc -> true
       is Clean -> target.requiresRoot
       else -> false
     }
