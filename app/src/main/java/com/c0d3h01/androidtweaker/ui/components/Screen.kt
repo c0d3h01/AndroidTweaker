@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -68,19 +69,18 @@ fun ScreenScaffold(
   val haze = LocalBarBackdrop.current ?: rememberHazeState()
   val dockClearance = LocalDockClearance.current
   val colors = MaterialTheme.colorScheme
-  val headerShape = RoundedCornerShape(bottomStart = 19.dp, bottomEnd = 19.dp)
   Scaffold(
     modifier = modifier,
     contentWindowInsets = WindowInsets(0, 0, 0, 0),
     containerColor = colors.surface,
     topBar = {
       Box(
-        Modifier.fillMaxWidth().glassBar(haze, headerShape)
+        Modifier.fillMaxWidth().glassBar(haze, RectangleShape, bottomEdgeOnly = true)
           .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
         contentAlignment = Alignment.Center,
       ) {
         Row(
-          Modifier.widthIn(max = 840.dp).fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 6.dp),
+          Modifier.widthIn(max = 840.dp).fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 6.dp),
           horizontalArrangement = Arrangement.spacedBy(10.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {

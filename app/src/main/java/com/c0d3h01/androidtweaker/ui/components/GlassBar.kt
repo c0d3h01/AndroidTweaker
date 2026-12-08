@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
@@ -30,7 +32,7 @@ internal fun Modifier.barBackdrop(state: HazeState): Modifier =
   if (LocalBarEffect.current == BarEffect.SOLID || !state.blurEnabled) this else hazeSource(state)
 
 @Composable
-internal fun Modifier.glassBar(state: HazeState, shape: Shape): Modifier {
+internal fun Modifier.glassBar(state: HazeState, shape: Shape, bottomEdgeOnly: Boolean = false): Modifier {
   val effect = LocalBarEffect.current
   val colors = MaterialTheme.colorScheme
   val surface by animateColorAsState(colors.surfaceContainerHigh, Motion.effects(), label = "barSurface")
@@ -52,5 +54,10 @@ internal fun Modifier.glassBar(state: HazeState, shape: Shape): Modifier {
       ),
     )
   }
-  return clip(shape).then(appearance).border(1.dp, outline, shape)
+  val bar = clip(shape).then(appearance)
+  return if (bottomEdgeOnly) bar.drawWithContent {
+    drawContent()
+    val y = size.height - 0.5f
+    drawLine(outline, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
+  } else bar.border(1.dp, outline, shape)
 }
