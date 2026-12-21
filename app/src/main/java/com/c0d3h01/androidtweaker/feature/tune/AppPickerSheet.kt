@@ -20,7 +20,6 @@ import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -90,7 +89,7 @@ fun AppPickerSheet(
       }
     }
     if (apps == null) {
-      Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+      Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) { com.c0d3h01.androidtweaker.ui.components.BusyIndicator(size = 56.dp) }
     } else {
       val filtered = remember(apps, query, system, picked) {
         apps.filter { (system || !it.system || it.packageName in picked) && (query.isBlank() || it.label.contains(query, true) || it.packageName.contains(query, true)) }

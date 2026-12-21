@@ -1,6 +1,16 @@
 package com.c0d3h01.androidtweaker.feature.tune
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import com.c0d3h01.androidtweaker.ui.components.BusyIndicator
+import com.c0d3h01.androidtweaker.ui.components.LinearMeter
+import com.c0d3h01.androidtweaker.ui.components.ShapedIcon
+import com.c0d3h01.androidtweaker.ui.components.Silhouette
+import com.c0d3h01.androidtweaker.ui.components.rememberMorphShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -29,7 +39,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -124,12 +133,15 @@ fun TuneContent(state: TuneUiState, apps: List<com.c0d3h01.androidtweaker.core.p
           },
           expanded = !state.engine.busy,
           icon = {
-            if (applying) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            if (applying) BusyIndicator(color = MaterialTheme.colorScheme.onPrimary, size = 28.dp)
             else Icon(if (state.mode.isRoot) Icons.Rounded.PlayArrow else Icons.Rounded.Lock, null)
           },
-          text = { Text(stringResource(R.string.tune_apply, stringResource(profile.label))) },
+          text = { Text(stringResource(R.string.tune_apply, stringResource(profile.label)), style = MaterialTheme.typography.titleMediumEmphasized) },
+          containerColor = MaterialTheme.colorScheme.primary,
+          contentColor = MaterialTheme.colorScheme.onPrimary,
+          shape = MaterialTheme.shapes.large,
           interactionSource = interaction,
-          modifier = Modifier.pressScale(interaction),
+          modifier = Modifier.heightIn(min = 64.dp).pressScale(interaction),
         )
       }
     },
@@ -200,13 +212,13 @@ fun TuneContent(state: TuneUiState, apps: List<com.c0d3h01.androidtweaker.core.p
 @Composable
 internal fun AccessBanner(mode: AccessMode) {
   val show = LocalShowAccess.current
-  AppCard(container = MaterialTheme.colorScheme.tertiaryContainer) {
+  AppCard(container = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.extraLarge) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-      Icon(Icons.Rounded.Lock, null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
+      ShapedIcon(Icons.Rounded.Lock, shape = Silhouette.Gem, container = MaterialTheme.colorScheme.tertiary, content = MaterialTheme.colorScheme.onTertiary, size = 44.dp)
       Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
         Text(
           stringResource(if (mode.hasShell) R.string.tune_banner_shizuku else R.string.tune_banner_none),
-          style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onTertiaryContainer,
+          style = MaterialTheme.typography.titleMediumEmphasized, color = MaterialTheme.colorScheme.onTertiaryContainer,
         )
         Text(
           stringResource(if (mode.hasShell) R.string.tune_banner_shizuku_body else R.string.tune_banner_none_body),
@@ -241,9 +253,11 @@ private fun ProfilesPanel(state: TuneUiState, profile: Profile, enabled: Boolean
     }
   }
   AppCard(container = MaterialTheme.colorScheme.surfaceContainerLow) {
-    Text(stringResource(profile.description), style = MaterialTheme.typography.bodyMedium)
-    VSpace(12.dp)
-    Text(stringResource(R.string.tune_groups_enabled, settings.enabledCount, ProfileGroup.entries.size), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    Text(stringResource(profile.description), style = MaterialTheme.typography.bodyLarge)
+    VSpace(14.dp)
+    Text(stringResource(R.string.tune_groups_enabled, settings.enabledCount, ProfileGroup.entries.size), style = MaterialTheme.typography.labelLargeEmphasized, color = MaterialTheme.colorScheme.primary)
+    VSpace(8.dp)
+    LinearMeter(settings.enabledCount / ProfileGroup.entries.size.toFloat(), MaterialTheme.colorScheme.primary, height = 8.dp)
   }
   Caption(stringResource(R.string.tune_group_restart_note))
   if (state.selection.bootApplyPending) Caption(stringResource(R.string.tune_boot_paused))
@@ -321,34 +335,57 @@ private fun LimitRow(title: String, value: Int?, options: List<Int>, format: (In
   val resources = LocalResources.current
   Column(Modifier.padding(vertical = 10.dp)) {
     Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-      Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-      Text(value?.let(format) ?: stringResource(R.string.tune_profile_default), style = MaterialTheme.typography.labelLarge, color = if (value == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
+      Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+      Text(value?.let(format) ?: stringResource(R.string.tune_profile_default), style = MaterialTheme.typography.labelLargeEmphasized, color = if (value == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
     }
     VSpace(8.dp)
     ChoiceChips(listOf<Int?>(null) + options, value, { it?.let(format) ?: resources.getString(R.string.tune_default_short) }, onPick, enabled = enabled)
   }
 }
 
+/** The silhouette each profile's icon morphs into when it is the one being edited. */
+private val Profile.silhouette
+  get() = when (this) {
+    Profile.BATTERY -> Silhouette.Clover
+    Profile.BALANCED -> Silhouette.Cookie
+    Profile.PERFORMANCE -> Silhouette.SoftBurst
+  }
+
+/**
+ * A profile choice. The selected card takes the primary container, larger corners
+ * and an icon that morphs from a circle into the profile's own silhouette; the
+ * profile that is actually running carries a live status pill.
+ */
 @Composable
 private fun ProfileCard(profile: Profile, selected: Boolean, active: Boolean, applying: Boolean, onClick: () -> Unit, modifier: Modifier, compact: Boolean = false) {
   val c = MaterialTheme.colorScheme
-  val container by animateColorAsState(if (selected) c.primaryContainer else c.surfaceContainer, Motion.effects(), label = "pc")
-  val content by animateColorAsState(if (selected) c.onPrimaryContainer else c.onSurface, Motion.effects(), label = "pcc")
-  val lift by animateFloatAsState(if (selected) 1f else 0.97f, Motion.bouncy(), label = "lift")
+  val effects = MaterialTheme.motionScheme
+  val container by animateColorAsState(if (selected) c.primaryContainer else c.surfaceContainer, effects.defaultEffectsSpec(), label = "pc")
+  val content by animateColorAsState(if (selected) c.onPrimaryContainer else c.onSurface, effects.defaultEffectsSpec(), label = "pcc")
+  val badge by animateColorAsState(if (selected) c.primary else c.surfaceContainerHighest, effects.defaultEffectsSpec(), label = "pcb")
+  val badgeContent by animateColorAsState(if (selected) c.onPrimary else c.onSurfaceVariant, effects.defaultEffectsSpec(), label = "pcbc")
+  val lift by animateFloatAsState(if (selected) 1f else 0.96f, effects.fastSpatialSpec(), label = "lift")
   val interaction = rememberInteraction()
   val haptic = rememberHaptic()
+  val iconShape = rememberMorphShape(Silhouette.Circle, profile.silhouette, atEnd = selected)
   Surface(
     onClick = {
       haptic(HapticFeedbackType.SegmentTick)
       onClick()
     },
-    modifier = modifier.heightIn(min = if (compact) 72.dp else 140.dp).graphicsLayer { scaleX = lift; scaleY = lift }.pressScale(interaction),
-    shape = MaterialTheme.shapes.large,
+    modifier = modifier.heightIn(min = if (compact) 76.dp else 156.dp).graphicsLayer { scaleX = lift; scaleY = lift }.pressScale(interaction)
+      .semantics { this.selected = selected },
+    shape = if (selected) MaterialTheme.shapes.extraLarge else MaterialTheme.shapes.large,
     color = container,
     contentColor = content,
     border = if (active) BorderStroke(2.dp, LocalSignals.current.good) else null,
     interactionSource = interaction,
   ) {
+    val icon: @Composable () -> Unit = {
+      Box(Modifier.size(if (compact) 44.dp else 52.dp).clip(iconShape).background(badge), contentAlignment = Alignment.Center) {
+        Icon(profile.icon, null, tint = badgeContent, modifier = Modifier.size(24.dp))
+      }
+    }
     val status: @Composable () -> Unit = {
       when {
         applying -> StatusPill(stringResource(R.string.engine_running), c.primary, dot = true)
@@ -356,20 +393,20 @@ private fun ProfileCard(profile: Profile, selected: Boolean, active: Boolean, ap
       }
     }
     if (compact) {
-      Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(profile.icon, null, modifier = Modifier.size(24.dp))
+      Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        icon()
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-          Text(stringResource(profile.label), style = MaterialTheme.typography.titleSmall)
-          Text(stringResource(profile.tagline), style = MaterialTheme.typography.labelMedium, color = content.copy(alpha = 0.7f))
+          Text(stringResource(profile.label), style = MaterialTheme.typography.titleMediumEmphasized)
+          Text(stringResource(profile.tagline), style = MaterialTheme.typography.labelMedium, color = content.copy(alpha = 0.75f))
         }
         status()
       }
     } else {
       Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
-        Icon(profile.icon, null, modifier = Modifier.size(28.dp))
-        VSpace(20.dp)
-        Text(stringResource(profile.label), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        Text(stringResource(profile.tagline), style = MaterialTheme.typography.labelMedium, maxLines = 2, color = content.copy(alpha = 0.7f))
+        icon()
+        VSpace(18.dp)
+        Text(stringResource(profile.label), style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(stringResource(profile.tagline), style = MaterialTheme.typography.labelMedium, maxLines = 2, color = content.copy(alpha = 0.75f))
         VSpace(8.dp)
         status()
       }
