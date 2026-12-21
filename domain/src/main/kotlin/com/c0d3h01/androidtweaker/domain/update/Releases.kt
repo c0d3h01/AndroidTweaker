@@ -3,9 +3,6 @@ package com.c0d3h01.androidtweaker.domain.update
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-@Serializable
-enum class UpdateChannel { STABLE, BETA }
-
 /** The subset of the GitHub Releases API the updater reads. */
 @Serializable
 data class GitHubRelease(
@@ -53,22 +50,21 @@ data class UpdateInfo(
 
 object UpdatePolicy {
   /**
-   * Stable serves final releases. Beta also serves beta prereleases. When an
-   * asset advertises its Android build number, reject non-upgrade builds early.
+   * Offers the newest stable release above the installed one. Prereleases left
+   * over from the old beta channel are never offered. When an asset advertises
+   * its Android build number, reject non-upgrade builds early.
    */
   fun newest(
     current: Version,
     releases: List<GitHubRelease>,
     skipped: String? = null,
-    channel: UpdateChannel = UpdateChannel.STABLE,
     currentVersionCode: Int = 0,
   ): UpdateInfo? =
     releases.asSequence()
       .filterNot { it.draft }
       .mapNotNull { r -> Version.parse(r.tag)?.let { it to r } }
-      .filter { (v, r) ->
-        if (r.prerelease) channel == UpdateChannel.BETA && v.isBeta else v.isStable
-      }
+      // A release must be stable by both its tag and its GitHub flag, so one mistake can't ship a prerelease.
+      .filter { (v, r) -> v.isStable && !r.prerelease }
       .filter { (v, _) -> v > current && v.toString() != skipped }
       .sortedByDescending { it.first }
       .mapNotNull { (v, r) ->

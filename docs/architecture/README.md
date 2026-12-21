@@ -64,7 +64,7 @@ UI action → TuningController (busy gate, access + primary-user checks)
 
 Feature switches are filtered by `TuningAccess.allowedChanges` against the live backend before they are persisted, then pushed to the engine with a 350 ms debounce.
 
-**Updates.** `UpdatePolicy` in `:domain` picks the newest eligible stable or beta release above the installed version and build number; the app verifies and installs it only after the user taps. See [releasing](../releasing.md).
+**Updates.** `UpdatePolicy` in `:domain` picks the newest stable release above the installed version and build number; the app verifies and installs it only after the user taps. See [releasing](../releasing.md).
 
 **Background.** `BatteryMonitorService` is event driven (battery/screen broadcasts and DataStore changes wake it; timers only when `monitorRefreshDelayMs` asks). Each tick: read → `SessionTracker` → Room → `BatteryAlertPolicy` → `ReportSchedule` → notification/widget → charging and screen-off automation → Smart switching. Smart switching applies profiles with `confirm = false`, so the user's confirmed profile (used for boot reapply) stays the base it returns to.
 

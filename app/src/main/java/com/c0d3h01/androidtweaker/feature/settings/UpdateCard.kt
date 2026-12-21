@@ -53,7 +53,6 @@ interface UpdateActions {
   fun skip(info: UpdateInfo)
   fun openPage(url: String)
   fun setAutoCheck(enabled: Boolean)
-  fun setBetaUpdates(enabled: Boolean)
 }
 
 /** One surface for the whole update flow; its content follows the state. */
@@ -64,11 +63,10 @@ fun UpdateCard(
   autoCheck: Boolean,
   lastChecked: Long,
   actions: UpdateActions,
-  betaUpdates: Boolean,
 ) {
   val context = LocalContext.current
   val signals = LocalSignals.current
-  var notes by remember(betaUpdates) { mutableStateOf<UpdateInfo?>(null) }
+  var notes by remember { mutableStateOf<UpdateInfo?>(null) }
   AppCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 20.dp, bottom = 6.dp)) {
     AnimatedContent(state, contentKey = { it::class }, label = "update") { s ->
       Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
@@ -153,14 +151,6 @@ fun UpdateCard(
         VSpace(8.dp)
       }
     }
-    RowDivider()
-    SwitchRow(
-      stringResource(R.string.update_beta),
-      betaUpdates,
-      actions::setBetaUpdates,
-      description = stringResource(if (betaUpdates) R.string.update_beta_on else R.string.update_beta_off),
-      enabled = state.canChangeChannel,
-    )
     RowDivider()
     SwitchRow(stringResource(R.string.update_auto), autoCheck, actions::setAutoCheck, description = stringResource(R.string.update_auto_desc))
   }

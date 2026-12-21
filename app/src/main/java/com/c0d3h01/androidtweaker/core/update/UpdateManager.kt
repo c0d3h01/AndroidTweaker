@@ -1,13 +1,10 @@
 package com.c0d3h01.androidtweaker.core.update
 
-import android.app.NotificationManager
 import android.content.Context
 import com.c0d3h01.androidtweaker.BuildConfig
 import com.c0d3h01.androidtweaker.core.common.ApplicationScope
 import com.c0d3h01.androidtweaker.core.common.IoDispatcher
 import com.c0d3h01.androidtweaker.core.data.store.AppSettingsStore
-import com.c0d3h01.androidtweaker.core.notify.NotificationChannels
-import com.c0d3h01.androidtweaker.domain.update.UpdateChannel
 import com.c0d3h01.androidtweaker.domain.update.UpdateInfo
 import com.c0d3h01.androidtweaker.domain.update.UpdatePolicy
 import com.c0d3h01.androidtweaker.domain.update.Version
@@ -26,8 +23,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 sealed interface UpdateState {
-  val canChangeChannel: Boolean get() = this !is Checking && this !is Downloading && this !is Installing
-
   data object Idle : UpdateState
   data object Checking : UpdateState
   data class UpToDate(val checkedAt: Long) : UpdateState
@@ -61,7 +56,6 @@ class UpdateManager @Inject constructor(
 
   val currentVersion: String = BuildConfig.VERSION_NAME
   private val current: Version = Version.parse(BuildConfig.VERSION_NAME) ?: Version(0, 0, 0)
-  val defaultChannel: UpdateChannel = if (current.isBeta) UpdateChannel.BETA else UpdateChannel.STABLE
   @Volatile private var job: Job? = null
 
   private val updatesDir get() = File(context.cacheDir, "updates")
@@ -76,18 +70,14 @@ class UpdateManager @Inject constructor(
   }
 
   /** Returns the offered update, or null when up to date / on failure. */
-  suspend fun check(): UpdateInfo? = check(channel = null)
-
-  private suspend fun check(channel: UpdateChannel?): UpdateInfo? {
+  suspend fun check(): UpdateInfo? {
     val previous = state.value
-    if (!previous.canChangeChannel) return null
-    if (channel == null && (previous is UpdateState.Ready || previous is UpdateState.NeedsPermission)) return null
+    // Leave a running check, download or install alone, and keep an update that is already downloaded.
+    if (previous is UpdateState.Checking || previous is UpdateState.Downloading || previous is UpdateState.Installing ||
+      previous is UpdateState.Ready || previous is UpdateState.NeedsPermission
+    ) return null
     if (!mutableState.compareAndSet(previous, UpdateState.Checking)) return null
     return try {
-      if (channel != null) {
-        settings.update { it.copy(updateChannel = channel, lastUpdateCheck = 0L) }
-        context.getSystemService(NotificationManager::class.java)?.cancel(NotificationChannels.ID_UPDATE)
-      }
       val releases = withContext(io) { client.releases() }
       val now = System.currentTimeMillis()
       val selected = settings.update { it.copy(lastUpdateCheck = now) }
@@ -95,22 +85,17 @@ class UpdateManager @Inject constructor(
         current,
         releases,
         skipped = selected.skippedVersion,
-        channel = selected.updateChannel ?: defaultChannel,
         currentVersionCode = BuildConfig.VERSION_CODE,
       )
       mutableState.value = info?.let { UpdateState.Available(it) } ?: UpdateState.UpToDate(now)
       info
     } catch (e: CancellationException) {
-      mutableState.value = if (channel == null) previous else UpdateState.Idle
+      mutableState.value = previous
       throw e
     } catch (e: Exception) {
       mutableState.value = UpdateState.Failed(UpdateError.NETWORK, e.message)
       null
     }
-  }
-
-  fun setChannel(channel: UpdateChannel) {
-    scope.launch { check(channel) }
   }
 
   fun checkNow() {

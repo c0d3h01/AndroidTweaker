@@ -49,7 +49,7 @@ Each release includes a `.sha256` file. To verify a download, keep both files in
 
 ### Updates
 
-AndroidTweaker checks GitHub once a day for updates. Stable releases are the default. Turn on **Beta updates** in **Settings → Updates** to try prereleases from the [releases page](https://github.com/c0d3h01/AndroidTweaker/releases). Switching back to stable waits for a stable build that can upgrade your installation. The app verifies the checksum and signature, and you confirm every install. You can turn automatic checks off in the same screen.
+AndroidTweaker checks the [releases page](https://github.com/c0d3h01/AndroidTweaker/releases) once a day for a newer stable release. The app verifies the checksum and signature, and you confirm every install. You can turn automatic checks off in the same screen.
 
 ## Privacy
 
@@ -82,7 +82,7 @@ make release    # build and stage the signed app/release/androidtweaker.apk
 
 - [Architecture](docs/architecture/README.md) and [compatibility contracts](docs/architecture/compatibility.md)
 - [Bundled shell engine](docs/architecture/engine-assets.md)
-- [Releasing](docs/releasing.md) — branch and version requirements for stable and beta publication
+- [Releasing](docs/releasing.md) — version requirements and how releases are published
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 ## License

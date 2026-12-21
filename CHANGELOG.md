@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to AndroidTweaker. Versions follow [semantic versioning](https://semver.org); stable releases are the default, and beta releases are available by opt-in.
+All notable changes to AndroidTweaker. Versions follow [semantic versioning](https://semver.org).
 
 ## [3.5.0] — 2026-12-21
 
@@ -8,6 +8,7 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 - New navigation bar with pill indicators on phones and a navigation rail on tablets that expands from 840 dp. Screens open with a large title that hands over to the pinned bar as you scroll.
 - Home shows the battery level in a shape that morphs when charging starts, the Battery tab's ring turns into a moving wave while charging, and the Tweaks profile cards morph their icons when selected.
 - Brand palettes follow Android 14's contrast setting.
+- Removed the beta update channel and its switch in Settings → Updates. Every install now follows stable releases, and anyone on a beta build moves to this release.
 
 ## [3.4.3] — 2026-12-08
 

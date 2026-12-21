@@ -11,8 +11,6 @@ data class Version(
   val preRelease: List<String> = emptyList(),
 ) : Comparable<Version> {
   val isStable: Boolean get() = preRelease.isEmpty()
-  val isBeta: Boolean get() = preRelease.size == 2 && preRelease[0] == "beta" &&
-    !preRelease[1].startsWith('0') && (preRelease[1].toIntOrNull() ?: 0) > 0
 
   override fun compareTo(other: Version): Int {
     compareValues(major, other.major).takeIf { it != 0 }?.let { return it }
