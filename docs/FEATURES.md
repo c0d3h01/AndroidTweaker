@@ -35,55 +35,17 @@ Also included: a 2×2 home-screen widget that follows your wallpaper, and a Quic
 
 ## Tweaks
 
-Needs root or Shizuku. Each control shows what it needs.
+Needs root or Shizuku. Each control shows what it needs. What every tweak actually changes is explained in [TWEAKS.md](TWEAKS.md).
 
 <p align="center">
   <img src="screenshots/tune-features.png" alt="Tweaks: charging controls" width="220" />
   <img src="screenshots/tune-auto.png" alt="Tweaks: Smart switching rules" width="220" />
 </p>
 
-### Profiles (root)
-
-- **Battery, Balanced and Performance**, each with 15 engine groups (CPU, GPU, scheduler, I/O, memory, thermal, doze, network, display and more) that you can turn on or off.
-- **Presets:** All, Recommended (leaves thermal alone) or None.
-- **Limits:** CPU and GPU ceiling as a share of each cluster's own maximum, swappiness and read-ahead.
-- **Reapply on boot** restores the active profile after a restart. Turn it off and restart to skip it.
-- After each apply you see how many settings changed, were already set or were refused.
-
-Profiles work per CPU cluster. Battery caps each cluster near 70% of its maximum. Performance raises each cluster's floor without pinning it, so cores race to idle instead of heating up and throttling. Thermal limits stay unless you enable the thermal group.
-
-### Auto (root)
-
-Smart switching picks a profile from what the phone is doing, and returns to yours when no rule matches. Highest priority first:
-
-| Rule | Profile | When |
-| --- | --- | --- |
-| Heat guard | Battery | At 40, 42 or 45 °C, until it cools 3 °C |
-| Low battery | Battery | At 15, 20 or 30% unplugged, until 5 points higher |
-| Battery apps | Battery | While one is on screen (needs Usage access) |
-| Performance apps | Performance | While one is on screen (needs Usage access) |
-| Night hours | Battery | 22:00–7:00, 23:00–7:00 or 0:00–8:00 |
-| While charging | Your choice | While plugged in |
-
-Heat acts at once. A foreground app must settle for 4 seconds; other changes wait 10 seconds, and a profile stays at least 30 seconds. Smart switching never changes the profile used at boot.
-
-### Features
-
-| Group | Controls | Needs |
-| --- | --- | --- |
-| Health & charging | Charge limit, charging bypass, temperature fuse | Root |
-| Thermal | Disable throttling | Root |
-| Doze & battery | Force doze on screen off, kill background apps, auto battery and data saver, doze whitelist | Shizuku or root |
-| Maintenance | Free RAM and clear cache (root); clear logs, ART compilation, less debug logging, phantom-process limit | Shizuku or root |
-| Bloatware | Remove apps for the main user, and restore them | Shizuku or root |
-| Display | Resolution (native, 75%, 16:9), refresh-rate cap | Shizuku or root |
-| Network | Keep Wi-Fi awake while charging, always-on scanning | Shizuku or root |
-| Per-app modes | Game performance mode for heavy apps, battery mode for light ones | Shizuku or root |
-
-Turning a feature off undoes it. Charging rules run in the background monitor, which turns on when you enable one; pausing the monitor releases any hold.
-
-- **ART compilation:** choose Profile guided, Speed or Verify, optionally including system apps. Track completed, pending and failed packages in the panel and in Logs.
-- **Boot recovery:** if a boot apply doesn't finish, automatic tuning pauses. Your preference stays saved, and a clean manual apply resumes it.
+- **Profiles:** pick Battery, Balanced or Performance, switch any of the 15 engine groups on or off, choose a preset (All, Recommended or None) and set CPU and GPU limits. **Reapply on boot** restores your profile after a restart. After each apply you see what changed, was already set or was refused.
+- **Features:** charge limit, charging bypass, temperature fuse, thermal control, doze, maintenance, bloatware removal, display resolution and refresh rate, network and per-app game modes. Turning one off undoes it.
+- **Auto:** Smart switching changes profile on heat, low battery, the app on screen, night hours or charging, and returns to yours when no rule matches.
+- **ART compilation:** Profile guided, Speed or Verify, with progress for each package.
 
 ## Device details and live monitor
 

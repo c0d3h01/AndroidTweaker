@@ -12,7 +12,7 @@ Live battery stats, health and smart alerts on any Android phone. Add root for p
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Sponsor](https://img.shields.io/github/sponsors/c0d3h01?label=sponsor&logo=github)](https://github.com/sponsors/c0d3h01)
 
-[**Download the latest APK**](https://github.com/c0d3h01/AndroidTweaker/releases/latest) · [Features](docs/features.md) · [Privacy](PRIVACY.md) · [Changelog](CHANGELOG.md)
+[**Download the latest APK**](https://github.com/c0d3h01/AndroidTweaker/releases/latest) · [Features](docs/FEATURES.md) · [Tweaks explained](docs/TWEAKS.md) · [Privacy](PRIVACY.md) · [Changelog](CHANGELOG.md)
 
 Android 8.0+ · phones, tablets and foldables · free, open source, no ads, no tracking
 
@@ -42,7 +42,7 @@ Android 8.0+ · phones, tablets and foldables · free, open source, no ads, no t
 | Battery / Balanced / Performance kernel profiles, reapplied at boot | | | ✓ |
 | Charge limit, charging bypass, temperature fuse, thermal control | | | ✓ |
 
-Every screen is covered in the [feature guide](docs/features.md).
+Every screen is covered in the [feature guide](docs/FEATURES.md), and every tweak in [Tweaks explained](docs/TWEAKS.md).
 
 ## Install
 
@@ -80,7 +80,7 @@ make debug      # build the debug APK
 make release    # build and stage the signed app/release/androidtweaker.apk
 ```
 
-[Architecture](docs/architecture/README.md) · [Compatibility](docs/architecture/compatibility.md) · [Shell engine](docs/architecture/engine-assets.md) · [Releasing](docs/releasing.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Notices](THIRD_PARTY_NOTICES.md)
+[Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Notices](THIRD_PARTY_NOTICES.md)
 
 ## License
 

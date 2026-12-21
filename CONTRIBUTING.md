@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping. Start with the [architecture guide](docs/architecture/README.md): the code is split into a pure `:domain` module and the Android `:app` module (`feature/`, `core/`, `ui/`).
+Thanks for helping. Start with the [architecture guide](docs/ARCHITECTURE.md): the code is split into a pure `:domain` module and the Android `:app` module (`feature/`, `core/`, `ui/`).
 
 ## Set up
 
@@ -20,7 +20,7 @@ make debug    # debug APK
 - **Privileged work** goes through `TuningController` (user actions) or `TweakEngine` with a `Shell` from `ShellAccess` (background automation). Root is only requested after a user action.
 - **Strings** go in `res/values/strings*.xml`. Domain enums map to them in `ui/text/Labels.kt`.
 - **Engine scripts** (`app/src/main/assets/tweaker/`) must stay `/system/bin/sh`-compatible, quote paths, and bump `TweakEngine.ENGINE_VERSION`. Add a case to `app/src/test/shell/` for new commands.
-- **Installed-state contracts** (component names, intents, notification IDs, stored formats) are listed in [compatibility.md](docs/architecture/compatibility.md). Changing them needs a migration.
+- **Installed-state contracts** (component names, intents, notification IDs, stored formats) are listed under *Compatibility rules* in [ARCHITECTURE.md](docs/ARCHITECTURE.md). Changing them needs a migration.
 
 Style: two-space indentation, PascalCase types and composables, camelCase members, snake_case resources.
 
@@ -42,7 +42,20 @@ CI fails if the committed APK's version doesn't match the source (`make check-re
 - For engine, charging or boot changes, record the rooted device you tested on (model, Android version, backend) and the observed result. Unit tests can't prove hardware behavior.
 - Add a line to `CHANGELOG.md` under an *Unreleased* heading.
 
-Pull requests are **rebase-merged**: every commit lands on `main` separately, so make each commit focused and give it its own Conventional Commit message. Maintainers publish by tagging. See [releasing](docs/releasing.md).
+Pull requests are **rebase-merged**: every commit lands on `main` separately, so make each commit focused and give it its own Conventional Commit message. A version bump that lands on `main` publishes a release (see below).
+
+## Releasing
+
+Releases publish from `main` only. Every release is a stable `X.Y.Z`; old `-beta.N` prereleases stay on GitHub for history.
+
+1. Set `versionName` and `versionCode` in `app/build.gradle.kts`. The build number must beat every published APK, old betas included.
+2. Add a dated `## [X.Y.Z] — YYYY-MM-DD` entry to `CHANGELOG.md`.
+3. Run `make check && make release && make check-release` and commit the signed `app/release/androidtweaker.apk`.
+4. Rebase-merge into `main`. The [Release workflow](.github/workflows/release.yml) checks the version against published history, tests, builds and signs the APK, checks its certificate, then creates the tag and GitHub release with a `.sha256` file. To retry a missed release, run it from **Actions → Release** on `main`.
+
+Installed copies read the GitHub Releases API, offer only the newest stable release with a higher version and build number, verify the SHA-256, package and signer, and install after the user confirms.
+
+To sign with your own key, set `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` in the ignored root `local.properties`. If Android says "App not installed", run `make install-doctor` with the phone on ADB: it names the cause (a different key or a downgrade).
 
 ## Reports
 

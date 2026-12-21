@@ -2,7 +2,7 @@
 
 ## Project Structure
 
-AndroidTweaker is a standalone Kotlin Android app with a Jetpack Compose Material 3 UI. There are two Gradle modules: `:domain` (pure Kotlin/JVM — models, policies, analysis, engine command and conf builders, legacy decoders) and `:app` (Android). In `app/src/main/java/com/c0d3h01/androidtweaker/`, `app/` holds navigation and the app shell, `feature/` holds screens and ViewModels (`home`, `battery`, `tune`, `device`, `settings`), `core/` holds infrastructure (`shell`, `engine`, `data`, `platform`, `automation`, `monitor`, `notify`, `di`, `common`), and `ui/` holds the design system (`theme`, `components`, `text`). Root Android components keep their 2.x class names. Read `docs/architecture/README.md` before adding a package. The APK bundles shell profiles and engine code from `app/src/main/assets/tweaker/`. Domain tests live in `domain/src/test/kotlin/`; Android/Robolectric tests (including screenshot rendering) in `app/src/test/java/`.
+AndroidTweaker is a standalone Kotlin Android app with a Jetpack Compose Material 3 UI. There are two Gradle modules: `:domain` (pure Kotlin/JVM — models, policies, analysis, engine command and conf builders, legacy decoders) and `:app` (Android). In `app/src/main/java/com/c0d3h01/androidtweaker/`, `app/` holds navigation and the app shell, `feature/` holds screens and ViewModels (`home`, `battery`, `tune`, `device`, `settings`), `core/` holds infrastructure (`shell`, `engine`, `data`, `platform`, `automation`, `monitor`, `notify`, `di`, `common`), and `ui/` holds the design system (`theme`, `components`, `text`). Root Android components keep their 2.x class names. Read `docs/ARCHITECTURE.md` before adding a package. The APK bundles shell profiles and engine code from `app/src/main/assets/tweaker/`. Domain tests live in `domain/src/test/kotlin/`; Android/Robolectric tests (including screenshot rendering) in `app/src/test/java/`.
 
 ## Build, Test, and Run
 
@@ -29,7 +29,7 @@ The repository ships an installable build at `app/release/androidtweaker.apk`. E
 2. run `make release` to rebuild and stage the signed APK from source;
 3. commit the updated `app/release/androidtweaker.apk`.
 
-`make check-release` (also run in CI) fails when the committed APK's versionCode differs from the source. A version bump that lands on `main` publishes a stable release. See `docs/releasing.md`.
+`make check-release` (also run in CI) fails when the committed APK's versionCode differs from the source. A version bump that lands on `main` publishes a stable release. See *Releasing* in `CONTRIBUTING.md`.
 
 ## Commits and Pull Requests
 
