@@ -124,6 +124,7 @@ dependencies {
   implementation(libs.compose.foundation)
   implementation(libs.compose.animation)
   implementation(libs.compose.material3)
+  implementation(libs.androidx.graphics.shapes)
   implementation(libs.compose.material3.navigation.suite)
   implementation(libs.haze)
   implementation(libs.compose.material.icons)

@@ -24,32 +24,56 @@ val Mono = FontFamily(
 
 private val base = Typography()
 
+private fun TextStyle.inter(weight: FontWeight, tracking: Float? = null) =
+  copy(fontFamily = Inter, fontWeight = weight, letterSpacing = tracking?.sp ?: letterSpacing)
+
+/**
+ * Material 3 Expressive type scale: 15 baseline styles for running text and 15
+ * emphasized styles (one weight step heavier, tighter tracking) for editorial
+ * moments such as hero numbers, screen titles and calls to action.
+ */
 val AppTypography = Typography(
-  displayLarge = base.displayLarge.copy(fontFamily = Inter, fontWeight = FontWeight.Bold, letterSpacing = (-1.5).sp),
-  displayMedium = base.displayMedium.copy(fontFamily = Inter, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp),
-  displaySmall = base.displaySmall.copy(fontFamily = Inter, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp),
-  headlineLarge = base.headlineLarge.copy(fontFamily = Inter, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp),
-  headlineMedium = base.headlineMedium.copy(fontFamily = Inter, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.25).sp),
-  headlineSmall = base.headlineSmall.copy(fontFamily = Inter, fontWeight = FontWeight.SemiBold),
-  titleLarge = base.titleLarge.copy(fontFamily = Inter, fontWeight = FontWeight.SemiBold),
-  titleMedium = base.titleMedium.copy(fontFamily = Inter, fontWeight = FontWeight.SemiBold),
-  titleSmall = base.titleSmall.copy(fontFamily = Inter, fontWeight = FontWeight.Medium),
-  bodyLarge = base.bodyLarge.copy(fontFamily = Inter),
-  bodyMedium = base.bodyMedium.copy(fontFamily = Inter),
-  bodySmall = base.bodySmall.copy(fontFamily = Inter),
-  labelLarge = base.labelLarge.copy(fontFamily = Inter, fontWeight = FontWeight.SemiBold),
-  labelMedium = base.labelMedium.copy(fontFamily = Inter, fontWeight = FontWeight.Medium),
-  labelSmall = base.labelSmall.copy(fontFamily = Inter, fontWeight = FontWeight.Medium, letterSpacing = 0.8.sp),
+  displayLarge = base.displayLarge.inter(FontWeight.Medium, -1.5f),
+  displayMedium = base.displayMedium.inter(FontWeight.Medium, -1f),
+  displaySmall = base.displaySmall.inter(FontWeight.Medium, -0.5f),
+  headlineLarge = base.headlineLarge.inter(FontWeight.Medium, -0.5f),
+  headlineMedium = base.headlineMedium.inter(FontWeight.Medium, -0.25f),
+  headlineSmall = base.headlineSmall.inter(FontWeight.Medium),
+  titleLarge = base.titleLarge.inter(FontWeight.Medium),
+  titleMedium = base.titleMedium.inter(FontWeight.Medium),
+  titleSmall = base.titleSmall.inter(FontWeight.Medium),
+  bodyLarge = base.bodyLarge.inter(FontWeight.Normal),
+  bodyMedium = base.bodyMedium.inter(FontWeight.Normal),
+  bodySmall = base.bodySmall.inter(FontWeight.Normal),
+  labelLarge = base.labelLarge.inter(FontWeight.Medium),
+  labelMedium = base.labelMedium.inter(FontWeight.Medium),
+  labelSmall = base.labelSmall.inter(FontWeight.Medium, 0.6f),
+  displayLargeEmphasized = base.displayLarge.inter(FontWeight.Bold, -2f),
+  displayMediumEmphasized = base.displayMedium.inter(FontWeight.Bold, -1.5f),
+  displaySmallEmphasized = base.displaySmall.inter(FontWeight.Bold, -1f),
+  headlineLargeEmphasized = base.headlineLarge.inter(FontWeight.Bold, -0.75f),
+  headlineMediumEmphasized = base.headlineMedium.inter(FontWeight.Bold, -0.5f),
+  headlineSmallEmphasized = base.headlineSmall.inter(FontWeight.SemiBold, -0.25f),
+  titleLargeEmphasized = base.titleLarge.inter(FontWeight.SemiBold, -0.2f),
+  titleMediumEmphasized = base.titleMedium.inter(FontWeight.SemiBold),
+  titleSmallEmphasized = base.titleSmall.inter(FontWeight.SemiBold),
+  bodyLargeEmphasized = base.bodyLarge.inter(FontWeight.Medium),
+  bodyMediumEmphasized = base.bodyMedium.inter(FontWeight.Medium),
+  bodySmallEmphasized = base.bodySmall.inter(FontWeight.Medium),
+  labelLargeEmphasized = base.labelLarge.inter(FontWeight.SemiBold),
+  labelMediumEmphasized = base.labelMedium.inter(FontWeight.SemiBold),
+  labelSmallEmphasized = base.labelSmall.inter(FontWeight.SemiBold, 0.6f),
 )
 
 /**
  * Numbers use Inter's tabular figures so live values never jitter. The mono face
- * is reserved for the hero dial (the instrument) and for raw logs.
+ * is reserved for raw logs and kernel values.
  */
 object Readout {
   private const val TABULAR = "tnum, ss01"
-  val hero = TextStyle(fontFamily = Mono, fontWeight = FontWeight.SemiBold, fontSize = 64.sp, letterSpacing = (-3).sp)
-  val large = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 30.sp, letterSpacing = (-0.8).sp, fontFeatureSettings = TABULAR)
+  val hero = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 76.sp, lineHeight = 80.sp, letterSpacing = (-3).sp, fontFeatureSettings = TABULAR)
+  val large = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 32.sp, letterSpacing = (-0.8).sp, fontFeatureSettings = TABULAR)
+  val tile = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-0.5).sp, fontFeatureSettings = TABULAR)
   val medium = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, letterSpacing = (-0.3).sp, fontFeatureSettings = TABULAR)
   val small = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 14.sp, fontFeatureSettings = TABULAR)
   val code = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 17.sp)
