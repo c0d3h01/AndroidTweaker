@@ -12,17 +12,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.ui.theme.Motion
 
-/** The standard grouped surface. Clickable cards get a spring press and haptic tick. */
+/**
+ * The standard grouped surface. Depth comes from the surface-container ladder, not
+ * shadows; clickable cards squish on a spring and tick a haptic.
+ */
 @Composable
 fun AppCard(
   modifier: Modifier = Modifier,
   onClick: (() -> Unit)? = null,
   container: Color = MaterialTheme.colorScheme.surfaceContainer,
   contentPadding: PaddingValues = PaddingValues(20.dp),
+  shape: Shape = MaterialTheme.shapes.large,
   content: @Composable ColumnScope.() -> Unit,
 ) {
   val colors = CardDefaults.cardColors(containerColor = container)
@@ -37,8 +42,8 @@ fun AppCard(
         haptic(HapticFeedbackType.ContextClick)
         onClick()
       },
-      modifier = modifier.fillMaxWidth().pressScale(interaction, 0.98f).animateContentSize(Motion.size),
-      shape = MaterialTheme.shapes.large,
+      modifier = modifier.fillMaxWidth().pressScale(interaction, 0.97f).animateContentSize(Motion.size),
+      shape = shape,
       colors = colors,
       interactionSource = interaction,
       content = inner,
@@ -46,7 +51,7 @@ fun AppCard(
   } else {
     Card(
       modifier = modifier.fillMaxWidth().animateContentSize(Motion.size),
-      shape = MaterialTheme.shapes.large,
+      shape = shape,
       colors = colors,
       content = inner,
     )

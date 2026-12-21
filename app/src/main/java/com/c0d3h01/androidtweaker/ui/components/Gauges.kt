@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.c0d3h01.androidtweaker.ui.theme.LocalReduceMotion
 import com.c0d3h01.androidtweaker.ui.theme.Motion
 import kotlin.math.cos
 import kotlin.math.sin
@@ -52,7 +53,8 @@ fun DialGauge(
   val track = MaterialTheme.colorScheme.surfaceContainerHighest
   val tick = MaterialTheme.colorScheme.outlineVariant
   val pulse = rememberInfiniteTransition(label = "pulse")
-  val glow by pulse.animateFloat(0.15f, 0.45f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "glow")
+  val breathing by pulse.animateFloat(0.15f, 0.45f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "glow")
+  val glow = if (LocalReduceMotion.current) 0.3f else breathing
   Box(modifier.size(size), contentAlignment = Alignment.Center) {
     Canvas(Modifier.size(size)) {
       val strokePx = stroke.toPx()
@@ -109,15 +111,25 @@ fun RingGauge(fraction: Float?, color: Color, modifier: Modifier = Modifier, siz
   }
 }
 
-/** Rounded horizontal meter with a sprung fill. */
+/**
+ * Material 3 Expressive linear meter: a thick rounded active bar, a gap, the
+ * remaining track, and a stop dot marking the end of the scale.
+ */
 @Composable
-fun LinearMeter(fraction: Float?, color: Color, modifier: Modifier = Modifier, height: Dp = 8.dp) {
+fun LinearMeter(fraction: Float?, color: Color, modifier: Modifier = Modifier, height: Dp = 10.dp) {
   val value by animateFloatAsState((fraction ?: 0f).coerceIn(0f, 1f), Motion.gauge(), label = "meter")
   val tint by animateColorAsState(color, Motion.effects(), label = "meterColor")
   val track = MaterialTheme.colorScheme.surfaceContainerHighest
   Canvas(modifier.fillMaxWidth().height(height)) {
-    val r = CornerRadius(this.size.height / 2)
-    drawRoundRect(track, cornerRadius = r)
-    if (value > 0f) drawRoundRect(tint, size = Size(this.size.width * value, this.size.height), cornerRadius = r)
+    val h = this.size.height
+    val r = CornerRadius(h / 2)
+    val gap = 4.dp.toPx()
+    val active = this.size.width * value
+    val trackStart = if (value > 0f) (active + gap).coerceAtMost(this.size.width) else 0f
+    if (trackStart < this.size.width) {
+      drawRoundRect(track, topLeft = Offset(trackStart, 0f), size = Size(this.size.width - trackStart, h), cornerRadius = r)
+      drawCircle(tint, radius = h * 0.2f, center = Offset(this.size.width - h / 2, h / 2))
+    }
+    if (value > 0f) drawRoundRect(tint, size = Size(active.coerceAtLeast(h), h), cornerRadius = r)
   }
 }

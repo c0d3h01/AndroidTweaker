@@ -1,6 +1,7 @@
 package com.c0d3h01.androidtweaker.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -43,15 +44,27 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.draw.clip
+import androidx.graphics.shapes.RoundedPolygon
 import com.c0d3h01.androidtweaker.ui.theme.Motion
 import com.c0d3h01.androidtweaker.ui.theme.Readout
 
-/** Tinted rounded icon used as the leading element of rows and tiles. */
+/**
+ * Leading icon for rows and cards: the icon sits in a tinted expressive silhouette
+ * (a nine-sided cookie by default) rather than a plain rounded square.
+ */
 @Composable
-fun IconBadge(icon: ImageVector, tint: Color = MaterialTheme.colorScheme.primary, modifier: Modifier = Modifier) {
-  Surface(shape = MaterialTheme.shapes.small, color = tint.copy(alpha = 0.14f), modifier = modifier.size(40.dp)) {
-    Box(contentAlignment = Alignment.Center) { Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp)) }
-  }
+fun IconBadge(
+  icon: ImageVector,
+  tint: Color = MaterialTheme.colorScheme.primary,
+  modifier: Modifier = Modifier,
+  shape: RoundedPolygon = Silhouette.Cookie,
+) {
+  ShapedIcon(icon, modifier, shape = shape, container = tint.copy(alpha = 0.16f), content = tint, size = 40.dp, iconSize = 22.dp)
 }
 
 /** Full-row switch with title, description and optional badge; the whole row toggles. */
@@ -86,14 +99,14 @@ fun SwitchRow(
     }
     Column(Modifier.weight(1f)) {
       Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f, fill = false))
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f, fill = false))
         if (badge != null) {
           Spacer(Modifier.width(8.dp))
           StatusPill(badge, MaterialTheme.colorScheme.tertiary)
         }
       }
       if (description != null) {
-        Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
       }
     }
     Spacer(Modifier.width(12.dp))
@@ -137,11 +150,11 @@ fun NavRow(
       Spacer(Modifier.width(16.dp))
     }
     Column(Modifier.weight(1f)) {
-      Text(title, style = MaterialTheme.typography.titleSmall)
-      if (description != null) Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+      Text(title, style = MaterialTheme.typography.titleMedium)
+      if (description != null) Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (value != null) {
-      Text(value, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+      Text(value, style = MaterialTheme.typography.labelLargeEmphasized, color = MaterialTheme.colorScheme.primary, maxLines = 1)
       Spacer(Modifier.width(4.dp))
     }
     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -158,13 +171,36 @@ fun InfoRow(label: String, value: String, modifier: Modifier = Modifier, valueCo
   }
 }
 
-@Composable
-fun RowDivider() = HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+/** True inside a [RowGroup], where dividers become gaps between list segments. */
+internal val LocalSegmented = staticCompositionLocalOf { false }
 
-/** A card of rows separated by inset dividers. */
+/**
+ * Separates rows. Inside a [RowGroup] it opens a thin gap to the page so each row
+ * reads as its own segment; elsewhere it is an inset hairline.
+ */
+@Composable
+fun RowDivider() {
+  if (LocalSegmented.current) {
+    Spacer(Modifier.fillMaxWidth().height(3.dp).background(MaterialTheme.colorScheme.surface))
+  } else {
+    HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+  }
+}
+
+/**
+ * A segmented list: rows share one container with large outer corners and are
+ * split by small gaps, the Material 3 Expressive list treatment.
+ */
 @Composable
 fun RowGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-  AppCard(modifier = modifier, contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 6.dp)) { content() }
+  Column(
+    modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+      .background(MaterialTheme.colorScheme.surfaceContainer)
+      .animateContentSize(Motion.size)
+      .padding(vertical = 4.dp),
+  ) {
+    CompositionLocalProvider(LocalSegmented provides true) { content() }
+  }
 }
 
 /** Small capsule label. */
@@ -178,14 +214,14 @@ fun StatusPill(text: String, color: Color, modifier: Modifier = Modifier, dot: B
   }
 }
 
-/** Section title above a group. */
+/** Section title above a group: emphasized and tinted so sections scan quickly. */
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, trailing: @Composable RowScope.() -> Unit = {}) {
   Row(
-    modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = 4.dp, end = 4.dp, top = 12.dp, bottom = 2.dp).semantics { heading() },
+    modifier.fillMaxWidth().heightIn(min = 44.dp).padding(start = 8.dp, end = 4.dp, top = 16.dp, bottom = 2.dp).semantics { heading() },
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+    Text(title, style = MaterialTheme.typography.titleSmallEmphasized, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
     trailing()
   }
 }

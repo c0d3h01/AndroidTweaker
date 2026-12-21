@@ -33,10 +33,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.c0d3h01.androidtweaker.ui.theme.LocalReduceMotion
 
-/** Live indicator: a dot with an expanding halo. */
+/** Live indicator: a dot with an expanding halo (a still dot when animations are off). */
 @Composable
 fun PulsingDot(color: Color, size: Dp = 8.dp) {
+  if (LocalReduceMotion.current) {
+    Box(Modifier.size(size).clip(CircleShape).background(color))
+    return
+  }
   val t = rememberInfiniteTransition(label = "dot")
   val halo by t.animateFloat(1f, 2.4f, infiniteRepeatable(tween(1200), RepeatMode.Restart), label = "halo")
   val alpha by t.animateFloat(0.5f, 0f, infiniteRepeatable(tween(1200), RepeatMode.Restart), label = "haloAlpha")
@@ -65,11 +70,9 @@ fun EmptyState(
   onAction: (() -> Unit)? = null,
 ) {
   Column(modifier.fillMaxWidth().padding(vertical = 32.dp, horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-    Box(Modifier.size(72.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
-      Icon(icon, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(34.dp))
-    }
-    Spacer(Modifier.height(16.dp))
-    Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+    ShapedIcon(icon, shape = Silhouette.SoftBurst, size = 88.dp, iconSize = 36.dp)
+    Spacer(Modifier.height(20.dp))
+    Text(title, style = MaterialTheme.typography.titleLargeEmphasized, textAlign = TextAlign.Center)
     if (body != null) {
       Spacer(Modifier.height(6.dp))
       Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)

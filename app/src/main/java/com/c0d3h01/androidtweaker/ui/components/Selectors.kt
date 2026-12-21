@@ -20,6 +20,13 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ToggleButton
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -36,7 +43,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.ui.theme.Motion
 
-/** iOS-style segmented control with a sprung sliding thumb. */
+/**
+ * Single choice as a Material 3 Expressive connected button group: the checked
+ * button fills with the primary color and morphs to a full pill while its
+ * neighbours keep their inner corners tight.
+ */
 @Composable
 fun SegmentedControl(
   options: List<String>,
@@ -46,31 +57,34 @@ fun SegmentedControl(
   enabled: Boolean = true,
 ) {
   val haptic = rememberHaptic()
-  BoxWithConstraints(
-    modifier.fillMaxWidth().height(44.dp).clip(CircleShape)
-      .background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(4.dp),
+  Row(
+    modifier.fillMaxWidth().selectableGroup(),
+    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
   ) {
-    val segment = maxWidth / options.size
-    val offset by animateDpAsState(segment * selected.coerceAtLeast(0), Motion.spatial(), label = "thumb")
-    if (selected >= 0) {
-      Box(Modifier.offset(x = offset).width(segment).fillMaxHeight().clip(CircleShape).background(MaterialTheme.colorScheme.primary))
-    }
-    Row(Modifier.fillMaxWidth().selectableGroup()) {
-      options.forEachIndexed { index, label ->
-        val active = index == selected
-        val color by animateColorAsState(
-          if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, Motion.effects(), label = "seg",
+    options.forEachIndexed { index, label ->
+      val active = index == selected
+      ToggleButton(
+        checked = active,
+        onCheckedChange = {
+          if (!active) haptic(HapticFeedbackType.SegmentTick)
+          onSelect(index)
+        },
+        enabled = enabled,
+        shapes = when (index) {
+          0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+          options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+          else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+        },
+        contentPadding = PaddingValues(horizontal = 8.dp),
+        modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics {
+          role = Role.Tab
+          this.selected = active
+        },
+      ) {
+        Text(
+          label, style = if (active) MaterialTheme.typography.labelLargeEmphasized else MaterialTheme.typography.labelLarge,
+          maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        Box(
-          Modifier.weight(1f).fillMaxHeight().clip(CircleShape)
-            .selectable(active, enabled = enabled, role = Role.Tab) {
-              haptic(HapticFeedbackType.SegmentTick)
-              onSelect(index)
-            },
-          contentAlignment = Alignment.Center,
-        ) {
-          Text(label, style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
       }
     }
   }

@@ -19,9 +19,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.graphics.shapes.RoundedPolygon
 import com.c0d3h01.androidtweaker.ui.theme.Readout
 
-/** A compact instrument: icon, caption and a rolling monospaced value. */
+/** A compact instrument: shaped icon, caption and a large rolling tabular value. */
 @Composable
 fun StatTile(
   label: String,
@@ -29,17 +30,26 @@ fun StatTile(
   icon: ImageVector,
   modifier: Modifier = Modifier,
   tint: Color = MaterialTheme.colorScheme.primary,
+  shape: RoundedPolygon = Silhouette.Cookie4,
   onClick: (() -> Unit)? = null,
   footer: @Composable (() -> Unit)? = null,
 ) {
-  AppCard(modifier = modifier, onClick = onClick, contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
+  AppCard(
+    modifier = modifier, onClick = onClick, container = MaterialTheme.colorScheme.surfaceContainerLow,
+    contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), shape = MaterialTheme.shapes.medium,
+  ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-      Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
-      Spacer(Modifier.size(8.dp))
-      Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+      ShapedIcon(icon, shape = shape, container = tint.copy(alpha = 0.16f), content = tint, size = 32.dp, iconSize = 18.dp)
+      Spacer(Modifier.size(10.dp))
+      Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
-    Spacer(Modifier.height(10.dp))
-    RollingText(value, Readout.medium)
+    Spacer(Modifier.height(14.dp))
+    // Numbers roll in the large tabular face; words (states, networks) wrap instead of clipping.
+    if (value.any { it.isDigit() }) {
+      RollingText(value, Readout.tile)
+    } else {
+      Text(value, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
     if (footer != null) {
       Spacer(Modifier.height(8.dp))
       footer()
@@ -67,4 +77,4 @@ fun TileGrid(tiles: List<@Composable (Modifier) -> Unit>, modifier: Modifier = M
 
 @Composable
 fun Caption(text: String, modifier: Modifier = Modifier) =
-  Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier.padding(horizontal = 4.dp))
+  Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier.padding(horizontal = 8.dp))
