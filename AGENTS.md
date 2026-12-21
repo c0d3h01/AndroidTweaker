@@ -29,7 +29,7 @@ The repository ships an installable build at `app/release/androidtweaker.apk`. E
 2. run `make release` to rebuild and stage the signed APK from source;
 3. commit the updated `app/release/androidtweaker.apk`.
 
-`make check-release` (also run in CI) fails when the committed APK's versionCode differs from the source. Publishing follows the release branch: `main` publishes stable releases and `beta` publishes opt-in prereleases. See `docs/releasing.md`.
+`make check-release` (also run in CI) fails when the committed APK's versionCode differs from the source. A version bump that lands on `main` publishes a stable release. See `docs/releasing.md`.
 
 ## Commits and Pull Requests
 

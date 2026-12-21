@@ -3,7 +3,7 @@ name: Android checks
 on:
   pull_request:
   push:
-    branches: [main, beta]
+    branches: [main]
 
 permissions:
   contents: read
@@ -21,14 +21,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
         run: |
-          case "$TARGET_BRANCH" in
-            main|beta)
-              history="$RUNNER_TEMP/androidtweaker-release-history.jsonl"
-              gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-                --jq '.[] | {tag_name, draft, prerelease, assets: [.assets[] | {name}]} | @json' > "$history"
-              python3 scripts/release-channel.py "$TARGET_BRANCH" --published < "$history"
-              ;;
-          esac
+          if [ "$TARGET_BRANCH" = main ]; then
+            history="$RUNNER_TEMP/androidtweaker-release-history.jsonl"
+            gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+              --jq '.[] | {tag_name, draft, prerelease, assets: [.assets[] | {name}]} | @json' > "$history"
+            python3 scripts/release-channel.py --published < "$history"
+          fi
       - name: Test release rules
         run: python3 scripts/test-release-channel.py
       - uses: actions/setup-java@v6

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for release branch policy and the shared Android build sequence."""
+"""Tests for the release version policy."""
 
 import json
 import os
@@ -12,23 +12,23 @@ import unittest
 SCRIPT = Path(__file__).with_name("release-channel.py").resolve()
 
 
-def release(version, code, beta=False, draft=False):
+def release(version, code, prerelease=False, draft=False):
     return {
         "tag_name": f"v{version}",
-        "prerelease": beta,
+        "prerelease": prerelease,
         "draft": draft,
         "assets": [{"name": f"androidtweaker-{version}-build.{code}.apk"}],
     }
 
 
 class ReleaseChannelTest(unittest.TestCase):
-    def resolve(self, branch, version, code, *published):
+    def resolve(self, version, code, *published):
         with TemporaryDirectory() as folder:
             gradle = Path(folder, "app", "build.gradle.kts")
             gradle.parent.mkdir()
             gradle.write_text(f'versionName = "{version}"\nversionCode = {code}\n')
             return subprocess.run(
-                [sys.executable, str(SCRIPT), branch, "--published"],
+                [sys.executable, str(SCRIPT), "--published"],
                 cwd=folder,
                 env={key: value for key, value in os.environ.items() if key != "GITHUB_OUTPUT"},
                 input="\n".join(map(json.dumps, published)),
@@ -36,30 +36,29 @@ class ReleaseChannelTest(unittest.TestCase):
                 text=True,
             )
 
-    def test_beta_only_publishes_from_beta(self):
-        result = self.resolve("beta", "3.3.0-beta.2", 329, release("3.3.0-beta.1", 328, beta=True))
+    def test_stable_release_outputs(self):
+        result = self.resolve("3.5.0", 345, release("3.4.3", 344))
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("prerelease=true", result.stdout)
-        self.assertIn("apk=androidtweaker-3.3.0-beta.2-build.329.apk", result.stdout)
-        self.assertNotEqual(self.resolve("main", "3.3.0-beta.2", 329).returncode, 0)
-        self.assertIn("skip=true", self.resolve("beta", "3.3.0", 330).stdout)
+        self.assertIn("tag=v3.5.0", result.stdout)
+        self.assertIn("skip=false", result.stdout)
+        self.assertIn("apk=androidtweaker-3.5.0-build.345.apk", result.stdout)
 
-    def test_stable_promotion_requires_a_fresh_build_number(self):
-        previous = release("3.3.0-beta.2", 329, beta=True)
-        self.assertIn("exceed 329", self.resolve("main", "3.3.0", 329, previous).stderr)
-        self.assertIn("skip=false", self.resolve("main", "3.3.0", 330, previous).stdout)
+    def test_old_beta_build_numbers_still_count(self):
+        previous = release("3.4.2-beta.1", 342, prerelease=True)
+        self.assertIn("exceed 342", self.resolve("3.4.2", 342, previous).stderr)
+        self.assertIn("skip=false", self.resolve("3.4.2", 343, previous).stdout)
 
-    def test_beta_cannot_publish_behind_stable(self):
-        result = self.resolve("beta", "3.3.0-beta.4", 331, release("3.3.0", 330))
-        self.assertIn("newer than v3.3.0", result.stderr)
+    def test_cannot_publish_behind_stable(self):
+        self.assertIn("newer than v3.4.3", self.resolve("3.4.1", 345, release("3.4.3", 344)).stderr)
 
     def test_published_version_is_immutable_and_drafts_are_explicit(self):
-        self.assertIn("skip=true", self.resolve("main", "3.3.0", 330, release("3.3.0", 330)).stdout)
-        self.assertIn("already has a draft", self.resolve("main", "3.3.0", 330, release("3.3.0", 330, draft=True)).stderr)
+        self.assertIn("skip=true", self.resolve("3.3.0", 330, release("3.3.0", 330)).stdout)
+        self.assertIn("already has a draft", self.resolve("3.3.0", 330, release("3.3.0", 330, draft=True)).stderr)
+        self.assertIn("marked as a prerelease", self.resolve("3.3.0", 330, release("3.3.0", 330, prerelease=True)).stderr)
 
-    def test_malformed_versions_are_rejected(self):
-        self.assertNotEqual(self.resolve("beta", "3.3.0-beta.01", 330).returncode, 0)
-        self.assertNotEqual(self.resolve("beta", "3.3.0-rc.1", 330).returncode, 0)
+    def test_prerelease_and_malformed_versions_are_rejected(self):
+        for version in ("3.3.0-beta.1", "3.3.0-rc.1", "3.3"):
+            self.assertNotEqual(self.resolve(version, 330).returncode, 0, version)
 
 
 if __name__ == "__main__":
