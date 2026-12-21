@@ -19,8 +19,14 @@ doctor: ## Check toolchain (JDK 17+, Gradle 9.9, Android SDK 37.2)
 	@test -d "$$ANDROID_HOME/platforms/android-37.2" || (echo "Install Android SDK Platform 37.2 (sdkmanager \"platforms;android-37.2\")"; exit 1)
 	@echo "toolchain OK"
 
-test: ## Run the JVM unit tests (pure domain + app)
+test: ## Quick JVM unit tests: domain logic and app code, no screen rendering
+	$(GRADLEW) :domain:test :app:testDebugUnitTest -PquickTests
+
+test-ui: ## All JVM tests, including screen rendering and navigation checks (as CI runs them)
 	$(GRADLEW) :domain:test :app:testDebugUnitTest
+
+docs-screenshots: ## Render the README and docs images into app/build/outputs/roborazzi/docs
+	$(GRADLEW) :app:testDebugUnitTest --tests '*.DocsScreenshotTest' -PdocsScreenshots
 
 debug: ## Build debug APK
 	$(GRADLEW) :app:assembleDebug
@@ -52,9 +58,11 @@ test-shell: lint-shell ## Test charging policy against simulated device files
 	sh app/src/test/shell/features_test.sh
 	sh app/src/test/shell/freq_test.sh
 
-check: test test-shell ## JVM tests, shell syntax, and charging policy
+check: test test-shell ## Quick JVM tests, shell syntax, and charging policy
+
+check-all: test-ui test-shell ## Everything CI runs: all JVM tests (with screen rendering) and shell checks
 
 clean: ## Remove build outputs
 	$(GRADLEW) clean
 
-.PHONY: help doctor test debug release check-release install-doctor verify install lint-shell test-shell check clean
+.PHONY: help doctor test test-ui docs-screenshots check-all debug release check-release install-doctor verify install lint-shell test-shell check clean

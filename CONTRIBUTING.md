@@ -8,7 +8,8 @@ JDK 17 or newer and an Android SDK with platform `android-37.2`. Set `JAVA_HOME`
 
 ```sh
 make doctor   # toolchain check
-make check    # domain + app JVM tests, screenshot rendering, shell checks
+make check    # quick domain + app JVM tests and shell checks
+make check-all  # adds screen rendering and navigation tests (run by CI)
 make debug    # debug APK
 ```
 

@@ -30,4 +30,4 @@ KEY_PASSWORD=your-key-password
 
 ## Verification
 
-Run `make check` for domain and app JVM tests (including screenshot rendering), shell syntax and the simulated charging policy. On a device: confirm the 2.x settings and history survive an in-place upgrade; the Device screen loads without a privilege prompt; the monitor notification and Pause action work in the background; privileged changes apply with root and are refused cleanly for Shizuku (ADB); reboot reapply works with direct root.
+Run `make check` for the quick domain and app JVM tests, shell syntax and the simulated charging policy, and `make check-all` to add the screen rendering tests that CI runs. On a device: confirm the 2.x settings and history survive an in-place upgrade; the Device screen loads without a privilege prompt; the monitor notification and Pause action work in the background; privileged changes apply with root and are refused cleanly for Shizuku (ADB); reboot reapply works with direct root.

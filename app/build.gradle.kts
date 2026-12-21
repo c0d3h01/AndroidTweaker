@@ -75,6 +75,15 @@ android {
       it.systemProperty("robolectric.graphicsMode", "NATIVE")
       it.systemProperty("roborazzi.test.record", System.getProperty("roborazzi.test.record") ?: "true")
       it.maxHeapSize = "2g"
+      // `-PquickTests` (make check) skips the Robolectric tests that render screens or load
+      // other Android versions; each needs a few hundred MB of Android system images on first run.
+      if (providers.gradleProperty("quickTests").isPresent) {
+        it.exclude("**/screenshots/**", "**/SplashScreenTest*")
+      }
+      // README and docs images are only rendered on request (make docs-screenshots).
+      if (!providers.gradleProperty("docsScreenshots").isPresent) {
+        it.exclude("**/DocsScreenshotTest*")
+      }
     }
   }
 }

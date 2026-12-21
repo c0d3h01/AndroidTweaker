@@ -10,7 +10,7 @@ Set `JAVA_HOME` to JDK 17 or newer and `ANDROID_HOME` to an SDK with platform `a
 
 - `make doctor` checks the local toolchain.
 - `make debug` builds the debug APK. Run `./gradlew :app:installDebug` with an ADB-connected device, then launch AndroidTweaker.
-- `make check` runs JVM unit tests and checks the bundled scripts with `sh -n`.
+- `make check` runs the quick JVM unit tests and checks the bundled scripts with `sh -n`. `make check-all` adds the Robolectric screen rendering tests, as CI does, and `make docs-screenshots` renders the README images.
 - `make release` stages a signed APK at `app/release/androidtweaker.apk`. `make install` builds and installs that release.
 
 ## Coding Style
@@ -19,7 +19,7 @@ Use two-space indentation in Kotlin sources and shell scripts. Use PascalCase fo
 
 ## Testing
 
-Use JUnit 4 and name test classes `*Test`, such as `ProfileTest`. Put tests for pure logic in `:domain`. Run the full JVM suite with `make test` or filter with `./gradlew :domain:test --tests '*.ProfileTest'`. `ScreenshotTest` renders key screens to `app/build/outputs/roborazzi/` with Robolectric. Add regression tests for behavior changes. No numeric coverage threshold is configured. For engine or boot changes, verify profile application, denied-root handling, and reboot reapplication on a rooted test device. Bump `TweakEngine.ENGINE_VERSION` when bundled scripts change so existing installs refresh their extracted copy.
+Use JUnit 4 and name test classes `*Test`, such as `ProfileTest`. Put tests for pure logic in `:domain`. Run the quick JVM suite with `make test` (or everything with `make test-ui`) or filter with `./gradlew :domain:test --tests '*.ProfileTest'`. `ScreenshotTest` renders key screens to `app/build/outputs/roborazzi/` with Robolectric; it runs in CI and `make check-all`, not in `make check`. Add regression tests for behavior changes. No numeric coverage threshold is configured. For engine or boot changes, verify profile application, denied-root handling, and reboot reapplication on a rooted test device. Bump `TweakEngine.ENGINE_VERSION` when bundled scripts change so existing installs refresh their extracted copy.
 
 ## Release APK
 

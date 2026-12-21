@@ -74,7 +74,8 @@ Kotlin · Jetpack Compose Material 3 · Hilt · DataStore · Room · WorkManager
 
 ```sh
 make doctor     # check JDK 17+ and Android SDK platform 37.2
-make check      # domain + app tests (including screenshot rendering) and shell checks
+make check      # quick domain + app tests and shell checks
+make check-all  # everything CI runs, including screen rendering
 make debug      # build app/build/outputs/apk/debug/app-debug.apk
 make release    # build and stage the signed app/release/androidtweaker.apk
 ```
