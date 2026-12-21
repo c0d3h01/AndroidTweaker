@@ -97,7 +97,10 @@ fun DialGauge(
   }
 }
 
-/** Compact ring for tiles and lists. */
+/**
+ * Compact ring in the Material 3 Expressive style: the active arc and the
+ * remaining track are separate rounded strokes with a gap between them.
+ */
 @Composable
 fun RingGauge(fraction: Float?, color: Color, modifier: Modifier = Modifier, size: Dp = 44.dp, stroke: Dp = 5.dp) {
   val value by animateFloatAsState((fraction ?: 0f).coerceIn(0f, 1f), Motion.gauge(), label = "ring")
@@ -106,8 +109,19 @@ fun RingGauge(fraction: Float?, color: Color, modifier: Modifier = Modifier, siz
   Canvas(modifier.size(size)) {
     val s = stroke.toPx()
     val arc = Size(this.size.width - s, this.size.height - s)
-    drawArc(track, -90f, 360f, false, Offset(s / 2, s / 2), arc, style = Stroke(s))
-    drawArc(tint, -90f, 360f * value, false, Offset(s / 2, s / 2), arc, style = Stroke(s, cap = StrokeCap.Round))
+    val topLeft = Offset(s / 2, s / 2)
+    // Round caps extend each stroke, so the visible gap needs the cap width on top of the spacing.
+    val gapDegrees = Math.toDegrees(((s + 4.dp.toPx()) / (arc.width / 2)).toDouble()).toFloat()
+    val sweep = 360f * value
+    when {
+      value <= 0f -> drawArc(track, -90f, 360f, false, topLeft, arc, style = Stroke(s))
+      value >= 1f -> drawArc(tint, -90f, 360f, false, topLeft, arc, style = Stroke(s))
+      else -> {
+        val trackSweep = 360f - sweep - gapDegrees * 2
+        if (trackSweep > 0f) drawArc(track, -90f + sweep + gapDegrees, trackSweep, false, topLeft, arc, style = Stroke(s, cap = StrokeCap.Round))
+        drawArc(tint, -90f, sweep, false, topLeft, arc, style = Stroke(s, cap = StrokeCap.Round))
+      }
+    }
   }
 }
 

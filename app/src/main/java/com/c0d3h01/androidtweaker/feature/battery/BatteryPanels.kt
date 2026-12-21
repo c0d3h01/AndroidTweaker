@@ -58,6 +58,7 @@ import com.c0d3h01.androidtweaker.ui.components.StatusPill
 import com.c0d3h01.androidtweaker.ui.components.TileGrid
 import com.c0d3h01.androidtweaker.ui.components.VSpace
 import com.c0d3h01.androidtweaker.ui.text.label
+import com.c0d3h01.androidtweaker.ui.components.Silhouette
 import com.c0d3h01.androidtweaker.ui.theme.LocalSignals
 import com.c0d3h01.androidtweaker.ui.theme.Readout
 import java.util.Locale
@@ -98,8 +99,8 @@ internal fun LivePanel(state: BatteryUiState) {
   }
   TileGrid(
     listOf(
-      { m -> StatTile(stringResource(R.string.battery_drain_screen_on), rate(state.drainOn), Icons.Rounded.PhoneAndroid, m) },
-      { m -> StatTile(stringResource(R.string.battery_drain_screen_off), rate(state.drainOff), Icons.Rounded.Bedtime, m, tint = MaterialTheme.colorScheme.secondary) },
+      { m -> StatTile(stringResource(R.string.battery_drain_screen_on), rate(state.drainOn), Icons.Rounded.PhoneAndroid, m, shape = Silhouette.Pill) },
+      { m -> StatTile(stringResource(R.string.battery_drain_screen_off), rate(state.drainOff), Icons.Rounded.Bedtime, m, tint = MaterialTheme.colorScheme.secondary, shape = Silhouette.Arch) },
     ),
   )
 }
@@ -114,11 +115,11 @@ internal fun HealthPanel(state: BatteryUiState) {
     health.percent!! >= 65 -> signals.warn
     else -> signals.bad
   }
-  AppCard {
+  AppCard(container = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.extraLarge) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-      RingGauge(health?.percent?.div(100f), color, size = 96.dp, stroke = 10.dp)
+      RingGauge(health?.percent?.div(100f), color, size = 104.dp, stroke = 12.dp)
       Column(Modifier.weight(1f).padding(start = 20.dp)) {
-        Text(stringResource(R.string.battery_health), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.battery_health), style = MaterialTheme.typography.titleMediumEmphasized, color = MaterialTheme.colorScheme.onSurfaceVariant)
         RollingText(health?.percent?.let { "$it%" } ?: "—", Readout.large)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
           if (health != null) {
@@ -258,16 +259,17 @@ private fun SessionCard(s: BatterySession) {
   val context = LocalContext.current
   val signals = LocalSignals.current
   var open by remember { mutableStateOf(false) }
-  AppCard(onClick = { open = !open }, contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
+  AppCard(onClick = { open = !open }, container = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.medium, contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
       IconBadge(
         if (s.charging) Icons.Rounded.BatteryChargingFull else Icons.Rounded.BatteryStd,
         if (s.charging) signals.charge else MaterialTheme.colorScheme.secondary,
+        shape = if (s.charging) Silhouette.SoftBurst else Silhouette.Pill,
       )
       Column(Modifier.weight(1f).padding(start = 14.dp)) {
         Text(
           stringResource(if (s.charging) R.string.battery_session_charge else R.string.battery_session_discharge, s.startLevel, s.endLevel),
-          style = MaterialTheme.typography.titleSmall,
+          style = MaterialTheme.typography.titleMediumEmphasized,
         )
         Text(
           "${TimeText.dateClock(context, s.start)} · ${formatDuration(s.durationMs)}",

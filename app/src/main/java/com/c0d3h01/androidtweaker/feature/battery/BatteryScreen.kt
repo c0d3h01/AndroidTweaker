@@ -1,6 +1,17 @@
 package com.c0d3h01.androidtweaker.feature.battery
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import com.c0d3h01.androidtweaker.ui.components.Silhouette
+import com.c0d3h01.androidtweaker.ui.theme.AppShape
+import com.c0d3h01.androidtweaker.ui.theme.LocalReduceMotion
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -52,7 +63,6 @@ import com.c0d3h01.androidtweaker.domain.battery.formatTemp
 import com.c0d3h01.androidtweaker.domain.battery.formatVoltage
 import com.c0d3h01.androidtweaker.ui.components.AppCard
 import com.c0d3h01.androidtweaker.ui.components.Caption
-import com.c0d3h01.androidtweaker.ui.components.DialGauge
 import com.c0d3h01.androidtweaker.ui.components.RollingText
 import com.c0d3h01.androidtweaker.ui.components.RowGroup
 import com.c0d3h01.androidtweaker.ui.components.ScreenScaffold
@@ -137,8 +147,8 @@ fun BatteryContent(state: BatteryUiState, onOpenAlerts: () -> Unit, model: Batte
         targetState = tab,
         transitionSpec = {
           val forward = targetState.ordinal > initialState.ordinal
-          (slideInHorizontally(Motion.offset) { w -> if (forward) w / 3 else -w / 3 } + fadeIn(Motion.effects()))
-            .togetherWith(slideOutHorizontally(Motion.offset) { w -> if (forward) -w / 3 else w / 3 } + fadeOut(Motion.effects()))
+          (slideInHorizontally(Motion.offset) { w -> if (forward) w / 4 else -w / 4 } + fadeIn(Motion.effects()))
+            .togetherWith(slideOutHorizontally(Motion.offset) { w -> if (forward) -w / 4 else w / 4 } + fadeOut(Motion.effectsFast()))
         },
         label = "batteryTab",
       ) { current ->
@@ -167,35 +177,46 @@ internal fun levelColor(reading: BatteryReading?): Color {
   }
 }
 
+/**
+ * The hero: a large expressive progress ring. While the phone charges the active
+ * arc turns into a travelling wave, so the ring itself shows energy flowing in;
+ * on battery it is a calm, flat arc.
+ */
 @Composable
 private fun BatteryHero(state: BatteryUiState) {
   val reading = state.reading
-  AppCard(container = MaterialTheme.colorScheme.surfaceContainerLow) {
+  val colors = MaterialTheme.colorScheme
+  val density = LocalDensity.current
+  val charging = reading?.isCharging == true
+  val level by animateFloatAsState((reading?.level ?: 0) / 100f, Motion.gauge(), label = "heroLevel")
+  val tint by animateColorAsState(levelColor(reading), MaterialTheme.motionScheme.defaultEffectsSpec(), label = "heroTint")
+  val wave by animateFloatAsState(if (charging && !LocalReduceMotion.current) 1f else 0f, MaterialTheme.motionScheme.slowEffectsSpec(), label = "heroWave")
+  AppCard(container = colors.surfaceContainerHigh, shape = AppShape.hero) {
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-      val dial = minOf(maxWidth * 0.72f, 260.dp)
-      DialGauge(
-        fraction = reading?.level?.div(100f),
-        color = levelColor(reading),
-        live = reading?.isCharging == true,
-        size = dial,
-        modifier = Modifier.semantics(mergeDescendants = true) {},
-      ) {
+      val dial = minOf(maxWidth * 0.78f, 264.dp)
+      Box(Modifier.size(dial).semantics(mergeDescendants = true) {}, contentAlignment = Alignment.Center) {
+        CircularWavyProgressIndicator(
+          progress = { level },
+          modifier = Modifier.size(dial),
+          color = tint,
+          trackColor = colors.surfaceContainerHighest,
+          stroke = with(density) { Stroke(16.dp.toPx(), cap = StrokeCap.Round) },
+          trackStroke = with(density) { Stroke(16.dp.toPx(), cap = StrokeCap.Round) },
+          amplitude = { wave },
+          wavelength = 36.dp,
+        )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
           Row(verticalAlignment = Alignment.Bottom) {
             RollingText(reading?.level?.toString() ?: "--", Readout.hero)
-            Text("%", style = Readout.large, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 10.dp))
+            Text("%", style = MaterialTheme.typography.headlineMediumEmphasized, color = colors.onSurfaceVariant, modifier = Modifier.padding(bottom = 12.dp))
           }
           if (reading != null) {
-            StatusPill(
-              stringResource(reading.statusLabel),
-              levelColor(reading),
-              dot = reading.isCharging,
-            )
+            StatusPill(stringResource(reading.statusLabel), levelColor(reading), dot = reading.isCharging)
           }
         }
       }
     }
-    VSpace(8.dp)
+    VSpace(16.dp)
     val estimate = when {
       reading == null -> null
       reading.isCharging -> state.toFullMs?.let { stringResource(R.string.time_to_full, formatDuration(it)) } ?: stringResource(R.string.measuring_charge)
@@ -203,12 +224,13 @@ private fun BatteryHero(state: BatteryUiState) {
       else -> state.remainingMs?.let { stringResource(R.string.time_left, formatDuration(it)) } ?: stringResource(R.string.measuring_drain)
     }
     if (estimate != null) {
-      Text(estimate, style = MaterialTheme.typography.titleMedium, modifier = Modifier.align(Alignment.CenterHorizontally))
+      Text(estimate, style = MaterialTheme.typography.headlineSmallEmphasized, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
     if (reading?.isPlugged == true) {
-      Caption(
+      Text(
         "${stringResource(reading.plugged.label)} · ${stringResource(chargeSpeed(reading.currentMa, reading.powerW, reading.plugged).label)}",
-        Modifier.align(Alignment.CenterHorizontally),
+        style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant, textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
       )
     }
   }
@@ -220,10 +242,10 @@ private fun LiveTiles(reading: BatteryReading?) {
   val hot = (reading?.tempC ?: 0f) >= 42f
   TileGrid(
     listOf(
-      { m -> StatTile(stringResource(if (reading?.isCharging == true) R.string.battery_power_in else R.string.battery_power_out), formatPower(reading?.powerW), Icons.Rounded.Bolt, m) },
-      { m -> StatTile(stringResource(R.string.battery_temperature), formatTemp(reading?.tempC), Icons.Rounded.Thermostat, m, tint = if (hot) signals.bad else MaterialTheme.colorScheme.primary) },
-      { m -> StatTile(stringResource(R.string.battery_current), formatCurrent(reading?.currentMa), Icons.Rounded.Speed, m) },
-      { m -> StatTile(stringResource(R.string.battery_voltage), formatVoltage(reading?.voltageMv), Icons.Rounded.ElectricMeter, m) },
+      { m -> StatTile(stringResource(if (reading?.isCharging == true) R.string.battery_power_in else R.string.battery_power_out), formatPower(reading?.powerW), Icons.Rounded.Bolt, m, shape = Silhouette.SoftBurst) },
+      { m -> StatTile(stringResource(R.string.battery_temperature), formatTemp(reading?.tempC), Icons.Rounded.Thermostat, m, tint = if (hot) signals.bad else MaterialTheme.colorScheme.tertiary, shape = Silhouette.Sunny) },
+      { m -> StatTile(stringResource(R.string.battery_current), formatCurrent(reading?.currentMa), Icons.Rounded.Speed, m, tint = MaterialTheme.colorScheme.secondary, shape = Silhouette.Clover) },
+      { m -> StatTile(stringResource(R.string.battery_voltage), formatVoltage(reading?.voltageMv), Icons.Rounded.ElectricMeter, m, tint = MaterialTheme.colorScheme.secondary, shape = Silhouette.Gem) },
     ),
   )
 }
