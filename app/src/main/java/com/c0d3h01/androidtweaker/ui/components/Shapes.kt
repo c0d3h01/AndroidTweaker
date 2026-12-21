@@ -39,6 +39,7 @@ object Silhouette {
   val Cookie12: RoundedPolygon get() = MaterialShapes.Cookie12Sided
   val VerySunny: RoundedPolygon get() = MaterialShapes.VerySunny
   val Flower: RoundedPolygon get() = MaterialShapes.Flower
+  val Heart: RoundedPolygon get() = MaterialShapes.Heart
   val Clover: RoundedPolygon get() = MaterialShapes.Clover4Leaf
   val Sunny: RoundedPolygon get() = MaterialShapes.Sunny
   val SoftBurst: RoundedPolygon get() = MaterialShapes.SoftBurst

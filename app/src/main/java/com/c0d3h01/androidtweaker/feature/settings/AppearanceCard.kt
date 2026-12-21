@@ -29,7 +29,10 @@ import com.c0d3h01.androidtweaker.domain.settings.AppSettings
 import com.c0d3h01.androidtweaker.domain.settings.BarEffect
 import com.c0d3h01.androidtweaker.domain.settings.ThemeMode
 import com.c0d3h01.androidtweaker.domain.settings.ThemePalette
+import androidx.compose.ui.draw.clip
 import com.c0d3h01.androidtweaker.ui.components.IconBadge
+import com.c0d3h01.androidtweaker.ui.components.Silhouette
+import com.c0d3h01.androidtweaker.ui.components.rememberPolygonShape
 import com.c0d3h01.androidtweaker.ui.components.RowDivider
 import com.c0d3h01.androidtweaker.ui.components.RowGroup
 import com.c0d3h01.androidtweaker.ui.components.SegmentedControl
@@ -45,9 +48,9 @@ internal fun AppearanceCard(settings: AppSettings, update: ((AppSettings) -> App
   RowGroup {
     Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
       Row(verticalAlignment = Alignment.CenterVertically) {
-        IconBadge(Icons.Rounded.DarkMode)
+        IconBadge(Icons.Rounded.DarkMode, shape = Silhouette.Arch)
         Text(
-          stringResource(R.string.settings_theme), style = MaterialTheme.typography.titleSmall,
+          stringResource(R.string.settings_theme), style = MaterialTheme.typography.titleMedium,
           modifier = Modifier.padding(start = 16.dp),
         )
       }
@@ -58,7 +61,7 @@ internal fun AppearanceCard(settings: AppSettings, update: ((AppSettings) -> App
     }
     RowDivider()
     Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-      Text(stringResource(R.string.settings_palette), style = MaterialTheme.typography.titleSmall)
+      Text(stringResource(R.string.settings_palette), style = MaterialTheme.typography.titleMedium)
       VSpace(4.dp)
       FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ThemePalette.entries.forEach { palette ->
@@ -66,7 +69,10 @@ internal fun AppearanceCard(settings: AppSettings, update: ((AppSettings) -> App
             selected = !(supportsWallpaper && settings.dynamicColor) && settings.palette == palette,
             onClick = { update { it.copy(palette = palette, dynamicColor = false) } },
             label = { Text(stringResource(palette.label)) },
-            leadingIcon = { Box(Modifier.size(14.dp).background(appPalette(palette, dark).primary, CircleShape)) },
+            leadingIcon = {
+              Box(Modifier.size(18.dp).clip(rememberPolygonShape(Silhouette.Cookie)).background(appPalette(palette, dark).primary))
+            },
+            shape = CircleShape,
           )
         }
       }
@@ -80,7 +86,7 @@ internal fun AppearanceCard(settings: AppSettings, update: ((AppSettings) -> App
       RowDivider()
     }
     Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
-      Text(stringResource(R.string.settings_bar_effect), style = MaterialTheme.typography.titleSmall)
+      Text(stringResource(R.string.settings_bar_effect), style = MaterialTheme.typography.titleMedium)
       VSpace(3.dp)
       Text(
         stringResource(R.string.settings_bar_effect_desc), style = MaterialTheme.typography.bodySmall,

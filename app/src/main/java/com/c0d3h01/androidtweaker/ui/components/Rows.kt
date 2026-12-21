@@ -78,6 +78,7 @@ fun SwitchRow(
   icon: ImageVector? = null,
   enabled: Boolean = true,
   badge: String? = null,
+  iconShape: RoundedPolygon = Silhouette.Cookie,
 ) {
   val haptic = rememberHaptic()
   val fade by animateFloatAsState(if (enabled) 1f else 0.45f, Motion.effects(), label = "rowAlpha")
@@ -94,7 +95,7 @@ fun SwitchRow(
     verticalAlignment = Alignment.CenterVertically,
   ) {
     if (icon != null && !compactWidth()) {
-      IconBadge(icon)
+      IconBadge(icon, shape = iconShape)
       Spacer(Modifier.width(16.dp))
     }
     Column(Modifier.weight(1f)) {
@@ -130,6 +131,7 @@ fun NavRow(
   value: String? = null,
   icon: ImageVector? = null,
   enabled: Boolean = true,
+  iconShape: RoundedPolygon = Silhouette.Cookie,
   onClick: () -> Unit,
 ) {
   val haptic = rememberHaptic()
@@ -146,7 +148,7 @@ fun NavRow(
     verticalAlignment = Alignment.CenterVertically,
   ) {
     if (icon != null && !compactWidth()) {
-      IconBadge(icon)
+      IconBadge(icon, shape = iconShape)
       Spacer(Modifier.width(16.dp))
     }
     Column(Modifier.weight(1f)) {

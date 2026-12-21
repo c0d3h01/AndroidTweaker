@@ -43,7 +43,9 @@ import com.c0d3h01.androidtweaker.app.Route
 import com.c0d3h01.androidtweaker.core.engine.TweakEngine
 import com.c0d3h01.androidtweaker.domain.update.UpdateChannel
 import com.c0d3h01.androidtweaker.ui.components.AppCard
-import com.c0d3h01.androidtweaker.ui.components.IconBadge
+import com.c0d3h01.androidtweaker.ui.components.ShapedIcon
+import com.c0d3h01.androidtweaker.ui.components.Silhouette
+import com.c0d3h01.androidtweaker.ui.theme.AppShape
 import com.c0d3h01.androidtweaker.ui.components.InfoRow
 import com.c0d3h01.androidtweaker.ui.components.NavRow
 import com.c0d3h01.androidtweaker.ui.components.Reveal
@@ -90,15 +92,16 @@ fun SettingsScreen(onOpen: (Route) -> Unit, model: SettingsViewModel = hiltViewM
 
   ScreenScaffold(title = stringResource(R.string.nav_settings)) {
     item(key = "guide") {
-      RowGroup { NavRow(stringResource(R.string.guide_title), icon = Icons.Outlined.Info) { guide = true } }
+      RowGroup { NavRow(stringResource(R.string.guide_title), icon = Icons.Outlined.Info, iconShape = Silhouette.SoftBurst) { guide = true } }
     }
     item(key = "access") {
       SectionHeader(stringResource(R.string.access_title))
-      AppCard(onClick = showAccess) {
+      val accessTint = if (state.mode.isRoot) signals.good else if (state.mode.hasShell) signals.info else MaterialTheme.colorScheme.error
+      AppCard(onClick = showAccess, container = MaterialTheme.colorScheme.surfaceContainerHigh, shape = AppShape.hero) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-          IconBadge(Icons.Rounded.AdminPanelSettings, if (state.mode.isRoot) signals.good else if (state.mode.hasShell) signals.info else MaterialTheme.colorScheme.error)
+          ShapedIcon(Icons.Rounded.AdminPanelSettings, shape = Silhouette.Clover, container = accessTint.copy(alpha = 0.2f), content = accessTint, size = 56.dp, iconSize = 28.dp)
           Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
-            Text(stringResource(state.mode.label), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(state.mode.label), style = MaterialTheme.typography.headlineSmallEmphasized)
             Text(
               state.root?.takeIf { it.granted }?.let { listOfNotNull(it.manager, it.managerVersion).joinToString(" ") }
                 ?: stringResource(if (state.mode.hasShell) R.string.settings_access_ready else R.string.settings_access_none),
@@ -132,7 +135,7 @@ fun SettingsScreen(onOpen: (Route) -> Unit, model: SettingsViewModel = hiltViewM
     item(key = "notifications") {
       SectionHeader(stringResource(R.string.settings_notifications))
       RowGroup {
-        SwitchRow(stringResource(R.string.channel_activity_name), state.app.activityNotifications, { v -> if (v) askNotifications(); model.update { it.copy(activityNotifications = v) } }, description = stringResource(R.string.channel_activity_desc), icon = Icons.Rounded.Notifications)
+        SwitchRow(stringResource(R.string.channel_activity_name), state.app.activityNotifications, { v -> if (v) askNotifications(); model.update { it.copy(activityNotifications = v) } }, description = stringResource(R.string.channel_activity_desc), icon = Icons.Rounded.Notifications, iconShape = Silhouette.Clover)
         Reveal(state.app.activityNotifications && !state.notificationsAllowed) {
           Column {
             RowDivider()
@@ -140,24 +143,24 @@ fun SettingsScreen(onOpen: (Route) -> Unit, model: SettingsViewModel = hiltViewM
           }
         }
         RowDivider()
-        NavRow(stringResource(R.string.battery_alerts), description = stringResource(R.string.settings_battery_alerts_desc), icon = Icons.Rounded.BatteryChargingFull) { onOpen(Route.BatteryAlerts) }
+        NavRow(stringResource(R.string.battery_alerts), description = stringResource(R.string.settings_battery_alerts_desc), icon = Icons.Rounded.BatteryChargingFull, iconShape = Silhouette.Sunny) { onOpen(Route.BatteryAlerts) }
       }
     }
     item(key = "tools") {
       SectionHeader(stringResource(R.string.settings_tools))
       RowGroup {
-        NavRow(stringResource(R.string.logs_title), description = stringResource(R.string.settings_logs_desc), icon = Icons.Rounded.Receipt) { onOpen(Route.Logs) }
+        NavRow(stringResource(R.string.logs_title), description = stringResource(R.string.settings_logs_desc), icon = Icons.Rounded.Receipt, iconShape = Silhouette.Pill) { onOpen(Route.Logs) }
         RowDivider()
-        NavRow(stringResource(R.string.diag_title), description = stringResource(R.string.settings_diag_desc), icon = Icons.Rounded.Science) { onOpen(Route.Diagnostics) }
+        NavRow(stringResource(R.string.diag_title), description = stringResource(R.string.settings_diag_desc), icon = Icons.Rounded.Science, iconShape = Silhouette.Flower) { onOpen(Route.Diagnostics) }
       }
     }
     item(key = "support") {
       SectionHeader(stringResource(R.string.settings_support))
-      AppCard(onClick = model::openSponsors, container = MaterialTheme.colorScheme.tertiaryContainer) {
+      AppCard(onClick = model::openSponsors, container = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.extraLarge) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-          IconBadge(Icons.Rounded.Favorite, MaterialTheme.colorScheme.onTertiaryContainer)
+          ShapedIcon(Icons.Rounded.Favorite, shape = Silhouette.Heart, container = MaterialTheme.colorScheme.tertiary, content = MaterialTheme.colorScheme.onTertiary, size = 52.dp, iconSize = 22.dp)
           Column(Modifier.weight(1f).padding(start = 16.dp)) {
-            Text(stringResource(R.string.settings_support_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onTertiaryContainer)
+            Text(stringResource(R.string.settings_support_title), style = MaterialTheme.typography.titleMediumEmphasized, color = MaterialTheme.colorScheme.onTertiaryContainer)
             Text(stringResource(R.string.settings_support_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
           }
         }
@@ -172,7 +175,7 @@ fun SettingsScreen(onOpen: (Route) -> Unit, model: SettingsViewModel = hiltViewM
           state.selection.profile?.let { InfoRow(stringResource(R.string.settings_active_profile), stringResource(it.label)) }
         }
         RowDivider()
-        NavRow(stringResource(R.string.settings_source), description = "github.com/c0d3h01/AndroidTweaker", icon = Icons.Rounded.Code) {
+        NavRow(stringResource(R.string.settings_source), description = "github.com/c0d3h01/AndroidTweaker", icon = Icons.Rounded.Code, iconShape = Silhouette.Gem) {
           model.openUrl("https://github.com/c0d3h01/AndroidTweaker")
         }
       }

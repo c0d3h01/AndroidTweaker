@@ -1,6 +1,6 @@
 # Feature guide
 
-Use **Home**, **Tweaks**, **Battery** and **Settings** in the floating phone dock or tablet navigation rail. The first-launch guide introduces the screens. Open **Settings → Quick guide** to revisit it.
+Use **Home**, **Tweaks**, **Battery** and **Settings** in the glass navigation bar on phones or the navigation rail on tablets and foldables. The first-launch guide introduces the screens. Open **Settings → Quick guide** to revisit it.
 
 <p align="center">
   <img src="screenshots/battery.png" alt="Battery screen" width="220" />

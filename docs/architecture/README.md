@@ -33,7 +33,7 @@ The compiler enforces the boundary: `:domain` cannot import Android, so policies
 
 | Package | Owns |
 | --- | --- |
-| `app` | `AppRoot` (floating phone dock and adaptive navigation rail, `NavHost`, snackbars, apply-failure dialog), `Route`/`TopLevel`, `AccessSheet`, `AppViewModel` |
+| `app` | `AppRoot` (expressive navigation bar on phones and navigation rail from 600 dp, `NavHost`, snackbars, apply-failure dialog), `Route`/`TopLevel`, `AccessSheet`, `AppViewModel` |
 | `feature/home` | Dashboard: battery glance, one-tap profile switch, quick actions, system glance |
 | `feature/battery` | Battery screen (hero dial, live tiles, Live/Health/Usage/History panels) and Alerts & monitor settings |
 | `feature/tune` | Profiles (per-profile groups, presets, limits, boot reapply) and Features (charging, thermal, doze, maintenance, bloat, display, network, per-app modes), app picker |
@@ -72,7 +72,8 @@ Feature switches are filtered by `TuningAccess.allowedChanges` against the live 
 
 - Material 3 (Compose BOM 2026.11) with an "instrument panel" brand scheme (tuner-dial lime on graphite), optional dynamic color, light/dark/system and pure-black OLED mode.
 - `NavigationSuiteScaffold` gives a bottom bar on phones and a rail on tablets/foldables; content is width-capped at 840 dp.
-- Motion uses spring tokens only (`ui/theme/Motion.kt`): sprung gauges, odometer-style `RollingText`, sliding segmented control, fade-through between tabs, shared-axis slide for detail screens, press-scale on every tappable surface, and haptic ticks that respect the user's setting.
+- The UI follows Material 3 Expressive: `MaterialExpressiveTheme`, the emphasized type styles, Material shapes for icon containers (`ui/components/Shapes.kt`), shape morphs on state changes, connected button groups and the loading indicator.
+- Motion uses spring tokens only (`MaterialTheme.motionScheme`, mirrored in `ui/theme/Motion.kt` for transition lambdas): sprung gauges, odometer-style `RollingText`, connected button groups, fade-through between tabs, shared-axis slide for detail screens, press-scale on every tappable surface, and haptic ticks that respect the user's setting.
 - Interactive instruments: `DialGauge`, `RingGauge`, `LinearMeter`, `AreaChart` (press-and-drag scrubbing with a live readout), `Sparkline`, `SegmentBar`, per-core animated bars.
 
 ## Rules for contributors
