@@ -37,7 +37,7 @@ class BatterySensors(
 
 /** Normalises framework battery APIs plus readable sysfs into one [BatteryReading]. */
 @Singleton
-class BatteryReader @Inject constructor(@ApplicationContext private val context: Context) {
+class BatteryReader @Inject constructor(@param:ApplicationContext private val context: Context) {
   private val sensors = BatterySensors()
   private val manager get() = context.getSystemService(BatteryManager::class.java)
 

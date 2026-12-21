@@ -19,7 +19,7 @@ import kotlinx.coroutines.withContext
 /** Reads the live device snapshot from Android APIs and sysfs, falling back to the shell. */
 @Singleton
 class HardwareReader @Inject constructor(
-  @ApplicationContext private val context: Context,
+  @param:ApplicationContext private val context: Context,
   private val access: ShellAccess,
 ) {
   suspend fun read(): TelemetrySnapshot =

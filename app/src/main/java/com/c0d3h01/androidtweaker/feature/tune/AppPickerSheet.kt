@@ -26,7 +26,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,7 +71,7 @@ fun AppPickerSheet(
   var query by rememberSaveable { mutableStateOf("") }
   var system by rememberSaveable { mutableStateOf(kind.systemByDefault) }
   var picked by remember { mutableStateOf(initial) }
-  ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+  ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
       Text(stringResource(kind.title), style = MaterialTheme.typography.headlineSmall)
       Caption(stringResource(kind.body))

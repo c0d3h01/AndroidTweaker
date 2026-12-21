@@ -14,7 +14,7 @@ import javax.inject.Singleton
 
 /** Installs a verified APK through a PackageInstaller session (the system shows its confirmation). */
 @Singleton
-class ApkInstaller @Inject constructor(@ApplicationContext private val context: Context) {
+class ApkInstaller @Inject constructor(@param:ApplicationContext private val context: Context) {
   /** Android 8+ requires the per-app "Install unknown apps" grant. */
   fun canInstall(): Boolean = context.packageManager.canRequestPackageInstalls()
 

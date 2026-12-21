@@ -37,7 +37,7 @@ import javax.inject.Singleton
 
 /** Renders monitor, alarm and report notifications; policies decide when. */
 @Singleton
-class BatteryNotifier @Inject constructor(@ApplicationContext private val context: Context) {
+class BatteryNotifier @Inject constructor(@param:ApplicationContext private val context: Context) {
   private val manager get() = context.getSystemService(NotificationManager::class.java)
 
   fun alert(alert: BatteryAlert) {

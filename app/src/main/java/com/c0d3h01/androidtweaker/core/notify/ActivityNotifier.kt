@@ -21,7 +21,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class ActivityNotifier @Inject constructor(
-  @ApplicationContext private val context: Context,
+  @param:ApplicationContext private val context: Context,
   private val settings: AppSettingsStore,
 ) {
   fun allowed(): Boolean = NotificationChannels.allowed(context, NotificationChannels.ACTIVITY)

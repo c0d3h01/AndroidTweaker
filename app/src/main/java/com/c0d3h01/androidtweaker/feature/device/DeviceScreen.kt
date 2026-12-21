@@ -127,7 +127,7 @@ fun DeviceContent(state: DeviceUiState, onBack: () -> Unit, onOpenMonitor: () ->
           InfoRow(stringResource(R.string.device_kernel), device.kernel ?: "—")
           InfoRow(stringResource(R.string.device_cores), snap.cpu.cores.size.toString())
           snap.gpu?.model?.let { InfoRow(stringResource(R.string.device_gpu), it) }
-          state.system?.resolution?.let { InfoRow(stringResource(R.string.device_display), "$it · ${state.system?.refreshRateHz?.toInt() ?: "—"} Hz") }
+          state.system?.resolution?.let { InfoRow(stringResource(R.string.device_display), "$it · ${state.system.refreshRateHz?.toInt() ?: "—"} Hz") }
           snap.memory?.zramBytes?.let { InfoRow(stringResource(R.string.device_zram), formatBytes(it)) }
         }
       }

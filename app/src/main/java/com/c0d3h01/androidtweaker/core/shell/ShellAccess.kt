@@ -30,7 +30,7 @@ class ShellAccess @Inject constructor(
   private val root: RootShell,
   private val shizuku: ShizukuShell,
   private val settings: AppSettingsStore,
-  @IoDispatcher private val io: CoroutineDispatcher,
+  @param:IoDispatcher private val io: CoroutineDispatcher,
   @ApplicationScope scope: CoroutineScope,
 ) {
   private val mutableMode = MutableStateFlow(AccessMode.NONE)

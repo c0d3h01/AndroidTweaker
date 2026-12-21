@@ -19,7 +19,7 @@ import kotlinx.coroutines.sync.withLock
  */
 @Singleton
 class BatteryHistoryRepository @Inject constructor(
-  @ApplicationContext private val context: Context,
+  @param:ApplicationContext private val context: Context,
   private val dao: BatteryHistoryDao,
 ) {
   private val importLock = Mutex()

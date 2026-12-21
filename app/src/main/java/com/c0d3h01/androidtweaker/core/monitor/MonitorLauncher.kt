@@ -17,7 +17,7 @@ enum class MonitorStatus { STOPPED, STARTING, RUNNING, UNAVAILABLE }
 /** Starts and stops the foreground battery monitor and publishes its lifecycle. */
 @Singleton
 class MonitorLauncher @Inject constructor(
-  @ApplicationContext private val context: Context,
+  @param:ApplicationContext private val context: Context,
   private val settings: BatterySettingsStore,
 ) {
   private val mutableStatus = MutableStateFlow(MonitorStatus.STOPPED)

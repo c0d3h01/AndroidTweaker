@@ -29,7 +29,7 @@ class TweakEngine @Inject constructor(
   private val tuning: TuningStore,
   private val overrides: ProfileOverridesStore,
   private val selection: ProfileSelectionStore,
-  @IoDispatcher private val io: CoroutineDispatcher,
+  @param:IoDispatcher private val io: CoroutineDispatcher,
 ) {
   private val operations = Mutex()
   @Volatile private var stagedAssets: String? = null

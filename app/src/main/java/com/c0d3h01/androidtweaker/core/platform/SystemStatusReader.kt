@@ -17,7 +17,7 @@ import javax.inject.Singleton
 
 /** Framework state that never needs a shell, network request or privileged API. */
 @Singleton
-class SystemStatusReader @Inject constructor(@ApplicationContext private val context: Context) {
+class SystemStatusReader @Inject constructor(@param:ApplicationContext private val context: Context) {
   fun read(): SystemStatus {
     val power = context.getSystemService(PowerManager::class.java)
     val display = context.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)

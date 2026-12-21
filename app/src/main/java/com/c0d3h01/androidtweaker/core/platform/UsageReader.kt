@@ -15,10 +15,13 @@ import javax.inject.Singleton
 
 /** Optional UsageStats adapter for "which apps ran during this discharge". */
 @Singleton
-class UsageReader @Inject constructor(@ApplicationContext private val context: Context) {
+class UsageReader @Inject constructor(@param:ApplicationContext private val context: Context) {
   fun hasAccess(): Boolean {
     val ops = context.getSystemService(AppOpsManager::class.java) ?: return false
     val mode = if (Build.VERSION.SDK_INT >= 29) {
+      // Still the only way to read this app-op without noting it on API 29+; its
+      // replacement is not available back to the app's minimum SDK.
+      @Suppress("DEPRECATION")
       ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), context.packageName)
     } else {
       @Suppress("DEPRECATION")

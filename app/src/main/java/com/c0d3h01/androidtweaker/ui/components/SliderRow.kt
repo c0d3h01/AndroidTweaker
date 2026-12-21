@@ -9,7 +9,11 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.material3.SliderState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,27 +39,34 @@ fun SliderRow(
   format: (Int) -> String = { it.toString() },
 ) {
   val haptic = rememberHaptic()
-  var dragging by remember { mutableFloatStateOf(Float.NaN) }
-  val shown = if (dragging.isNaN()) value else dragging.roundToInt()
+  val commit by rememberUpdatedState(onCommit)
+  val state = remember(range, step) {
+    SliderState(
+      value = value.toFloat(),
+      steps = ((range.last - range.first) / step - 1).coerceAtLeast(0),
+      valueRange = range.first.toFloat()..range.last.toFloat(),
+    )
+  }
+  var dragging by remember { mutableStateOf(false) }
+  // Follow the stored value, except while the user is dragging.
+  LaunchedEffect(state, value) { if (!dragging) state.value = value.toFloat() }
+  SideEffect {
+    state.onValueChange = { raw ->
+      val snapped = (((raw - range.first) / step).roundToInt() * step + range.first).toFloat()
+      if (snapped.roundToInt() != state.value.roundToInt()) haptic(HapticFeedbackType.SegmentFrequentTick)
+      dragging = true
+      state.value = snapped
+    }
+    state.onValueChangeFinished = {
+      if (dragging) commit(state.value.roundToInt())
+      dragging = false
+    }
+  }
   Column(modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
       Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-      RollingText(format(shown), Readout.small, color = MaterialTheme.colorScheme.primary)
+      RollingText(format(state.value.roundToInt()), Readout.small, color = MaterialTheme.colorScheme.primary)
     }
-    Slider(
-      value = if (dragging.isNaN()) value.toFloat() else dragging,
-      onValueChange = { raw ->
-        val snapped = (((raw - range.first) / step).roundToInt() * step + range.first).toFloat()
-        if (snapped.roundToInt() != shown) haptic(HapticFeedbackType.SegmentFrequentTick)
-        dragging = snapped
-      },
-      onValueChangeFinished = {
-        if (!dragging.isNaN()) onCommit(dragging.roundToInt())
-        dragging = Float.NaN
-      },
-      valueRange = range.first.toFloat()..range.last.toFloat(),
-      steps = ((range.last - range.first) / step - 1).coerceAtLeast(0),
-      enabled = enabled,
-    )
+    Slider(state = state, enabled = enabled)
   }
 }

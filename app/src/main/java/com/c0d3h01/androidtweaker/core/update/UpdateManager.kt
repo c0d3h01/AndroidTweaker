@@ -48,13 +48,13 @@ enum class UpdateError { NETWORK, CHECKSUM, SIGNATURE, BUILD, INSTALL }
  */
 @Singleton
 class UpdateManager @Inject constructor(
-  @ApplicationContext private val context: Context,
+  @param:ApplicationContext private val context: Context,
   private val client: GitHubReleaseClient,
   private val verifier: ApkVerifier,
   private val installer: ApkInstaller,
   private val settings: AppSettingsStore,
-  @ApplicationScope private val scope: CoroutineScope,
-  @IoDispatcher private val io: CoroutineDispatcher,
+  @param:ApplicationScope private val scope: CoroutineScope,
+  @param:IoDispatcher private val io: CoroutineDispatcher,
 ) {
   private val mutableState = MutableStateFlow<UpdateState>(UpdateState.Idle)
   val state: StateFlow<UpdateState> = mutableState.asStateFlow()

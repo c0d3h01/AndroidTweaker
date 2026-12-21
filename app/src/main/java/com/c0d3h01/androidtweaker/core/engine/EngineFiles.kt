@@ -11,7 +11,7 @@ import javax.inject.Singleton
 
 /** Extracted engine tree under app-private storage, versioned by [TweakEngine.ENGINE_VERSION]. */
 @Singleton
-class EngineFiles @Inject constructor(@ApplicationContext private val context: Context) {
+class EngineFiles @Inject constructor(@param:ApplicationContext private val context: Context) {
   val directory: File get() = File(context.filesDir, ASSET_ROOT)
   val log: File get() = File(directory, "tweaks.log")
   val chargeRestore: File get() = File(directory, "custom/charge.restore")

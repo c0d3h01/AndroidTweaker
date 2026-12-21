@@ -22,7 +22,7 @@ import rikka.shizuku.ShizukuRemoteProcess
 
 /** Shell sessions spawned by the Shizuku service, as uid 2000 (ADB) or 0 (root). */
 @Singleton
-class ShizukuShell @Inject constructor(@ApplicationContext private val context: Context) {
+class ShizukuShell @Inject constructor(@param:ApplicationContext private val context: Context) {
   /** Calls [onChange] whenever the Shizuku service connects or disconnects. */
   fun observe(onChange: () -> Unit) {
     runCatching {

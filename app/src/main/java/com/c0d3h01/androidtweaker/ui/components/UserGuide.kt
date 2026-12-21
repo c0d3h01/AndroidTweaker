@@ -40,9 +40,9 @@ fun FeatureInfo(@StringRes title: Int, @StringRes description: Int) {
 
 private data class GuidePage(
   val icon: ImageVector,
-  @StringRes val title: Int,
-  @StringRes val summary: Int,
-  @StringRes val route: Int,
+  @param:StringRes val title: Int,
+  @param:StringRes val summary: Int,
+  @param:StringRes val route: Int,
   val topics: List<Pair<Int, Int>>,
 )
 

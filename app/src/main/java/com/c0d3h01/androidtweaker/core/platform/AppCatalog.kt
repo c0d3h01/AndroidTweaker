@@ -21,9 +21,9 @@ data class InstalledApp(val packageName: String, val label: String, val system: 
  */
 @Singleton
 class AppCatalog @Inject constructor(
-  @ApplicationContext private val context: Context,
+  @param:ApplicationContext private val context: Context,
   private val access: ShellAccess,
-  @IoDispatcher private val io: CoroutineDispatcher,
+  @param:IoDispatcher private val io: CoroutineDispatcher,
 ) {
   suspend fun installed(): List<InstalledApp> = withContext(io) {
     val pm = context.packageManager

@@ -52,7 +52,7 @@ data class SettingsUiState(
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-  @ApplicationContext private val context: Context,
+  @param:ApplicationContext private val context: Context,
   private val settings: AppSettingsStore,
   private val access: ShellAccess,
   selection: ProfileSelectionStore,
@@ -61,7 +61,7 @@ class SettingsViewModel @Inject constructor(
   private val files: EngineFiles,
   private val hardware: HardwareReader,
   val updates: UpdateManager,
-  @IoDispatcher private val io: CoroutineDispatcher,
+  @param:IoDispatcher private val io: CoroutineDispatcher,
 ) : ViewModel() {
   val updateState: StateFlow<UpdateState> = updates.state
 

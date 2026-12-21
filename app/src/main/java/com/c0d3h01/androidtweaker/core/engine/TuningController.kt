@@ -64,8 +64,8 @@ sealed interface TuningEvent {
  */
 @Singleton
 class TuningController @Inject constructor(
-  @ApplicationContext private val context: Context,
-  @ApplicationScope private val scope: CoroutineScope,
+  @param:ApplicationContext private val context: Context,
+  @param:ApplicationScope private val scope: CoroutineScope,
   private val engine: TweakEngine,
   private val access: ShellAccess,
   private val tuning: TuningStore,

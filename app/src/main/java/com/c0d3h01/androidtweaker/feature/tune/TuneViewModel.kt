@@ -44,7 +44,7 @@ data class TuneUiState(
 
 @HiltViewModel
 class TuneViewModel @Inject constructor(
-  @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
+  @param:dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
   access: ShellAccess,
   private val selectionStore: ProfileSelectionStore,
   overridesStore: ProfileOverridesStore,

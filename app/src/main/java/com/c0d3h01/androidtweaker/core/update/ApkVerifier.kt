@@ -12,7 +12,7 @@ import javax.inject.Singleton
 
 /** Refuses any download that is not this app, newer, and signed with the installed key. */
 @Singleton
-class ApkVerifier @Inject constructor(@ApplicationContext private val context: Context) {
+class ApkVerifier @Inject constructor(@param:ApplicationContext private val context: Context) {
   enum class Problem { UNREADABLE, WRONG_PACKAGE, NOT_NEWER, WRONG_BUILD, DIFFERENT_SIGNER }
 
   fun check(apk: File, expectedVersionCode: Int?): Problem? {

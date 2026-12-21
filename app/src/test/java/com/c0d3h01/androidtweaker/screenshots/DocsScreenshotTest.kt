@@ -3,7 +3,7 @@ package com.c0d3h01.androidtweaker.screenshots
 import android.app.Application
 import android.graphics.drawable.Drawable
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.c0d3h01.androidtweaker.app.AppNavigation
 import com.c0d3h01.androidtweaker.app.TopLevel

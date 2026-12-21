@@ -16,7 +16,7 @@ import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.TextSnippet
+import androidx.compose.material.icons.automirrored.rounded.TextSnippet
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -32,10 +32,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalClipboardManager
+import android.content.ClipData
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
+import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,7 +68,8 @@ fun LogsScreen(onBack: () -> Unit, model: SettingsViewModel = hiltViewModel()) {
   var source by rememberSaveable { mutableStateOf(LogSource.TWEAKS) }
   var filter by rememberSaveable { mutableStateOf(LevelFilter.ALL) }
   var query by rememberSaveable { mutableStateOf("") }
-  val clipboard = LocalClipboardManager.current
+  val clipboard = LocalClipboard.current
+  val scope = rememberCoroutineScope()
   val haptic = rememberHaptic()
   val resources = LocalResources.current
   val showAccess = LocalShowAccess.current
@@ -112,23 +116,23 @@ fun LogsScreen(onBack: () -> Unit, model: SettingsViewModel = hiltViewModel()) {
     }
     if (loading) item(key = "progress") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
     when (val result = log) {
-      is LogResult.Missing -> item { AppCard { EmptyState(Icons.Rounded.TextSnippet, stringResource(R.string.logs_missing), body = stringResource(R.string.logs_missing_body)) } }
+      is LogResult.Missing -> item { AppCard { EmptyState(Icons.AutoMirrored.Rounded.TextSnippet, stringResource(R.string.logs_missing), body = stringResource(R.string.logs_missing_body)) } }
       is LogResult.Failed -> item {
         AppCard {
           EmptyState(
-            Icons.Rounded.TextSnippet, stringResource(R.string.logs_unavailable),
+            Icons.AutoMirrored.Rounded.TextSnippet, stringResource(R.string.logs_unavailable),
             body = result.reason.ifBlank { stringResource(R.string.logs_needs_shell) },
             action = stringResource(R.string.access_connect), onAction = showAccess,
           )
         }
       }
       is LogResult.Lines -> if (lines.isEmpty()) {
-        item { AppCard { EmptyState(Icons.Rounded.TextSnippet, stringResource(R.string.logs_empty)) } }
+        item { AppCard { EmptyState(Icons.AutoMirrored.Rounded.TextSnippet, stringResource(R.string.logs_empty)) } }
       } else {
         items(lines.takeLast(400).reversed(), key = null) { line ->
           LogRow(line, Modifier.combinedClickable(onClick = {}, onLongClick = {
             haptic(HapticFeedbackType.LongPress)
-            clipboard.setText(AnnotatedString(line.text))
+            scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("log", line.text))) }
           }))
         }
       }

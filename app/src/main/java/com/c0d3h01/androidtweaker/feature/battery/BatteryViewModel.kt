@@ -57,13 +57,13 @@ data class BatteryUiState(
 
 @HiltViewModel
 class BatteryViewModel @Inject constructor(
-  @ApplicationContext private val context: Context,
+  @param:ApplicationContext private val context: Context,
   private val reader: BatteryReader,
   private val history: BatteryHistoryRepository,
   private val settings: BatterySettingsStore,
   private val monitor: MonitorLauncher,
   private val usage: UsageReader,
-  @IoDispatcher private val io: CoroutineDispatcher,
+  @param:IoDispatcher private val io: CoroutineDispatcher,
 ) : ViewModel(), BatteryActions {
   /** Polls only while the screen collects (WhileSubscribed), so leaving the tab stops reads. */
   private val live = flow {

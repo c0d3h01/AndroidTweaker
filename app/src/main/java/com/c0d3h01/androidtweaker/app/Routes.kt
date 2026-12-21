@@ -30,7 +30,7 @@ sealed interface Route {
 
 enum class TopLevel(
   val route: Route,
-  @StringRes val label: Int,
+  @param:StringRes val label: Int,
   val icon: ImageVector,
   val selectedIcon: ImageVector,
 ) {
