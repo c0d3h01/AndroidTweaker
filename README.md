@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="branding/banner-readme.svg" alt="AndroidTweaker" width="720" />
+# AndroidTweaker
 
 **Know your battery. Tune your phone.**
 
