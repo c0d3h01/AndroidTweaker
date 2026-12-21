@@ -136,7 +136,7 @@ fun MonitorContent(state: DeviceUiState, onBack: () -> Unit) {
       val cluster = snap.cpu.clusters[i]
       AppCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-          Text(cluster.label.lowercase().replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+          Text(cluster.label.lowercase().replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMediumEmphasized, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
           cluster.governor?.let { StatusPill(it, MaterialTheme.colorScheme.secondary) }
         }
         RollingText(formatKHz(cluster.curKHz), Readout.medium)

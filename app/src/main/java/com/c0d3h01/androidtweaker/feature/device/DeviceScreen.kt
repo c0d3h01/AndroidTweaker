@@ -29,7 +29,9 @@ import com.c0d3h01.androidtweaker.domain.device.NetworkTransport
 import com.c0d3h01.androidtweaker.domain.device.formatBytes
 import com.c0d3h01.androidtweaker.domain.device.formatKHz
 import com.c0d3h01.androidtweaker.ui.components.AppCard
-import com.c0d3h01.androidtweaker.ui.components.IconBadge
+import com.c0d3h01.androidtweaker.ui.components.ShapedIcon
+import com.c0d3h01.androidtweaker.ui.components.Silhouette
+import com.c0d3h01.androidtweaker.ui.theme.AppShape
 import com.c0d3h01.androidtweaker.ui.components.InfoRow
 import com.c0d3h01.androidtweaker.ui.components.LinearMeter
 import com.c0d3h01.androidtweaker.ui.components.RingGauge
@@ -60,12 +62,12 @@ fun DeviceContent(state: DeviceUiState, onBack: () -> Unit, onOpenMonitor: () ->
     subtitle = device?.let { listOfNotNull(it.manufacturer, it.soc).joinToString(" · ") },
   ) {
     item(key = "live") {
-      AppCard(onClick = onOpenMonitor, container = MaterialTheme.colorScheme.primaryContainer) {
+      AppCard(onClick = onOpenMonitor, container = MaterialTheme.colorScheme.primaryContainer, shape = AppShape.hero) {
         val on = MaterialTheme.colorScheme.onPrimaryContainer
         Row(verticalAlignment = Alignment.CenterVertically) {
-          IconBadge(Icons.Rounded.MonitorHeart, on)
+          ShapedIcon(Icons.Rounded.MonitorHeart, shape = Silhouette.SoftBurst, container = MaterialTheme.colorScheme.primary, content = MaterialTheme.colorScheme.onPrimary, size = 48.dp)
           Column(Modifier.weight(1f).padding(start = 16.dp)) {
-            Text(stringResource(R.string.device_live_monitor), style = MaterialTheme.typography.titleMedium, color = on)
+            Text(stringResource(R.string.device_live_monitor), style = MaterialTheme.typography.titleLargeEmphasized, color = on)
             Text(stringResource(R.string.device_live_monitor_desc), style = MaterialTheme.typography.bodySmall, color = on.copy(alpha = 0.8f))
           }
         }
@@ -73,9 +75,9 @@ fun DeviceContent(state: DeviceUiState, onBack: () -> Unit, onOpenMonitor: () ->
         Row(verticalAlignment = Alignment.Bottom) {
           Column(Modifier.padding(end = 16.dp)) {
             Text(stringResource(R.string.monitor_cpu), style = MaterialTheme.typography.labelMedium, color = on.copy(alpha = 0.8f))
-            RollingText(formatKHz(snap?.cpu?.peakKHz), Readout.medium, color = on)
+            RollingText(formatKHz(snap?.cpu?.peakKHz), Readout.large, color = on)
           }
-          Sparkline(state.cpuPeak, on, Modifier.weight(1f), height = 44.dp)
+          Sparkline(state.cpuPeak, on, Modifier.weight(1f), height = 56.dp)
         }
       }
     }
@@ -91,7 +93,7 @@ fun DeviceContent(state: DeviceUiState, onBack: () -> Unit, onOpenMonitor: () ->
             }
           },
           { m ->
-            StatTile(stringResource(R.string.device_storage), storage?.let { formatBytes(it.usedBytes) } ?: "—", Icons.Rounded.SdStorage, m, tint = MaterialTheme.colorScheme.secondary) {
+            StatTile(stringResource(R.string.device_storage), storage?.let { formatBytes(it.usedBytes) } ?: "—", Icons.Rounded.SdStorage, m, tint = MaterialTheme.colorScheme.secondary, shape = Silhouette.Pill) {
               LinearMeter(storage?.usedFraction, MaterialTheme.colorScheme.secondary)
               Text(stringResource(R.string.device_of_total, formatBytes(storage?.totalBytes)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
             }
@@ -105,16 +107,16 @@ fun DeviceContent(state: DeviceUiState, onBack: () -> Unit, onOpenMonitor: () ->
       val hottest = snap?.thermal?.maxByOrNull { it.tempC }
       TileGrid(
         listOf(
-          { m -> StatTile(stringResource(R.string.device_hottest), hottest?.let { "${formatTemp(it.tempC)}" } ?: "—", Icons.Rounded.Thermostat, m, tint = if ((hottest?.tempC ?: 0f) > 45f) signals.bad else signals.good) },
-          { m -> StatTile(stringResource(R.string.device_thermal_state), thermalLabel(system?.thermalStatus), Icons.Rounded.Thermostat, m, tint = MaterialTheme.colorScheme.tertiary) },
-          { m -> StatTile(stringResource(R.string.device_battery_saver), stringResource(if (system?.powerSaver == true) R.string.state_on else R.string.state_off), Icons.Rounded.BatterySaver, m) },
-          { m -> StatTile(stringResource(R.string.device_network), networkLabel(system?.network?.state, system?.network?.transport), Icons.Rounded.NetworkCheck, m, tint = MaterialTheme.colorScheme.secondary) },
+          { m -> StatTile(stringResource(R.string.device_hottest), hottest?.let { "${formatTemp(it.tempC)}" } ?: "—", Icons.Rounded.Thermostat, m, tint = if ((hottest?.tempC ?: 0f) > 45f) signals.bad else signals.good, shape = Silhouette.Sunny) },
+          { m -> StatTile(stringResource(R.string.device_thermal_state), thermalLabel(system?.thermalStatus), Icons.Rounded.Thermostat, m, tint = MaterialTheme.colorScheme.tertiary, shape = Silhouette.Flower) },
+          { m -> StatTile(stringResource(R.string.device_battery_saver), stringResource(if (system?.powerSaver == true) R.string.state_on else R.string.state_off), Icons.Rounded.BatterySaver, m, shape = Silhouette.Gem) },
+          { m -> StatTile(stringResource(R.string.device_network), networkLabel(system?.network?.state, system?.network?.transport), Icons.Rounded.NetworkCheck, m, tint = MaterialTheme.colorScheme.secondary, shape = Silhouette.Clover) },
         ),
       )
     }
     item(key = "about") {
       SectionHeader(stringResource(R.string.device_about))
-      AppCard {
+      AppCard(container = MaterialTheme.colorScheme.surfaceContainerLow) {
         if (device == null) {
           Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { repeat(5) { Skeleton() } }
         } else {

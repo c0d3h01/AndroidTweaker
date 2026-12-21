@@ -36,6 +36,9 @@ import com.c0d3h01.androidtweaker.ui.theme.Motion
 object Silhouette {
   val Cookie: RoundedPolygon get() = MaterialShapes.Cookie9Sided
   val Cookie4: RoundedPolygon get() = MaterialShapes.Cookie4Sided
+  val Cookie12: RoundedPolygon get() = MaterialShapes.Cookie12Sided
+  val VerySunny: RoundedPolygon get() = MaterialShapes.VerySunny
+  val Flower: RoundedPolygon get() = MaterialShapes.Flower
   val Clover: RoundedPolygon get() = MaterialShapes.Clover4Leaf
   val Sunny: RoundedPolygon get() = MaterialShapes.Sunny
   val SoftBurst: RoundedPolygon get() = MaterialShapes.SoftBurst
