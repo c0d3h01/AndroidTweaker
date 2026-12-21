@@ -31,8 +31,11 @@ internal val LocalBarBackdrop = staticCompositionLocalOf<HazeState?> { null }
 internal fun Modifier.barBackdrop(state: HazeState): Modifier =
   if (LocalBarEffect.current == BarEffect.SOLID || !state.blurEnabled) this else hazeSource(state)
 
+/** Which edge of a glass bar carries its hairline. */
+enum class BarEdge { ALL, TOP, BOTTOM }
+
 @Composable
-internal fun Modifier.glassBar(state: HazeState, shape: Shape, bottomEdgeOnly: Boolean = false): Modifier {
+internal fun Modifier.glassBar(state: HazeState, shape: Shape, edge: BarEdge = BarEdge.ALL): Modifier {
   val effect = LocalBarEffect.current
   val colors = MaterialTheme.colorScheme
   val surface by animateColorAsState(colors.surfaceContainerHigh, Motion.effects(), label = "barSurface")
@@ -55,9 +58,12 @@ internal fun Modifier.glassBar(state: HazeState, shape: Shape, bottomEdgeOnly: B
     )
   }
   val bar = clip(shape).then(appearance)
-  return if (bottomEdgeOnly) bar.drawWithContent {
-    drawContent()
-    val y = size.height - 0.5f
-    drawLine(outline, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
-  } else bar.border(1.dp, outline, shape)
+  return when (edge) {
+    BarEdge.ALL -> bar.border(1.dp, outline, shape)
+    else -> bar.drawWithContent {
+      drawContent()
+      val y = if (edge == BarEdge.TOP) 0.5f else size.height - 0.5f
+      drawLine(outline, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
+    }
+  }
 }

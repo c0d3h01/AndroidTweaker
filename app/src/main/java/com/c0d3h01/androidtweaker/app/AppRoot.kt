@@ -58,6 +58,7 @@ import com.c0d3h01.androidtweaker.feature.settings.LogsScreen
 import com.c0d3h01.androidtweaker.feature.settings.SettingsScreen
 import com.c0d3h01.androidtweaker.feature.tune.TuneScreen
 import com.c0d3h01.androidtweaker.ui.text.label
+import com.c0d3h01.androidtweaker.ui.theme.Motion
 import kotlinx.coroutines.flow.Flow
 
 /** Opens the shell access sheet from any screen. */
@@ -216,16 +217,21 @@ private val topLevelClasses = TopLevel.entries.map { it.route::class }
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTopLevelSwitch(): Boolean =
   topLevelClasses.any { initialState.destination.hasRoute(it) } && topLevelClasses.any { targetState.destination.hasRoute(it) }
 
-private fun fadeThroughIn(): EnterTransition =
-  fadeIn(spring(stiffness = 600f)) + scaleIn(spring(dampingRatio = 0.9f, stiffness = 500f), initialScale = 0.96f)
+// Top-level switches fade through with a slight scale (effects spring for opacity,
+// slow spatial spring for the scale). Detail screens slide on the shared axis with a
+// critically damped spring so the page edge never overshoots past the screen.
+private val pageOffset = spring(dampingRatio = 1f, stiffness = 300f, visibilityThreshold = androidx.compose.ui.unit.IntOffset(1, 1))
 
-private fun fadeThroughOut(): ExitTransition = fadeOut(spring(stiffness = 1200f))
+private fun fadeThroughIn(): EnterTransition =
+  fadeIn(Motion.effectsSlow()) + scaleIn(Motion.spatialSlow(), initialScale = 0.94f)
+
+private fun fadeThroughOut(): ExitTransition = fadeOut(Motion.effectsFast())
 
 private fun slideIn(back: Boolean = false): EnterTransition =
-  slideInHorizontally(spring(dampingRatio = 0.9f, stiffness = 450f)) { w -> if (back) -w / 4 else w } + fadeIn(spring(stiffness = 800f))
+  slideInHorizontally(pageOffset) { w -> if (back) -w / 4 else w } + fadeIn(Motion.effects())
 
 private fun slideOut(back: Boolean = false): ExitTransition =
-  slideOutHorizontally(spring(dampingRatio = 0.9f, stiffness = 450f)) { w -> if (back) w else -w / 4 } + fadeOut(spring(stiffness = 1200f))
+  slideOutHorizontally(pageOffset) { w -> if (back) w else -w / 4 } + fadeOut(Motion.effectsFast())
 
 fun NavHostController.openTopLevel(route: Route) {
   navigate(route) {

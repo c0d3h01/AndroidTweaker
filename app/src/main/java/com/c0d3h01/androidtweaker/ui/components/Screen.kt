@@ -26,11 +26,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -38,13 +38,17 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,7 +56,14 @@ import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.R
 import dev.chrisbanes.haze.rememberHazeState
 
-/** Pinned header above a width-capped list that can scroll behind both bars. */
+private const val TITLE_KEY = "screen-title"
+
+/**
+ * A screen with an expressive collapsing header. The title opens large and
+ * emphasized at the top of the list; as it scrolls away, the same title fades into
+ * the pinned glass bar, which stays put above a width-capped list that scrolls
+ * behind both bars.
+ */
 @Composable
 fun ScreenScaffold(
   title: String,
@@ -69,43 +80,54 @@ fun ScreenScaffold(
   val haze = LocalBarBackdrop.current ?: rememberHazeState()
   val dockClearance = LocalDockClearance.current
   val colors = MaterialTheme.colorScheme
+  // 0 while the large title is fully visible, 1 once it has scrolled under the bar.
+  val collapse by remember(listState) {
+    derivedStateOf {
+      val title = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == TITLE_KEY }
+      when {
+        listState.firstVisibleItemIndex > 0 || title == null -> 1f
+        else -> (listState.firstVisibleItemScrollOffset / (title.size * 0.6f).coerceAtLeast(1f)).coerceIn(0f, 1f)
+      }
+    }
+  }
   Scaffold(
     modifier = modifier,
     contentWindowInsets = WindowInsets(0, 0, 0, 0),
     containerColor = colors.surface,
     topBar = {
       Box(
-        Modifier.fillMaxWidth().glassBar(haze, RectangleShape, bottomEdgeOnly = true)
+        Modifier.fillMaxWidth().glassBar(haze, RectangleShape, edge = BarEdge.BOTTOM)
           .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
         contentAlignment = Alignment.Center,
       ) {
         Row(
-          Modifier.widthIn(max = 840.dp).fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 6.dp),
-          horizontalArrangement = Arrangement.spacedBy(10.dp),
+          Modifier.widthIn(max = 840.dp).fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
           if (onBack != null) {
-            IconButton(onClick = onBack) {
+            FilledTonalIconButton(
+              onClick = onBack,
+              colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = colors.surfaceContainerHighest),
+            ) {
               Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.action_back))
             }
           } else {
             Image(
               painterResource(R.drawable.ic_launcher_foreground), null,
-              Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFF131B1B)),
+              Modifier.padding(start = 4.dp).size(40.dp).clip(rememberPolygonShape(Silhouette.Cookie))
+                .background(colors.surfaceContainerHighest),
             )
           }
-          Column(Modifier.weight(1f)) {
+          // The small title appears only once the large one is gone, so screen readers hear it once.
+          Column(
+            Modifier.weight(1f).graphicsLayer { alpha = collapse; translationY = (1f - collapse) * 12.dp.toPx() }
+              .then(if (collapse > 0.5f) Modifier.semantics { heading() } else Modifier.clearAndSetSemantics {}),
+          ) {
             Text(
-              title, Modifier.semantics { heading() },
-              style = MaterialTheme.typography.titleLarge, color = colors.onSurface,
+              title, style = MaterialTheme.typography.titleLargeEmphasized, color = colors.onSurface,
               maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            subtitle?.let {
-              Text(
-                it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-              )
-            }
           }
           actions()
         }
@@ -126,12 +148,14 @@ fun ScreenScaffold(
             modifier = Modifier.widthIn(max = 840.dp).fillMaxSize(),
             contentPadding = PaddingValues(
               start = 16.dp, end = 16.dp,
-              top = padding.calculateTopPadding() + 8.dp,
+              top = padding.calculateTopPadding(),
               bottom = padding.calculateBottomPadding() + if (floating != null) 112.dp else 24.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            content = content,
-          )
+          ) {
+            item(key = TITLE_KEY) { LargeTitle(title, subtitle, fade = 1f - collapse) }
+            content()
+          }
         }
       }
       if (onRefresh != null) {
@@ -139,7 +163,7 @@ fun ScreenScaffold(
         PullToRefreshBox(
           isRefreshing = refreshing, onRefresh = onRefresh, state = refreshState, modifier = Modifier.fillMaxSize(),
           indicator = {
-            PullToRefreshDefaults.Indicator(
+            PullToRefreshDefaults.LoadingIndicator(
               state = refreshState, isRefreshing = refreshing,
               modifier = Modifier.align(Alignment.TopCenter).padding(top = padding.calculateTopPadding()),
             )
@@ -148,6 +172,26 @@ fun ScreenScaffold(
       } else {
         list()
       }
+    }
+  }
+}
+
+@Composable
+private fun LargeTitle(title: String, subtitle: String?, fade: Float) {
+  Column(
+    Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 8.dp)
+      .graphicsLayer { alpha = 0.2f + 0.8f * fade },
+  ) {
+    Text(
+      title, Modifier.semantics { heading() },
+      style = MaterialTheme.typography.displaySmallEmphasized, color = MaterialTheme.colorScheme.onSurface,
+      maxLines = 2, overflow = TextOverflow.Ellipsis,
+    )
+    subtitle?.let {
+      Text(
+        it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
+      )
     }
   }
 }

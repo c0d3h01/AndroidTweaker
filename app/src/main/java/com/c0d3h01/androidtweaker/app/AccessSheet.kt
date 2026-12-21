@@ -16,7 +16,6 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,7 +31,10 @@ import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.ui.components.AppCard
-import com.c0d3h01.androidtweaker.ui.components.IconBadge
+import androidx.compose.foundation.layout.heightIn
+import com.c0d3h01.androidtweaker.ui.components.BusyIndicator
+import com.c0d3h01.androidtweaker.ui.components.ShapedIcon
+import com.c0d3h01.androidtweaker.ui.components.Silhouette
 import com.c0d3h01.androidtweaker.ui.components.StatusPill
 import com.c0d3h01.androidtweaker.ui.components.VSpace
 import com.c0d3h01.androidtweaker.ui.text.label
@@ -54,7 +56,7 @@ fun AccessSheet(
     Column(Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState())
       .padding(start = 20.dp, end = 20.dp, bottom = 16.dp)) {
       Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.access_title), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.access_title), Modifier.weight(1f), style = MaterialTheme.typography.headlineMediumEmphasized)
         IconButton(onClick = onDismiss) {
           Icon(Icons.Rounded.Close, contentDescription = stringResource(android.R.string.cancel))
         }
@@ -73,11 +75,14 @@ fun AccessSheet(
         }
       }
       VSpace(16.dp)
-      AppCard(container = MaterialTheme.colorScheme.surfaceContainerHigh) {
+      AppCard(container = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.extraLarge) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-          IconBadge(Icons.Rounded.AdminPanelSettings)
+          ShapedIcon(
+            Icons.Rounded.AdminPanelSettings, shape = Silhouette.Clover, size = 52.dp,
+            container = MaterialTheme.colorScheme.primaryContainer, content = MaterialTheme.colorScheme.onPrimaryContainer,
+          )
           Column(Modifier.weight(1f).padding(start = 16.dp)) {
-            Text(stringResource(R.string.access_root_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.access_root_title), style = MaterialTheme.typography.titleMediumEmphasized)
             Text(stringResource(R.string.access_root_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
           }
         }
@@ -85,17 +90,20 @@ fun AccessSheet(
         if (mode == AccessMode.ROOT) {
           Connected()
         } else {
-          Button(onClick = onRoot, enabled = !connecting, modifier = Modifier.fillMaxWidth()) {
-            if (connecting) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text(stringResource(R.string.access_connect_root))
+          Button(onClick = onRoot, enabled = !connecting, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            if (connecting) BusyIndicator(color = MaterialTheme.colorScheme.onPrimary) else Text(stringResource(R.string.access_connect_root))
           }
         }
       }
       VSpace(12.dp)
-      AppCard(container = MaterialTheme.colorScheme.surfaceContainerHigh) {
+      AppCard(container = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.extraLarge) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-          IconBadge(Icons.Rounded.Terminal, MaterialTheme.colorScheme.secondary)
+          ShapedIcon(
+            Icons.Rounded.Terminal, shape = Silhouette.Gem, size = 52.dp,
+            container = MaterialTheme.colorScheme.tertiaryContainer, content = MaterialTheme.colorScheme.onTertiaryContainer,
+          )
           Column(Modifier.weight(1f).padding(start = 16.dp)) {
-            Text(stringResource(R.string.access_shizuku_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.access_shizuku_title), style = MaterialTheme.typography.titleMediumEmphasized)
             Text(stringResource(R.string.access_shizuku_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
           }
         }
