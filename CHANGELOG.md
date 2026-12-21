@@ -2,7 +2,7 @@
 
 All notable changes to AndroidTweaker. Versions follow [semantic versioning](https://semver.org); stable releases are the default, and beta releases are available by opt-in.
 
-## Unreleased
+## [3.5.0] — 2026-12-21
 
 - Redesigned the app with Material 3 Expressive: spring motion that respects Remove animations, emphasized type for titles and key numbers, Material shapes for icons, segmented lists and connected button groups.
 - New navigation bar with pill indicators on phones and a navigation rail on tablets that expands from 840 dp. Screens open with a large title that hands over to the pinned bar as you scroll.
