@@ -2,7 +2,9 @@
 
 <img src="branding/banner-readme.svg" alt="AndroidTweaker" width="720" />
 
-Live battery stats, health and smart alerts on any Android phone. Root unlocks performance profiles, charge limits and thermal controls. Shizuku supports selected system settings. Free, open source, no ads, no tracking.
+**Know your battery. Tune your phone.**
+
+Live battery stats, health and smart alerts on any Android phone. Add root for performance profiles, charge limits and thermal control.
 
 [![Latest release](https://img.shields.io/github/v/release/c0d3h01/AndroidTweaker?sort=semver&display_name=tag&label=release)](https://github.com/c0d3h01/AndroidTweaker/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/c0d3h01/AndroidTweaker/total)](https://github.com/c0d3h01/AndroidTweaker/releases)
@@ -10,81 +12,76 @@ Live battery stats, health and smart alerts on any Android phone. Root unlocks p
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Sponsor](https://img.shields.io/github/sponsors/c0d3h01?label=sponsor&logo=github)](https://github.com/sponsors/c0d3h01)
 
-Android 8.0 and newer · phones, tablets and foldables · free and open source
-
 [**Download the latest APK**](https://github.com/c0d3h01/AndroidTweaker/releases/latest) · [Features](docs/features.md) · [Privacy](PRIVACY.md) · [Changelog](CHANGELOG.md)
+
+Android 8.0+ · phones, tablets and foldables · free, open source, no ads, no tracking
 
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/home.png" alt="Home: battery ring, quick profile switch, quick actions and relative CPU clock speed" width="230" />
-  <img src="docs/screenshots/battery.png" alt="Battery: live dial, power, temperature, current and voltage, 24-hour level chart" width="230" />
-  <img src="docs/screenshots/tune-profiles.png" alt="Tweaks: Battery, Balanced and Performance profiles with per-group switches" width="230" />
+  <img src="docs/screenshots/home.png" alt="Home: battery level, profile switch and quick actions" width="230" />
+  <img src="docs/screenshots/battery.png" alt="Battery: live level, power, temperature, current and voltage" width="230" />
+  <img src="docs/screenshots/tune-features.png" alt="Tweaks: charge limit, charging bypass and temperature fuse" width="230" />
 </p>
 
-## What it does
+## Why AndroidTweaker
 
-| | Without root | With Shizuku | With root |
+- **See what your battery is really doing.** Live power, temperature, health estimate and charge quality, with history you can export.
+- **Get told before it matters.** Alarms for full, low, a target level, hot and cold, plus charge and weekly reports.
+- **One tap to tune.** Battery, Balanced or Performance profiles, applied per CPU cluster and reapplied after every reboot.
+- **Charge kinder.** Charge limits, charging bypass and a temperature fuse protect the battery over time.
+- **Made for Android.** Material 3 Expressive design that follows your wallpaper and adapts to tablets and foldables.
+
+## What you get
+
+| | No root | Shizuku | Root |
 | --- | :---: | :---: | :---: |
-| Live battery dial, power, current, voltage, temperature | ✓ | ✓ | ✓ |
-| Health estimate, charge quality, drain, screen-on and deep-sleep time | ✓ | ✓ | ✓ |
-| Alarms (full, low, target level, hot, cold) and reports | ✓ | ✓ | ✓ |
-| History with CSV/JSON export, widget, Quick Settings tile | ✓ | ✓ | ✓ |
+| Live battery stats, health, alarms, history, widget and Quick Settings tile | ✓ | ✓ | ✓ |
 | Device overview and live CPU, GPU, thermal and memory monitor | ✓ | ✓ | ✓ |
 | Doze, network, display, per-app game modes, bloat removal | | ✓ | ✓ |
 | Battery / Balanced / Performance kernel profiles, reapplied at boot | | | ✓ |
 | Charge limit, charging bypass, temperature fuse, thermal control | | | ✓ |
 
-Home opens battery usage, performance profiles and device details. The other three tabs are **Tweaks**, **Battery** and **Settings**. The first-launch guide is also available under **Settings → Quick guide**.
-
-See the [feature guide](docs/features.md) for details on each screen.
+Every screen is covered in the [feature guide](docs/features.md).
 
 ## Install
 
-1. Download the APK from the [latest stable release](https://github.com/c0d3h01/AndroidTweaker/releases/latest).
-2. Open it and allow your browser or file manager to install apps when Android asks.
-3. Optional: connect **root** (Magisk, KernelSU, APatch) or **[Shizuku](https://shizuku.rikka.app/)** from the access pill on the Home screen.
+1. Download the APK from the [latest release](https://github.com/c0d3h01/AndroidTweaker/releases/latest) and open it.
+2. Allow your browser or file manager to install apps when Android asks.
+3. Optional: connect **root** (Magisk, KernelSU, APatch) or **[Shizuku](https://shizuku.rikka.app/)** from the access pill on Home.
 
-Each release includes a `.sha256` file. To verify a download, keep both files in the same folder and run `sha256sum -c *.apk.sha256`.
-
-### Updates
-
-AndroidTweaker checks the [releases page](https://github.com/c0d3h01/AndroidTweaker/releases) once a day for a newer stable release. The app verifies the checksum and signature, and you confirm every install. You can turn automatic checks off in the same screen.
+The app checks for new stable releases once a day, verifies each download and asks before installing. To check a download yourself, keep the APK and its `.sha256` file together and run `sha256sum -c *.apk.sha256`.
 
 ## Privacy
 
-Battery history, settings and logs stay on your phone. The app has no accounts, analytics or ads. The updater contacts GitHub to check for releases and download an APK when you choose to update. Read the full [privacy policy](PRIVACY.md).
-
-## Support the project
-
-AndroidTweaker is built and maintained in spare time. If it helps you, please consider [sponsoring on GitHub](https://github.com/sponsors/c0d3h01). It's also linked from Settings → Support development.
-
-Bug reports and feature requests are welcome in [Issues](https://github.com/c0d3h01/AndroidTweaker/issues). Please attach the share from **Settings → Diagnostics**. Questions and device reports go to [Discussions](https://github.com/c0d3h01/AndroidTweaker/discussions).
+Your battery history, settings and logs never leave your phone. No accounts, analytics or ads. The only network access is to GitHub, to check for and download updates. [Privacy policy](PRIVACY.md).
 
 ## Good to know
 
-- Battery figures such as health, power and time left are estimates built from what your phone reports. Some phones expose more sensors than others.
-- Kernel profiles and charging controls write to device nodes that differ between vendors. The app applies only what it finds, and it keeps a log in Settings → Logs.
-- Disabling thermal throttling or bypassing charging can heat your phone. Watch the battery temperature, and use the temperature fuse.
-- Charging rules are enforced by the background monitor. Pausing the monitor releases any hold.
+- Battery health, power and time left are estimates built from what your phone reports. Some phones expose more sensors than others.
+- Kernel controls differ between vendors. The app applies only what your device supports and logs everything in **Settings → Logs**.
+- Disabling thermal throttling or bypassing charging can heat your phone. Keep the temperature fuse on.
+
+## Support
+
+AndroidTweaker is built in spare time. If it helps you, [sponsor it on GitHub](https://github.com/sponsors/c0d3h01).
+
+Found a bug? Open an [issue](https://github.com/c0d3h01/AndroidTweaker/issues) and attach the share from **Settings → Diagnostics**. Questions and device reports go to [Discussions](https://github.com/c0d3h01/AndroidTweaker/discussions).
 
 ## For developers
 
-Kotlin · Jetpack Compose Material 3 · Hilt · DataStore · Room · WorkManager. Pure logic lives in the `:domain` module and the Android code in `:app`.
+Kotlin · Jetpack Compose Material 3 · Hilt · DataStore · Room · WorkManager. Pure logic lives in `:domain`, Android code in `:app`.
 
 ```sh
 make doctor     # check JDK 17+ and Android SDK platform 37.2
 make check      # quick domain + app tests and shell checks
 make check-all  # everything CI runs, including screen rendering
-make debug      # build app/build/outputs/apk/debug/app-debug.apk
+make debug      # build the debug APK
 make release    # build and stage the signed app/release/androidtweaker.apk
 ```
 
-- [Architecture](docs/architecture/README.md) and [compatibility contracts](docs/architecture/compatibility.md)
-- [Bundled shell engine](docs/architecture/engine-assets.md)
-- [Releasing](docs/releasing.md) — version requirements and how releases are published
-- [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+[Architecture](docs/architecture/README.md) · [Compatibility](docs/architecture/compatibility.md) · [Shell engine](docs/architecture/engine-assets.md) · [Releasing](docs/releasing.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Notices](THIRD_PARTY_NOTICES.md)
 
 ## License
 
-[MIT](LICENSE) © c0d3h01. Bundled fonts are under the SIL Open Font License; see [notices](THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE) © c0d3h01. Bundled fonts use the SIL Open Font License; see [notices](THIRD_PARTY_NOTICES.md).

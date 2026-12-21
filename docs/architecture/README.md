@@ -46,7 +46,7 @@ The compiler enforces the boundary: `:domain` cannot import Android, so policies
 | `core/automation` | Monitor-owned charging hold, screen-off automation and Smart switching (`SmartSwitching` runs the pure `AutoProfilePolicy` from `:domain`) |
 | `core/monitor` | `MonitorLauncher` — start/stop and lifecycle status of the foreground monitor |
 | `core/notify` | Channels (IDs unchanged), battery/alarm/report rendering, activity notices |
-| `core/update` | `UpdateManager` (GitHub releases by channel → download → SHA-256 + same-signer check → `PackageInstaller`), daily `UpdateCheckWorker`, install receiver |
+| `core/update` | `UpdateManager` (stable GitHub releases → download → SHA-256 + same-signer check → `PackageInstaller`), daily `UpdateCheckWorker`, install receiver |
 | `ui/theme`, `ui/components`, `ui/text` | Design system and enum → string-resource mapping |
 
 ## Data flow
