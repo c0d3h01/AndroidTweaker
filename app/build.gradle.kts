@@ -28,7 +28,7 @@ android {
     targetSdk = 36
     versionCode = 345
     versionName = "3.5.0"
-    // Both update channels use this GitHub repository and the same application ID.
+    // The updater reads releases from this GitHub repository.
     buildConfigField("String", "UPDATE_REPOSITORY", "\"c0d3h01/AndroidTweaker\"")
   }
 
