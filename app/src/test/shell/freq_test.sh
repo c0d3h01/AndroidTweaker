@@ -30,6 +30,13 @@ SYSFS_ROOT=$fixture
 . "$engine/core/common.sh"
 . "$engine/core/freq.sh"
 log() { :; }
+# Only Linux has a boot ID, so give the snapshot code a fixed one on every host.
+cat() {
+  case "$*" in
+  /proc/sys/kernel/random/boot_id) echo 00000000-0000-4000-8000-000000000000 ;;
+  *) command cat "$@" ;;
+  esac
+}
 STOCK_SNAPSHOT="$MODDIR/custom/stock.snapshot"
 
 check() {
