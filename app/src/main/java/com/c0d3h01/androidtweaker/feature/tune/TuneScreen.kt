@@ -1,16 +1,6 @@
 package com.c0d3h01.androidtweaker.feature.tune
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import com.c0d3h01.androidtweaker.ui.components.BusyIndicator
-import com.c0d3h01.androidtweaker.ui.components.LinearMeter
-import com.c0d3h01.androidtweaker.ui.components.ShapedIcon
-import com.c0d3h01.androidtweaker.ui.components.Silhouette
-import com.c0d3h01.androidtweaker.ui.components.rememberMorphShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -22,11 +12,13 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -39,16 +31,14 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.OutlinedButton
-import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import androidx.compose.material3.TextButton
-import com.c0d3h01.androidtweaker.ui.components.FeatureInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -58,11 +48,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -70,6 +65,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.app.LocalShowAccess
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
+import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileGroup
 import com.c0d3h01.androidtweaker.domain.tuning.ProfilePreset
@@ -77,19 +73,26 @@ import com.c0d3h01.androidtweaker.domain.tuning.ProfileSection
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.TuningFeature
 import com.c0d3h01.androidtweaker.ui.components.AppCard
+import com.c0d3h01.androidtweaker.ui.components.BottomActionBar
+import com.c0d3h01.androidtweaker.ui.components.BusyIndicator
 import com.c0d3h01.androidtweaker.ui.components.Caption
 import com.c0d3h01.androidtweaker.ui.components.ChoiceChips
+import com.c0d3h01.androidtweaker.ui.components.FeatureInfo
+import com.c0d3h01.androidtweaker.ui.components.LinearMeter
 import com.c0d3h01.androidtweaker.ui.components.RowDivider
 import com.c0d3h01.androidtweaker.ui.components.RowGroup
 import com.c0d3h01.androidtweaker.ui.components.ScreenScaffold
 import com.c0d3h01.androidtweaker.ui.components.SectionHeader
 import com.c0d3h01.androidtweaker.ui.components.SegmentedControl
+import com.c0d3h01.androidtweaker.ui.components.ShapedIcon
+import com.c0d3h01.androidtweaker.ui.components.Silhouette
 import com.c0d3h01.androidtweaker.ui.components.StatusPill
 import com.c0d3h01.androidtweaker.ui.components.SwitchRow
 import com.c0d3h01.androidtweaker.ui.components.VSpace
 import com.c0d3h01.androidtweaker.ui.components.pressScale
 import com.c0d3h01.androidtweaker.ui.components.rememberHaptic
 import com.c0d3h01.androidtweaker.ui.components.rememberInteraction
+import com.c0d3h01.androidtweaker.ui.components.rememberMorphShape
 import com.c0d3h01.androidtweaker.ui.text.description
 import com.c0d3h01.androidtweaker.ui.text.label
 import com.c0d3h01.androidtweaker.ui.text.tagline
@@ -123,26 +126,27 @@ fun TuneContent(state: TuneUiState, apps: List<com.c0d3h01.androidtweaker.core.p
   ScreenScaffold(
     title = stringResource(R.string.nav_tune),
     subtitle = stringResource(state.mode.label),
-    floating = {
+    bottomAction = {
       AnimatedVisibility(tab == 0, enter = scaleIn(Motion.bouncy()) + fadeIn(), exit = scaleOut() + fadeOut()) {
-        val interaction = rememberInteraction()
-        ExtendedFloatingActionButton(
-          onClick = {
-            haptic(HapticFeedbackType.Confirm)
-            model.apply(profile)
-          },
-          expanded = !state.engine.busy,
-          icon = {
+        BottomActionBar {
+          val interaction = rememberInteraction()
+          Button(
+            onClick = {
+              haptic(HapticFeedbackType.Confirm)
+              model.apply(profile)
+            },
+            shape = MaterialTheme.shapes.large,
+            interactionSource = interaction,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp).pressScale(interaction),
+          ) {
             if (applying) BusyIndicator(color = MaterialTheme.colorScheme.onPrimary, size = 28.dp)
             else Icon(if (state.mode.isRoot) Icons.Rounded.PlayArrow else Icons.Rounded.Lock, null)
-          },
-          text = { Text(stringResource(R.string.tune_apply, stringResource(profile.label)), style = MaterialTheme.typography.titleMediumEmphasized) },
-          containerColor = MaterialTheme.colorScheme.primary,
-          contentColor = MaterialTheme.colorScheme.onPrimary,
-          shape = MaterialTheme.shapes.large,
-          interactionSource = interaction,
-          modifier = Modifier.heightIn(min = 64.dp).pressScale(interaction),
-        )
+            Text(
+              stringResource(R.string.tune_apply, stringResource(profile.label)),
+              Modifier.padding(start = 10.dp), style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+          }
+        }
       }
     },
   ) {
@@ -234,9 +238,14 @@ internal fun AccessBanner(mode: AccessMode) {
 private fun ProfilesPanel(state: TuneUiState, profile: Profile, enabled: Boolean, onSelect: (Profile) -> Unit, model: TuneActions) {
   val settings = state.overrides[profile]
   val resources = LocalResources.current
-  // Three across on most phones; stacked on very narrow screens or large font sizes.
+  // Three across when every title fits on one line; stacked on narrow screens or large font sizes.
+  val measurer = rememberTextMeasurer()
+  val titleStyle = MaterialTheme.typography.titleMediumEmphasized
+  val titles = Profile.entries.map { stringResource(it.label) }
+  val widestTitle = with(LocalDensity.current) { titles.maxOf { measurer.measure(it, titleStyle, softWrap = false).size.width }.toDp() }
   androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val stacked = maxWidth < 340.dp
+    val cardWidth = (maxWidth - CARD_GAP * (titles.size - 1)) / titles.size
+    val stacked = cardWidth - CARD_PADDING * 2 < widestTitle + 1.dp
     val cards: @Composable (Modifier) -> Unit = { m ->
       Profile.entries.forEach { p ->
         ProfileCard(p, selected = p == profile, active = state.selection.profile == p, applying = state.engine.pendingProfile == p, onClick = { onSelect(p) }, modifier = m, compact = stacked)
@@ -245,7 +254,7 @@ private fun ProfilesPanel(state: TuneUiState, profile: Profile, enabled: Boolean
     if (stacked) {
       Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { cards(Modifier.fillMaxWidth()) }
     } else {
-      Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+      Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
         Profile.entries.forEach { p ->
           ProfileCard(p, selected = p == profile, active = state.selection.profile == p, applying = state.engine.pendingProfile == p, onClick = { onSelect(p) }, modifier = Modifier.weight(1f).fillMaxHeight())
         }
@@ -351,6 +360,9 @@ private val Profile.silhouette
     Profile.PERFORMANCE -> Silhouette.SoftBurst
   }
 
+private val CARD_GAP = 10.dp
+private val CARD_PADDING = 10.dp
+
 /**
  * A profile choice. The selected card takes the primary container, larger corners
  * and an icon that morphs from a circle into the profile's own silhouette; the
@@ -402,10 +414,10 @@ private fun ProfileCard(profile: Profile, selected: Boolean, active: Boolean, ap
         status()
       }
     } else {
-      Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
+      Column(Modifier.padding(horizontal = CARD_PADDING, vertical = 14.dp), verticalArrangement = Arrangement.SpaceBetween) {
         icon()
         VSpace(18.dp)
-        Text(stringResource(profile.label), style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(stringResource(profile.label), style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         Text(stringResource(profile.tagline), style = MaterialTheme.typography.labelMedium, maxLines = 2, color = content.copy(alpha = 0.75f))
         VSpace(8.dp)
         status()

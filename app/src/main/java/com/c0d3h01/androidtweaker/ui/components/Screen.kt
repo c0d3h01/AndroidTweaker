@@ -44,6 +44,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
@@ -62,7 +64,8 @@ private const val TITLE_KEY = "screen-title"
  * A screen with an expressive collapsing header. The title opens large and
  * emphasized at the top of the list; as it scrolls away, the same title fades into
  * the pinned glass bar, which stays put above a width-capped list that scrolls
- * behind both bars.
+ * behind both bars. [bottomAction] stays above the navigation dock; the list fades
+ * out under it and ends clear of it, so the action never sits on readable text.
  */
 @Composable
 fun ScreenScaffold(
@@ -74,7 +77,7 @@ fun ScreenScaffold(
   refreshing: Boolean = false,
   onRefresh: (() -> Unit)? = null,
   listState: LazyListState = rememberLazyListState(),
-  floating: (@Composable () -> Unit)? = null,
+  bottomAction: (@Composable () -> Unit)? = null,
   content: LazyListScope.() -> Unit,
 ) {
   val haze = LocalBarBackdrop.current ?: rememberHazeState()
@@ -133,8 +136,12 @@ fun ScreenScaffold(
         }
       }
     },
-    bottomBar = { Spacer(Modifier.height(dockClearance)) },
-    floatingActionButton = floating ?: {},
+    bottomBar = {
+      Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        bottomAction?.invoke()
+        Spacer(Modifier.height(dockClearance))
+      }
+    },
   ) { padding ->
     Box(
       Modifier.fillMaxSize().background(colors.surface).barBackdrop(haze)
@@ -149,7 +156,7 @@ fun ScreenScaffold(
             contentPadding = PaddingValues(
               start = 16.dp, end = 16.dp,
               top = padding.calculateTopPadding(),
-              bottom = padding.calculateBottomPadding() + if (floating != null) 112.dp else 24.dp,
+              bottom = padding.calculateBottomPadding() + 24.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
           ) {
@@ -193,5 +200,23 @@ private fun LargeTitle(title: String, subtitle: String?, fade: Float) {
         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
       )
     }
+  }
+}
+
+/** The backing for a [ScreenScaffold] bottom action: fades from clear to the screen color. */
+@Composable
+fun BottomActionBar(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+  val surface = MaterialTheme.colorScheme.surface
+  Box(
+    modifier.fillMaxWidth()
+      .drawBehind {
+        val fade = 24.dp.toPx()
+        drawRect(Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface), endY = fade))
+      }
+      .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+      .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 12.dp),
+    contentAlignment = Alignment.Center,
+  ) {
+    Box(Modifier.widthIn(max = 808.dp).fillMaxWidth()) { content() }
   }
 }

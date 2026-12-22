@@ -26,8 +26,8 @@ android {
     applicationId = "com.c0d3h01.androidtweaker"
     minSdk = 26
     targetSdk = 36
-    versionCode = 345
-    versionName = "3.5.0"
+    versionCode = 346
+    versionName = "3.5.1"
     // The updater reads releases from this GitHub repository.
     buildConfigField("String", "UPDATE_REPOSITORY", "\"c0d3h01/AndroidTweaker\"")
   }

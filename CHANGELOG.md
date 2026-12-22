@@ -2,6 +2,11 @@
 
 All notable changes to AndroidTweaker. Versions follow [semantic versioning](https://semver.org).
 
+## [3.5.1] — 2026-12-22
+
+- Profile names on the Tweaks tab stay on one line. The three profile cards stack when a name doesn't fit beside the others, including with large text.
+- The Apply button on the Tweaks tab sits above the navigation bar at full width instead of covering the settings behind it.
+
 ## [3.5.0] — 2026-12-21
 
 - Redesigned the app with Material 3 Expressive: spring motion that respects Remove animations, emphasized type for titles and key numbers, Material shapes for icons, segmented lists and connected button groups.
