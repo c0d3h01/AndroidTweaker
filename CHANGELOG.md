@@ -113,4 +113,9 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
   - an adaptive Material 3 interface with spring motion;
   - a Glance widget.
 
+[3.5.0]: https://github.com/c0d3h01/AndroidTweaker/releases/tag/v3.5.0
+[3.4.3]: https://github.com/c0d3h01/AndroidTweaker/releases/tag/v3.4.3
+[3.4.2]: https://github.com/c0d3h01/AndroidTweaker/releases/tag/v3.4.2
+[3.4.2-beta.1]: https://github.com/c0d3h01/AndroidTweaker/releases/tag/v3.4.2-beta.1
+[3.2.0]: https://github.com/c0d3h01/AndroidTweaker/releases/tag/v3.2.0
 [3.1.0]: https://github.com/c0d3h01/AndroidTweaker/releases/tag/v3.1.0

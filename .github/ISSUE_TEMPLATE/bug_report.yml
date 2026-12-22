@@ -17,14 +17,14 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Open Tune → Features
+        1. Open Tweaks → Features
         2. Turn on …
         3. …
   - type: input
     id: version
     attributes:
       label: AndroidTweaker version
-      placeholder: Settings → About, e.g. 3.1.0
+      placeholder: Settings → About, e.g. 3.5.0
     validations:
       required: true
   - type: input

@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 2 December 2026 · applies to AndroidTweaker 3.1 and later_
+_Last updated: 22 December 2026 · applies to AndroidTweaker 3.1 and later_
 
 AndroidTweaker is an open-source app that runs entirely on your device. It has no accounts, analytics, advertising, crash reporting service or third-party SDKs that collect data.
 
@@ -37,6 +37,7 @@ Exports, logs and diagnostics leave your device only when you share them through
 | Usage access (optional, user-granted) | Per-app screen time |
 | Internet, network state | Update check and download |
 | Install packages | Installing an update you confirmed |
+| Request package removal | Opening Android's uninstall prompt for AndroidTweaker |
 | Shizuku (optional) | Running tuning commands without root |
 
 ## Contact
