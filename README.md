@@ -12,16 +12,17 @@ Live battery stats, health and smart alerts on any Android phone. Add root for p
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Sponsor](https://img.shields.io/github/sponsors/c0d3h01?label=sponsor&logo=github)](https://github.com/sponsors/c0d3h01)
 
-[**Download the latest APK**](https://github.com/c0d3h01/AndroidTweaker/releases/latest) · [Features](docs/FEATURES.md) · [Tweaks explained](docs/TWEAKS.md) · [Privacy](PRIVACY.md) · [Changelog](CHANGELOG.md)
+[**Download the latest APK**](https://github.com/c0d3h01/AndroidTweaker/releases/latest) · [Tweaks explained](docs/TWEAKS.md) · [Privacy](PRIVACY.md) · [Changelog](CHANGELOG.md)
 
 Android 8.0+ · phones, tablets and foldables · free, open source, no ads, no tracking
 
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/home.png" alt="Home: battery level, profile switch and quick actions" width="230" />
-  <img src="docs/screenshots/battery.png" alt="Battery: live level, power, temperature, current and voltage" width="230" />
-  <img src="docs/screenshots/tune-features.png" alt="Tweaks: charge limit, charging bypass and temperature fuse" width="230" />
+  <img src="docs/screenshots/home.png" alt="Home: battery level, profile switch and quick actions" width="200" />
+  <img src="docs/screenshots/battery.png" alt="Battery: live level, power, temperature, current and voltage" width="200" />
+  <img src="docs/screenshots/tune-features.png" alt="Tweaks: charge limit, charging bypass and temperature fuse" width="200" />
+  <img src="docs/screenshots/live-monitor.png" alt="Live monitor: CPU, GPU, thermal and memory readings" width="200" />
 </p>
 
 ## Why AndroidTweaker
@@ -42,7 +43,7 @@ Android 8.0+ · phones, tablets and foldables · free, open source, no ads, no t
 | Battery / Balanced / Performance kernel profiles, reapplied at boot | | | ✓ |
 | Charge limit, charging bypass, temperature fuse, thermal control | | | ✓ |
 
-Every screen is covered in the [feature guide](docs/FEATURES.md), and every tweak in [Tweaks explained](docs/TWEAKS.md).
+[Tweaks explained](docs/TWEAKS.md) covers what each tweak changes and its trade-off. In the app, **Settings → Quick guide** walks through the screens.
 
 ## Install
 
@@ -70,17 +71,9 @@ Found a bug? Open an [issue](https://github.com/c0d3h01/AndroidTweaker/issues) a
 
 ## For developers
 
-Kotlin · Jetpack Compose Material 3 · Hilt · DataStore · Room · WorkManager. Pure logic lives in `:domain`, Android code in `:app`.
+Kotlin and Jetpack Compose, with JDK 17+ and Android SDK platform 37.2. Run `make doctor` to check your setup, then `make debug` to build. `make help` lists everything else.
 
-```sh
-make doctor     # check JDK 17+ and Android SDK platform 37.2
-make check      # quick domain + app tests and shell checks
-make check-all  # everything CI runs, including screen rendering
-make debug      # build the debug APK
-make release    # build and stage the signed app/release/androidtweaker.apk
-```
-
-[Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Notices](THIRD_PARTY_NOTICES.md)
+[Contributing](CONTRIBUTING.md) · [Architecture](docs/ARCHITECTURE.md) · [Security](SECURITY.md) · [Notices](THIRD_PARTY_NOTICES.md)
 
 ## License
 
