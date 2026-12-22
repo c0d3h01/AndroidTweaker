@@ -81,10 +81,4 @@ Root runs the engine from app-private storage. Shizuku stages the same tree in a
 
 2.x preferences and JSON history are migrated once into DataStore and Room by mappers in `:domain`, covered by `LegacyMigrationTest` and `BatteryCodecTest`.
 
-## Rules for contributors
-
-- No Android needed? Put it in `:domain` with a JVM test.
-- Screens render a `UiState` and call an actions interface. They never touch stores, shells or the engine.
-- All privileged work goes through `TuningController`, or `TweakEngine` for background automation. Root is only requested after a user action or an authorized boot reapply.
-- User-facing text lives in `res/values/strings*.xml`, mapped from domain enums in `ui/text/Labels.kt`.
-- Scripts stay `/system/bin/sh`-compatible with quoted paths. Add a case to `app/src/test/shell/` for new commands.
+Coding rules that follow from this design are in [CONTRIBUTING.md](../CONTRIBUTING.md#making-a-change).
