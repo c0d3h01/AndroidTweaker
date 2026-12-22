@@ -1,9 +1,23 @@
 # AndroidTweaker — dev shortcuts. Run `make help`.
-# Requires JDK 17 and Android SDK Platform 36. See README.md.
+# Requires JDK 17+ and Android SDK Platform 37.2. See CONTRIBUTING.md.
 
 GRADLEW := ./gradlew
 APK := app/release/androidtweaker.apk
 ENGINE := app/src/main/assets/tweaker
+
+# Fall back to the usual install locations when these are unset.
+ifndef JAVA_HOME
+JAVA_HOME := $(shell /usr/libexec/java_home -v 17+ 2>/dev/null)
+endif
+ifndef ANDROID_HOME
+ANDROID_HOME := $(firstword $(wildcard $(HOME)/Library/Android/sdk $(HOME)/Android/Sdk))
+endif
+ifneq ($(JAVA_HOME),)
+export JAVA_HOME
+endif
+ifneq ($(ANDROID_HOME),)
+export ANDROID_HOME
+endif
 
 .DEFAULT_GOAL := help
 
@@ -11,7 +25,7 @@ help: ## Show this list
 	@grep -E '^[a-z-]+[^:]*:.* ## ' $(MAKEFILE_LIST) | sort | awk -F'## ' '{split($$1, a, ":"); printf "  %-12s %s\n", a[1], $$2}'
 
 doctor: ## Check toolchain (JDK 17+, Gradle 9.9, Android SDK 37.2)
-	@test -n "$$JAVA_HOME" || (echo "JAVA_HOME unset — point it at JDK 17"; exit 1)
+	@test -n "$$JAVA_HOME" || (echo "JAVA_HOME unset — point it at JDK 17 or newer"; exit 1)
 	@"$$JAVA_HOME/bin/java" -version 2>&1 | head -n 1
 	@$(GRADLEW) --version 2>/dev/null | grep -E "^(Gradle|JVM:)" || echo "wrapper dist download needed (network)"
 	@test -n "$$ANDROID_HOME" || (echo "ANDROID_HOME unset"; exit 1)
@@ -39,7 +53,7 @@ check-release: ## Fail if the committed release APK does not match the source ve
 	@sh scripts/check-release-apk.sh $(APK)
 
 verify: ## Verify release signature (needs release built)
-	apksigner verify --print-certs $(APK) | head -n 2
+	@"$$(ls -d "$$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/apksigner" verify --print-certs $(APK) | head -n 2
 
 install: release ## Install release on connected device (adb)
 	adb install -r $(APK) || sh scripts/install-doctor.sh $(APK)
@@ -51,14 +65,14 @@ lint-shell: ## Syntax-check the bundled engine and repository scripts
 	@find $(ENGINE) scripts -type f -name '*.sh' -exec sh -c 'for f do sh -n "$$f" || exit 1; done' sh {} +
 	@echo "shell OK"
 
-test-shell: lint-shell ## Test charging policy against simulated device files
+test-shell: lint-shell ## Test the engine scripts against simulated device files
 	sh app/src/test/shell/charging_test.sh
 	sh app/src/test/shell/profile_test.sh
 	sh app/src/test/shell/dispatcher_test.sh
 	sh app/src/test/shell/features_test.sh
 	sh app/src/test/shell/freq_test.sh
 
-check: test test-shell ## Quick JVM tests, shell syntax, and charging policy
+check: test test-shell ## Quick JVM tests and engine script tests
 
 check-all: test-ui test-shell ## Everything CI runs: all JVM tests (with screen rendering) and shell checks
 
