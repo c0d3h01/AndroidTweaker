@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.text.TextLayoutResult
 import com.c0d3h01.androidtweaker.app.AppNavigation
 import com.c0d3h01.androidtweaker.app.TopLevel
 import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
@@ -39,6 +41,9 @@ import com.c0d3h01.androidtweaker.feature.tune.TuneActions
 import com.c0d3h01.androidtweaker.feature.tune.TuneContent
 import com.c0d3h01.androidtweaker.ui.theme.AppTheme
 import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -153,13 +158,13 @@ class ScreenshotTest {
   private fun assertProfileCards(sideBySide: Boolean) {
     val nodes = listOf("Balanced", "Performance").map { compose.onNodeWithText(it, useUnmergedTree = true).fetchSemanticsNode() }
     nodes.forEach { node ->
-      val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-      node.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
-      org.junit.Assert.assertEquals(1, layouts.single().lineCount)
-      org.junit.Assert.assertFalse(layouts.single().isLineEllipsized(0))
+      val layouts = mutableListOf<TextLayoutResult>()
+      node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+      assertEquals(1, layouts.single().lineCount)
+      assertFalse(layouts.single().isLineEllipsized(0))
     }
     val (balanced, performance) = nodes.map { it.boundsInRoot }
-    org.junit.Assert.assertEquals(sideBySide, performance.left > balanced.right)
+    assertEquals(sideBySide, performance.left > balanced.right)
   }
 
   @Test @Config(qualifiers = "w320dp-h1600dp-xhdpi")
@@ -195,7 +200,7 @@ class ScreenshotTest {
     }
     compose.onNode(hasScrollAction()).performScrollToIndex(18)
     compose.onNodeWithText("Pinned header").assertIsDisplayed()
-    org.junit.Assert.assertEquals(listOf(TopLevel.HOME, TopLevel.TUNE, TopLevel.BATTERY, TopLevel.SETTINGS), TopLevel.entries)
+    assertEquals(listOf(TopLevel.HOME, TopLevel.TUNE, TopLevel.BATTERY, TopLevel.SETTINGS), TopLevel.entries)
     compose.onNodeWithText("Tweaks").performClick().assertIsSelected()
     compose.onNodeWithText("Battery").performClick().assertIsSelected()
   }
@@ -232,7 +237,7 @@ class ScreenshotTest {
     compose.onNodeWithText("Start with your phone").assertIsDisplayed()
     repeat(3) { compose.onNodeWithText("Next").performClick() }
     compose.onNodeWithText("Done").performClick()
-    compose.runOnIdle { org.junit.Assert.assertTrue(closed) }
+    compose.runOnIdle { assertTrue(closed) }
   }
 
   @Test fun monitorExplainsItsMeasurements() {
