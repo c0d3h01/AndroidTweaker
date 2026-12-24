@@ -44,7 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -59,13 +59,14 @@ import com.c0d3h01.androidtweaker.R
 import dev.chrisbanes.haze.rememberHazeState
 
 private const val TITLE_KEY = "screen-title"
+private val CONTENT_MAX_WIDTH = 840.dp
 
 /**
  * A screen with an expressive collapsing header. The title opens large and
  * emphasized at the top of the list; as it scrolls away, the same title fades into
  * the pinned glass bar, which stays put above a width-capped list that scrolls
- * behind both bars. [bottomAction] stays above the navigation dock; the list fades
- * out under it and ends clear of it, so the action never sits on readable text.
+ * behind both bars. [bottomAction] stays above the navigation dock and the list ends
+ * clear of it; wrap it in a [BottomActionBar] so the list also fades out under it.
  */
 @Composable
 fun ScreenScaffold(
@@ -104,7 +105,7 @@ fun ScreenScaffold(
         contentAlignment = Alignment.Center,
       ) {
         Row(
-          Modifier.widthIn(max = 840.dp).fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+          Modifier.widthIn(max = CONTENT_MAX_WIDTH).fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 12.dp, vertical = 6.dp),
           horizontalArrangement = Arrangement.spacedBy(8.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -137,7 +138,7 @@ fun ScreenScaffold(
       }
     },
     bottomBar = {
-      Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+      Column(Modifier.fillMaxWidth()) {
         bottomAction?.invoke()
         Spacer(Modifier.height(dockClearance))
       }
@@ -152,7 +153,7 @@ fun ScreenScaffold(
           LazyColumn(
             state = listState,
             overscrollEffect = null,
-            modifier = Modifier.widthIn(max = 840.dp).fillMaxSize(),
+            modifier = Modifier.widthIn(max = CONTENT_MAX_WIDTH).fillMaxSize(),
             contentPadding = PaddingValues(
               start = 16.dp, end = 16.dp,
               top = padding.calculateTopPadding(),
@@ -205,18 +206,18 @@ private fun LargeTitle(title: String, subtitle: String?, fade: Float) {
 
 /** The backing for a [ScreenScaffold] bottom action: fades from clear to the screen color. */
 @Composable
-fun BottomActionBar(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun BottomActionBar(content: @Composable () -> Unit) {
   val surface = MaterialTheme.colorScheme.surface
   Box(
-    modifier.fillMaxWidth()
-      .drawBehind {
-        val fade = 24.dp.toPx()
-        drawRect(Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface), endY = fade))
+    Modifier.fillMaxWidth()
+      .drawWithCache {
+        val fade = Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface), endY = 24.dp.toPx())
+        onDrawBehind { drawRect(fade) }
       }
       .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
-      .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 12.dp),
+      .padding(top = 24.dp, bottom = 12.dp),
     contentAlignment = Alignment.Center,
   ) {
-    Box(Modifier.widthIn(max = 808.dp).fillMaxWidth()) { content() }
+    Box(Modifier.widthIn(max = CONTENT_MAX_WIDTH).fillMaxWidth().padding(horizontal = 16.dp)) { content() }
   }
 }

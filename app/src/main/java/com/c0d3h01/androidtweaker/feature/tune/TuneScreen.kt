@@ -240,7 +240,7 @@ private fun ProfilesPanel(state: TuneUiState, profile: Profile, enabled: Boolean
   val resources = LocalResources.current
   // Three across when every title fits on one line; stacked on narrow screens or large font sizes.
   val measurer = rememberTextMeasurer()
-  val titleStyle = MaterialTheme.typography.titleMediumEmphasized
+  val titleStyle = profileTitleStyle
   val titles = Profile.entries.map { stringResource(it.label) }
   val widestTitle = with(LocalDensity.current) { titles.maxOf { measurer.measure(it, titleStyle, softWrap = false).size.width }.toDp() }
   androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -252,12 +252,10 @@ private fun ProfilesPanel(state: TuneUiState, profile: Profile, enabled: Boolean
       }
     }
     if (stacked) {
-      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { cards(Modifier.fillMaxWidth()) }
+      Column(verticalArrangement = Arrangement.spacedBy(CARD_GAP)) { cards(Modifier.fillMaxWidth()) }
     } else {
       Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
-        Profile.entries.forEach { p ->
-          ProfileCard(p, selected = p == profile, active = state.selection.profile == p, applying = state.engine.pendingProfile == p, onClick = { onSelect(p) }, modifier = Modifier.weight(1f).fillMaxHeight())
-        }
+        cards(Modifier.weight(1f).fillMaxHeight())
       }
     }
   }
@@ -363,13 +361,17 @@ private val Profile.silhouette
 private val CARD_GAP = 10.dp
 private val CARD_PADDING = 10.dp
 
+/** Shared by the cards and the check that their titles fit side by side. */
+private val profileTitleStyle
+  @Composable get() = MaterialTheme.typography.titleMediumEmphasized
+
 /**
  * A profile choice. The selected card takes the primary container, larger corners
  * and an icon that morphs from a circle into the profile's own silhouette; the
  * profile that is actually running carries a live status pill.
  */
 @Composable
-private fun ProfileCard(profile: Profile, selected: Boolean, active: Boolean, applying: Boolean, onClick: () -> Unit, modifier: Modifier, compact: Boolean = false) {
+private fun ProfileCard(profile: Profile, selected: Boolean, active: Boolean, applying: Boolean, onClick: () -> Unit, modifier: Modifier, compact: Boolean) {
   val c = MaterialTheme.colorScheme
   val effects = MaterialTheme.motionScheme
   val container by animateColorAsState(if (selected) c.primaryContainer else c.surfaceContainer, effects.defaultEffectsSpec(), label = "pc")
@@ -408,7 +410,7 @@ private fun ProfileCard(profile: Profile, selected: Boolean, active: Boolean, ap
       Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         icon()
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-          Text(stringResource(profile.label), style = MaterialTheme.typography.titleMediumEmphasized)
+          Text(stringResource(profile.label), style = profileTitleStyle)
           Text(stringResource(profile.tagline), style = MaterialTheme.typography.labelMedium, color = content.copy(alpha = 0.75f))
         }
         status()
@@ -417,7 +419,7 @@ private fun ProfileCard(profile: Profile, selected: Boolean, active: Boolean, ap
       Column(Modifier.padding(horizontal = CARD_PADDING, vertical = 14.dp), verticalArrangement = Arrangement.SpaceBetween) {
         icon()
         VSpace(18.dp)
-        Text(stringResource(profile.label), style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(stringResource(profile.label), style = profileTitleStyle, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         Text(stringResource(profile.tagline), style = MaterialTheme.typography.labelMedium, maxLines = 2, color = content.copy(alpha = 0.75f))
         VSpace(8.dp)
         status()

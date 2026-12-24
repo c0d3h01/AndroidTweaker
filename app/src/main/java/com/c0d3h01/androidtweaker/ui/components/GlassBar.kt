@@ -23,7 +23,7 @@ import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 
-/** Clearance for the content and floating actions drawn underneath the phone dock. */
+/** Clearance for the content and bottom actions drawn underneath the phone dock. */
 internal val LocalDockClearance = staticCompositionLocalOf { 0.dp }
 internal val LocalBarBackdrop = staticCompositionLocalOf<HazeState?> { null }
 
