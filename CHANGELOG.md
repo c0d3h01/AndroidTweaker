@@ -2,6 +2,16 @@
 
 All notable changes to AndroidTweaker. Versions follow [semantic versioning](https://semver.org).
 
+## [3.5.2] — 2026-12-26
+
+- The charge limit, bypass and temperature cut-off hold again after a restart of the phone. Before, a restart during a hold let the battery charge past the limit.
+- Battery Saver and Data Saver that were turned on for screen-off are turned off again even if Android closed the app in the meantime. If either was already on, it stays on.
+- Smart switching puts your own profile back after Android closed the app, and once root is available again.
+- Undoing a feature switch is tried again if it failed or the app closed too early.
+- Turning the battery monitor off and quickly on again leaves it on.
+- Logs always show the source you selected, and an unanswered install dialog no longer blocks updates.
+- Applying a profile again no longer pushes process priorities further each time. Priorities that Android set higher stay, and every matching process is covered.
+
 ## [3.5.1] — 2026-12-22
 
 - Profile names on the Tweaks tab stay on one line. The three profile cards stack when a name doesn't fit beside the others, including with large text.

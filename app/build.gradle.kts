@@ -26,8 +26,8 @@ android {
     applicationId = "com.c0d3h01.androidtweaker"
     minSdk = 26
     targetSdk = 36
-    versionCode = 346
-    versionName = "3.5.1"
+    versionCode = 349
+    versionName = "3.5.2"
     // The updater reads releases from this GitHub repository.
     buildConfigField("String", "UPDATE_REPOSITORY", "\"c0d3h01/AndroidTweaker\"")
   }
@@ -78,7 +78,7 @@ android {
       // `-PquickTests` (make check) skips the Robolectric tests that render screens or load
       // other Android versions; each needs a few hundred MB of Android system images on first run.
       if (providers.gradleProperty("quickTests").isPresent) {
-        it.exclude("**/screenshots/**", "**/SplashScreenTest*")
+        it.exclude("**/screenshots/**", "**/SplashScreenTest*", "**/StateRecoveryTest*")
       }
       // README and docs images are only rendered on request (make docs-screenshots).
       if (!providers.gradleProperty("docsScreenshots").isPresent) {
