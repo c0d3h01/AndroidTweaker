@@ -59,4 +59,24 @@ printf '2\n' > "$battery/input_suspend"
 reset_charge
 check "$battery/charging_enabled" 1
 check "$battery/input_suspend" 2
+
+# A reboot resets the kernel but keeps the record: the limit must hold again.
+FEATURE_CHARGE_BYPASS=0
+printf '0\n' > "$battery/input_suspend"
+printf '80\n' > "$battery/capacity"
+apply_charge
+check "$battery/charging_enabled" 0
+printf '1\n' > "$battery/charging_enabled"
+printf '0\n' > "$battery/input_suspend"
+printf '81\n' > "$battery/capacity"
+apply_charge
+check "$battery/charging_enabled" 0
+check "$battery/input_suspend" 1
+# A value that is neither ours nor the old one belongs to something else.
+printf '2\n' > "$battery/input_suspend"
+apply_charge
+check "$battery/input_suspend" 2
+printf '77\n' > "$battery/capacity"
+apply_charge
+check "$battery/charging_enabled" 1
 printf '%s\n' 'Charging policy OK'

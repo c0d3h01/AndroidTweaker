@@ -14,8 +14,24 @@ _record_charge_node() {
   fi
 }
 
+# The record outlives a reboot, but the kernel values don't: a driver can also put
+# them back. Hold those nodes again, and leave values that something else chose.
+_renew_hold() {
+  _renewed=0
+  while IFS='|' read -r _node _old _applied; do
+    case "$_node" in "${SYSFS_ROOT:-}"/sys/class/power_supply/*) ;; *) continue ;; esac
+    _current=$(cat "$_node" 2>/dev/null) || continue
+    [ "$_current" = "$_old" ] || continue
+    write "$_node" "$_applied" || _renewed=1
+  done < "$_restore"
+  return "$_renewed"
+}
+
 _hold_charge() {
-  [ -s "$_restore" ] && return 0
+  if [ -s "$_restore" ]; then
+    _renew_hold
+    return
+  fi
   _supply="${SYSFS_ROOT:-}/sys/class/power_supply"
   _held=0
   umask 077

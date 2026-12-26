@@ -163,6 +163,6 @@ class TweakEngine @Inject constructor(
 
   companion object {
     /** Bump when bundled scripts change so installs refresh their extracted copy. */
-    const val ENGINE_VERSION = "14"
+    const val ENGINE_VERSION = "16"
   }
 }
