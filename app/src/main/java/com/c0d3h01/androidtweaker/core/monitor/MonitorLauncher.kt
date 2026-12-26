@@ -4,13 +4,16 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.c0d3h01.androidtweaker.BatteryMonitorService
+import com.c0d3h01.androidtweaker.core.common.ApplicationScope
 import com.c0d3h01.androidtweaker.core.data.store.BatterySettingsStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 enum class MonitorStatus { STOPPED, STARTING, RUNNING, UNAVAILABLE }
 
@@ -19,6 +22,7 @@ enum class MonitorStatus { STOPPED, STARTING, RUNNING, UNAVAILABLE }
 class MonitorLauncher @Inject constructor(
   @param:ApplicationContext private val context: Context,
   private val settings: BatterySettingsStore,
+  @param:ApplicationScope private val scope: CoroutineScope,
 ) {
   private val mutableStatus = MutableStateFlow(MonitorStatus.STOPPED)
   val status: StateFlow<MonitorStatus> = mutableStatus.asStateFlow()
@@ -29,6 +33,15 @@ class MonitorLauncher @Inject constructor(
 
   internal fun reportIf(expected: MonitorStatus, status: MonitorStatus) {
     mutableStatus.compareAndSet(expected, status)
+  }
+
+  /**
+   * The service finished stopping. Stopping takes a while, and a request to turn
+   * monitoring back on in that time was ignored, so look at the setting again.
+   */
+  internal fun stopped() {
+    mutableStatus.value = MonitorStatus.STOPPED
+    scope.launch { startIfEnabled() }
   }
 
   /** Starts only when the user enabled monitoring; safe to call repeatedly. */

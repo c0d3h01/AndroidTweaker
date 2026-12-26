@@ -48,6 +48,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -86,6 +87,7 @@ class BatteryMonitorService : Service() {
     }
   }
   private var running = false
+  private var lastStartId = 0
   private val sessions = SessionTracker()
   private val alerts = BatteryAlertPolicy()
   private var lastReading: BatteryReading? = null
@@ -101,6 +103,7 @@ class BatteryMonitorService : Service() {
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    lastStartId = startId
     if (intent?.action == ACTION_STOP) {
       scope.launch { launcher.disable() }
       changes.trySend(Unit)
@@ -125,12 +128,15 @@ class BatteryMonitorService : Service() {
       ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
       running = true
       launcher.report(MonitorStatus.RUNNING)
-      scope.launch { settingsStore.data.drop(1).collect { changes.trySend(Unit) } }
-      scope.launch { tuning.data.drop(1).collect { changes.trySend(Unit) } }
-      scope.launch { autoProfiles.data.drop(1).collect { changes.trySend(Unit) } }
-      scope.launch { selection.data.drop(1).collect { changes.trySend(Unit) } }
       changes.trySend(Unit)
-      scope.launch { loop() }
+      scope.launch {
+        launch { settingsStore.data.drop(1).collect { changes.trySend(Unit) } }
+        launch { tuning.data.drop(1).collect { changes.trySend(Unit) } }
+        launch { autoProfiles.data.drop(1).collect { changes.trySend(Unit) } }
+        launch { selection.data.drop(1).collect { changes.trySend(Unit) } }
+        loop()
+        coroutineContext.cancelChildren()
+      }
     }
     return START_STICKY
   }
@@ -269,9 +275,12 @@ class BatteryMonitorService : Service() {
     }
     if (!restored) notifier.alarm("charge_restore_failed", getString(R.string.charge_restore_failed), getString(R.string.charge_restore_detail))
     withContext(Dispatchers.Main.immediate) {
-      launcher.report(MonitorStatus.STOPPED)
+      unregisterReceiver(receiver)
+      running = false
       stopForeground(STOP_FOREGROUND_REMOVE)
-      stopSelf()
+      // Keeps the service alive if a newer start is already on its way.
+      stopSelf(lastStartId)
+      launcher.stopped()
     }
   }
 
