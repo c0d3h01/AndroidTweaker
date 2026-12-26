@@ -71,6 +71,7 @@ test-shell: lint-shell ## Test the engine scripts against simulated device files
 	sh app/src/test/shell/dispatcher_test.sh
 	sh app/src/test/shell/features_test.sh
 	sh app/src/test/shell/freq_test.sh
+	sh app/src/test/shell/priority_test.sh
 
 check: test test-shell ## Quick JVM tests and engine script tests
 

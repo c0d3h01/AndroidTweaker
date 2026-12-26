@@ -11,25 +11,25 @@ apply_profile() {
   # Process priority: give UI services more CPU scheduling preference.
   # This changes contention priority, not CPU speed; background work may wait longer.
   if want renice; then
-    renice -n -5 "$(pgrep system_server)" >/dev/null 2>&1
-    renice -n -5 "$(pgrep com.miui.home)" >/dev/null 2>&1
-    renice -n -5 "$(pgrep launcher)" >/dev/null 2>&1
-    renice -n -5 "$(pgrep lawnchair)" >/dev/null 2>&1
-    renice -n -5 "$(pgrep home)" >/dev/null 2>&1
-    renice -n -5 "$(pgrep watchapp)" >/dev/null 2>&1
-    renice -n -5 "$(pgrep trebuchet)" >/dev/null 2>&1
-    renice -n -1 "$(pgrep dialer)" >/dev/null 2>&1
-    renice -n -1 "$(pgrep keyboard)" >/dev/null 2>&1
-    renice -n -1 "$(pgrep inputmethod)" >/dev/null 2>&1
-    renice -n -9 "$(pgrep fluid)" >/dev/null 2>&1
-    renice -n -10 "$(pgrep composer)" >/dev/null 2>&1
-    renice -n -1 "$(pgrep com.android.phone)" >/dev/null 2>&1
-    renice -n -10 "$(pgrep surfaceflinger)" >/dev/null 2>&1
-    renice -n 1 "$(pgrep kswapd0)" >/dev/null 2>&1
-    renice -n 1 "$(pgrep ksmd)" >/dev/null 2>&1
-    renice -n -6 "$(pgrep msm_irqbalance)" >/dev/null 2>&1
-    renice -n -9 "$(pgrep kgsl_worker)" >/dev/null 2>&1
-    renice -n 6 "$(pgrep android.gms)" >/dev/null 2>&1
+    prioritize -5 system_server
+    prioritize -5 com.miui.home
+    prioritize -5 launcher
+    prioritize -5 lawnchair
+    prioritize -5 home
+    prioritize -5 watchapp
+    prioritize -5 trebuchet
+    prioritize -1 dialer
+    prioritize -1 keyboard
+    prioritize -1 inputmethod
+    prioritize -9 fluid
+    prioritize -10 composer
+    prioritize -1 com.android.phone
+    prioritize -10 surfaceflinger
+    prioritize 1 kswapd0
+    prioritize 1 ksmd
+    prioritize -6 msm_irqbalance
+    prioritize -9 kgsl_worker
+    prioritize 6 android.gms
   fi
 
   # CPU clocks and governors: set ramp-up delays, boost duration and frequency bounds.

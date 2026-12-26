@@ -42,6 +42,10 @@ Each profile runs up to 15 groups. Turn any of them off per profile; **Recommend
 | Priorities | Nice values: UI and SurfaceFlinger up, Play services and swap down | Background work may wait longer |
 | Doze & system | Battery Saver on for Battery, off for the others | Saver limits background work |
 
+## With Core Task Optimizer
+
+[Core Task Optimizer](https://github.com/c0d3h01/CoreTaskOptimizer) is a root module whose daemon follows the app on screen. Newer versions than 3.0.0 change none of the settings that this app changes, so you can use both. The Battery profile turns on Battery Saver, which also pauses the module's boosts.
+
 ## Features
 
 These run independently of profiles. Turning one off undoes it.

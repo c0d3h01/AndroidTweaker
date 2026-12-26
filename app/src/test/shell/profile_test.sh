@@ -52,7 +52,7 @@ run_profile() (
   log() { printf 'log|%s\n' "$*"; }
   settings() { printf 'settings|%s\n' "$*"; }
   dumpsys() { printf 'dumpsys|%s\n' "$*"; }
-  renice() { printf 'renice|%s\n' "$*"; }
+  prioritize() { printf 'prioritize|%s %s\n' "$1" "$2"; }
   pgrep() { printf '100\n'; }
   sync() { :; }
   sysctl() { printf 'sysctl|%s\n' "$*"; }

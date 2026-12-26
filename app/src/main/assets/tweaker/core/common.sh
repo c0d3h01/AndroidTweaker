@@ -124,6 +124,25 @@ write() {
   return 0
 }
 
+# prioritize <nice> <name> — give the processes that pgrep finds this nice value.
+# Android's renice adds to the current value, so pass the difference: repeated
+# applies must not add up. A process that already has a stronger value keeps it.
+prioritize() {
+  for _pid in $(pgrep "$2"); do
+    # The name in parentheses can contain spaces. Nice is the 17th field after it.
+    IFS= read -r _stat 2>/dev/null <"${SYSFS_ROOT:-}/proc/$_pid/stat" || continue
+    _stat=${_stat##*") "}
+    _nice=$(set -- $_stat && echo "${17:-}")
+    [ -n "$_nice" ] || continue
+    if [ "$1" -lt 0 ]; then
+      [ "$_nice" -gt "$1" ] || continue
+    else
+      [ "$_nice" -lt "$1" ] || continue
+    fi
+    renice -n $(($1 - _nice)) "$_pid" >/dev/null 2>&1
+  done
+}
+
 # One machine-readable line the app turns into "N changed, M already set…".
 print_summary() {
   echo "summary: written=$TW_WRITTEN unchanged=$TW_UNCHANGED missing=$TW_MISSING failed=$TW_FAILED"
