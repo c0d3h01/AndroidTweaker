@@ -2,6 +2,13 @@
 
 All notable changes to AndroidTweaker. Versions follow [semantic versioning](https://semver.org).
 
+## [3.6.0] — 2026-12-26
+
+- Applying a profile takes a fraction of a second instead of several. The engine that changes the settings is now a small program written in Rust instead of shell scripts.
+- Battery limits the GPU to about 70% of its speed, as described. Before, it held the GPU at its lowest speed, and Performance never raised the GPU's lowest speed.
+- Disk and network settings that were applied are no longer reported as failed. These wrong reports could also pause automatic tuning after a restart.
+- Applying a profile keeps recently used apps and files in memory. Maintenance → Free RAM still clears them.
+
 ## [3.5.2] — 2026-12-26
 
 - The charge limit, bypass and temperature cut-off hold again after a restart of the phone. Before, a restart during a hold let the battery charge past the limit.
