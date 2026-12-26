@@ -63,8 +63,9 @@ private enum class LevelFilter { ALL, ISSUES, ERRORS }
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LogsScreen(onBack: () -> Unit, model: SettingsViewModel = hiltViewModel()) {
-  val log by model.log.collectAsStateWithLifecycle()
-  val loading by model.loading.collectAsStateWithLifecycle()
+  val state by model.log.collectAsStateWithLifecycle()
+  val log = state.result
+  val loading = state.loading
   var source by rememberSaveable { mutableStateOf(LogSource.TWEAKS) }
   var filter by rememberSaveable { mutableStateOf(LevelFilter.ALL) }
   var query by rememberSaveable { mutableStateOf("") }

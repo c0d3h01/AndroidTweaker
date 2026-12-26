@@ -99,30 +99,24 @@ class SettingsViewModel @Inject constructor(
 
   // Logs
 
-  private val mutableLog = MutableStateFlow<LogResult?>(null)
-  val log: StateFlow<LogResult?> = mutableLog.asStateFlow()
-  private val mutableLoading = MutableStateFlow(false)
-  val loading: StateFlow<Boolean> = mutableLoading.asStateFlow()
+  private val logs = LogLoader(viewModelScope, ::readLog)
+  val log: StateFlow<LogState> = logs.state
+
+  fun loadLog(source: LogSource) = logs.load(source)
 
   /** The engine log is app-private and needs no shell; kernel and system logs do. */
-  fun loadLog(source: LogSource) {
-    viewModelScope.launch {
-      mutableLoading.value = true
-      mutableLog.value = withContext(io) {
-        when (source) {
-          LogSource.TWEAKS -> {
-            val file = files.log
-            if (!file.isFile) LogResult.Missing(source)
-            else LogQuery.parse(source, file.readLines().takeLast(400).joinToString("\n"))
-          }
-          else -> {
-            val shell = access.current() ?: return@withContext LogResult.Failed(source, "")
-            runCatching { LogQuery.parse(source, shell.runner.run(LogQuery.command(source, logPath))) }
-              .getOrElse { LogResult.Failed(source, it.message.orEmpty()) }
-          }
-        }
+  private suspend fun readLog(source: LogSource): LogResult = withContext(io) {
+    when (source) {
+      LogSource.TWEAKS -> {
+        val file = files.log
+        if (!file.isFile) LogResult.Missing(source)
+        else LogQuery.parse(source, file.readLines().takeLast(400).joinToString("\n"))
       }
-      mutableLoading.value = false
+      else -> {
+        val shell = access.current() ?: return@withContext LogResult.Failed(source, "")
+        runCatching { LogQuery.parse(source, shell.runner.run(LogQuery.command(source, logPath))) }
+          .getOrElse { LogResult.Failed(source, it.message.orEmpty()) }
+      }
     }
   }
 
