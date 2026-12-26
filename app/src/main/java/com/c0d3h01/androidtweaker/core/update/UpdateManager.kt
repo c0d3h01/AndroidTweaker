@@ -19,6 +19,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -28,10 +29,24 @@ sealed interface UpdateState {
   data class UpToDate(val checkedAt: Long) : UpdateState
   data class Available(val info: UpdateInfo) : UpdateState
   data class Downloading(val info: UpdateInfo, val progress: Float) : UpdateState
-  data class Ready(val info: UpdateInfo, val file: File) : UpdateState
-  data class Installing(val info: UpdateInfo) : UpdateState
+  /** [session]: the system is asking the user about this install; tapping Install asks again. */
+  data class Ready(val info: UpdateInfo, val file: File, val session: Int? = null) : UpdateState
+  data class Installing(val info: UpdateInfo, val file: File, val session: Int? = null) : UpdateState
   data class NeedsPermission(val info: UpdateInfo, val file: File) : UpdateState
   data class Failed(val error: UpdateError, val detail: String? = null, val info: UpdateInfo? = null) : UpdateState
+
+  /** The install now depends on the user, who may never see or answer the dialog. */
+  fun awaitingUser(id: Int): UpdateState = if (this is Installing && session == id) Ready(info, file, id) else this
+
+  /** Results of sessions that a newer one replaced are ignored. */
+  fun installFinished(id: Int, error: String?): UpdateState {
+    val info = when (this) {
+      is Installing -> info.takeIf { session == id }
+      is Ready -> info.takeIf { session == id }
+      else -> null
+    } ?: return this
+    return if (error == null) Idle else Failed(UpdateError.INSTALL, error, info)
+  }
 }
 
 enum class UpdateError { NETWORK, CHECKSUM, SIGNATURE, BUILD, INSTALL }
@@ -161,18 +176,17 @@ class UpdateManager @Inject constructor(
       }
       return
     }
-    if (!mutableState.compareAndSet(previous, UpdateState.Installing(info))) return
+    if (!mutableState.compareAndSet(previous, UpdateState.Installing(info, file))) return
     scope.launch {
-      runCatching { withContext(io) { installer.install(file) } }
+      runCatching { withContext(io) { installer.install(file) { id -> mutableState.value = UpdateState.Installing(info, file, id) } } }
         .onFailure { mutableState.value = UpdateState.Failed(UpdateError.INSTALL, it.message, info) }
     }
   }
 
   /** Called by the installer receiver. On success the process is replaced, so this mostly reports failures. */
-  fun onInstallFinished(error: String?) {
-    val info = (state.value as? UpdateState.Installing)?.info
-    mutableState.value = if (error == null) UpdateState.Idle else UpdateState.Failed(UpdateError.INSTALL, error, info)
-  }
+  fun onInstallFinished(session: Int, error: String?) = mutableState.update { it.installFinished(session, error) }
+
+  fun onConfirmationNeeded(session: Int) = mutableState.update { it.awaitingUser(session) }
 
   fun skip(info: UpdateInfo) {
     if (!mutableState.compareAndSet(UpdateState.Available(info), UpdateState.Checking)) return

@@ -27,14 +27,17 @@ class ApkInstaller @Inject constructor(@param:ApplicationContext private val con
     }
   }
 
-  fun install(apk: File) {
+  /** [onSession] gets the session's ID before the system can report on it. */
+  fun install(apk: File, onSession: (Int) -> Unit) {
     val installer = context.packageManager.packageInstaller
+    installer.mySessions.forEach { old -> runCatching { installer.abandonSession(old.sessionId) } }
     val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
       setAppPackageName(context.packageName)
       setSize(apk.length())
       if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
     }
     val id = installer.createSession(params)
+    onSession(id)
     installer.openSession(id).use { session ->
       apk.inputStream().use { input ->
         session.openWrite("base.apk", 0, apk.length()).use { out ->
