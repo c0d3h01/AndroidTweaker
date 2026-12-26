@@ -1,0 +1,116 @@
+//! The tweak engine: a short-lived program that the app starts through root or
+//! Shizuku for each command.
+//!
+//! It writes kernel settings, priorities and system properties itself. Only what
+//! belongs to an Android service goes through that service's own `cmd` tool.
+//!
+//! Environment: `MODDIR` is the folder with `custom/*.conf` and `tweaks.log`.
+//! `SYSFS_ROOT` puts every kernel path under another folder, for tests.
+//! `DRY_RUN=1` reports changes without making them.
+
+mod actions;
+mod charging;
+mod conf;
+mod device;
+mod engine;
+mod priority;
+mod profile;
+mod tools;
+
+use engine::Engine;
+use profile::Mode;
+
+const USAGE: &str = "usage: tweaker <command>
+  apply <battery|balanced|performance>
+  feature                     apply the global feature switches
+  charge [reset]              enforce or release the monitor's charging hold
+  doze [force|unforce|now|restore]
+  doze unlist <pkg>...        remove packages from the doze whitelist
+  throttle <on|off>           thermal throttling
+  clean <ram|cache|logs>      one-shot maintenance
+  apps | apps-reset           per-app game-mode profiles
+  apps-standard <pkg>...      return packages to the standard game mode
+  phantom-reset               restore the stock phantom process limit
+  bloat                       remove the selected bloatware for user 0
+  bg-kill | power-save on|off | datasaver on|off
+  restore <pkg>               reinstall an app removed for the user
+  resolution <default|low|high|16:9>
+  fps <n|0>                   refresh-rate cap
+  misc";
+
+const FAILED: i32 = 1;
+const REFUSED: i32 = 2;
+/// `EngineResult.EXIT_ROOT_REQUIRED` in the app.
+const ROOT_REQUIRED: i32 = 126;
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let mut engine = Engine::from_env();
+    let code = run(&mut engine, &args);
+    engine.finish();
+    std::process::exit(code);
+}
+
+fn run(e: &mut Engine, args: &[&str]) -> i32 {
+    let needs_root = matches!(args, ["apply" | "charge" | "misc", ..] | ["clean", "ram" | "cache"]);
+    if needs_root && !e.is_root {
+        e.print("Root access required");
+        return ROOT_REQUIRED;
+    }
+    let ok = match *args {
+        ["apply", name] => match Mode::from_name(name) {
+            Some(mode) => profile::apply(e, mode),
+            None => return usage(e),
+        },
+        ["feature"] => {
+            actions::apply_features(e);
+            e.print_summary();
+            e.note("notify: Features applied");
+            true
+        }
+        ["charge"] => charging::apply(e),
+        ["charge", "reset"] => charging::reset(e),
+        ["doze"] => actions::doze(e),
+        ["doze", "force"] => actions::doze_force(e),
+        ["doze", "now"] => actions::doze_now(e),
+        ["doze", "unforce"] => actions::doze_unforce(e),
+        ["doze", "restore"] => actions::doze_restore(e),
+        ["doze", "unlist", ref packages @ ..] => actions::doze_unlist(e, packages),
+        ["throttle", "on"] => actions::throttle(e, true),
+        ["throttle", "off"] => actions::throttle(e, false),
+        ["clean", "ram"] => actions::clean_ram(e),
+        ["clean", "cache"] => actions::clean_cache(e),
+        ["clean", "logs"] => actions::clean_logs(e),
+        ["apps"] => actions::apps(e),
+        ["apps-reset"] => actions::apps_reset(e),
+        ["apps-standard", ref packages @ ..] => actions::apps_standard(e, packages),
+        ["phantom-reset"] => actions::phantom_reset(e),
+        ["bloat"] => actions::remove_bloat(e),
+        ["bg-kill"] => e.cmd(&["activity", "kill-all"]),
+        ["power-save", state @ ("on" | "off")] => actions::power_saver(e, state == "on"),
+        ["datasaver", state @ ("on" | "off")] => actions::data_saver(e, state == "on"),
+        ["restore", package] => actions::restore_app(e, package),
+        ["resolution", name] => actions::set_resolution(e, name),
+        ["fps", hz] => actions::set_peak_fps(e, hz),
+        ["misc"] => actions::misc(e),
+        ["stock", ..] => {
+            e.print("Live stock restore is disabled. Turn off Reapply on boot and restart.");
+            return REFUSED;
+        }
+        _ => return usage(e),
+    };
+    if ok {
+        0
+    } else {
+        FAILED
+    }
+}
+
+fn usage(e: &mut Engine) -> i32 {
+    e.print(USAGE);
+    FAILED
+}
+
+#[cfg(test)]
+mod tests;
