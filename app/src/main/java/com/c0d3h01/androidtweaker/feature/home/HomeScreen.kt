@@ -203,16 +203,19 @@ private fun BatteryHero(state: HomeUiState, onClick: () -> Unit) {
   val colors = MaterialTheme.colorScheme
   val charging = reading?.isCharging == true
   val tint by animateColorAsState(levelColor(reading), MaterialTheme.motionScheme.defaultEffectsSpec(), label = "heroTint")
-  val reduce = LocalReduceMotion.current
-  val spin = rememberInfiniteTransition(label = "heroSpin")
-  val turning by spin.animateFloat(0f, 360f, infiniteRepeatable(tween(16_000, easing = LinearEasing)), label = "heroTurn")
-  val rotation = if (charging && !reduce) turning else 0f
+  // Only while energy flows in: an endless animation draws every frame, even when nothing moves.
+  val turning = if (charging && (reading?.level ?: 0) < 100 && !LocalReduceMotion.current) {
+    rememberInfiniteTransition(label = "heroSpin")
+      .animateFloat(0f, 360f, infiniteRepeatable(tween(16_000, easing = LinearEasing)), label = "heroTurn")
+  } else {
+    null
+  }
   AppCard(onClick = onClick, container = colors.surfaceContainerHigh, shape = AppShape.hero, contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
       Box(Modifier.size(132.dp), contentAlignment = Alignment.Center) {
         RingGauge(reading?.level?.div(100f), tint, size = 132.dp, stroke = 6.dp)
         Box(
-          Modifier.size(106.dp).graphicsLayer { rotationZ = rotation }
+          Modifier.size(106.dp).graphicsLayer { rotationZ = turning?.value ?: 0f }
             .clip(rememberMorphShape(Silhouette.Cookie12, Silhouette.VerySunny, atEnd = charging))
             .background(tint),
         )

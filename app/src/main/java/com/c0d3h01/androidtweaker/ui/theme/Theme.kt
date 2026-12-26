@@ -56,10 +56,14 @@ fun AppTheme(settings: AppSettings = AppSettings(), content: @Composable () -> U
   }
   val context = LocalContext.current
   val dynamic = settings.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-  var scheme = when {
-    dynamic -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    else -> appPalette(settings.palette, dark)
+  // Reads dozens of system colors. A new wallpaper restarts the activity, and with it this.
+  val base = remember(context, dynamic, dark, settings.palette) {
+    when {
+      dynamic -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+      else -> appPalette(settings.palette, dark)
+    }
   }
+  var scheme = base
   // Wallpaper colors already follow the system contrast level; brand palettes adapt here.
   val highContrast = remember(context) { context.contrastLevel() >= 0.5f }
   if (highContrast && !dynamic) scheme = scheme.highContrast()

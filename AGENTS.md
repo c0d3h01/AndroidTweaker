@@ -17,6 +17,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before adding a package or tou
 | `make check-all` | Adds the Robolectric screen rendering tests, as CI does |
 | `./gradlew :domain:test --tests '*.ProfileTest'` | Run one test class |
 | `make debug` | Build the debug APK |
+| `make baseline-profile` | Record the code Android prepares for a fast start; needs a rooted emulator. Run it after large screen changes |
 | `make release` | Build and stage the signed `app/release/androidtweaker.apk` |
 
 ## Easy to get wrong

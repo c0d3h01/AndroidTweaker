@@ -5,6 +5,7 @@ import android.os.StrictMode
 import com.c0d3h01.androidtweaker.core.common.CrashLog
 import com.c0d3h01.androidtweaker.core.update.UpdateCheckWorker
 import dagger.hilt.android.HiltAndroidApp
+import kotlin.concurrent.thread
 
 @HiltAndroidApp
 class AndroidTweakerApp : Application() {
@@ -16,6 +17,6 @@ class AndroidTweakerApp : Application() {
     }
     CrashLog.install(this)
     // The worker itself honours the "check automatically" setting.
-    runCatching { UpdateCheckWorker.schedule(this) }
+    thread(name = "schedule") { runCatching { UpdateCheckWorker.schedule(this) } }
   }
 }

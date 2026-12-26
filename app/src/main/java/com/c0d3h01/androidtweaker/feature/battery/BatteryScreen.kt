@@ -190,7 +190,7 @@ private fun BatteryHero(state: BatteryUiState) {
   val charging = reading?.isCharging == true
   val level by animateFloatAsState((reading?.level ?: 0) / 100f, Motion.gauge(), label = "heroLevel")
   val tint by animateColorAsState(levelColor(reading), MaterialTheme.motionScheme.defaultEffectsSpec(), label = "heroTint")
-  val wave by animateFloatAsState(if (charging && !LocalReduceMotion.current) 1f else 0f, MaterialTheme.motionScheme.slowEffectsSpec(), label = "heroWave")
+  val wave by animateFloatAsState(if (charging && (reading?.level ?: 0) < 100 && !LocalReduceMotion.current) 1f else 0f, MaterialTheme.motionScheme.slowEffectsSpec(), label = "heroWave")
   AppCard(container = colors.surfaceContainerHigh, shape = AppShape.hero) {
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
       val dial = minOf(maxWidth * 0.78f, 264.dp)

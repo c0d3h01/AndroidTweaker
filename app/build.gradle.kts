@@ -46,8 +46,10 @@ android {
   buildTypes {
     release {
       signingConfig = signingConfigs.findByName("release")
-      isMinifyEnabled = true
-      isShrinkResources = true
+      // scripts/baseline-profile.sh records with the original names; R8 translates them.
+      val recording = providers.gradleProperty("recordProfile").isPresent
+      isMinifyEnabled = !recording
+      isShrinkResources = !recording
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
   }

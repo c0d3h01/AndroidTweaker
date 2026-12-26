@@ -51,6 +51,9 @@ release: ## Build and stage a release with your configured signing key
 	$(GRADLEW) :app:stageReleaseApk
 	@ls -lh $(APK)
 
+baseline-profile: ## Record what Android compiles for a fast start (needs a rooted emulator)
+	@sh scripts/baseline-profile.sh
+
 check-release: ## Fail if the committed release APK does not match the source version
 	@sh scripts/check-release-apk.sh $(APK)
 
@@ -77,4 +80,4 @@ check-all: test-ui test-engine ## Everything CI runs: all JVM tests (with screen
 clean: ## Remove build outputs
 	$(GRADLEW) clean
 
-.PHONY: help doctor test test-ui docs-screenshots check-all debug release check-release install-doctor verify install lint-engine test-engine check clean
+.PHONY: help doctor test test-ui docs-screenshots check-all debug release baseline-profile check-release install-doctor verify install lint-engine test-engine check clean

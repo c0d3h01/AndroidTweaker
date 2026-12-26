@@ -10,14 +10,12 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.splashscreen.SplashScreenViewProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.c0d3h01.androidtweaker.app.AppRoot
 import com.c0d3h01.androidtweaker.app.AppViewModel
 import com.c0d3h01.androidtweaker.core.common.DeepLink
-import com.c0d3h01.androidtweaker.domain.settings.AppSettings
 import com.c0d3h01.androidtweaker.ui.components.UserGuide
 import com.c0d3h01.androidtweaker.ui.theme.AppTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -39,11 +37,14 @@ class MainActivity : ComponentActivity() {
     )
     super.onCreate(savedInstanceState)
     if (savedInstanceState == null) DeepLink.from(intent)?.let(deepLinks::trySend)
+    // Created here, so that the settings load while the window is being set up.
+    val saved = model.settings
     setContent {
-      val settings by model.settings.collectAsStateWithLifecycle()
-      AppTheme(settings ?: AppSettings()) {
+      // The splash screen covers this: building the screens with the wrong theme first costs time.
+      val settings = saved.collectAsStateWithLifecycle().value ?: return@setContent
+      AppTheme(settings) {
         AppRoot(model, deepLinks.receiveAsFlow())
-        if (settings?.onboarded == false) UserGuide(onClose = model::finishGuide)
+        if (!settings.onboarded) UserGuide(onClose = model::finishGuide)
       }
     }
   }

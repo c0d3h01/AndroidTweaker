@@ -22,6 +22,9 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 - Clear logs no longer shrinks Android's log buffers.
 - The tweak log stays under 512 KB. A run without failures isn't marked as an error, and system log lines use Android's own rating.
 - An available update is still offered after a restart of the app. Checking by hand shows a version you skipped, a failed background check stays quiet, and the install goes on by itself once you allow it.
+- Scrolling takes less work: the top bar and title are no longer rebuilt for every scrolled pixel, and the blurred bars cost less to draw.
+- Home no longer keeps redrawing when the phone is fully charged on the charger, and status dots pulse three times instead of endlessly.
+- The app opens a little faster, because Android can prepare more of its code ahead of time.
 - Home shows the battery level right away instead of after the hardware readings, and the Battery tab does its calculations in the background.
 
 ## [3.6.0] — 2026-12-26

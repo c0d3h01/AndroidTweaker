@@ -85,7 +85,8 @@ fun ScreenScaffold(
   val dockClearance = LocalDockClearance.current
   val colors = MaterialTheme.colorScheme
   // 0 while the large title is fully visible, 1 once it has scrolled under the bar.
-  val collapse by remember(listState) {
+  // Read while drawing: a scrolled pixel must not rebuild the bar and the title.
+  val collapse = remember(listState) {
     derivedStateOf {
       val title = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == TITLE_KEY }
       when {
@@ -94,6 +95,7 @@ fun ScreenScaffold(
       }
     }
   }
+  val collapsed by remember(collapse) { derivedStateOf { collapse.value > 0.5f } }
   Scaffold(
     modifier = modifier,
     contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -125,8 +127,8 @@ fun ScreenScaffold(
           }
           // The small title appears only once the large one is gone, so screen readers hear it once.
           Column(
-            Modifier.weight(1f).graphicsLayer { alpha = collapse; translationY = (1f - collapse) * 12.dp.toPx() }
-              .then(if (collapse > 0.5f) Modifier.semantics { heading() } else Modifier.clearAndSetSemantics {}),
+            Modifier.weight(1f).graphicsLayer { alpha = collapse.value; translationY = (1f - collapse.value) * 12.dp.toPx() }
+              .then(if (collapsed) Modifier.semantics { heading() } else Modifier.clearAndSetSemantics {}),
           ) {
             Text(
               title, style = MaterialTheme.typography.titleLargeEmphasized, color = colors.onSurface,
@@ -161,7 +163,7 @@ fun ScreenScaffold(
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
           ) {
-            item(key = TITLE_KEY) { LargeTitle(title, subtitle, fade = 1f - collapse) }
+            item(key = TITLE_KEY) { LargeTitle(title, subtitle, fade = { 1f - collapse.value }) }
             content()
           }
         }
@@ -185,10 +187,10 @@ fun ScreenScaffold(
 }
 
 @Composable
-private fun LargeTitle(title: String, subtitle: String?, fade: Float) {
+private fun LargeTitle(title: String, subtitle: String?, fade: () -> Float) {
   Column(
     Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 8.dp)
-      .graphicsLayer { alpha = 0.2f + 0.8f * fade },
+      .graphicsLayer { alpha = 0.2f + 0.8f * fade() },
   ) {
     Text(
       title, Modifier.semantics { heading() },

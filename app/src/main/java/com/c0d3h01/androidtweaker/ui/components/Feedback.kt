@@ -1,5 +1,8 @@
 package com.c0d3h01.androidtweaker.ui.components
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -42,11 +45,16 @@ fun PulsingDot(color: Color, size: Dp = 8.dp) {
     Box(Modifier.size(size).clip(CircleShape).background(color))
     return
   }
-  val t = rememberInfiniteTransition(label = "dot")
-  val halo by t.animateFloat(1f, 2.4f, infiniteRepeatable(tween(1200), RepeatMode.Restart), label = "halo")
-  val alpha by t.animateFloat(0.5f, 0f, infiniteRepeatable(tween(1200), RepeatMode.Restart), label = "haloAlpha")
+  // A few pulses draw the eye. Without an end they would redraw the screen for as long as it is open.
+  val pulse = remember { Animatable(1f) }
+  LaunchedEffect(color) {
+    repeat(3) {
+      pulse.snapTo(0f)
+      pulse.animateTo(1f, tween(1200))
+    }
+  }
   Box(Modifier.size(size), contentAlignment = Alignment.Center) {
-    Box(Modifier.size(size).graphicsLayer { scaleX = halo; scaleY = halo; this.alpha = alpha }.clip(CircleShape).background(color))
+    Box(Modifier.size(size).graphicsLayer { scaleX = 1f + 1.4f * pulse.value; scaleY = scaleX; alpha = 0.5f * (1f - pulse.value) }.clip(CircleShape).background(color))
     Box(Modifier.size(size).clip(CircleShape).background(color))
   }
 }
@@ -55,8 +63,8 @@ fun PulsingDot(color: Color, size: Dp = 8.dp) {
 @Composable
 fun Skeleton(modifier: Modifier = Modifier, height: Dp = 16.dp) {
   val t = rememberInfiniteTransition(label = "skeleton")
-  val a by t.animateFloat(0.35f, 0.75f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "skeletonAlpha")
-  Box(modifier.fillMaxWidth().height(height).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = a)))
+  val breath = t.animateFloat(0.35f, 0.75f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "skeletonAlpha")
+  Box(modifier.fillMaxWidth().height(height).graphicsLayer { alpha = breath.value }.clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceContainerHighest))
 }
 
 /** Friendly empty/error state with an optional action. */
