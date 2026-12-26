@@ -2,8 +2,12 @@
 
 All notable changes to AndroidTweaker. Versions follow [semantic versioning](https://semver.org).
 
-## [Unreleased]
+## [3.6.0] — 2026-12-26
 
+- Applying a profile takes a fraction of a second instead of several. The engine that changes the settings is now a small program written in Rust instead of shell scripts.
+- Battery limits the GPU to about 70% of its speed, as described. Before, it held the GPU at its lowest speed, and Performance never raised the GPU's lowest speed.
+- Disk and network settings that were applied are no longer reported as failed. These wrong reports could also pause automatic tuning after a restart.
+- Applying a profile keeps recently used apps and files in memory. Maintenance → Free RAM still clears them.
 - App rules replace the lists of Performance and Battery apps. Each app can have its own profile, refresh rate and CPU limit while it is on screen. Your existing lists become rules.
 - Watching which app is on screen no longer repeats the whole battery check every four seconds.
 - Screen-on and screen-off drain count only their own time, and charging no longer distorts them. The time left, the overnight report and the drain alert are more accurate as a result.
@@ -26,13 +30,6 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 - Home no longer keeps redrawing when the phone is fully charged on the charger, and status dots pulse three times instead of endlessly.
 - The app opens a little faster, because Android can prepare more of its code ahead of time.
 - Home shows the battery level right away instead of after the hardware readings, and the Battery tab does its calculations in the background.
-
-## [3.6.0] — 2026-12-26
-
-- Applying a profile takes a fraction of a second instead of several. The engine that changes the settings is now a small program written in Rust instead of shell scripts.
-- Battery limits the GPU to about 70% of its speed, as described. Before, it held the GPU at its lowest speed, and Performance never raised the GPU's lowest speed.
-- Disk and network settings that were applied are no longer reported as failed. These wrong reports could also pause automatic tuning after a restart.
-- Applying a profile keeps recently used apps and files in memory. Maintenance → Free RAM still clears them.
 
 ## [3.5.2] — 2026-12-26
 
