@@ -9,10 +9,13 @@ import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Extracted engine tree under app-private storage, versioned by [TweakEngine.ENGINE_VERSION]. */
+/** The engine program and its folder in app-private storage: configuration, log and records. */
 @Singleton
 class EngineFiles @Inject constructor(@param:ApplicationContext private val context: Context) {
-  val directory: File get() = File(context.filesDir, ASSET_ROOT)
+  val directory: File get() = File(context.filesDir, "tweaker")
+
+  /** Android unpacks it from the APK to a folder where root and the ADB shell can run it. */
+  val program: File get() = File(context.applicationInfo.nativeLibraryDir.orEmpty(), "libtweaker.so")
   val log: File get() = File(directory, "tweaks.log")
   val chargeRestore: File get() = File(directory, "custom/charge.restore")
 
@@ -22,12 +25,8 @@ class EngineFiles @Inject constructor(@param:ApplicationContext private val cont
   @Synchronized
   fun ensure(): File {
     val dir = directory
-    val marker = File(dir, ".engine-${TweakEngine.ENGINE_VERSION}")
-    if (!marker.isFile || !File(dir, "dispatcher.sh").isFile) {
-      dir.mkdirs()
-      copyAssets(ASSET_ROOT, dir)
-      marker.writeText(TweakEngine.ENGINE_VERSION)
-    }
+    dir.mkdirs()
+    removeShellEngine(dir)
     if (!log.exists()) runCatching {
       log.parentFile?.mkdirs()
       log.createNewFile()
@@ -53,34 +52,11 @@ class EngineFiles @Inject constructor(@param:ApplicationContext private val cont
 
   fun stamp(): String = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
 
-  /** Every bundled asset as (relative path, content); directories first. */
-  fun assetTree(dir: String = ""): List<Pair<String, String?>> =
-    context.assets.list("$ASSET_ROOT$dir").orEmpty().flatMap { name ->
-      val child = "$dir/$name"
-      val path = "$ASSET_ROOT$child"
-      if (context.assets.list(path).orEmpty().isNotEmpty()) {
-        listOf(child to null) + assetTree(child)
-      } else {
-        listOf(child to context.assets.open(path).bufferedReader().use { it.readText() })
-      }
-    }
-
-  private fun copyAssets(assetPath: String, target: File) {
-    for (name in context.assets.list(assetPath).orEmpty()) {
-      val child = "$assetPath/$name"
-      if (context.assets.list(child).orEmpty().isNotEmpty()) {
-        copyAssets(child, File(target, name))
-      } else {
-        val out = File(target, name)
-        out.parentFile?.mkdirs()
-        context.assets.open(child).use { input -> out.outputStream().use(input::copyTo) }
-        out.setReadable(true, false)
-        out.setExecutable(true, false)
-      }
-    }
-  }
-
-  companion object {
-    const val ASSET_ROOT = "tweaker"
+  /** Versions up to 3.5.2 unpacked an engine of shell scripts here. */
+  private fun removeShellEngine(dir: File) {
+    if (!File(dir, "dispatcher.sh").exists()) return
+    listOf("core", "actions", "profiles").forEach { File(dir, it).deleteRecursively() }
+    dir.listFiles { file -> file.name.startsWith(".engine-") }?.forEach(File::delete)
+    File(dir, "dispatcher.sh").delete()
   }
 }

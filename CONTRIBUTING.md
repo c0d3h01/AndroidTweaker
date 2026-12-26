@@ -4,11 +4,11 @@ Thanks for helping. Start with the [architecture guide](docs/ARCHITECTURE.md): t
 
 ## Set up
 
-You need JDK 17 or newer and an Android SDK with platform `android-37.2`. `make` uses `JAVA_HOME` and `ANDROID_HOME`, and looks in the usual install locations when they're unset. If you run `./gradlew` directly, set them yourself.
+You need JDK 17 or newer and an Android SDK with platform `android-37.2` and an NDK. The engine also needs [Rust](https://rustup.rs); run `rustup toolchain install` in `engine/` once. `make` uses `JAVA_HOME` and `ANDROID_HOME`, and looks in the usual install locations when they're unset. If you run `./gradlew` directly, set them yourself.
 
 ```sh
 make doctor     # check the toolchain
-make check      # quick JVM tests and engine script tests
+make check      # quick JVM tests and engine tests
 make check-all  # adds screen rendering and navigation tests, as CI does
 make debug      # build the debug APK
 ```
@@ -21,7 +21,7 @@ make debug      # build the debug APK
 - **Screens** render a `UiState` and call an actions interface implemented by their ViewModel. They never touch stores, shells or the engine directly.
 - **Privileged work** goes through `TuningController` (user actions) or `TweakEngine` with a `Shell` from `ShellAccess` (background automation). Root is only requested after a user action or an authorized boot reapply.
 - **Strings** go in `res/values/strings*.xml`. Domain enums map to them in `ui/text/Labels.kt`.
-- **Engine scripts** (`app/src/main/assets/tweaker/`) must stay `/system/bin/sh`-compatible, quote paths, and bump `TweakEngine.ENGINE_VERSION`. Add a case to `app/src/test/shell/` for new commands.
+- **Engine changes** (`engine/`) bump `TweakEngine.ENGINE_VERSION` and come with a test in `engine/src/tests.rs`. Write kernel nodes with `Engine::write`, which records the old value and counts the result. Start another program only for what belongs to an Android service.
 - **Installed-state contracts** (component names, intents, notification IDs, stored formats) are listed under *Compatibility rules* in [ARCHITECTURE.md](docs/ARCHITECTURE.md). Changing them needs a migration.
 
 Style: two-space indentation, PascalCase types and composables, camelCase members, snake_case resources.

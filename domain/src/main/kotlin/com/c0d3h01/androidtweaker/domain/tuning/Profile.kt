@@ -37,7 +37,7 @@ data class ProfileSelection(
 
 enum class ProfileSection { CORE, MEMORY, POWER, NETWORK, DISPLAY, SYSTEM }
 
-/** One apply_* family in the bundled engine; [key] matches `want()` in core/common.sh. */
+/** One group of the bundled engine; [key] matches its name in engine/src/profile.rs. */
 enum class ProfileGroup(val key: String, val section: ProfileSection) {
   CPU("cpu", ProfileSection.CORE),
   GPU("gpu", ProfileSection.CORE),
@@ -107,8 +107,8 @@ data class ProfileSettings(
   )
 
   /**
-   * Shell fragment sourced by the profile script after its own values, so a
-   * ceiling is a percentage of the device maximum rather than of the profile.
+   * `KEY=value` lines for the engine. A ceiling is a percentage of what each CPU
+   * cluster or the GPU offers, so it doesn't depend on the profile.
    */
   fun conf(): String {
     val clean = sanitized()
@@ -116,16 +116,8 @@ data class ProfileSettings(
     return buildString {
       appendLine("# AndroidTweaker — generated per-profile overrides. Rewritten on every apply.")
       appendLine("TWEAK_GROUPS=\"$keys\"")
-      clean.cpuCeiling?.let {
-        // Engine 10+ applies the percentage per cluster; CPU_MAX_FREQ serves older engines.
-        appendLine("CPU_CEILING_PCT=$it")
-        appendLine("[ -n \"\${CPU_MAXFREQ:-}\" ] && CPU_MAX_FREQ=\$((CPU_MAXFREQ * $it / 100))")
-      }
-      clean.gpuCeiling?.let {
-        appendLine("[ -n \"\${GPU_MAXFREQ:-}\" ] && GPU_MAX_FREQ_SET=\$((GPU_MAXFREQ * $it / 100))")
-        // Snap to a step the GPU offers when the engine can read its table.
-        appendLine("command -v gpu_freq >/dev/null 2>&1 && GPU_MAX_FREQ_SET=\$(gpu_freq ceil $it)")
-      }
+      clean.cpuCeiling?.let { appendLine("CPU_CEILING_PCT=$it") }
+      clean.gpuCeiling?.let { appendLine("GPU_CEILING_PCT=$it") }
       clean.swappiness?.let { appendLine("VM_SWAPPINESS=$it") }
       clean.readAheadKb?.let { appendLine("IO_READ_AHEAD=$it") }
     }

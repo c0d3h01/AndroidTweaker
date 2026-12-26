@@ -1,6 +1,6 @@
 package com.c0d3h01.androidtweaker.domain.engine
 
-/** Pure shell-text builders for the bundled dispatcher. */
+/** Pure shell-text builders for the bundled engine. */
 object EngineScript {
   const val EXIT_MARKER = "__AT_EXIT:"
 
@@ -8,12 +8,12 @@ object EngineScript {
 
   fun quote(value: String): String = "'" + value.replace("'", "'\\''") + "'"
 
-  /** Logs a header, runs the dispatcher and prints an exit marker. */
-  fun invoke(dir: String, args: String, stamp: String): String {
+  /** Logs a header, runs the engine at [program] on the files in [dir] and prints an exit marker. */
+  fun invoke(program: String, dir: String, args: String, stamp: String): String {
     val arguments = args.split(' ').filter(String::isNotEmpty).joinToString(" ", transform = ::quote)
     val log = quote("$dir/tweaks.log")
     return "printf '\\n=== %s %s ===\\n' ${quote(stamp)} ${quote(args)} >> $log 2>/dev/null; " +
-      "MODDIR=${quote(dir)} sh ${quote("$dir/dispatcher.sh")} $arguments 2>&1; __at=\$?; echo \"$EXIT_MARKER\$__at\""
+      "MODDIR=${quote(dir)} ${quote(program)} $arguments 2>&1; __at=\$?; echo \"$EXIT_MARKER\$__at\""
   }
 
   /** Refuses inside the shell when the session is not uid 0. */
@@ -31,7 +31,7 @@ object EngineScript {
   fun writeStagedFile(name: String, content: String): String =
     "printf '%s' ${quote(content)} > \"\$MODDIR/\"${quote(name)} || exit 1"
 
-  /** Prologue that stages the engine in a private temp directory removed on exit. */
+  /** Prologue that makes a private temp directory for the engine's files, removed on exit. */
   val STAGE_PROLOGUE: String =
     """
     umask 077

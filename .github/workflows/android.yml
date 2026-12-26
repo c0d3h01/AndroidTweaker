@@ -42,8 +42,11 @@ jobs:
         run: sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
       - name: Check committed release APK is current
         run: make check-release
-      - name: Check bundled shell scripts
-        run: make test-shell
+      - name: Install the Rust toolchain
+        run: rustup toolchain install # What rust-toolchain.toml lists
+        working-directory: engine
+      - name: Check and test the engine
+        run: make test-engine
       - name: Build and test
         run: ./gradlew --no-daemon :domain:test :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
       - name: Upload screenshots and reports

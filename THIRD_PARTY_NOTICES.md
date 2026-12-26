@@ -19,6 +19,7 @@ AndroidTweaker's own source is released under the [MIT License](LICENSE). The AP
 | Dagger / Hilt | Apache License 2.0 |
 | Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, kotlinx.collections.immutable | Apache License 2.0 |
 | [Shizuku API](https://github.com/RikkaApps/Shizuku-API) (`dev.rikka.shizuku:api`, `provider`) | Apache License 2.0 |
+| Rust standard library, [`libc`](https://github.com/rust-lang/libc) crate (in `libtweaker.so`) | MIT or Apache License 2.0 |
 
 Exact versions are pinned in [`gradle/libs.versions.toml`](gradle/libs.versions.toml). The Apache License 2.0 text is available at <https://www.apache.org/licenses/LICENSE-2.0>.
 

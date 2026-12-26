@@ -1,6 +1,6 @@
 # Architecture
 
-AndroidTweaker has two layers. A Kotlin app decides *what* to change, and a bundled shell engine is the only code that touches kernel nodes.
+AndroidTweaker has two layers. A Kotlin app decides *what* to change, and a bundled engine written in Rust is the only code that touches kernel nodes.
 
 ```
 ┌─────────────────────────── :app (Android) ───────────────────────────┐
@@ -10,8 +10,8 @@ AndroidTweaker has two layers. A Kotlin app decides *what* to change, and a bund
 └───────────────┬───────────────────────────────────┬──────────────────┘
                 │ depends on                        │ runs
 ┌───────────────▼──────────────┐   ┌────────────────▼─────────────────┐
-│ :domain (pure Kotlin/JVM)    │   │ assets/tweaker (POSIX shell)     │
-│ models, policies, analysis,  │   │ dispatcher, profiles, actions    │
+│ :domain (pure Kotlin/JVM)    │   │ engine/ (Rust, libtweaker.so)    │
+│ models, policies, analysis,  │   │ profiles, charging, actions      │
 │ conf and command builders    │   │ → sysfs, procfs, settings, cmd   │
 └──────────────────────────────┘   └──────────────────────────────────┘
 ```
@@ -30,7 +30,7 @@ AndroidTweaker has two layers. A Kotlin app decides *what* to change, and a bund
 | `app` | Navigation bar on phones, rail from 600 dp, routes, access sheet |
 | `feature/*` | Home, Battery, Tweaks, Device and Settings screens with their ViewModels |
 | `core/shell` | `ShellAccess` picks root (`RootShell`) or Shizuku (`ShizukuShell`) |
-| `core/engine` | `TuningController` gates every change; `TweakEngine` extracts and runs the engine; `DeviceLedger` saves what still has to be undone |
+| `core/engine` | `TuningController` gates every change; `TweakEngine` runs the engine; `DeviceLedger` saves what still has to be undone |
 | `core/data` | Typed JSON DataStores and the Room battery history database |
 | `core/platform` | Battery, hardware, system status, usage and app readers |
 | `core/automation` | Charging holds, screen-off automation and Smart switching |
@@ -44,12 +44,12 @@ AndroidTweaker has two layers. A Kotlin app decides *what* to change, and a bund
 Tap in the UI
   → TuningController   one change at a time; checks access and primary user
   → TweakEngine        writes features.conf / <profile>.conf, holds a mutex
-  → Shell              root session, or a staged copy for Shizuku
-  → dispatcher.sh      detects hardware, runs the profile, then features
+  → Shell              root session, or the ADB shell through Shizuku
+  → libtweaker.so      detects hardware, runs the profile, then features
   → summary line       written / unchanged / missing / failed → shown in the app
 ```
 
-Feature switches are filtered against what the connected backend allows before they're saved, then sent to the engine after a 350 ms debounce. Root-only commands are refused for Shizuku both in Kotlin and inside the shell.
+Feature switches are filtered against what the connected backend allows before they're saved, then sent to the engine after a 350 ms debounce. Root-only commands are refused for Shizuku both in Kotlin and by the engine.
 
 **Background.** `BatteryMonitorService` wakes on battery and screen broadcasts. Each tick records history, checks alarms and reports, updates the notification and widget, then runs charging rules and Smart switching. Smart switching applies profiles without confirming them, so the profile you picked stays the one restored at boot. `TweakApplyService` reapplies that profile after a reboot.
 
@@ -58,18 +58,23 @@ Feature switches are filtered against what the connected backend allows before t
 ## The engine
 
 ```text
-assets/tweaker/
-├── dispatcher.sh     entry point: load, detect, route commands
-├── core/             safe writes, group gates, hardware detection, frequency steps
-├── profiles/         battery.sh · balanced.sh · performance.sh
-└── actions/          charging, doze, display, network, apps, cleanup, maintenance, thermal
+engine/src/
+├── main.rs        commands and exit codes
+├── engine.rs      safe writes, group gates, log, record of the original values
+├── device.rs      CPU clusters, GPU and their frequency steps
+├── profile.rs     the three profiles, one function per group
+├── priority.rs    process priorities
+├── charging.rs    charging holds
+├── actions.rs     features, doze, display, network, apps, cleanup, thermal
+├── tools.rs       Android's own commands and system properties
+└── conf.rs        reads the app's KEY=value files
 ```
 
-Each profile file holds its real commands, top to bottom, so one mode can be read without following a value table. Every block sits behind `if want <group>`, which honours the groups you switched off. `write` skips missing nodes and records the first value it sees in a boot-scoped snapshot before changing anything. What each group does is in [TWEAKS.md](TWEAKS.md).
+The engine is a program that runs once per command and exits; there is no daemon. It reads and writes kernel files, priorities and properties itself, and starts another program only for what an Android service owns (`cmd`, `dumpsys`, `wm`). Commands that don't depend on each other run side by side.
 
-Saved overrides use POSIX `${NAME-default}`: a value from your `custom/<profile>.conf` wins, otherwise the inline default applies.
+Each group in `profile.rs` lists its nodes with the values for Battery, Balanced and Performance next to each other. `Engine::write` skips nodes that are missing, read-only or already right, and saves the first value it sees in this boot before it changes anything. What each group does is in [TWEAKS.md](TWEAKS.md).
 
-Root runs the engine from app-private storage. Shizuku stages the same tree in a temporary folder. Bump `TweakEngine.ENGINE_VERSION` whenever a script changes, so installed copies refresh.
+`engine/build.sh` builds it for every ABI, and Gradle packages it as `libtweaker.so`. Android only unpacks files that are named like a library, and only to a folder where root and the ADB shell can run them. Configuration, log and records stay in app-private storage; for Shizuku, which can't read those, the configuration is copied to a temporary folder.
 
 ## Compatibility rules
 
@@ -78,7 +83,7 @@ Root runs the engine from app-private storage. Shizuku stages the same tree in a
 - Application ID `com.c0d3h01.androidtweaker` and the signing certificate.
 - Component class names (`MainActivity`, `BootReceiver`, `BatteryMonitorService`, `TweakApplyService`, `BatteryTileService`, `BatteryWidgetProvider`), the `extra.SCREEN` deep link and the monitor and boot intent actions.
 - Notification IDs and channel IDs.
-- Engine files: `tweaks.log`, `custom/features.conf`, `custom/<profile>.conf`, the charging restore files, and conf text that stays byte-compatible with 2.x.
+- Engine files: `tweaks.log`, `custom/features.conf`, `custom/<profile>.conf`, the charging restore files, and the names in the conf files. Conf files are rewritten before every command, so their text can change together with the engine.
 - CSV export and JSON backup formats.
 
 2.x preferences and JSON history are migrated once into DataStore and Room by mappers in `:domain`, covered by `LegacyMigrationTest` and `BatteryCodecTest`.

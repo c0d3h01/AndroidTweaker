@@ -21,7 +21,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * Runs the bundled dispatcher. Every invocation is serialized and mirrors the
+ * Runs the bundled engine. Every invocation is serialized and mirrors the
  * current configuration to disk first, so the engine never sees stale switches.
  */
 @Singleton
@@ -34,7 +34,6 @@ class TweakEngine @Inject constructor(
   @param:IoDispatcher private val io: CoroutineDispatcher,
 ) {
   private val operations = Mutex()
-  @Volatile private var stagedAssets: String? = null
 
   /**
    * [confirm] records a successful apply as the user's chosen profile. Smart
@@ -113,7 +112,7 @@ class TweakEngine @Inject constructor(
     } else {
       if (profile != null) check(files.writeCustom("${profile.commandKey}.conf", profileConf.orEmpty())) { "Could not write profile configuration" }
       check(files.writeCustom("features.conf", features)) { "Could not write feature configuration" }
-      EngineScript.invoke(dir.absolutePath, command.args, stamp)
+      EngineScript.invoke(files.program.path, dir.absolutePath, command.args, stamp)
     }
     if (fromBoot && profile != null) {
       var authorized = false
@@ -147,20 +146,14 @@ class TweakEngine @Inject constructor(
     return result
   }
 
-  /** A Shizuku (ADB) shell may be denied the app's private files, so stage a copy in a temp dir. */
+  /** A Shizuku (ADB) shell can run the engine but not read the app's private files, so stage those in a temp dir. */
   private fun stagedScript(command: EngineCommand, profile: Profile?, features: String, profileConf: String?, stamp: String) =
     buildString {
       appendLine(EngineScript.STAGE_PROLOGUE)
-      append(stagedAssets ?: buildString {
-        files.assetTree().forEach { (path, content) ->
-          if (content == null) appendLine("mkdir -p \"\$MODDIR\"${EngineScript.quote(path)} || exit 1")
-          else appendLine(EngineScript.writeStagedFile(path.removePrefix("/"), content))
-        }
-      }.also { stagedAssets = it })
       appendLine(EngineScript.writeStagedFile("custom/features.conf", features))
       if (profile != null) appendLine(EngineScript.writeStagedFile("custom/${profile.commandKey}.conf", profileConf.orEmpty()))
       appendLine("cd \"\$MODDIR\" || exit 1")
-      append(EngineScript.invoke(".", command.args, stamp))
+      append(EngineScript.invoke(files.program.path, ".", command.args, stamp))
     }
 
   /** Engine work can legitimately take minutes; a timeout also ends the root session. */
@@ -171,7 +164,7 @@ class TweakEngine @Inject constructor(
   }
 
   companion object {
-    /** Bump when bundled scripts change so installs refresh their extracted copy. */
-    const val ENGINE_VERSION = "16"
+    /** Bump when the engine changes. Settings and diagnostics show it. */
+    const val ENGINE_VERSION = "17"
   }
 }

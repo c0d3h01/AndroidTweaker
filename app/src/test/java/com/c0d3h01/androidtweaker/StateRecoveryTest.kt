@@ -83,7 +83,7 @@ class StateRecoveryTest {
   private var exitCode = 0
   private var connected = true
   private val runner = CommandRunner { script ->
-    commands += script.substringAfter("dispatcher.sh' ").substringBefore(" 2>&1").replace("'", "")
+    commands += script.substringAfter("libtweaker.so' ").substringBefore(" 2>&1").replace("'", "")
     "${EngineScript.EXIT_MARKER}$exitCode"
   }
 

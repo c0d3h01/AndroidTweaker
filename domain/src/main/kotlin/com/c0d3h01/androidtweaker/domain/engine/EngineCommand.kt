@@ -3,7 +3,7 @@ package com.c0d3h01.androidtweaker.domain.engine
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.Resolution
 
-/** Every dispatcher invocation the app makes, typed instead of free-form strings. */
+/** Every engine invocation the app makes, typed instead of free-form strings. */
 sealed class EngineCommand(val args: String) {
   data class Apply(val profile: Profile) : EngineCommand("apply ${profile.commandKey}")
   data object Feature : EngineCommand("feature")

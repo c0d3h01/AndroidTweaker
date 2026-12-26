@@ -3,7 +3,6 @@
 
 GRADLEW := ./gradlew
 APK := app/release/androidtweaker.apk
-ENGINE := app/src/main/assets/tweaker
 
 # Fall back to the usual install locations when these are unset.
 ifndef JAVA_HOME
@@ -18,6 +17,9 @@ endif
 ifneq ($(ANDROID_HOME),)
 export ANDROID_HOME
 endif
+
+# rustup's toolchain has the Android targets; another install usually lacks them.
+CARGO := $(if $(shell command -v rustup),rustup run stable cargo,cargo)
 
 .DEFAULT_GOAL := help
 
@@ -61,23 +63,18 @@ install: release ## Install release on connected device (adb)
 install-doctor: ## Explain why the built APK will not install over the phone's copy
 	@sh scripts/install-doctor.sh $(APK)
 
-lint-shell: ## Syntax-check the bundled engine and repository scripts
-	@find $(ENGINE) scripts -type f -name '*.sh' -exec sh -c 'for f do sh -n "$$f" || exit 1; done' sh {} +
-	@echo "shell OK"
+lint-engine: ## Check the engine's formatting and code, and the repository scripts
+	cd engine && $(CARGO) fmt --check && $(CARGO) clippy --all-targets --locked -- -D warnings
+	@for f in scripts/*.sh; do sh -n "$$f" || exit 1; done; bash -n engine/build.sh
 
-test-shell: lint-shell ## Test the engine scripts against simulated device files
-	sh app/src/test/shell/charging_test.sh
-	sh app/src/test/shell/profile_test.sh
-	sh app/src/test/shell/dispatcher_test.sh
-	sh app/src/test/shell/features_test.sh
-	sh app/src/test/shell/freq_test.sh
-	sh app/src/test/shell/priority_test.sh
+test-engine: lint-engine ## Test the engine on simulated device files
+	cd engine && $(CARGO) test --locked --quiet
 
-check: test test-shell ## Quick JVM tests and engine script tests
+check: test test-engine ## Quick JVM tests and engine tests
 
-check-all: test-ui test-shell ## Everything CI runs: all JVM tests (with screen rendering) and shell checks
+check-all: test-ui test-engine ## Everything CI runs: all JVM tests (with screen rendering) and engine checks
 
 clean: ## Remove build outputs
 	$(GRADLEW) clean
 
-.PHONY: help doctor test test-ui docs-screenshots check-all debug release check-release install-doctor verify install lint-shell test-shell check clean
+.PHONY: help doctor test test-ui docs-screenshots check-all debug release check-release install-doctor verify install lint-engine test-engine check clean

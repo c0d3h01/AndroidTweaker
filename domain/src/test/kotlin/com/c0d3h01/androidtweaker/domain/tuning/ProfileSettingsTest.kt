@@ -16,7 +16,7 @@ class ProfileSettingsTest {
   fun defaultsEnableEveryGroupAndOverrideNothing() {
     val conf = ProfileSettings().conf()
     ProfileGroup.entries.forEach { assertTrue(it.key, conf.contains(it.key)) }
-    assertFalse(conf.contains("CPU_MAX_FREQ="))
+    assertFalse(conf.contains("CEILING_PCT="))
     assertFalse(conf.contains("VM_SWAPPINESS="))
     assertFalse(conf.contains("IO_READ_AHEAD="))
   }
@@ -33,24 +33,24 @@ class ProfileSettingsTest {
   }
 
   @Test
-  fun ceilingsArePercentOfDeviceMaximumAndGuarded() {
-    val conf = ProfileSettings(cpuCeiling = 75, gpuCeiling = 60).conf()
-    assertTrue(conf.contains("""[ -n "${'$'}{CPU_MAXFREQ:-}" ] && CPU_MAX_FREQ=${'$'}((CPU_MAXFREQ * 75 / 100))"""))
-    assertTrue(conf.contains("""[ -n "${'$'}{GPU_MAXFREQ:-}" ] && GPU_MAX_FREQ_SET=${'$'}((GPU_MAXFREQ * 60 / 100))"""))
-  }
-
-  @Test
-  fun ceilingsArePassedAsPercentagesForPerClusterTargets() {
+  fun ceilingsArePassedAsPercentages() {
     val conf = ProfileSettings(cpuCeiling = 75, gpuCeiling = 60).conf()
     assertTrue(conf.contains("CPU_CEILING_PCT=75\n"))
-    assertTrue(conf.contains("GPU_MAX_FREQ_SET=${'$'}(gpu_freq ceil 60)"))
-    assertFalse(ProfileSettings().conf().contains("CPU_CEILING_PCT"))
+    assertTrue(conf.contains("GPU_CEILING_PCT=60\n"))
+    assertFalse(ProfileSettings().conf().contains("CEILING_PCT"))
   }
 
   @Test
-  fun limitsAreClampedBeforeTheyReachTheShell() {
+  fun everyLineIsAPlainAssignment() {
+    val conf = ProfileSettings(cpuCeiling = 75, gpuCeiling = 60, swappiness = 60, readAheadKb = 256).conf()
+    val line = Regex("""#.*|[A-Z0-9_]+=("[a-z ]*"|[0-9]+)""")
+    conf.lineSequence().filter { it.isNotEmpty() }.forEach { assertTrue(it, line.matches(it)) }
+  }
+
+  @Test
+  fun limitsAreClampedBeforeTheyReachTheEngine() {
     val conf = ProfileSettings(cpuCeiling = 5, swappiness = 900, readAheadKb = 1).conf()
-    assertTrue(conf.contains("* 20 / 100"))
+    assertTrue(conf.contains("CPU_CEILING_PCT=20\n"))
     assertTrue(conf.contains("VM_SWAPPINESS=200"))
     assertTrue(conf.contains("IO_READ_AHEAD=32"))
   }

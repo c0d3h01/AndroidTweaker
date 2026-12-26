@@ -32,7 +32,7 @@ Each profile runs up to 15 groups. Turn any of them off per profile; **Recommend
 | Scheduler | Task wake-up, migration and fairness tunables | Legacy vendor controls, often absent |
 | CPU boost | Schedtune boost for top-app and foreground tasks | Responsiveness at an energy cost |
 | Storage I/O | Read-ahead, queue depth, merge policy | Throughput versus latency and memory |
-| Memory | Swappiness, dirty-page writeback, cache reclaim | Depends on RAM and workload |
+| Memory | Swappiness, dirty-page writeback, how readily caches are reclaimed | Depends on RAM and workload |
 | Filesystem | inotify and file-lease limits | Compatibility, not speed |
 | KSM | Same-page merging of identical memory | Saves RAM, costs CPU |
 | Thermal | Vendor thermal limits and power-efficient workqueues | **Can raise temperature** |
@@ -79,4 +79,4 @@ The Auto tab switches profile from what the phone is doing, then returns to your
 
 ## How it's verified
 
-`make test-shell` checks script syntax, simulated charging, per-cluster frequency targets, dispatcher loading and all three profiles against recorded command traces. These prove what the engine *requests*, not the effect on real hardware. Engine, charging and boot changes are also tested on a rooted device.
+`make test-engine` runs the engine on simulated phones. It checks charging, per-cluster frequency targets, priorities, features, and every value the three profiles write, compared with what the earlier shell engine wrote. These prove what the engine *requests*, not the effect on real hardware. Engine, charging and boot changes are also tested on a rooted device.

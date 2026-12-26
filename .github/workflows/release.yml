@@ -56,10 +56,15 @@ jobs:
         if: steps.version.outputs.skip == 'false'
         run: sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
 
+      - name: Install the Rust toolchain
+        if: steps.version.outputs.skip == 'false'
+        run: rustup toolchain install # What rust-toolchain.toml lists
+        working-directory: engine
+
       - name: Test
         if: steps.version.outputs.skip == 'false'
         run: |
-          make check-release test-shell
+          make check-release test-engine
           ./gradlew --no-daemon :domain:test :app:testDebugUnitTest :app:lintDebug
 
       - name: Build signed APK

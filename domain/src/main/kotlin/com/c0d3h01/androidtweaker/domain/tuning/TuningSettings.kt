@@ -78,7 +78,7 @@ data class TuningSettings(
     )
   }
 
-  /** Shell fragment sourced by the engine before any feature command. */
+  /** `KEY=value` lines that the engine reads before any command. */
   fun conf(): String {
     val c = sanitized()
     fun flag(value: Boolean) = if (value) "1" else "0"

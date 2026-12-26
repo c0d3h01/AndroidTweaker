@@ -7,16 +7,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EngineScriptTest {
-  @Test fun applyUsesProfileNameAndDirectDispatcher() {
-    val cmd = EngineScript.invoke("/data/user/0/app/files/tweaker", EngineCommand.Apply(Profile.PERFORMANCE).args, "2026-11-15 10:00:00")
-    assertTrue(cmd.contains("MODDIR='/data/user/0/app/files/tweaker'"))
-    assertTrue(cmd.contains("sh '/data/user/0/app/files/tweaker/dispatcher.sh' 'apply' 'performance'"))
+  @Test fun applyRunsTheEngineWithTheProfileName() {
+    val cmd = EngineScript.invoke("/data/app/x/lib/arm64/libtweaker.so", "/data/user/0/app/files/tweaker", EngineCommand.Apply(Profile.PERFORMANCE).args, "2026-11-15 10:00:00")
+    assertTrue(cmd.contains("MODDIR='/data/user/0/app/files/tweaker' '/data/app/x/lib/arm64/libtweaker.so' 'apply' 'performance' 2>&1"))
     assertTrue(cmd.contains("2026-11-15 10:00:00"))
   }
 
   @Test fun forwardsArgumentsAsLiteralShellWords() {
-    val cmd = EngineScript.invoke("/tmp/engine", EngineCommand.Restore("app's;name").args, "stamp")
-    assertTrue(cmd.contains("dispatcher.sh' 'restore' 'app'\\''s;name' 2>&1"))
+    val cmd = EngineScript.invoke("/lib/engine", "/tmp/engine", EngineCommand.Restore("app's;name").args, "stamp")
+    assertTrue(cmd.contains("/lib/engine' 'restore' 'app'\\''s;name' 2>&1"))
   }
 
   @Test fun parseReadsExitCodeAndStripsMarker() {
@@ -31,7 +30,7 @@ class EngineScriptTest {
     assertEquals("'a'\\''b'", EngineScript.quote("a'b"))
   }
 
-  @Test fun rootRequirementMatchesTheDispatcherContract() {
+  @Test fun rootRequirementMatchesTheEngineContract() {
     assertTrue(EngineCommand.Apply(Profile.BATTERY).requiresRoot)
     assertTrue(EngineCommand.Charge.requiresRoot)
     assertTrue(EngineCommand.ChargeReset.requiresRoot)
