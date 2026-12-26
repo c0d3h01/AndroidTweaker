@@ -21,4 +21,21 @@ object FeatureTransitions {
         ?.let { add(EngineCommand.AppsStandard(it)) }
     }
   }
+
+  /**
+   * What the phone still has after the [failed] follow-ups, so that they come up
+   * again next time. Null when nothing is left.
+   */
+  fun outstanding(before: TuningSettings, after: TuningSettings, failed: List<EngineCommand>): TuningSettings? =
+    failed.fold(after) { left, command ->
+      when (command) {
+        is EngineCommand.SetResolution -> left.copy(resolution = before.resolution)
+        is EngineCommand.PeakFps -> left.copy(peakFps = before.peakFps)
+        EngineCommand.PhantomReset -> left.copy(phantomLimit = before.phantomLimit)
+        EngineCommand.DozeUnforce -> left.copy(forceDoze = before.forceDoze)
+        is EngineCommand.DozeUnlist -> left.copy(dozeWhitelist = left.dozeWhitelist + command.packages)
+        is EngineCommand.AppsStandard -> left.copy(heavyApps = left.heavyApps + command.packages)
+        else -> left
+      }
+    }.takeIf { failed.isNotEmpty() }
 }

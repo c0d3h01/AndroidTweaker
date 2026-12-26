@@ -14,6 +14,7 @@ import com.c0d3h01.androidtweaker.core.data.store.jsonStore
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.battery.BatteryCodec
 import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
+import com.c0d3h01.androidtweaker.domain.engine.DeviceChanges
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
 import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
@@ -104,6 +105,11 @@ object DataModule {
   @Provides @Singleton
   fun autoProfiles(@ApplicationContext context: Context): DataStore<AutoProfileSettings> = jsonStore(
     context, "automation", AutoProfileSettings.serializer(), AutoProfileSettings(), storeScope(),
+  )
+
+  @Provides @Singleton
+  fun deviceChanges(@ApplicationContext context: Context): DataStore<DeviceChanges> = jsonStore(
+    context, "device_changes", DeviceChanges.serializer(), DeviceChanges(), storeScope(),
   )
 
   @Provides @Singleton

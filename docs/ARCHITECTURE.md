@@ -30,7 +30,7 @@ AndroidTweaker has two layers. A Kotlin app decides *what* to change, and a bund
 | `app` | Navigation bar on phones, rail from 600 dp, routes, access sheet |
 | `feature/*` | Home, Battery, Tweaks, Device and Settings screens with their ViewModels |
 | `core/shell` | `ShellAccess` picks root (`RootShell`) or Shizuku (`ShizukuShell`) |
-| `core/engine` | `TuningController` gates every change; `TweakEngine` extracts and runs the engine |
+| `core/engine` | `TuningController` gates every change; `TweakEngine` extracts and runs the engine; `DeviceLedger` saves what still has to be undone |
 | `core/data` | Typed JSON DataStores and the Room battery history database |
 | `core/platform` | Battery, hardware, system status, usage and app readers |
 | `core/automation` | Charging holds, screen-off automation and Smart switching |
@@ -52,6 +52,8 @@ Tap in the UI
 Feature switches are filtered against what the connected backend allows before they're saved, then sent to the engine after a 350 ms debounce. Root-only commands are refused for Shizuku both in Kotlin and inside the shell.
 
 **Background.** `BatteryMonitorService` wakes on battery and screen broadcasts. Each tick records history, checks alarms and reports, updates the notification and widget, then runs charging rules and Smart switching. Smart switching applies profiles without confirming them, so the profile you picked stays the one restored at boot. `TweakApplyService` reapplies that profile after a reboot.
+
+**Temporary changes.** Android can end the app's process while a change stays on the phone. Anything the app has to undo later is therefore written to `DeviceLedger` *before* the change, and removed only after the undo worked. Don't keep such state in a field.
 
 ## The engine
 

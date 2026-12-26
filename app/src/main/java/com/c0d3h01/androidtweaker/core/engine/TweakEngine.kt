@@ -11,6 +11,7 @@ import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.engine.EngineResult
 import com.c0d3h01.androidtweaker.domain.engine.EngineScript
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
+import com.c0d3h01.androidtweaker.domain.tuning.ProfileGroup
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -29,6 +30,7 @@ class TweakEngine @Inject constructor(
   private val tuning: TuningStore,
   private val overrides: ProfileOverridesStore,
   private val selection: ProfileSelectionStore,
+  private val ledger: DeviceLedger,
   @param:IoDispatcher private val io: CoroutineDispatcher,
 ) {
   private val operations = Mutex()
@@ -103,7 +105,8 @@ class TweakEngine @Inject constructor(
     val dir = files.ensure()
     val stamp = files.stamp()
     val features = tuning.current().conf()
-    val profileConf = profile?.let { overrides.current()[it].conf() }
+    val profileSettings = profile?.let { overrides.current()[it] }
+    val profileConf = profileSettings?.conf()
     val staged = shell.mode == AccessMode.SHIZUKU
     val script = if (staged) {
       stagedScript(command, profile, features, profileConf, stamp)
@@ -122,9 +125,15 @@ class TweakEngine @Inject constructor(
     } else if (profile != null && !confirm && selection.current().bootApplyPending) {
       return EngineResult.failure("Automatic tuning paused after interrupted boot apply", now, EngineResult.EXIT_BOOT_REFUSED)
     }
+    val temporary = !confirm && !fromBoot
+    if (profile != null && temporary) ledger.update { it.applying(profile) }
     val raw = shell.runner.run(if (command.requiresRoot) EngineScript.requireRoot(script) else script, timeoutFor(command))
     val parsed = EngineScript.parse(raw)
     val result = EngineResult(parsed.exitCode == 0, parsed.exitCode, parsed.output, now)
+    if (profile != null && result.ok) {
+      val own = !temporary || profile == selection.current().profile
+      ledger.update { it.applied(profile, own, setsSaver = profileSettings?.has(ProfileGroup.SYSTEM) == true) }
+    }
     if (fromBoot && result.ok && result.report?.failed == 0) {
       selection.update { it.copy(bootApplyPending = false) }
     }

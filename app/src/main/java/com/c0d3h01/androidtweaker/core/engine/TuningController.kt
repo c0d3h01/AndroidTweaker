@@ -74,6 +74,7 @@ class TuningController @Inject constructor(
   private val selection: com.c0d3h01.androidtweaker.core.data.store.ProfileSelectionStore,
   private val activity: ActivityNotifier,
   private val monitor: MonitorLauncher,
+  private val ledger: DeviceLedger,
 ) {
   private val mutableState = MutableStateFlow(EngineActivity())
   val state: StateFlow<EngineActivity> = mutableState.asStateFlow()
@@ -83,8 +84,6 @@ class TuningController @Inject constructor(
 
   private val featureLock = Mutex()
   private var featureJob: Job? = null
-  /** Settings as the device last saw them; undo commands are computed against this. */
-  private var appliedFeatures: TuningSettings? = null
 
   fun apply(profile: Profile) = launchCommand(EngineCommand.Apply(profile))
 
@@ -98,19 +97,16 @@ class TuningController @Inject constructor(
     scope.launch {
       featureLock.withLock {
         val mode = access.restore()
-        var before: TuningSettings? = null
-        var changed = false
-        tuning.update { current ->
-          before = current
-          TuningAccess.allowedChanges(current, change(current), mode).also { changed = it != current }
-        }
-        if (!changed || !mode.hasShell) return@withLock
+        val before = tuning.current()
+        val after = TuningAccess.allowedChanges(before, change(before), mode)
+        if (after == before) return@withLock
+        // Saved first: undo commands need the old switches even after a restart.
+        if (mode.hasShell) ledger.update { it.copy(featuresBefore = it.featuresBefore ?: before) }
+        tuning.update { after }
+        if (!mode.hasShell) return@withLock
         // Charging rules and screen-off automations are enforced by the monitor; start it for them.
-        val after = tuning.current()
         val needsMonitor = after.charging.active || after.screenAutomation
-        val newlyNeeded = needsMonitor && before?.let { !(it.charging.active || it.screenAutomation) } != false
-        if (newlyNeeded) monitor.enable()
-        if (appliedFeatures == null) appliedFeatures = before
+        if (needsMonitor && !(before.charging.active || before.screenAutomation)) monitor.enable()
         featureJob?.cancel()
         featureJob = scope.launch {
           delay(350)
@@ -120,14 +116,22 @@ class TuningController @Inject constructor(
     }
   }
 
+  /** Finishes a push that an earlier process didn't. */
+  fun resumeFeatures() {
+    scope.launch {
+      featureLock.withLock { if (ledger.current().featuresBefore != null) pushFeatures() }
+    }
+  }
+
   private suspend fun pushFeatures() {
     val shell = access.current() ?: return
     val target = tuning.current()
-    val base = appliedFeatures ?: target
-    var ok = engine.run(shell, EngineCommand.Feature).ok
-    FeatureTransitions.followUps(base, target).forEach { ok = engine.run(shell, it).ok && ok }
-    appliedFeatures = null
-    if (!ok) mutableEvents.tryEmit(TuningEvent.FeaturesFailed)
+    val before = ledger.current().featuresBefore ?: target
+    val pushed = engine.run(shell, EngineCommand.Feature).ok
+    val failed = FeatureTransitions.followUps(before, target).filterNot { engine.run(shell, it).ok }
+    val left = FeatureTransitions.outstanding(before, target, failed) ?: target.takeIf { !pushed }
+    ledger.update { it.copy(featuresBefore = left) }
+    if (left != null) mutableEvents.tryEmit(TuningEvent.FeaturesFailed)
   }
 
   fun updateProfile(profile: Profile, change: (ProfileSettings) -> ProfileSettings) {

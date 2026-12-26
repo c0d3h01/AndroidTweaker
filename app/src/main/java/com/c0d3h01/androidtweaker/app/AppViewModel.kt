@@ -51,6 +51,7 @@ class AppViewModel @Inject constructor(
   init {
     viewModelScope.launch {
       access.restore()
+      tuning.resumeFeatures()
       monitor.startIfEnabled()
       updates.checkIfDue()
     }

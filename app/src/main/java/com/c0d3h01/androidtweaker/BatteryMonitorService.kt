@@ -22,6 +22,7 @@ import com.c0d3h01.androidtweaker.core.data.history.BatteryHistoryRepository
 import com.c0d3h01.androidtweaker.core.data.store.BatterySettingsStore
 import com.c0d3h01.androidtweaker.core.data.store.ReportMarkersStore
 import com.c0d3h01.androidtweaker.core.data.store.TuningStore
+import com.c0d3h01.androidtweaker.core.engine.DeviceLedger
 import com.c0d3h01.androidtweaker.core.monitor.MonitorLauncher
 import com.c0d3h01.androidtweaker.core.monitor.MonitorStatus
 import com.c0d3h01.androidtweaker.core.notify.BatteryNotifier
@@ -78,6 +79,7 @@ class BatteryMonitorService : Service() {
   @Inject lateinit var smart: SmartSwitching
   @Inject lateinit var autoProfiles: AutoProfileStore
   @Inject lateinit var selection: ProfileSelectionStore
+  @Inject lateinit var ledger: DeviceLedger
 
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private val changes = Channel<Unit>(Channel.CONFLATED)
@@ -210,7 +212,7 @@ class BatteryMonitorService : Service() {
       try {
         // Reconnect a granted root session that ended, but only when automation needs it.
         val smartOn = autoProfiles.current().enabled
-        if (features.charging.active || features.screenAutomation || charging.ownsHold() || smartOn) access.restore()
+        if (features.charging.active || features.screenAutomation || charging.ownsHold() || smartOn || ledger.current().pending) access.restore()
         charging.tick(reading, previous, features)
         screenOff.tick(reading, previous, features)
         smartNext = smart.tick(reading)
@@ -265,6 +267,7 @@ class BatteryMonitorService : Service() {
 
   private suspend fun shutDown() {
     runCatching { smart.release() }.onFailure { if (it is CancellationException) throw it }
+    runCatching { screenOff.release() }.onFailure { if (it is CancellationException) throw it }
     val restored = try {
       charging.release()
     } catch (cancelled: CancellationException) {

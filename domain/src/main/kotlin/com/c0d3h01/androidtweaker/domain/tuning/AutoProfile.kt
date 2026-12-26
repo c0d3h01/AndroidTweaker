@@ -84,6 +84,8 @@ data class AutoState(
   /** A non-urgent change waiting to prove it is not a blip. */
   val pending: Profile? = null,
   val pendingSince: Long = 0L,
+  /** The last apply didn't finish, so [profile] may be only partly on the device. */
+  val unfinished: Boolean = false,
 )
 
 data class AutoDecision(
@@ -132,7 +134,7 @@ object AutoProfilePolicy {
     val held = state.copy(thermalHold = thermalHold, lowHold = lowHold)
     val current = state.profile ?: base
 
-    if (target == current) {
+    if (target == current && !state.unfinished) {
       return AutoDecision(null, target, reason, held.copy(profile = current, reason = reason, pending = null), null)
     }
     // Thermal protection takes precedence over the app-switch debounce.
@@ -152,7 +154,7 @@ object AutoProfilePolicy {
     apply = target,
     target = target,
     reason = reason,
-    state = state.copy(profile = target, reason = reason, since = now, pending = null, pendingSince = 0L),
+    state = state.copy(profile = target, unfinished = false, reason = reason, since = now, pending = null, pendingSince = 0L),
     recheckInMs = null,
   )
 }

@@ -134,4 +134,14 @@ class AutoProfilePolicyTest {
     assertEquals(23 * 60, s.nightStart)
     assertEquals(-1, s.chargingProfile)
   }
+
+  @Test
+  fun anUnfinishedApplyIsRepeatedEvenForTheSameProfile() {
+    val state = AutoState(Profile.BALANCED, unfinished = true, since = 0)
+    val waiting = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(60_000), state)
+    assertNull(waiting.apply)
+    val d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(70_000), waiting.state)
+    assertEquals(Profile.BALANCED, d.apply)
+    assertFalse(d.state.unfinished)
+  }
 }

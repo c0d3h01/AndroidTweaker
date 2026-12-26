@@ -49,4 +49,20 @@ class FeatureTransitionsTest {
       EngineCommand.AppsStandard(listOf("a.b")), EngineCommand.SetResolution(Resolution.LOW), EngineCommand.PeakFps(60),
     ).forEach { assertTrue(it.args, !it.requiresRoot) }
   }
+
+  @Test fun onlyFailedFollowUpsComeUpAgain() {
+    val before = TuningSettings(
+      forceDoze = true, phantomLimit = 32, peakFps = 60, resolution = Resolution.LOW.key,
+      dozeWhitelist = setOf("com.drop.me"), heavyApps = setOf("com.game.one"), lightApps = setOf("com.read.one"),
+    )
+    val after = TuningSettings()
+    val all = FeatureTransitions.followUps(before, after)
+    assertEquals(6, all.size)
+    assertEquals(null, FeatureTransitions.outstanding(before, after, emptyList()))
+    all.forEach { failed ->
+      val left = FeatureTransitions.outstanding(before, after, listOf(failed))!!
+      assertEquals(listOf(failed), FeatureTransitions.followUps(left, after))
+    }
+    assertEquals(all, FeatureTransitions.followUps(FeatureTransitions.outstanding(before, after, all)!!, after))
+  }
 }

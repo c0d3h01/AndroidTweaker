@@ -4,6 +4,7 @@ import android.os.SystemClock
 import android.util.Log
 import com.c0d3h01.androidtweaker.core.data.store.AutoProfileStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileSelectionStore
+import com.c0d3h01.androidtweaker.core.engine.DeviceLedger
 import com.c0d3h01.androidtweaker.core.engine.TweakEngine
 import com.c0d3h01.androidtweaker.core.platform.UsageReader
 import com.c0d3h01.androidtweaker.core.shell.ShellAccess
@@ -34,7 +35,9 @@ data class SmartStatus(
 /**
  * Runs [AutoProfilePolicy] on every battery-monitor tick and applies what it
  * decides. Applies are not confirmed, so the user's own profile stays the base
- * that is restored when no rule matches or Smart switching is turned off.
+ * that is restored when no rule matches or Smart switching is turned off. Which
+ * profile is on the device comes from [DeviceLedger], because a restart of the
+ * process or an apply by hand can change it without this class.
  */
 @Singleton
 class SmartSwitching @Inject constructor(
@@ -43,9 +46,9 @@ class SmartSwitching @Inject constructor(
   private val engine: TweakEngine,
   private val access: ShellAccess,
   private val usage: UsageReader,
+  private val ledger: DeviceLedger,
 ) {
   private var state = AutoState()
-  private var base: Profile? = null
   private var retryAt = 0L
   private val mutableStatus = MutableStateFlow(SmartStatus())
   val status: StateFlow<SmartStatus> = mutableStatus.asStateFlow()
@@ -56,20 +59,25 @@ class SmartSwitching @Inject constructor(
     val selected = selection.current()
     if (selected.bootApplyPending) {
       state = AutoState()
-      base = null
       mutableStatus.value = SmartStatus()
       return null
     }
     val chosen = selected.profile
     if (!settings.enabled || chosen == null) {
-      restoreBase(chosen)
+      if (SystemClock.elapsedRealtime() >= retryAt) restoreBase(chosen)
       mutableStatus.value = SmartStatus()
       return null
     }
-    // A profile applied by hand is on the device now and becomes the new base.
-    if (chosen != base) {
-      base = chosen
-      state = state.copy(profile = chosen, reason = AutoReason.BASE, since = SystemClock.elapsedRealtime(), pending = null)
+    val left = ledger.current()
+    val onDevice = left.profile ?: chosen
+    if (onDevice != state.profile || left.profileUnfinished != state.unfinished) {
+      state = state.copy(
+        profile = onDevice,
+        unfinished = left.profileUnfinished,
+        reason = AutoReason.BASE,
+        since = SystemClock.elapsedRealtime(),
+        pending = null,
+      )
     }
     val foreground = if (reading.screenOn && settings.hasAppRules) usage.foreground() else null
     val now = SystemClock.elapsedRealtime()
@@ -95,7 +103,7 @@ class SmartSwitching @Inject constructor(
       } else {
         Log.w(TAG, "Smart switching could not apply ${target.commandKey}")
         retryAt = now + RETRY_MS
-        state = decision.state.copy(profile = state.profile, since = state.since)
+        state = decision.state.copy(profile = state.profile, unfinished = state.unfinished, since = state.since)
         next = RETRY_MS
       }
     }
@@ -120,12 +128,10 @@ class SmartSwitching @Inject constructor(
 
   /** Puts the user's profile back after Smart switching left something else applied. */
   private suspend fun restoreBase(chosen: Profile?) {
-    val current = state.profile
     state = AutoState()
-    base = null
-    if (chosen == null || current == null || current == chosen) return
+    if (chosen == null || ledger.current().profile == null) return
     val shell = access.current(requireRoot = true) ?: return
-    engine.run(shell, EngineCommand.Apply(chosen), confirm = false)
+    if (!engine.run(shell, EngineCommand.Apply(chosen), confirm = false).ok) retryAt = SystemClock.elapsedRealtime() + RETRY_MS
   }
 
   private companion object {
