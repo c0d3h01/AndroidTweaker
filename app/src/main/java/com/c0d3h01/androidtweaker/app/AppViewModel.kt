@@ -51,10 +51,14 @@ class AppViewModel @Inject constructor(
   init {
     viewModelScope.launch {
       access.restore()
-      tuning.resumeFeatures()
       monitor.startIfEnabled()
       updates.checkIfDue()
     }
+  }
+
+  init {
+    // Undoing a switch needs the shell, which may connect at any time.
+    viewModelScope.launch { access.mode.collect { if (it.hasShell) tuning.resumeFeatures() } }
   }
 
   /** Also quietly reopens a granted root session that ended (cooldown-limited). */

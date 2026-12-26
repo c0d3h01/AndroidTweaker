@@ -27,6 +27,7 @@ class EngineFiles @Inject constructor(@param:ApplicationContext private val cont
     val dir = directory
     dir.mkdirs()
     removeShellEngine(dir)
+    trimLog()
     if (!log.exists()) runCatching {
       log.parentFile?.mkdirs()
       log.createNewFile()
@@ -34,6 +35,15 @@ class EngineFiles @Inject constructor(@param:ApplicationContext private val cont
       log.setWritable(true, false)
     }
     return dir
+  }
+
+  /** Keeps the newest half once the log is large. Root writes to it as well, so it stays the same file. */
+  private fun trimLog() {
+    if (log.length() <= MAX_LOG_BYTES) return
+    runCatching {
+      val newest = log.readText().takeLast((MAX_LOG_BYTES / 2).toInt()).substringAfter('\n')
+      log.writeText(newest)
+    }
   }
 
   fun writeCustom(name: String, content: String): Boolean = runCatching {
@@ -58,5 +68,9 @@ class EngineFiles @Inject constructor(@param:ApplicationContext private val cont
     listOf("core", "actions", "profiles").forEach { File(dir, it).deleteRecursively() }
     dir.listFiles { file -> file.name.startsWith(".engine-") }?.forEach(File::delete)
     File(dir, "dispatcher.sh").delete()
+  }
+
+  private companion object {
+    const val MAX_LOG_BYTES = 512 * 1024L
   }
 }

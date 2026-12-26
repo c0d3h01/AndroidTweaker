@@ -2,6 +2,8 @@ package com.c0d3h01.androidtweaker.feature.tune
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.c0d3h01.androidtweaker.core.automation.ChargingAutomation
+import com.c0d3h01.androidtweaker.core.automation.ChargingStatus
 import com.c0d3h01.androidtweaker.core.automation.SmartStatus
 import com.c0d3h01.androidtweaker.core.automation.SmartSwitching
 import com.c0d3h01.androidtweaker.core.data.store.AutoProfileStore
@@ -43,6 +45,7 @@ data class TuneUiState(
   val auto: AutoProfileSettings = AutoProfileSettings(),
   val smart: SmartStatus = SmartStatus(),
   val boot: Int = 0,
+  val charging: ChargingStatus = ChargingStatus.IDLE,
 ) {
   fun statusOf(profile: Profile): ProfileStatus = selection.statusOf(profile, overrides[profile], boot)
 }
@@ -58,6 +61,7 @@ class TuneViewModel @Inject constructor(
   private val catalog: AppCatalog,
   autoStore: AutoProfileStore,
   smart: SmartSwitching,
+  charging: ChargingAutomation,
   private val usage: UsageReader,
   ledger: DeviceLedger,
 ) : ViewModel(), TuneActions {
@@ -65,7 +69,7 @@ class TuneViewModel @Inject constructor(
     access.mode, selectionStore.data, overridesStore.data, tuningStore.data, controller.state,
   ) { mode, selection, overrides, features, engine -> TuneUiState(mode, selection, overrides, features, engine, boot = ledger.boot) }
 
-  val state: StateFlow<TuneUiState> = combine(base, autoStore.data, smart.status) { s, auto, status -> s.copy(auto = auto, smart = status) }
+  val state: StateFlow<TuneUiState> = combine(base, autoStore.data, smart.status, charging.status) { s, auto, status, charge -> s.copy(auto = auto, smart = status, charging = charge) }
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TuneUiState())
 
   private val mutableApps = MutableStateFlow<List<InstalledApp>?>(null)
@@ -78,6 +82,8 @@ class TuneViewModel @Inject constructor(
   override fun run(command: EngineCommand) {
     controller.run(command)
   }
+
+  override fun cancelCompile() = controller.cancelCompile()
 
   override fun updateProfile(profile: Profile, change: (ProfileSettings) -> ProfileSettings) {
     controller.updateProfile(profile, change)
@@ -119,6 +125,7 @@ class TuneViewModel @Inject constructor(
 interface TuneActions {
   fun apply(profile: Profile)
   fun run(command: EngineCommand)
+  fun cancelCompile()
   fun updateProfile(profile: Profile, change: (ProfileSettings) -> ProfileSettings)
   fun updateFeatures(change: (TuningSettings) -> TuningSettings)
   fun setBootReapply(enabled: Boolean)

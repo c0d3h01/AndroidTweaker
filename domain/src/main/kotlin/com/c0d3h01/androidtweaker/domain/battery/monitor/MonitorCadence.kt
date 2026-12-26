@@ -1,6 +1,13 @@
 package com.c0d3h01.androidtweaker.domain.battery.monitor
 
+import com.c0d3h01.androidtweaker.domain.tuning.ChargingSettings
+
 const val CHARGE_CONTROL_INTERVAL_MS = 20_000L
+
+/** Whether charging may have to stop now. Clearly below every limit, the engine needn't look. */
+fun ChargingSettings.mayHold(level: Int?, tempC: Float?): Boolean =
+  chargeBypass || (chargeLimit > 0 && (level == null || level >= chargeLimit - 1)) ||
+    (tempFuse > 0 && (tempC == null || tempC >= tempFuse - 1))
 
 /**
  * How long the monitor may sleep before the next reading, or null to wait for

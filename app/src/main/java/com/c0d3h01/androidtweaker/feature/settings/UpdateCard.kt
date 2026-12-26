@@ -168,8 +168,11 @@ fun UpdateCard(
         )
         VSpace(16.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          Button(onClick = { notes = null; actions.download(info) }) { Text(stringResource(R.string.update_download, sizeText(info.apk.size))) }
-          TextButton(onClick = { notes = null; actions.skip(info) }) { Text(stringResource(R.string.update_skip)) }
+          // Later on, the card itself has the next step.
+          if (state is UpdateState.Available) {
+            Button(onClick = { notes = null; actions.download(info) }) { Text(stringResource(R.string.update_download, sizeText(info.apk.size))) }
+            TextButton(onClick = { notes = null; actions.skip(info) }) { Text(stringResource(R.string.update_skip)) }
+          }
           TextButton(onClick = { actions.openPage(info.pageUrl) }) { Text(stringResource(R.string.update_on_github)) }
         }
       }

@@ -17,6 +17,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -41,10 +43,11 @@ class TweakEngine @Inject constructor(
    * switching passes false so its temporary choices never replace that base.
    */
   suspend fun run(shell: Shell, command: EngineCommand, fromBoot: Boolean = false, confirm: Boolean = true, onArtProgress: (ArtProgress) -> Unit = {}): EngineResult = withContext(io) {
-    operations.withLock {
+    run {
       try {
+        // Compiling takes many minutes and touches no engine files, so charging rules don't wait for it.
         if (command is EngineCommand.CompileArt) compileArt(shell, command, onArtProgress)
-        else execute(shell, command, fromBoot, confirm)
+        else operations.withLock { execute(shell, command, fromBoot, confirm) }
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
@@ -53,7 +56,7 @@ class TweakEngine @Inject constructor(
     }
   }
 
-  private fun compileArt(
+  private suspend fun compileArt(
     shell: Shell,
     command: EngineCommand.CompileArt,
     onProgress: (ArtProgress) -> Unit,
@@ -74,6 +77,7 @@ class TweakEngine @Inject constructor(
     onProgress(progress)
     val report = mutableListOf<String>()
     for (name in packages) {
+      currentCoroutineContext().ensureActive()
       onProgress(progress.copy(packageName = name))
       val result = try {
         runTool("cmd package compile -m ${command.mode.filter} ${EngineScript.quote(name)}", 180_000L)
@@ -114,7 +118,7 @@ class TweakEngine @Inject constructor(
     } else {
       if (profile != null) check(files.writeCustom("${profile.commandKey}.conf", profileConf.orEmpty())) { "Could not write profile configuration" }
       check(files.writeCustom("features.conf", features)) { "Could not write feature configuration" }
-      EngineScript.invoke(files.program.path, dir.absolutePath, command.args, stamp)
+      EngineScript.invoke(files.program.path, dir.absolutePath, command.args, stamp, header = !command.isRoutine)
     }
     if (fromBoot && profile != null) {
       var authorized = false
@@ -168,6 +172,6 @@ class TweakEngine @Inject constructor(
 
   companion object {
     /** Bump when the engine changes. Settings and diagnostics show it. */
-    const val ENGINE_VERSION = "18"
+    const val ENGINE_VERSION = "19"
   }
 }

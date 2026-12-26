@@ -34,7 +34,10 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
     val settings = deps.settings()
     if (!settings.current().autoUpdateCheck) return Result.success()
     val updates = deps.updates()
-    val info = updates.check() ?: return Result.success()
+    val before = settings.current().lastUpdateCheck
+    val info = updates.check()
+      // Nothing was reached: try again soon instead of tomorrow.
+      ?: return if (settings.current().lastUpdateCheck == before && updates.state.value.isQuiet && runAttemptCount < 3) Result.retry() else Result.success()
     if (updates.state.value != UpdateState.Available(info)) return Result.success()
     val version = info.version.toString()
     if (settings.current().notifiedVersion == version) return Result.success()

@@ -93,4 +93,19 @@ class UpdatePolicyTest {
     assertEquals(hex, UpdatePolicy.parseChecksum("$hex  androidtweaker.apk\n"))
     assertNull(UpdatePolicy.parseChecksum("not a checksum"))
   }
+
+  @Test
+  fun notesAreReadableWithoutMarkdown() {
+    val notes = "## New\n- **Fast** `apply`\n* See [the docs](https://example.com)\n"
+    org.junit.Assert.assertEquals("New\n• Fast apply\n• See the docs", UpdatePolicy.plainNotes(notes))
+  }
+
+  @Test
+  fun aFoundUpdateWaitsUntilItIsInstalledOrSkipped() {
+    val current = Version(3, 5, 1)
+    org.junit.Assert.assertTrue(UpdatePolicy.isWaiting(current, "3.6.0", null))
+    org.junit.Assert.assertFalse(UpdatePolicy.isWaiting(current, "3.6.0", "3.6.0"))
+    org.junit.Assert.assertFalse(UpdatePolicy.isWaiting(Version(3, 6, 0), "3.6.0", null))
+    org.junit.Assert.assertFalse(UpdatePolicy.isWaiting(current, null, null))
+  }
 }

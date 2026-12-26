@@ -37,9 +37,9 @@ pub fn apply_features(e: &mut Engine) {
     cleanup(e);
     network(e);
     apps(e);
-    if e.is_root {
-        let on = e.feature("FEATURE_THROTTLE_OFF") != "1";
-        throttle(e, on);
+    // A switch that is off leaves the phone alone. Turning it off runs its own undo command.
+    if e.is_root && e.feature("FEATURE_THROTTLE_OFF") == "1" {
+        throttle(e, false);
     }
     let resolution = e.feature("RESOLUTION");
     if !matches!(resolution.as_str(), "" | "default") {
@@ -114,9 +114,44 @@ pub fn data_saver(e: &mut Engine, on: bool) -> bool {
     e.cmd(&["netpolicy", "set", "restrict-background", if on { "true" } else { "false" }])
 }
 
+/// `custom/thermal.restore` names the services and zones that were stopped, one per line.
+/// Vendors leave some zones off, and those have to stay off.
+fn thermal_file(e: &Engine) -> std::path::PathBuf {
+    e.dir.join("custom/thermal.restore")
+}
+
 /// The vendor's thermal services and the kernel's thermal zones. Only what differs
 /// is changed: this runs with every profile.
 pub fn throttle(e: &mut Engine, on: bool) -> bool {
+    let record = fs::read_to_string(thermal_file(e)).ok();
+    let mut stopped: Vec<String> = record.iter().flat_map(|text| text.lines()).map(String::from).collect();
+    // Versions before 19 kept no record.
+    let ours = |name: &str| record.as_ref().is_none_or(|text| text.lines().any(|line| line == name));
+    let zones = "/sys/class/thermal";
+    let zone_names = e.list(zones, |name| name.starts_with("thermal_zone"));
+    if !on {
+        let services = THERMAL_SERVICES
+            .iter()
+            .filter(|name| {
+                matches!(e.property(&format!("init.svc.{name}")).as_str(), "running" | "restarting")
+            })
+            .map(|name| name.to_string());
+        let enabled = zone_names
+            .iter()
+            .filter(|zone| e.read(&format!("{zones}/{zone}/mode")).is_some_and(|mode| mode == "enabled"))
+            .cloned();
+        for name in services.chain(enabled).collect::<Vec<_>>() {
+            if !stopped.contains(&name) {
+                stopped.push(name);
+            }
+        }
+        // Saved first, so that it can always be undone.
+        let text: String = stopped.iter().map(|name| format!("{name}\n")).collect();
+        if !e.dry_run && replace(&thermal_file(e), &text).is_err() {
+            e.log("thermal: state could not be saved, left alone");
+            return false;
+        }
+    }
     let (from, to) = if on { ("false", "true") } else { ("true", "false") };
     for name in ["sys.thermal.enable", "persist.sys.thermal.enable"] {
         let now = e.property(name);
@@ -131,14 +166,16 @@ pub fn throttle(e: &mut Engine, on: bool) -> bool {
     for service in THERMAL_SERVICES {
         let state = e.property(&format!("init.svc.{service}"));
         match (on, state.as_str()) {
-            (true, "stopped") => e.set_property("ctl.start", service),
+            (true, "stopped") if ours(service) => e.set_property("ctl.start", service),
             (false, "running" | "restarting") => e.set_property("ctl.stop", service),
             _ => {}
         }
     }
-    let zones = "/sys/class/thermal";
-    for zone in e.list(zones, |name| name.starts_with("thermal_zone")) {
+    for zone in zone_names.iter().filter(|zone| !on || ours(zone)) {
         e.write_if_present(&format!("{zones}/{zone}/mode"), if on { "enabled" } else { "disabled" });
+    }
+    if on && !e.dry_run {
+        let _ = fs::remove_file(thermal_file(e));
     }
     e.log(if on { "thermal: throttling enabled" } else { "thermal: throttling disabled" });
     true
@@ -154,6 +191,10 @@ fn cleanup(e: &mut Engine) {
         e.log(&format!("clean: phantom process limit {limit}"));
     }
     if e.feature("FEATURE_DISABLE_LOGS") == "1" {
+        if !save_quiet(e) {
+            e.log("clean: logging properties could not be saved, left alone");
+            return;
+        }
         for (name, value) in QUIET {
             if e.property(name) != value {
                 e.set_property(name, value);
@@ -162,6 +203,36 @@ fn cleanup(e: &mut Engine) {
         e.start("logcat", &["-G", "128K"]);
         e.log("clean: debug logging reduced");
     }
+}
+
+/// `custom/logs.restore` holds `name=value` for each property before the first change.
+fn quiet_file(e: &Engine) -> std::path::PathBuf {
+    e.dir.join("custom/logs.restore")
+}
+
+fn save_quiet(e: &Engine) -> bool {
+    // Through Shizuku the folder is gone after this run, and so is the record.
+    if e.dry_run || quiet_file(e).exists() {
+        return true;
+    }
+    let text: String = QUIET.iter().map(|(name, _)| format!("{name}={}\n", e.property(name))).collect();
+    replace(&quiet_file(e), &text).is_ok()
+}
+
+pub fn logs_restore(e: &mut Engine) -> bool {
+    let record = fs::read_to_string(quiet_file(e)).unwrap_or_default();
+    let before: Vec<(&str, &str)> = record.lines().filter_map(|line| line.split_once('=')).collect();
+    for (name, quiet) in QUIET {
+        let old = before.iter().find(|(key, _)| *key == name).map_or("", |(_, value)| *value);
+        // Anything else was set by someone else in the meantime.
+        if old != quiet && e.property(name) == quiet {
+            e.set_property(name, old);
+        }
+    }
+    e.tool("logcat", &["-G", "256K"]);
+    let _ = fs::remove_file(quiet_file(e));
+    e.log("clean: debug logging restored");
+    true
 }
 
 pub fn phantom_reset(e: &mut Engine) -> bool {
@@ -202,7 +273,6 @@ pub fn clean_cache(e: &mut Engine) -> bool {
 
 pub fn clean_logs(e: &mut Engine) -> bool {
     e.tool("logcat", &["-b", "all", "-c"]);
-    e.tool("logcat", &["-G", "128K"]);
     e.log("clean: log buffers cleared");
     true
 }
@@ -252,6 +322,9 @@ fn game_mode<'a>(e: &mut Engine, mode: &str, packages: impl Iterator<Item = &'a 
 
 pub fn apps_standard(e: &mut Engine, packages: &[&str]) -> bool {
     game_mode(e, "standard", packages.iter().copied());
+    if e.feature("FEATURE_HEAVY").is_empty() {
+        e.delete_setting("system", "rt_pkg_black_list");
+    }
     true
 }
 
@@ -270,6 +343,8 @@ pub fn remove_bloat(e: &mut Engine) -> bool {
         e.print(output.trim_end());
         if removed {
             e.log(&format!("clean: removed {package} for user 0"));
+        } else if output.contains("not installed for") {
+            e.log(&format!("clean: {package} was already removed"));
         } else {
             e.log(&format!("clean: could not remove {package} for user 0"));
             all_removed = false;
@@ -290,17 +365,25 @@ pub fn restore_app(e: &mut Engine, package: &str) -> bool {
 // Network and display
 
 fn network(e: &mut Engine) {
-    let scan = e.feature("FEATURE_SCAN_ALWAYS");
-    if !scan.is_empty() {
-        e.put_setting("global", "wifi_scan_always_enabled", &scan);
-        e.put_setting("global", "ble_scan_always_enabled", &scan);
+    if e.feature("FEATURE_SCAN_ALWAYS") == "1" {
+        scan_always(e, true);
     }
-    match e.feature("FEATURE_WIFI_SLEEP").as_str() {
-        "" => {}
-        // Awake while charging.
-        "1" => e.put_setting("global", "wifi_sleep_policy", "2"),
-        _ => e.put_setting("global", "wifi_sleep_policy", "0"),
+    if e.feature("FEATURE_WIFI_SLEEP") == "1" {
+        wifi_awake(e, true);
     }
+}
+
+pub fn scan_always(e: &mut Engine, on: bool) -> bool {
+    for key in ["wifi_scan_always_enabled", "ble_scan_always_enabled"] {
+        e.put_setting("global", key, if on { "1" } else { "0" });
+    }
+    true
+}
+
+/// 1 keeps Wi-Fi awake while charging, 0 is Android's default.
+pub fn wifi_awake(e: &mut Engine, on: bool) -> bool {
+    e.put_setting("global", "wifi_sleep_policy", if on { "1" } else { "0" });
+    true
 }
 
 pub fn set_resolution(e: &mut Engine, name: &str) -> bool {
@@ -324,9 +407,6 @@ pub fn set_resolution(e: &mut Engine, name: &str) -> bool {
     };
     if let Some((width, height)) = size {
         e.tool("wm", &["size", &format!("{width}x{height}")]);
-    }
-    if matches!(name, "default" | "high" | "max") {
-        e.tool("wm", &["density", "reset"]);
     }
     e.log(&format!("display: resolution {name}"));
     true

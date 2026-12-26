@@ -50,6 +50,7 @@ class DocsScreenshotTest {
   private val tune = object : TuneActions {
     override fun apply(profile: Profile) = Unit
     override fun run(command: EngineCommand) = Unit
+    override fun cancelCompile() = Unit
     override fun updateProfile(profile: Profile, change: (ProfileSettings) -> ProfileSettings) = Unit
     override fun updateFeatures(change: (TuningSettings) -> TuningSettings) = Unit
     override fun setBootReapply(enabled: Boolean) = Unit

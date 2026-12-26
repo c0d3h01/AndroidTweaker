@@ -84,10 +84,16 @@ class TuningController @Inject constructor(
 
   private val featureLock = Mutex()
   private var featureJob: Job? = null
+  @Volatile private var commandJob: Job? = null
 
   fun apply(profile: Profile) = launchCommand(EngineCommand.Apply(profile))
 
   fun run(command: EngineCommand) = launchCommand(command)
+
+  /** Stops after the app that is being compiled now. */
+  fun cancelCompile() {
+    if (state.value.running is EngineCommand.CompileArt) commandJob?.cancel()
+  }
 
   /**
    * Persists only what the live backend can enforce, then (debounced) pushes the
@@ -161,7 +167,7 @@ class TuningController @Inject constructor(
     mutableState.update {
       it.copy(running = command, artProgress = if (command is EngineCommand.CompileArt) null else it.artProgress)
     }
-    scope.launch {
+    commandJob = scope.launch {
       val result = try {
         // A tap is consent: ask for root here if nothing suitable is connected.
         val shell = access.obtain(requireRoot = command.requiresRoot)
@@ -185,6 +191,8 @@ class TuningController @Inject constructor(
           mutableEvents.tryEmit(TuningEvent.ApplyFailed(command.profile, result))
         }
         else -> {
+          // A restored app would otherwise be removed again with the next removal.
+          if (command is EngineCommand.Restore && result.ok) tuning.update { it.copy(bloat = it.bloat - command.packageName) }
           mutableEvents.tryEmit(TuningEvent.CommandDone(command, result))
         }
       }

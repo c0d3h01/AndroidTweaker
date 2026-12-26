@@ -28,6 +28,8 @@ data class AppSettings(
   val skippedVersion: String? = null,
   /** Last version announced by notification, so each release notifies once. */
   val notifiedVersion: String? = null,
+  /** The newest version found so far, so that a restart of the app still offers it. */
+  val availableVersion: String? = null,
   val palette: ThemePalette = ThemePalette.LIME,
   val barEffect: BarEffect = BarEffect.CLEAR,
 )

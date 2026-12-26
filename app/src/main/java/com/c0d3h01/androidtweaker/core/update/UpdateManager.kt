@@ -10,6 +10,7 @@ import com.c0d3h01.androidtweaker.domain.update.UpdatePolicy
 import com.c0d3h01.androidtweaker.domain.update.Version
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -34,6 +35,9 @@ sealed interface UpdateState {
   data class Installing(val info: UpdateInfo, val file: File, val session: Int? = null) : UpdateState
   data class NeedsPermission(val info: UpdateInfo, val file: File) : UpdateState
   data class Failed(val error: UpdateError, val detail: String? = null, val info: UpdateInfo? = null) : UpdateState
+
+  /** Nothing is going on that keeps a check from running. */
+  val isQuiet: Boolean get() = this is Idle || this is UpToDate || this is Available || this is Failed
 
   /** The install now depends on the user, who may never see or answer the dialog. */
   fun awaitingUser(id: Int): UpdateState = if (this is Installing && session == id) Ready(info, file, id) else this
@@ -76,16 +80,19 @@ class UpdateManager @Inject constructor(
   private val updatesDir get() = File(context.cacheDir, "updates")
 
   /** Checks when automatic checks are on and the last check is older than a day. */
-  suspend fun checkIfDue(): UpdateInfo? {
+  suspend fun checkIfDue() {
     val s = settings.current()
-    if (!s.autoUpdateCheck || System.currentTimeMillis() - s.lastUpdateCheck < DAY) {
-      return (state.value as? UpdateState.Available)?.info
-    }
-    return check()
+    if (!s.autoUpdateCheck) return
+    // An update found earlier is only known by its version: look it up again after a restart of the app.
+    val waiting = state.value == UpdateState.Idle && UpdatePolicy.isWaiting(current, s.availableVersion, s.skippedVersion)
+    if (waiting || System.currentTimeMillis() - s.lastUpdateCheck >= DAY) check()
   }
 
-  /** Returns the offered update, or null when up to date / on failure. */
-  suspend fun check(): UpdateInfo? {
+  /**
+   * Returns the offered update, or null when up to date / on failure. A check that the
+   * user [asked] for reports failures and offers a skipped version again.
+   */
+  suspend fun check(asked: Boolean = false): UpdateInfo? {
     val previous = state.value
     // Leave a running check, download or install alone, and keep an update that is already downloaded.
     if (previous is UpdateState.Checking || previous is UpdateState.Downloading || previous is UpdateState.Installing ||
@@ -99,22 +106,23 @@ class UpdateManager @Inject constructor(
       val info = UpdatePolicy.newest(
         current,
         releases,
-        skipped = selected.skippedVersion,
+        skipped = selected.skippedVersion.takeUnless { asked },
         currentVersionCode = BuildConfig.VERSION_CODE,
       )
+      settings.update { it.copy(availableVersion = info?.version?.toString()) }
       mutableState.value = info?.let { UpdateState.Available(it) } ?: UpdateState.UpToDate(now)
       info
     } catch (e: CancellationException) {
       mutableState.value = previous
       throw e
     } catch (e: Exception) {
-      mutableState.value = UpdateState.Failed(UpdateError.NETWORK, e.message)
+      mutableState.value = if (asked) UpdateState.Failed(UpdateError.NETWORK, e.message) else previous
       null
     }
   }
 
   fun checkNow() {
-    scope.launch { check() }
+    scope.launch { check(asked = true) }
   }
 
   fun download(info: UpdateInfo) {
@@ -128,9 +136,11 @@ class UpdateManager @Inject constructor(
     job = scope.launch {
       try {
         val file = withContext(io) {
-          updatesDir.listFiles()?.forEach { it.delete() }
           val target = File(updatesDir, "androidtweaker-${info.version}.apk")
-          val actual = client.download(info.apk.url, target, info.apk.size) { p ->
+          updatesDir.listFiles()?.filter { it != target }?.forEach { it.delete() }
+          // Android may end the app while the user allows installs; don't download again then.
+          val kept = info.sha256 != null && target.isFile && sha256(target) == info.sha256
+          val actual = if (kept) info.sha256 else client.download(info.apk.url, target, info.apk.size) { p ->
             mutableState.value = UpdateState.Downloading(info, p)
           }
           val expected = info.sha256 ?: info.checksumAsset?.let { UpdatePolicy.parseChecksum(client.text(it.url)) }
@@ -160,6 +170,24 @@ class UpdateManager @Inject constructor(
 
   fun cancelDownload() {
     job?.cancel()
+  }
+
+  private fun sha256(file: File): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    file.inputStream().use { input ->
+      val buffer = ByteArray(64 * 1024)
+      while (true) {
+        val n = input.read(buffer)
+        if (n < 0) break
+        digest.update(buffer, 0, n)
+      }
+    }
+    return digest.digest().joinToString("") { "%02x".format(it) }
+  }
+
+  /** The user is back from Android's settings: go on if installs are allowed now. */
+  fun resume() {
+    if (state.value is UpdateState.NeedsPermission && installer.canInstall()) install()
   }
 
   /** Installs a verified download, asking for the install permission first when needed. */

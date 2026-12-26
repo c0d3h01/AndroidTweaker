@@ -1,5 +1,11 @@
 package com.c0d3h01.androidtweaker
 
+import org.junit.Assert.assertTrue
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.launch
+import java.util.concurrent.CountDownLatch
+import kotlinx.coroutines.CompletableDeferred
+import com.c0d3h01.androidtweaker.domain.engine.ArtMode
 import android.app.Application
 import android.content.Context
 import android.os.PowerManager
@@ -223,6 +229,48 @@ class StateRecoveryTest {
     engine.run(shell, EngineCommand.Apply(Profile.BALANCED))
     assertEquals(ProfileSettings(), selection.updateData { it }.applied)
     assertEquals(0, selection.updateData { it }.appliedBoot)
+  }
+
+  @Test
+  fun chargingRulesDoNotWaitForACompile() = runBlocking<Unit> {
+    val compiling = CompletableDeferred<Unit>()
+    val finish = CountDownLatch(1)
+    val slow = CommandRunner { script ->
+      if ("compile" in script) {
+        compiling.complete(Unit)
+        finish.await()
+      }
+      (if ("list packages" in script) "package:a.b\npackage:c.d\n" else "Success\n") + "${EngineScript.EXIT_MARKER}0"
+    }
+    val engine = Process().engine
+    val job = launch(Dispatchers.IO) { engine.run(Shell(AccessMode.ROOT, slow), EngineCommand.CompileArt(ArtMode.VERIFY, false)) }
+    compiling.await()
+    withTimeout(5_000) { engine.run(Shell(AccessMode.ROOT, runner), EngineCommand.Charge) }
+    assertEquals(listOf("charge"), taken())
+    // Cancelling ends it after the current app.
+    job.cancel()
+    finish.countDown()
+    withTimeout(5_000) { job.join() }
+  }
+
+  @Test
+  fun aLargeLogKeepsItsNewestLines() {
+    val files = EngineFiles(context)
+    files.ensure()
+    files.log.writeText((1..60_000).joinToString("\n") { "line number $it" })
+    files.ensure()
+    val lines = files.log.readLines()
+    assertTrue(files.log.length() <= 256 * 1024)
+    assertEquals("line number 60000", lines.last())
+    assertTrue(lines.first().startsWith("line number "))
+  }
+
+  @Test
+  fun aRestoredAppLeavesTheRemovalList() = runBlocking<Unit> {
+    tuning.updateData { TuningSettings(bloat = setOf("a.b", "c.d")) }
+    shadowOf(context.getSystemService(Context.USER_SERVICE) as android.os.UserManager)
+    Process().controller.run(EngineCommand.Restore("a.b"))
+    assertEquals(setOf("c.d"), tuning.updateData { it }.bloat)
   }
 
   @Test

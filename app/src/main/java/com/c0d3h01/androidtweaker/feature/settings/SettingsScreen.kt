@@ -83,6 +83,7 @@ fun SettingsScreen(onOpen: (Route) -> Unit, model: SettingsViewModel = hiltViewM
   val signals = LocalSignals.current
   val version = model.updates.currentVersion
   LifecycleResumeEffect(Unit) {
+    model.updates.resume()
     model.refresh()
     onPauseOrDispose {}
   }

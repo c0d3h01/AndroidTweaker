@@ -97,6 +97,8 @@ fn compare(case: &str, mode: &str, conf: &str, expected: &str, changed: &[(&str,
     let mut expected: BTreeMap<&str, &str> = expected.lines().map(|l| l.split_once(' ').unwrap()).collect();
     // The kernel pauses a device that has no queue, and then refuses this value.
     expected.insert("/sys/block/dm-0/queue/nr_requests", "7");
+    // It turned on every thermal zone, also those that the vendor leaves off.
+    expected.insert("/sys/class/thermal/thermal_zone0/mode", "disabled");
     expected.extend(changed.iter().copied());
     for (node, value) in &expected {
         assert_eq!(phone.get(node), *value, "{case}: {node}");
@@ -153,9 +155,8 @@ fn custom_limits_match_the_shell_engine() {
 fn groups_that_are_off_change_nothing() {
     let mut phone = Phone::full("groups");
     fs::write(phone.root.join("engine/custom/battery.conf"), "TWEAK_GROUPS=\"\"\n").unwrap();
-    phone.set("/sys/class/thermal/thermal_zone0/mode", "enabled");
     assert_eq!(phone.run("apply battery"), 0);
-    assert_eq!(phone.e.counts, Counts { unchanged: 2, ..Default::default() });
+    assert_eq!(phone.e.counts, Counts::default());
     assert_eq!(phone.calls(), [""; 0]);
     assert!(phone.log().contains("group off: cpu\n"));
 }
@@ -411,11 +412,14 @@ fn calls_of(command: &str, features: &[(&str, &str)]) -> Vec<String> {
 
 #[test]
 fn actions_call_the_right_tools() {
-    let cases: [(&str, &[&str]); 11] = [
+    let cases: [(&str, &[&str]); 12] = [
         ("doze now", &["dumpsys deviceidle force-idle"]),
         ("doze force", &[]),
         ("doze unlist a.b c.d", &["dumpsys deviceidle whitelist -a.b -c.d"]),
-        ("apps-standard a.b", &["cmd game mode standard a.b"]),
+        (
+            "apps-standard a.b",
+            &["cmd game mode standard a.b", "cmd settings delete system rt_pkg_black_list"],
+        ),
         ("phantom-reset", &["cmd device_config delete activity_manager max_phantom_processes"]),
         ("bg-kill", &["cmd activity kill-all"]),
         ("power-save on", &["cmd settings put global low_power 1"]),
@@ -425,7 +429,8 @@ fn actions_call_the_right_tools() {
             "fps 0",
             &["cmd settings delete system peak_refresh_rate", "cmd settings delete system min_refresh_rate"],
         ),
-        ("resolution default", &["wm size reset", "wm density reset"]),
+        ("wifi-awake off", &["cmd settings put global wifi_sleep_policy 0"]),
+        ("resolution default", &["wm size reset"]),
     ];
     for (command, expected) in cases {
         assert_eq!(calls_of(command, &[]), expected, "{command}");
@@ -440,7 +445,7 @@ fn features_become_settings() {
         ("FEATURE_DOZE_WHITELIST", "a.b c.d"),
         ("FEATURE_PHANTOM_LIMIT", "64"),
         ("FEATURE_WIFI_SLEEP", "1"),
-        ("FEATURE_SCAN_ALWAYS", "0"),
+        ("FEATURE_SCAN_ALWAYS", "1"),
         ("FEATURE_HEAVY", "g.one g.two"),
         ("FEATURE_LIGHT", "l.one"),
         ("PEAK_FPS", "90"),
@@ -449,9 +454,9 @@ fn features_become_settings() {
         "dumpsys deviceidle whitelist +a.b +c.d",
         "cmd settings put global settings_enable_monitor_phantom_procs true",
         "cmd device_config put activity_manager max_phantom_processes 64",
-        "cmd settings put global wifi_scan_always_enabled 0",
-        "cmd settings put global ble_scan_always_enabled 0",
-        "cmd settings put global wifi_sleep_policy 2",
+        "cmd settings put global wifi_scan_always_enabled 1",
+        "cmd settings put global ble_scan_always_enabled 1",
+        "cmd settings put global wifi_sleep_policy 1",
         "cmd game mode performance g.one",
         "cmd game mode performance g.two",
         "cmd game mode battery l.one",
@@ -493,6 +498,56 @@ fn throttling_goes_off_and_comes_back() {
     ];
     assert_eq!(phone.calls(), on);
     assert_eq!(phone.get(zone), "enabled");
+}
+
+#[test]
+fn switches_that_are_off_change_nothing() {
+    let mut phone = Phone::empty("off");
+    phone.set("/sys/class/thermal/thermal_zone0/mode", "disabled");
+    phone.e.properties.insert("init.svc.thermald".into(), "stopped".into());
+    for name in ["FEATURE_SCAN_ALWAYS", "FEATURE_WIFI_SLEEP", "FEATURE_THROTTLE_OFF", "FEATURE_DISABLE_LOGS"]
+    {
+        phone.feature(name, "0");
+    }
+    assert_eq!(phone.run("feature"), 0);
+    assert_eq!(phone.calls(), [""; 0]);
+    assert_eq!(phone.get("/sys/class/thermal/thermal_zone0/mode"), "disabled");
+}
+
+#[test]
+fn only_what_was_stopped_comes_back() {
+    let mut phone = Phone::empty("thermal-record");
+    let mode = |zone: u8| format!("/sys/class/thermal/thermal_zone{zone}/mode");
+    phone.set(&mode(0), "enabled");
+    phone.set(&mode(1), "disabled");
+    phone.e.properties.insert("init.svc.thermald".into(), "stopped".into());
+    phone.e.properties.insert("init.svc.thermal".into(), "running".into());
+    // Every profile repeats it, and the record has to survive that.
+    phone.run("throttle off");
+    phone.e.properties.insert("init.svc.thermal".into(), "stopped".into());
+    phone.run("throttle off");
+    phone.calls();
+    phone.run("throttle on");
+    assert_eq!((phone.get(&mode(0)), phone.get(&mode(1))), ("enabled".into(), "disabled".into()));
+    let calls = phone.calls();
+    assert!(calls.contains(&"setprop ctl.start thermal".to_string()));
+    assert!(!calls.contains(&"setprop ctl.start thermald".to_string()));
+}
+
+#[test]
+fn debug_logging_comes_back() {
+    let mut phone = Phone::empty("logs");
+    phone.e.properties.insert("persist.traced.enable".into(), "1".into());
+    phone.e.properties.insert("dalvik.vm.minidebuginfo".into(), "false".into());
+    phone.feature("FEATURE_DISABLE_LOGS", "1");
+    phone.run("feature");
+    phone.run("feature");
+    assert_eq!(phone.e.property("persist.traced.enable"), "0");
+    phone.run("logs-restore");
+    assert_eq!(phone.e.property("persist.traced.enable"), "1");
+    assert_eq!(phone.e.property("persist.vendor.ssr.enable_ramdumps"), "");
+    // It was already off before.
+    assert_eq!(phone.e.property("dalvik.vm.minidebuginfo"), "false");
 }
 
 #[test]

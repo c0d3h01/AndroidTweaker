@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import android.content.ClipData
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
@@ -76,13 +77,13 @@ fun LogsScreen(onBack: () -> Unit, model: SettingsViewModel = hiltViewModel()) {
   val showAccess = LocalShowAccess.current
   LaunchedEffect(source) { model.loadLog(source) }
 
-  val lines = (log as? LogResult.Lines)?.lines.orEmpty().filter { line ->
+  val lines = remember(log, filter, query) { (log as? LogResult.Lines)?.lines.orEmpty().filter { line ->
     when (filter) {
       LevelFilter.ALL -> true
       LevelFilter.ISSUES -> line.level == LogLevel.ERROR || line.level == LogLevel.WARN
       LevelFilter.ERRORS -> line.level == LogLevel.ERROR
     } && (query.isBlank() || line.text.contains(query, ignoreCase = true))
-  }
+  } }
   val title = stringResource(source.label)
 
   ScreenScaffold(

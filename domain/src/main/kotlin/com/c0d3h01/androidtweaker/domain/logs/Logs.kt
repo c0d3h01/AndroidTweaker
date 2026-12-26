@@ -36,7 +36,7 @@ object LogQuery {
         (it.contains("not found", true) && it.contains("dmesg", true))
     }
     if (denied != null && lines.size <= 2) return LogResult.Failed(source, denied)
-    return LogResult.Lines(source, lines.map { LogLine(it, classifyLogLine(it)) })
+    return LogResult.Lines(source, lines.map { LogLine(it, if (source == LogSource.SYSTEM) logcatLevel(it) else classifyLogLine(it)) })
   }
 }
 
@@ -44,8 +44,18 @@ private val errorWords = listOf("error", "fail", "denied", "panic", "oops", "fat
 private val warnWords = listOf("warn", "throttl", "timeout", "retry", "deprecated", "slow")
 private val okWords = listOf("success", "granted", "mounted", "started", "enabled", " applied", " ok")
 
+private val logcatPriority = Regex("""^\S+\s+\S+\s+\d+\s+\d+\s+([VDIWEFA])\s""")
+
+/** Android already rates its own lines; words in them say little. */
+fun logcatLevel(line: String): LogLevel = when (logcatPriority.find(line)?.groupValues?.get(1)) {
+  "E", "F", "A" -> LogLevel.ERROR
+  "W" -> LogLevel.WARN
+  else -> LogLevel.INFO
+}
+
 fun classifyLogLine(line: String): LogLevel {
-  val s = line.lowercase()
+  // The summary of a run without failures is good news.
+  val s = line.lowercase().replace("failed=0", "")
   return when {
     errorWords.any { s.contains(it) } -> LogLevel.ERROR
     warnWords.any { s.contains(it) } -> LogLevel.WARN

@@ -126,6 +126,7 @@ object Fixtures {
       heavyApps = setOf("com.game.one", "com.game.two"), bloat = setOf("com.oem.weather", "com.oem.store", "com.facebook.appmanager"),
     ),
     engine = EngineActivity(),
+    charging = com.c0d3h01.androidtweaker.core.automation.ChargingStatus.HOLDING,
     auto = com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings(
       enabled = true, apps = mapOf(
         "com.game.one" to com.c0d3h01.androidtweaker.domain.tuning.AppRule(com.c0d3h01.androidtweaker.domain.tuning.Profile.PERFORMANCE.code, 120, 90),

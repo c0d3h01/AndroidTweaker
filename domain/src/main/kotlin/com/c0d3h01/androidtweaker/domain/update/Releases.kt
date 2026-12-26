@@ -77,7 +77,7 @@ object UpdatePolicy {
           version = v,
           tag = r.tag,
           title = r.name?.takeIf { it.isNotBlank() } ?: r.tag,
-          notes = r.body.orEmpty().trim(),
+          notes = plainNotes(r.body.orEmpty()),
           pageUrl = r.htmlUrl,
           publishedAt = r.publishedAt,
           apk = apk,
@@ -86,6 +86,16 @@ object UpdatePolicy {
         )
       }
       .firstOrNull()
+
+  /** Release notes are Markdown, and the app shows plain text. */
+  fun plainNotes(markdown: String): String = markdown.lineSequence().joinToString("\n") { line ->
+    line.replace(Regex("^#{1,6}\\s+"), "").replace(Regex("^(\\s*)[-*]\\s+"), "$1• ")
+      .replace(Regex("\\[([^\\]]+)]\\([^)]+\\)"), "$1").replace("**", "").replace("`", "").trimEnd()
+  }.trim()
+
+  /** Whether an update found earlier still has to be offered. */
+  fun isWaiting(current: Version, available: String?, skipped: String?): Boolean =
+    available != null && available != skipped && Version.parse(available)?.let { it > current } == true
 
   /** Reads the first hex token of a `sha256sum`-style file. */
   fun parseChecksum(text: String): String? =

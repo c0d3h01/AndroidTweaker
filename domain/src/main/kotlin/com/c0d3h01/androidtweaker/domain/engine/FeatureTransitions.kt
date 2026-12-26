@@ -14,6 +14,10 @@ object FeatureTransitions {
     return buildList {
       if (a.resolutionPreset != b.resolutionPreset) add(EngineCommand.SetResolution(a.resolutionPreset))
       if (a.peakFps != b.peakFps) add(EngineCommand.PeakFps(a.peakFps))
+      if (b.throttleOff && !a.throttleOff) add(EngineCommand.ThrottleRestore)
+      if (b.disableLogs && !a.disableLogs) add(EngineCommand.LogsRestore)
+      if (b.scanAlways && !a.scanAlways) add(EngineCommand.ScanOff)
+      if (b.wifiSleep && !a.wifiSleep) add(EngineCommand.WifiAwakeOff)
       if (b.phantomLimit != 0 && a.phantomLimit == 0) add(EngineCommand.PhantomReset)
       if (b.forceDoze && !a.forceDoze) add(EngineCommand.DozeUnforce)
       (b.dozeWhitelist - a.dozeWhitelist).sorted().takeIf { it.isNotEmpty() }?.let { add(EngineCommand.DozeUnlist(it)) }
@@ -31,6 +35,10 @@ object FeatureTransitions {
       when (command) {
         is EngineCommand.SetResolution -> left.copy(resolution = before.resolution)
         is EngineCommand.PeakFps -> left.copy(peakFps = before.peakFps)
+        EngineCommand.ThrottleRestore -> left.copy(throttleOff = before.throttleOff)
+        EngineCommand.LogsRestore -> left.copy(disableLogs = before.disableLogs)
+        EngineCommand.ScanOff -> left.copy(scanAlways = before.scanAlways)
+        EngineCommand.WifiAwakeOff -> left.copy(wifiSleep = before.wifiSleep)
         EngineCommand.PhantomReset -> left.copy(phantomLimit = before.phantomLimit)
         EngineCommand.DozeUnforce -> left.copy(forceDoze = before.forceDoze)
         is EngineCommand.DozeUnlist -> left.copy(dozeWhitelist = left.dozeWhitelist + command.packages)

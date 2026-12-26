@@ -49,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.R
+import com.c0d3h01.androidtweaker.core.automation.ChargingStatus
 import com.c0d3h01.androidtweaker.domain.engine.ArtMode
 import com.c0d3h01.androidtweaker.domain.engine.CleanTarget
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
@@ -69,6 +70,7 @@ import com.c0d3h01.androidtweaker.ui.components.VSpace
 import com.c0d3h01.androidtweaker.ui.components.pressScale
 import com.c0d3h01.androidtweaker.ui.components.rememberInteraction
 import com.c0d3h01.androidtweaker.ui.text.label
+import com.c0d3h01.androidtweaker.ui.theme.LocalSignals
 import com.c0d3h01.androidtweaker.ui.theme.Readout
 
 @Composable
@@ -99,6 +101,12 @@ internal fun FeaturesPanel(state: TuneUiState, onPick: (PickerKind) -> Unit, mod
     ChipRow(stringResource(R.string.feat_fuse), stringResource(R.string.feat_fuse_desc)) {
       ChoiceChips(ChargingSettings.FUSE_OPTIONS, f.charging.tempFuse, { if (it == 0) resources.getString(R.string.off) else "$it °C" }, { v -> charge { it.copy(tempFuse = v) } }, enabled = on(TuningFeature.CHARGING))
     }
+  }
+  if (f.charging.active) when (state.charging) {
+    ChargingStatus.IDLE -> Unit
+    ChargingStatus.HOLDING -> StatusPill(stringResource(R.string.charging_holding), LocalSignals.current.good, dot = true)
+    ChargingStatus.NO_ROOT -> StatusPill(stringResource(R.string.charging_no_root), LocalSignals.current.warn, dot = true)
+    ChargingStatus.UNSUPPORTED -> StatusPill(stringResource(R.string.charging_unsupported), LocalSignals.current.bad, dot = true)
   }
   Caption(stringResource(R.string.feat_charging_note))
 
@@ -177,7 +185,7 @@ internal fun FeaturesPanel(state: TuneUiState, onPick: (PickerKind) -> Unit, mod
       ChoiceChips(Resolution.entries, f.resolutionPreset, { resources.getString(it.label) }, { v -> set { it.copy(resolution = v.key) } }, enabled = on(TuningFeature.DISPLAY))
     }
     RowDivider()
-    ChipRow(stringResource(R.string.feat_refresh), null) {
+    ChipRow(stringResource(R.string.feat_refresh), stringResource(R.string.feat_refresh_desc)) {
       ChoiceChips(TuningSettings.FPS_OPTIONS, f.peakFps, { if (it == 0) resources.getString(R.string.off) else "$it Hz" }, { v -> set { it.copy(peakFps = v) } }, enabled = on(TuningFeature.DISPLAY))
     }
   }
@@ -209,6 +217,7 @@ internal fun FeaturesPanel(state: TuneUiState, onPick: (PickerKind) -> Unit, mod
       Text(stringResource(R.string.clean_art), style = MaterialTheme.typography.titleMedium)
       Text(stringResource(R.string.art_progress, art.completed, art.pending, art.failed, art.total))
       art.packageName?.let { Caption(it) }
+      if (state.engine.running is EngineCommand.CompileArt) TextButton(onClick = model::cancelCompile) { Text(stringResource(R.string.action_cancel)) }
       val result = state.engine.lastResult
       if (state.engine.running == null && state.engine.lastCommand is EngineCommand.CompileArt && result != null) {
         var details by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }

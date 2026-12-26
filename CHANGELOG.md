@@ -12,6 +12,16 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 - At 100% on the charger, Home and Battery say "Fully charged" instead of measuring forever.
 - A profile shows "Edited" when you changed it without applying it, and "Restarted" when a restart of the phone cleared it. Before, both still showed "Active".
 - Live CPU, GPU and temperature readings through root or Shizuku use one command without extra processes, and no longer wait for a tweak that is running.
+- Always-on scanning, Keep Wi-Fi awake and Disable throttling leave the phone alone while they are off. Before, every apply overwrote Android's own Wi-Fi and Bluetooth settings and turned on thermal zones that the vendor leaves off.
+- Turning off Disable throttling, Reduce debug logging, Always-on scanning or Keep Wi-Fi awake undoes the change, also when it has to wait for root.
+- Keep Wi-Fi awake applies while charging, as described, and not all the time.
+- Going back to the default resolution keeps your Android display size.
+- Charge limits hold while apps are being recompiled, and recompiling can be cancelled.
+- Features shows when charging is held, waits for root or has no control the app can use. The app no longer asks the engine every 20 seconds while the battery is far from a limit.
+- Removing apps no longer fails because one of them is already gone, and a restored app leaves the list.
+- Clear logs no longer shrinks Android's log buffers.
+- The tweak log stays under 512 KB. A run without failures isn't marked as an error, and system log lines use Android's own rating.
+- An available update is still offered after a restart of the app. Checking by hand shows a version you skipped, a failed background check stays quiet, and the install goes on by itself once you allow it.
 - Home shows the battery level right away instead of after the hardware readings, and the Battery tab does its calculations in the background.
 
 ## [3.6.0] — 2026-12-26

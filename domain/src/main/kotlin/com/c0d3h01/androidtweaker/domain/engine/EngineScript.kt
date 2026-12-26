@@ -8,11 +8,11 @@ object EngineScript {
 
   fun quote(value: String): String = "'" + value.replace("'", "'\\''") + "'"
 
-  /** Logs a header, runs the engine at [program] on the files in [dir] and prints an exit marker. */
-  fun invoke(program: String, dir: String, args: String, stamp: String): String {
+  /** Logs a [header], runs the engine at [program] on the files in [dir] and prints an exit marker. */
+  fun invoke(program: String, dir: String, args: String, stamp: String, header: Boolean = true): String {
     val arguments = args.split(' ').filter(String::isNotEmpty).joinToString(" ", transform = ::quote)
-    val log = quote("$dir/tweaks.log")
-    return "printf '\\n=== %s %s ===\\n' ${quote(stamp)} ${quote(args)} >> $log 2>/dev/null; " +
+    val title = if (header) "printf '\\n=== %s %s ===\\n' ${quote(stamp)} ${quote(args)} >> ${quote("$dir/tweaks.log")} 2>/dev/null; " else ""
+    return title +
       "MODDIR=${quote(dir)} ${quote(program)} $arguments 2>&1; __at=\$?; echo \"$EXIT_MARKER\$__at\""
   }
 
