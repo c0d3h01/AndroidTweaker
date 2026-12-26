@@ -39,6 +39,7 @@ import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileOverrides
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSelection
+import com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
 import java.time.Duration
 import kotlinx.coroutines.CoroutineScope
@@ -207,6 +208,21 @@ class StateRecoveryTest {
     engine.run(Shell(AccessMode.ROOT, runner), EngineCommand.Apply(Profile.BALANCED), confirm = false)
     assertNull(changes.updateData { it }.tune)
     assertEquals(false, conf.readText().contains("APP_FPS"))
+  }
+
+  @Test
+  fun onlyTheOwnProfileCountsAsApplied() = runBlocking<Unit> {
+    val engine = Process().engine
+    val shell = Shell(AccessMode.ROOT, runner)
+    engine.run(shell, EngineCommand.Apply(Profile.PERFORMANCE), confirm = false)
+    assertNull(selection.updateData { it }.appliedBoot)
+    exitCode = 1
+    engine.run(shell, EngineCommand.Apply(Profile.BALANCED))
+    assertNull(selection.updateData { it }.appliedBoot)
+    exitCode = 0
+    engine.run(shell, EngineCommand.Apply(Profile.BALANCED))
+    assertEquals(ProfileSettings(), selection.updateData { it }.applied)
+    assertEquals(0, selection.updateData { it }.appliedBoot)
   }
 
   @Test

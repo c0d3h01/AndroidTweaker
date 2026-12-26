@@ -13,15 +13,50 @@ import android.os.Build
 import android.os.Environment
 import android.os.StatFs
 import java.io.File
+import java.util.Collections
+import java.util.EnumSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Reads the live device snapshot from Android APIs and sysfs, falling back to the shell. */
+/**
+ * Reads the live device snapshot from Android APIs and kernel files. Files that
+ * Android hides from apps come from the connected shell, all in one command.
+ */
 @Singleton
 class HardwareReader @Inject constructor(
   @param:ApplicationContext private val context: Context,
   private val access: ShellAccess,
 ) {
+  /** Kernel files that belong together, as `<dir>/<file>`; a [dir] may hold wildcards. */
+  private enum class Group(val dirs: List<String>, val files: List<String>) {
+    CORES(listOf("$CPU_ROOT/cpu[0-9]*"), CORE_FILES),
+    THERMAL(listOf("$THERMAL_ROOT/thermal_zone*"), THERMAL_FILES),
+    GPU(
+      listOf(
+        "/sys/class/kgsl/kgsl-3d0", "/sys/devices/platform/kgsl-3d0.0/kgsl/kgsl-3d0", "/sys/kernel/gpu", "/sys/class/misc/mali0/device",
+        "/sys/devices/platform/gpusysfs",
+      ) + listOf("/sys/class/devfreq", "/sys/devices/platform", "/sys/devices/platform/soc").flatMap { base ->
+        listOf("$base/*gpu*", "$base/*mali*", "$base/*kgsl*")
+      },
+      GPU_FILES,
+    ),
+    TICKS(listOf("/proc"), listOf("stat")),
+    ;
+
+    fun isUseful(values: Map<String, String>): Boolean = when (this) {
+      CORES -> values.keys.any { it.endsWith("cur_freq") }
+      THERMAL -> values.keys.any { it.endsWith("/temp") }
+      GPU -> values.keys.any { it.endsWith("cur_freq") || it.endsWith("clock") || it.endsWith("/clk") || it.endsWith("busy") || it.endsWith("percentage") }
+      TICKS -> values.isNotEmpty()
+    }
+  }
+
+  /** Groups the app itself cannot read. Which ones doesn't change while it runs. */
+  private val hidden = Collections.synchronizedSet(EnumSet.noneOf(Group::class.java))
+  @Volatile private var gpuDir: String? = null
+  @Volatile private var lastFromShell: Map<String, String> = emptyMap()
+  private val device by lazy(::readDevice)
+
   suspend fun read(): TelemetrySnapshot =
     withContext(Dispatchers.IO) {
       val root = access.current()?.runner
@@ -38,12 +73,13 @@ class HardwareReader @Inject constructor(
       val swapFree = meminfo?.let { meminfoKb(it, "SwapFree") }?.times(1024)
       val zram = runCatching { File("/sys/block/zram0/disksize").readText().trim().toLong() }.getOrNull()
 
+      val values = kernelValues(root)
       TelemetrySnapshot(
         capturedAt = System.currentTimeMillis(),
-        device = readDevice(),
-        cpu = CpuInfo(readCores(root)),
-        gpu = readGpu(root),
-        thermal = readThermal(root),
+        device = device,
+        cpu = CpuInfo(coresFrom(values)),
+        gpu = gpu(values) ?: rendererOnly(root),
+        thermal = thermalFrom(values, ::normalizeTempC),
         memory =
           if (total > 0) {
             MemoryStats(
@@ -57,13 +93,60 @@ class HardwareReader @Inject constructor(
             null
           },
         storage = readStorage(),
+        ticks = values[CPU_TICKS]?.let(::parseCpuTicks),
       )
     }
 
-  fun cpuTicks(): CpuTicks? {
-    val line = runCatching { File("/proc/stat").bufferedReader().use { it.readLine() } }.getOrNull()
-      ?: access.current()?.runner?.let { runCatching { it.run("head -n 1 /proc/stat") }.getOrNull() }
-    return line?.let(::parseCpuTicks)
+  private fun kernelValues(shell: CommandRunner?): Map<String, String> {
+    val values = linkedMapOf<String, String>()
+    val ask = mutableListOf<Group>()
+    for (group in Group.entries) {
+      if (shell != null && group in hidden) {
+        ask += group
+        continue
+      }
+      val read = readDirectly(group)
+      if (shell == null || group.isUseful(read)) values += read
+      else {
+        hidden += group
+        ask += group
+      }
+    }
+    if (shell == null || ask.isEmpty()) return values
+    val patterns = ask.flatMap { group -> dirsOf(group).flatMap { dir -> group.files.map { "$dir/$it" } } }
+    // While a tweak runs, the last values stay on screen instead of the screen waiting for it.
+    runCatching { shell.runIfFree(KernelFiles.script(patterns)) }.getOrDefault("")?.let { lastFromShell = KernelFiles.parse(it) }
+    return values + lastFromShell
+  }
+
+  private fun dirsOf(group: Group): List<String> = gpuDir?.takeIf { group == Group.GPU }?.let(::listOf) ?: group.dirs
+
+  private fun readDirectly(group: Group): Map<String, String> {
+    val values = linkedMapOf<String, String>()
+    for (dir in dirsOf(group).flatMap(::expand)) {
+      for (name in group.files) firstLine(File(dir, name))?.let { values["$dir/$name"] = it }
+    }
+    return values
+  }
+
+  /** The folders that match the wildcards in the last part of [pattern]. */
+  private fun expand(pattern: String): List<String> {
+    if ('*' !in pattern) return listOf(pattern)
+    val name = Regex(pattern.substringAfterLast('/').replace("*", ".*"))
+    return File(pattern.substringBeforeLast('/')).list().orEmpty().filter(name::matches).sorted().map { "${pattern.substringBeforeLast('/')}/$it" }
+  }
+
+  private fun firstLine(file: File): String? =
+    runCatching { file.bufferedReader().use { it.readLine() }?.trim()?.ifBlank { null } }.getOrNull()
+
+  private fun gpu(values: Map<String, String>): GpuInfo? {
+    val dirs = gpuDir?.let(::listOf) ?: values.keys.filterNot { it.startsWith(CPU_ROOT) || it.startsWith(THERMAL_ROOT) || it == CPU_TICKS }
+      .map { path -> GPU_FILES.filter { path.endsWith("/$it") }.maxByOrNull { it.length }?.let { path.removeSuffix("/$it") } ?: path }.distinct()
+    val found = dirs.map { dir -> dir to values.filterKeys { it.startsWith("$dir/") }.mapKeys { it.key.removePrefix("$dir/") } }
+    val (dir, files) = found.firstOrNull { (dir, files) -> Group.GPU.isUseful(files.mapKeys { "$dir/${it.key}" }) } ?: found.firstOrNull() ?: return null
+    if (Group.GPU.isUseful(files.mapKeys { "$dir/${it.key}" })) gpuDir = dir
+    val info = gpuFrom(dir, files, ::normalizeTempC)
+    return if (info.model != null) info else info.copy(model = renderer(access.current()?.runner))
   }
 
   private fun readDevice(): DeviceInfo {
@@ -96,221 +179,14 @@ class HardwareReader @Inject constructor(
         }
     }.getOrNull()
 
-  private fun readCores(root: CommandRunner?): List<CoreSample> {
-    val rootDir = File("/sys/devices/system/cpu")
-    val dirs =
-      rootDir
-        .listFiles()
-        ?.filter { it.isDirectory && it.name.matches(Regex("cpu\\d+")) }
-        ?.sortedBy { it.name.removePrefix("cpu").toIntOrNull() ?: 0 }
-        .orEmpty()
-    if (dirs.isEmpty()) return readCoresViaShell(root)
-    return dirs
-      .map { dir ->
-        val index = dir.name.removePrefix("cpu").toIntOrNull() ?: return@map null
-        val freq = File(dir, "cpufreq")
-        val cur =
-          normalizeKHz(
-            fileLong(File(freq, "scaling_cur_freq"))
-              ?: fileLong(File(freq, "cpuinfo_cur_freq")),
-          )
-        val min =
-          normalizeKHz(
-            fileLong(File(freq, "cpuinfo_min_freq"))
-              ?: fileLong(File(freq, "scaling_min_freq")),
-          )
-        val max =
-          normalizeKHz(
-            fileLong(File(freq, "cpuinfo_max_freq"))
-              ?: fileLong(File(freq, "scaling_max_freq")),
-          )
-        val gov = fileText(File(freq, "scaling_governor"))
-        val online =
-          if (index == 0) {
-            true
-          } else {
-            fileText(File(dir, "online"))?.trim() != "0"
-          }
-        CoreSample(
-          index = index,
-          online = online,
-          curKHz = cur?.takeIf { it > 0 },
-          minKHz = min,
-          maxKHz = max,
-          governor = gov,
-        )
-      }.filterNotNull()
-  }
-
-  /**
-   * Fallback for devices where SELinux hides /sys/devices/system/cpu from the
-   * app process. The shared root shell sees the same nodes.
-   */
-  private fun readCoresViaShell(root: CommandRunner?): List<CoreSample> {
-    if (root == null) return emptyList()
-    val out =
-      runCatching {
-        root.run(
-          """
-          for d in /sys/devices/system/cpu/cpu[0-9]*; do
-            [ -d "${'$'}d" ] || continue
-            i=${'$'}{d##*/cpu}
-            p=${'$'}d/cpufreq
-            online=1
-            [ "${'$'}i" != "0" ] && [ -r "${'$'}d/online" ] && online=${'$'}(cat "${'$'}d/online" 2>/dev/null)
-            cur=${'$'}(cat "${'$'}p/scaling_cur_freq" 2>/dev/null || cat "${'$'}p/cpuinfo_cur_freq" 2>/dev/null)
-            min=${'$'}(cat "${'$'}p/cpuinfo_min_freq" 2>/dev/null || cat "${'$'}p/scaling_min_freq" 2>/dev/null)
-            max=${'$'}(cat "${'$'}p/cpuinfo_max_freq" 2>/dev/null || cat "${'$'}p/scaling_max_freq" 2>/dev/null)
-            gov=${'$'}(cat "${'$'}p/scaling_governor" 2>/dev/null)
-            echo "${'$'}i|${'$'}online|${'$'}cur|${'$'}min|${'$'}max|${'$'}gov"
-          done
-          """.trimIndent(),
-        )
-      }.getOrNull() ?: return emptyList()
-    return out
-      .lines()
-      .mapNotNull { line ->
-        val parts = line.split('|')
-        if (parts.size < 6) return@mapNotNull null
-        val index = parts[0].trim().toIntOrNull() ?: return@mapNotNull null
-        CoreSample(
-          index = index,
-          online = parts[1].trim() != "0",
-          curKHz = normalizeKHz(parts[2].trim().toLongOrNull())?.takeIf { it > 0 },
-          minKHz = normalizeKHz(parts[3].trim().toLongOrNull()),
-          maxKHz = normalizeKHz(parts[4].trim().toLongOrNull()),
-          governor = parts[5].trim().ifBlank { null },
-        )
-      }.sortedBy { it.index }
-  }
-
-  private fun readGpu(root: CommandRunner?): GpuInfo? {
-    val dir = findGpuDir()
-    if (dir == null) {
-      return root?.let { readGpuViaShell(it) ?: rendererOnly(it) } ?: rendererOnly(null)
-    }
-    val devfreq = File(dir, "devfreq").takeIf { it.isDirectory } ?: dir
-
-    fun first(vararg names: String): Long? = names.firstNotNullOfOrNull { fileLong(File(devfreq, it)) }
-    val cur =
-      first("cur_freq", "scaling_cur_freq", "gpu_clock", "clk")
-        ?: fileLong(File(dir, "cur_freq"))
-        ?: fileLong(File(dir, "gpu_clock"))
-    val min = first("min_freq", "scaling_min_freq")
-    val max = first("max_freq", "scaling_max_freq")
-    val governor =
-      fileText(File(devfreq, "governor"))
-        ?: fileText(File(dir, "gpu_governor"))
-        ?: fileText(File(dir, "governor"))
-    val model =
-      fileText(File(dir, "gpu_model"))
-        ?: fileText(File(dir, "model"))
-        ?: guessGpuModel(dir)
-    val busy = listOf("gpu_busy_percentage", "utilization", "load").firstNotNullOfOrNull { name ->
-      fileText(File(dir, name))?.let(::parseSensorPercent)
-    } ?: fileText(File(dir, "gpubusy"))?.let(::gpuBusyPercent)
-    val temp =
-      fileLong(File(dir, "temp"))
-        ?.let { normalizeTempC(it) }
-    return GpuInfo(
-      path = dir.absolutePath,
-      model = model ?: renderer(root),
-      curHz = normalizeHz(cur),
-      minHz = normalizeHz(min),
-      maxHz = normalizeHz(max),
-      governor = governor,
-      busyPercent = busy?.takeIf { it in 0..100 },
-      tempC = temp,
-    )
-  }
-
-  private fun readGpuViaShell(root: CommandRunner): GpuInfo? {
-    val out =
-      runCatching {
-        root.run(
-          """
-          for p in /sys/class/kgsl/kgsl-3d0 /sys/devices/platform/kgsl-3d0.0/kgsl/kgsl-3d0 /sys/kernel/gpu /sys/class/devfreq/* /sys/devices/platform/*gpu* /sys/devices/platform/*mali* /sys/devices/platform/soc/*gpu* /sys/devices/platform/soc/*mali*; do
-            [ -d "${'$'}p" ] || continue
-            case "${'$'}p" in *gpu*|*mali*|*kgsl*) ;; *) continue ;; esac
-            echo "PATH=${'$'}p"
-            for f in gpu_model model devfreq/cur_freq cur_freq devfreq/min_freq min_freq devfreq/max_freq max_freq devfreq/governor governor gpu_governor gpu_busy_percentage utilization load gpubusy gpu_clock clk temp; do
-              [ -e "${'$'}p/${'$'}f" ] && echo "${'$'}f=${'$'}(cat "${'$'}p/${'$'}f" 2>/dev/null)"
-            done
-            break
-          done
-          """.trimIndent(),
-        )
-      }.getOrNull() ?: return null
-    val fields =
-      out
-        .lines()
-        .mapNotNull { line ->
-          val at = line.indexOf('=')
-          if (at <= 0) null else line.substring(0, at) to line.substring(at + 1).trim()
-        }.toMap()
-    if (fields.isEmpty()) return null
-    val path = fields["PATH"]
-
-    fun first(vararg keys: String): Long? = keys.firstNotNullOfOrNull { fields[it]?.toLongOrNull() }
-    return GpuInfo(
-      path = path,
-      model =
-        fields["gpu_model"]
-          ?: fields["model"]
-          ?: path?.let { p ->
-            if (p.contains("kgsl")) {
-              "Adreno"
-            } else if (p.contains("mali")) {
-              "Mali"
-            } else {
-              null
-            }
-          }
-          ?: renderer(root),
-      curHz = normalizeHz(first("devfreq/cur_freq", "cur_freq", "gpu_clock", "clk")),
-      minHz = normalizeHz(first("devfreq/min_freq", "min_freq")),
-      maxHz = normalizeHz(first("devfreq/max_freq", "max_freq")),
-      governor = fields["devfreq/governor"] ?: fields["gpu_governor"] ?: fields["governor"],
-      busyPercent =
-        listOf("gpu_busy_percentage", "utilization", "load").firstNotNullOfOrNull { fields[it]?.let(::parseSensorPercent) }
-          ?: fields["gpubusy"]?.let(::gpuBusyPercent),
-      tempC = fields["temp"]?.toLongOrNull()?.let { normalizeTempC(it) },
-    )
-  }
-
-  private fun findGpuDir(): File? {
-    val direct =
-      listOf(
-        "/sys/class/kgsl/kgsl-3d0",
-        "/sys/devices/platform/kgsl-3d0.0/kgsl/kgsl-3d0",
-        "/sys/kernel/gpu",
-        "/sys/class/misc/mali0/device",
-        "/sys/devices/platform/gpusysfs",
-        "/sys/devices/platform/soc/13000000.mali",
-        "/sys/class/devfreq/mali",
-      ).map(::File).firstOrNull { it.isDirectory }
-    if (direct != null) return direct
-    for (base in listOf("/sys/class/devfreq", "/sys/devices/platform", "/sys/devices/platform/soc")) {
-      File(base)
-        .listFiles()
-        ?.firstOrNull { file ->
-          val name = file.name.lowercase()
-          name.contains("gpu") || name.contains("mali") || name.contains("kgsl")
-        }?.let { dir ->
-          File(dir, "devfreq").takeIf { it.isDirectory }?.let { return it }
-          return dir
-        }
-    }
-    return null
-  }
-
-
   @Volatile private var gpuRendererCache: String? = null
+  @Volatile private var rendererAskedOf: CommandRunner? = null
 
   /** Renderer identity from SurfaceFlinger when the kernel exposes no GPU node. */
   private fun renderer(root: CommandRunner?): String? {
     gpuRendererCache?.let { return it }
-    val runner = root ?: return null
+    val runner = root?.takeIf { it !== rendererAskedOf } ?: return null
+    rendererAskedOf = runner
     val out =
       runCatching {
         runner.run("dumpsys SurfaceFlinger 2>/dev/null | grep -m1 'GLES:' || getprop ro.hardware.egl")
@@ -339,59 +215,9 @@ class HardwareReader @Inject constructor(
   }
 
 
-  private fun guessGpuModel(dir: File): String? {
-    val p = dir.absolutePath.lowercase()
-    return when {
-      p.contains("kgsl") -> "Adreno"
-      p.contains("mali") -> "Mali"
-      else -> null
-    }
-  }
-
-  private fun readThermal(root: CommandRunner?): List<ThermalZone> {
-    val zones =
-      File("/sys/class/thermal")
-        .listFiles()
-        ?.filter { it.name.startsWith("thermal_zone") }
-        .orEmpty()
-    var readings =
-      zones.mapNotNull { zone ->
-        val type = fileText(File(zone, "type")) ?: return@mapNotNull null
-        val raw = fileLong(File(zone, "temp")) ?: return@mapNotNull null
-        val temp = normalizeTempC(raw) ?: return@mapNotNull null
-        type to temp
-      }
-    if (readings.isEmpty() && root != null) {
-      readings =
-        runCatching {
-          root.run(
-            """
-            for z in /sys/class/thermal/thermal_zone*; do
-              t=${'$'}(cat "${'$'}z/type" 2>/dev/null)
-              v=${'$'}(cat "${'$'}z/temp" 2>/dev/null)
-              [ -n "${'$'}t" ] && [ -n "${'$'}v" ] && echo "${'$'}t|${'$'}v"
-            done
-            """.trimIndent(),
-          )
-        }.getOrDefault("")
-          .lines()
-          .mapNotNull { line ->
-            val parts = line.split('|')
-            if (parts.size < 2) return@mapNotNull null
-            val temp = normalizeTempC(parts[1].trim().toLongOrNull() ?: return@mapNotNull null) ?: return@mapNotNull null
-            parts[0].trim() to temp
-          }
-    }
-    return rankThermalZones(readings)
-  }
-
   private fun readStorage(): StorageStats? =
     runCatching {
       val stat = StatFs(Environment.getDataDirectory().absolutePath)
       StorageStats(totalBytes = stat.totalBytes, availableBytes = stat.availableBytes)
     }.getOrNull()
-
-  private fun fileText(file: File): String? = runCatching { file.readText().trim().ifBlank { null } }.getOrNull()
-
-  private fun fileLong(file: File): Long? = runCatching { file.readText().trim().toLongOrNull() }.getOrNull()
 }

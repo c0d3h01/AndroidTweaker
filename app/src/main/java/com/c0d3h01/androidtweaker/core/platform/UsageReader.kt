@@ -9,6 +9,9 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import com.c0d3h01.androidtweaker.domain.battery.AppUsage
+import com.c0d3h01.androidtweaker.domain.battery.analysis.ScreenEvent
+import com.c0d3h01.androidtweaker.domain.battery.analysis.ScreenEventType
+import com.c0d3h01.androidtweaker.domain.battery.analysis.screenTime
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -64,24 +67,38 @@ class UsageReader @Inject constructor(@param:ApplicationContext private val cont
   fun apps(since: Long, limit: Int = 8): List<AppUsage> {
     if (!hasAccess()) return emptyList()
     val manager = context.getSystemService(UsageStatsManager::class.java) ?: return emptyList()
-    val stats = manager.queryUsageStats(UsageStatsManager.INTERVAL_BEST, since, System.currentTimeMillis()).orEmpty()
-    val grouped = linkedMapOf<String, Pair<Long, Int>>()
-    for (stat in stats) {
-      val previous = grouped[stat.packageName]
-      grouped[stat.packageName] = (previous?.first ?: 0L) + stat.totalTimeInForeground to
-        (previous?.second ?: 0) + if (stat.lastTimeUsed >= since) 1 else 0
-    }
-    val total = grouped.values.sumOf { it.first }.coerceAtLeast(1L)
+    val now = System.currentTimeMillis()
+    // Android's own totals cover whole days, so count the events since the charge instead.
+    val events = runCatching { manager.queryEvents(since - OPEN_BEFORE_MS, now) }.getOrNull() ?: return emptyList()
+    val times = screenTime(events.screenEvents(), since, now)
+    val total = times.values.sum().coerceAtLeast(1L)
     val pm = context.packageManager
-    return grouped.entries.filter { it.value.first >= 30_000 }.sortedByDescending { it.value.first }.take(limit)
+    return times.entries.filter { it.value >= 30_000 }.sortedByDescending { it.value }.take(limit)
       .map { (pkg, value) ->
         val label = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }
           .getOrDefault(pkg.substringAfterLast('.'))
-        AppUsage(pkg, label, value.first, value.second, value.first.toFloat() / total)
+        AppUsage(pkg, label, value, value.toFloat() / total)
       }
   }
 
+  @Suppress("DEPRECATION")
+  private fun UsageEvents.screenEvents(): Sequence<ScreenEvent> = sequence {
+    val event = UsageEvents.Event()
+    while (hasNextEvent()) {
+      getNextEvent(event)
+      val type = when (event.eventType) {
+        UsageEvents.Event.MOVE_TO_FOREGROUND -> ScreenEventType.SHOWN
+        UsageEvents.Event.MOVE_TO_BACKGROUND -> ScreenEventType.HIDDEN
+        UsageEvents.Event.SCREEN_NON_INTERACTIVE, UsageEvents.Event.DEVICE_SHUTDOWN -> ScreenEventType.SCREEN_OFF
+        else -> continue
+      }
+      yield(ScreenEvent(event.timeStamp, type, event.packageName.orEmpty(), event.className))
+    }
+  }
+
   private companion object {
+    /** Finds apps that were already open when the charge ended. */
+    const val OPEN_BEFORE_MS = 60 * 60_000L
     const val FOREGROUND_LOOKBACK_MS = 6 * 60 * 60_000L
   }
 }

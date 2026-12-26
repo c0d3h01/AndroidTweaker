@@ -38,7 +38,6 @@ data class AppUsage(
   val packageName: String,
   val label: String,
   val screenMs: Long,
-  val launches: Int,
   val share: Float,
 )
 

@@ -4,10 +4,16 @@ import android.content.Context
 import com.c0d3h01.androidtweaker.domain.battery.BatteryCodec
 import com.c0d3h01.androidtweaker.domain.battery.BatterySample
 import com.c0d3h01.androidtweaker.domain.battery.BatterySession
+import com.c0d3h01.androidtweaker.domain.battery.analysis.DRAIN_WINDOW_MS
+import com.c0d3h01.androidtweaker.domain.battery.analysis.DrainRates
+import com.c0d3h01.androidtweaker.domain.battery.analysis.drainRates
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.sync.Mutex
@@ -40,6 +46,16 @@ class BatteryHistoryRepository @Inject constructor(
     importLegacy()
     return dao.sessionsNow().map(SessionEntity::toModel)
   }
+
+  suspend fun samplesSince(since: Long): List<BatterySample> {
+    importLegacy()
+    return dao.samplesSince(since).map(SampleEntity::toModel)
+  }
+
+  /** The measured drain, renewed with every sample. */
+  val drain: Flow<DrainRates> = samples.map { drainRates(it, System.currentTimeMillis()) }.distinctUntilChanged().flowOn(Dispatchers.Default)
+
+  suspend fun drainNow(now: Long): DrainRates = drainRates(samplesSince(now - DRAIN_WINDOW_MS), now)
 
   /** Same density rule as 2.x: state changes always land, otherwise one row per 20 s. */
   suspend fun addSample(sample: BatterySample) {

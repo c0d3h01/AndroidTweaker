@@ -8,6 +8,9 @@ fun interface CommandRunner {
 
   /** Same as [run] with a longer deadline for slow work (ART recompiles, full profiles). */
   fun run(cmd: String, timeoutMillis: Long): String = run(cmd)
+
+  /** For readings that can be skipped: null instead of waiting behind another command. */
+  fun runIfFree(cmd: String): String? = run(cmd)
 }
 
 /** Validate the backend UID before accepting a privileged session. */

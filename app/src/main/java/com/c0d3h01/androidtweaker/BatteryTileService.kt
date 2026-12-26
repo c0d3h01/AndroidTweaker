@@ -108,7 +108,7 @@ class BatteryTileService : TileService() {
     val time = when {
       reading.isCharging -> estimateToFull(reading)?.let { getString(R.string.time_to_full, formatDuration(it)) }
       reading.isPlugged -> null
-      else -> estimateRemaining(history.samplesNow(), reading, System.currentTimeMillis())?.let(::formatDuration)
+      else -> estimateRemaining(history.drainNow(System.currentTimeMillis()), reading)?.let(::formatDuration)
     }
     return listOfNotNull(getString(reading.statusLabel), time).joinToString(" · ")
   }

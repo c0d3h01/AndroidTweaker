@@ -75,13 +75,16 @@ interface BatteryHistoryDao {
   @Query("SELECT * FROM samples ORDER BY at")
   suspend fun samplesNow(): List<SampleEntity>
 
+  @Query("SELECT * FROM samples WHERE at >= :since ORDER BY at")
+  suspend fun samplesSince(since: Long): List<SampleEntity>
+
   @Query("SELECT * FROM samples ORDER BY at DESC LIMIT 1")
   suspend fun lastSample(): SampleEntity?
 
   @Insert(onConflict = OnConflictStrategy.REPLACE)
   suspend fun insertSamples(samples: List<SampleEntity>)
 
-  @Query("DELETE FROM samples WHERE at < :cutoff OR at NOT IN (SELECT at FROM samples ORDER BY at DESC LIMIT :keep)")
+  @Query("DELETE FROM samples WHERE at < :cutoff OR at <= (SELECT at FROM samples ORDER BY at DESC LIMIT 1 OFFSET :keep)")
   suspend fun pruneSamples(cutoff: Long, keep: Int)
 
   @Query("SELECT * FROM sessions ORDER BY start")

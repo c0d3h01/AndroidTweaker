@@ -68,7 +68,7 @@ class DeviceViewModel @Inject constructor(
       } catch (_: Exception) {
         null
       }
-      val ticks = snapshot?.let { hardware.cpuTicks() }
+      val ticks = snapshot?.ticks
       val usage = previous?.let { ticks?.usageSince(it) }
       previous = ticks
       emit(Sample(snapshot, runCatching { status.read() }.getOrNull(), usage, runCatching { battery.read() }.getOrNull()))
@@ -89,7 +89,7 @@ class DeviceViewModel @Inject constructor(
         system = s.system,
         loading = false,
         cpuPeak = snap.cpu.peakKHz?.let { (acc.cpuPeak + it.toFloat()).takeLast(HISTORY) } ?: acc.cpuPeak,
-        cpuLoad = s.usage?.let { (acc.cpuLoad + it).takeLast(HISTORY) }.orEmpty(),
+        cpuLoad = s.usage?.let { (acc.cpuLoad + it).takeLast(HISTORY) } ?: acc.cpuLoad,
         hottest = snap.thermal.maxOfOrNull { it.tempC }?.let { (acc.hottest + it).takeLast(HISTORY) } ?: acc.hottest,
         clusterHistory = snap.cpu.clusters.associate { c ->
           val prev = acc.clusterHistory[c.key].orEmpty()

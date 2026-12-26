@@ -31,7 +31,7 @@ import com.c0d3h01.androidtweaker.core.platform.BatteryReader
 import com.c0d3h01.androidtweaker.core.shell.ShellAccess
 import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
 import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
-import com.c0d3h01.androidtweaker.domain.battery.analysis.drainRate
+import com.c0d3h01.androidtweaker.domain.battery.analysis.OVERNIGHT_WINDOW_MS
 import com.c0d3h01.androidtweaker.domain.battery.analysis.estimateRemaining
 import com.c0d3h01.androidtweaker.domain.battery.analysis.estimateToFull
 import com.c0d3h01.androidtweaker.domain.battery.analysis.overnightDrain
@@ -255,14 +255,14 @@ class BatteryMonitorService : Service() {
     val marks = markers.current()
     ReportSchedule.overnightDue(settings, clock, marks.overnightDay)?.let { day ->
       markers.update { it.copy(overnightDay = day) }
-      overnightDrain(history.samplesNow(), now)?.let(notifier::overnight)
+      overnightDrain(history.samplesSince(now - OVERNIGHT_WINDOW_MS), now)?.let(notifier::overnight)
     }
     ReportSchedule.weeklyDue(settings, clock, marks.weeklyWeek)?.let { week ->
       markers.update { it.copy(weeklyWeek = week) }
       notifier.weekly(summarySince(history.sessionsNow(), now - 7 * 24 * 3_600_000L))
     }
     if (settings.anomalyAlert && !reading.isPlugged && !reading.screenOn && now - lastAnomalyAt >= ReportSchedule.ANOMALY_COOLDOWN_MS) {
-      val rate = drainRate(history.samplesNow(), screenOn = false, now) ?: 0f
+      val rate = history.drainNow(now).screenOff ?: 0f
       if (rate >= ReportSchedule.ANOMALY_RATE) {
         lastAnomalyAt = now
         notifier.alert(BatteryAlert.Anomaly(rate))
@@ -277,7 +277,7 @@ class BatteryMonitorService : Service() {
       last.first.plugged == reading.plugged && last.first.screenOn == reading.screenOn &&
       last.second == settings.iconStyle && elapsed - lastPublishedAt < (next ?: 60_000L)
     ) return
-    val remaining = if (reading.isPlugged) null else estimateRemaining(history.samplesNow(), reading, now)
+    val remaining = if (reading.isPlugged) null else estimateRemaining(history.drainNow(now), reading)
     val notification = notifier.monitor(reading, settings.icon, remaining, estimateToFull(reading))
     withContext(Dispatchers.Main.immediate) {
       if (launcher.status.value == MonitorStatus.RUNNING) {

@@ -11,7 +11,10 @@ import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Restarts monitoring and, when authorized, reapplies the last root-confirmed profile. */
+/**
+ * Restarts monitoring after a restart of the phone or an update of the app, both of
+ * which end it. After a restart it also reapplies the profile, when authorized.
+ */
 @AndroidEntryPoint
 class BootReceiver : BroadcastReceiver() {
   @Inject lateinit var launcher: MonitorLauncher
@@ -19,13 +22,14 @@ class BootReceiver : BroadcastReceiver() {
   @Inject @ApplicationScope lateinit var scope: CoroutineScope
 
   override fun onReceive(context: Context, intent: Intent) {
-    if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+    val booted = intent.action == Intent.ACTION_BOOT_COMPLETED
+    if (!booted && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
     val pending = goAsync()
     scope.launch {
       try {
         launcher.startIfEnabled()
         val current = selection.current()
-        if (current.canReapply(current.code)) {
+        if (booted && current.canReapply(current.code)) {
           runCatching {
             context.startForegroundService(
               Intent(context, TweakApplyService::class.java)

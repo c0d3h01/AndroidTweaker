@@ -6,6 +6,13 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 
 - App rules replace the lists of Performance and Battery apps. Each app can have its own profile, refresh rate and CPU limit while it is on screen. Your existing lists become rules.
 - Watching which app is on screen no longer repeats the whole battery check every four seconds.
+- Screen-on and screen-off drain count only their own time, and charging no longer distorts them. The time left, the overnight report and the drain alert are more accurate as a result.
+- "Apps since last charge" counts the time since the charge ended. Before, it could include the whole day.
+- The battery monitor starts again by itself after an app update.
+- At 100% on the charger, Home and Battery say "Fully charged" instead of measuring forever.
+- A profile shows "Edited" when you changed it without applying it, and "Restarted" when a restart of the phone cleared it. Before, both still showed "Active".
+- Live CPU, GPU and temperature readings through root or Shizuku use one command without extra processes, and no longer wait for a tweak that is running.
+- Home shows the battery level right away instead of after the hardware readings, and the Battery tab does its calculations in the background.
 
 ## [3.6.0] — 2026-12-26
 

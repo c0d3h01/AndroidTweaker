@@ -25,6 +25,9 @@ data class ProfileSelection(
   val access: String? = null,
   val reapplyOnBoot: Boolean = false,
   val bootApplyPending: Boolean = false,
+  /** What the last apply of [profile] used, and in which boot. Null after an update from an older version. */
+  val applied: ProfileSettings? = null,
+  val appliedBoot: Int? = null,
 ) {
   val profile: Profile? get() = Profile.fromCode(code)
   val accessMode: AccessMode? get() = AccessMode.fromName(access)
@@ -33,7 +36,18 @@ data class ProfileSelection(
     code != -1 && reapplyOnBoot && !bootApplyPending && accessMode == AccessMode.ROOT && profile?.code == code
 
   fun confirmed(profile: Profile, mode: AccessMode): ProfileSelection = copy(code = profile.code, access = mode.name, bootApplyPending = false)
+
+  /** Whether [profile] with its current [settings] is what the phone runs in this [boot]. */
+  fun statusOf(profile: Profile, settings: ProfileSettings, boot: Int): ProfileStatus = when {
+    profile != this.profile -> ProfileStatus.OFF
+    appliedBoot != null && appliedBoot != boot -> ProfileStatus.CLEARED
+    applied != null && applied.sanitized() != settings.sanitized() -> ProfileStatus.EDITED
+    else -> ProfileStatus.ACTIVE
+  }
 }
+
+/** [EDITED]: its settings changed since the last apply. [CLEARED]: a restart undid it. */
+enum class ProfileStatus { OFF, ACTIVE, EDITED, CLEARED }
 
 enum class ProfileSection { CORE, MEMORY, POWER, NETWORK, DISPLAY, SYSTEM }
 

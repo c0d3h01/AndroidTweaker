@@ -19,7 +19,8 @@ import com.c0d3h01.androidtweaker.domain.battery.BatterySession
 import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
 import com.c0d3h01.androidtweaker.domain.battery.ScreenStats
 import com.c0d3h01.androidtweaker.domain.battery.analysis.HealthEstimate
-import com.c0d3h01.androidtweaker.domain.battery.analysis.drainRate
+import com.c0d3h01.androidtweaker.domain.battery.analysis.DrainRates
+import com.c0d3h01.androidtweaker.domain.battery.analysis.drainRates
 import com.c0d3h01.androidtweaker.domain.battery.analysis.estimateHealth
 import com.c0d3h01.androidtweaker.domain.battery.analysis.estimateRemaining
 import com.c0d3h01.androidtweaker.domain.battery.analysis.estimateToFull
@@ -28,6 +29,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -55,6 +57,8 @@ data class BatteryUiState(
   val usageAccess: Boolean = false,
 )
 
+private data class Past(val samples: List<BatterySample>, val sessions: List<BatterySession>, val screen: ScreenStats, val drain: DrainRates)
+
 @HiltViewModel
 class BatteryViewModel @Inject constructor(
   @param:ApplicationContext private val context: Context,
@@ -76,22 +80,25 @@ class BatteryViewModel @Inject constructor(
   private val apps = MutableStateFlow<List<AppUsage>>(emptyList())
   private val access = MutableStateFlow(usage.hasAccess())
 
-  val state: StateFlow<BatteryUiState> = combine(
-    live, settings.data, monitor.status, history.samples, history.sessions,
-  ) { reading, settings, status, samples, sessions ->
+  /** Changes about once a minute, so it is worked out apart from the live values and off the main thread. */
+  private val past = combine(history.samples, history.sessions) { samples, sessions ->
     val now = System.currentTimeMillis()
+    Past(samples, sessions, screenStatsOf(sessions.filter { it.end >= now - 7 * DAY }), drainRates(samples, now))
+  }.flowOn(Dispatchers.Default)
+
+  val state: StateFlow<BatteryUiState> = combine(live, settings.data, monitor.status, past) { reading, settings, status, past ->
     BatteryUiState(
       reading = reading,
       settings = settings,
       monitor = status,
-      samples = samples,
-      sessions = sessions,
-      health = reading?.let { estimateHealth(sessions, it.designMah, it.fullMah, it.cycles) },
-      screen = screenStatsOf(sessions.filter { it.end >= now - 7 * DAY }),
-      remainingMs = reading?.let { estimateRemaining(samples, it, now) },
+      samples = past.samples,
+      sessions = past.sessions,
+      health = reading?.let { estimateHealth(past.sessions, it.designMah, it.fullMah, it.cycles) },
+      screen = past.screen,
+      remainingMs = reading?.let { estimateRemaining(past.drain, it) },
       toFullMs = reading?.let(::estimateToFull),
-      drainOn = drainRate(samples, screenOn = true, now),
-      drainOff = drainRate(samples, screenOn = false, now),
+      drainOn = past.drain.screenOn,
+      drainOff = past.drain.screenOff,
     )
   }.combine(apps) { s, a -> s.copy(apps = a) }
     .combine(access) { s, a -> s.copy(usageAccess = a) }
@@ -101,8 +108,9 @@ class BatteryViewModel @Inject constructor(
     viewModelScope.launch {
       access.value = usage.hasAccess()
       if (!access.value) return@launch
-      val since = state.value.sessions.lastOrNull { it.charging }?.end ?: (System.currentTimeMillis() - 6 * HOUR)
-      apps.value = withContext(io) { usage.apps(since) }
+      apps.value = withContext(io) {
+        usage.apps(history.sessionsNow().lastOrNull { it.charging }?.end ?: (System.currentTimeMillis() - 6 * HOUR))
+      }
     }
   }
 

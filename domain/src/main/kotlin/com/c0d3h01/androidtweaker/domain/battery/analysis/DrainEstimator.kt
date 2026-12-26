@@ -6,26 +6,50 @@ import kotlin.math.abs
 
 private const val HOUR = 3_600_000L
 
-/** Drain in percent per hour over the last six hours, split by screen state. */
+/** How far back the drain rates look. */
+const val DRAIN_WINDOW_MS = 6 * HOUR
+
+/** With the screen on, samples are at most a minute apart: a longer gap wasn't watched. */
+private const val SCREEN_ON_GAP_MS = 5 * 60_000L
+
+/** Measured drain in percent per hour, or null while there is too little data. */
+data class DrainRates(val screenOn: Float? = null, val screenOff: Float? = null) {
+  fun of(screenOn: Boolean): Float? = if (screenOn) this.screenOn else screenOff
+}
+
+fun drainRates(samples: List<BatterySample>, now: Long): DrainRates =
+  DrainRates(drainRate(samples, screenOn = true, now), drainRate(samples, screenOn = false, now))
+
+/**
+ * Drain in percent per hour over the last six hours, split by screen state. Each
+ * sample accounts for the time up to the next one, so time in the other screen
+ * state or on the charger never counts.
+ */
 fun drainRate(samples: List<BatterySample>, screenOn: Boolean, now: Long): Float? {
-  val points = samples.filter {
-    !it.charging && it.screenOn == screenOn && it.level in 0..100 && now - it.at <= 6 * HOUR
+  var time = 0L
+  var drop = 0
+  var previous: BatterySample? = null
+  for (sample in samples) {
+    if (sample.level !in 0..100 || now - sample.at > DRAIN_WINDOW_MS) continue
+    val from = previous
+    previous = sample
+    if (from == null || from.charging || from.screenOn != screenOn) continue
+    val gap = sample.at - from.at
+    // A higher level means it was charged in between.
+    if (sample.level > from.level || (screenOn && gap > SCREEN_ON_GAP_MS)) continue
+    time += gap
+    drop += from.level - sample.level
   }
-  if (points.size < 3) return null
-  val first = points.first()
-  val last = points.last()
-  val hours = (last.at - first.at) / HOUR.toFloat()
+  val hours = time / HOUR.toFloat()
   if (hours < 0.15f) return null
-  val delta = first.level - last.level
-  if (delta < 0) return null
-  return (delta / hours).coerceIn(0f, 60f)
+  return (drop / hours).coerceIn(0f, 60f)
 }
 
 /** Time left on battery, from measured drain or live current. */
-fun estimateRemaining(samples: List<BatterySample>, reading: BatteryReading, now: Long): Long? {
+fun estimateRemaining(rates: DrainRates, reading: BatteryReading): Long? {
   val level = reading.level ?: return null
   if (reading.isPlugged) return null
-  val rate = drainRate(samples, reading.screenOn, now)
+  val rate = rates.of(reading.screenOn)
   if (rate != null && rate > 0.2f) return (level / rate * HOUR).toLong()
   val current = abs(reading.currentMa ?: return null)
   val capacity = reading.capacityMah ?: return null
@@ -48,13 +72,22 @@ data class OvernightDrain(val fromLevel: Int, val toLevel: Int, val durationMs: 
   val ratePerHour: Float get() = drop / (durationMs / HOUR.toFloat())
 }
 
+/** How far back [overnightDrain] looks. */
+const val OVERNIGHT_WINDOW_MS = 9 * HOUR
+
+/** The longest stretch off the charger, so a top-up in the night doesn't hide the drain. */
 fun overnightDrain(samples: List<BatterySample>, now: Long): OvernightDrain? {
-  val points = samples.filter { it.at >= now - 9 * HOUR && !it.charging }
-  if (points.size < 3) return null
+  val stretches = mutableListOf(mutableListOf<BatterySample>())
+  for (sample in samples) {
+    if (sample.at < now - OVERNIGHT_WINDOW_MS) continue
+    val current = stretches.last()
+    if (sample.charging || current.lastOrNull()?.let { sample.level > it.level } == true) stretches += mutableListOf<BatterySample>()
+    if (!sample.charging) stretches.last() += sample
+  }
+  val points = stretches.filter { it.size >= 3 }.maxByOrNull { it.last().at - it.first().at } ?: return null
   val first = points.first()
   val last = points.last()
   val duration = last.at - first.at
-  if (duration < 2 * HOUR) return null
-  if (first.level - last.level <= 0) return null
+  if (duration < 2 * HOUR || first.level <= last.level) return null
   return OvernightDrain(first.level, last.level, duration)
 }

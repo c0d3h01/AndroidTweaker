@@ -1,6 +1,9 @@
 package com.c0d3h01.androidtweaker.core.shell
 
+import com.c0d3h01.androidtweaker.domain.device.KernelFiles
+import java.io.File
 import java.nio.file.Files
+import kotlin.concurrent.thread
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -37,6 +40,35 @@ class RootProcessTest {
       }
     } finally {
       assertTrue(journal.delete())
+    }
+  }
+
+  @Test
+  fun readingsDoNotWaitBehindACommand() {
+    RootProcess(listOf("sh")).use { runner ->
+      runner.run("true")
+      val slow = thread { runner.run("sleep 1") }
+      while (runner.runIfFree("true") != null) Thread.sleep(5)
+      slow.join()
+      assertEquals("ok", runner.runIfFree("echo ok")?.trim())
+    }
+  }
+
+  @Test
+  fun readsManyFilesInOneCommand() {
+    val dir = Files.createTempDirectory("kernel").toFile()
+    try {
+      File(dir, "zone0").mkdir()
+      File(dir, "zone1").mkdir()
+      File(dir, "zone0/type").writeText("cpu=big\n")
+      File(dir, "zone0/temp").writeText("41000")
+      File(dir, "zone1/temp").writeText("\n")
+      RootProcess(listOf("sh")).use { runner ->
+        val script = KernelFiles.script(listOf("$dir/zone*/type", "$dir/zone*/temp", "$dir/missing*/temp"))
+        assertEquals(mapOf("$dir/zone0/type" to "cpu=big", "$dir/zone0/temp" to "41000"), KernelFiles.parse(runner.run(script)))
+      }
+    } finally {
+      assertTrue(dir.deleteRecursively())
     }
   }
 

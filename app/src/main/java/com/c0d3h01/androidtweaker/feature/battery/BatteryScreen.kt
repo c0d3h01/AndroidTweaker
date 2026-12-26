@@ -219,6 +219,7 @@ private fun BatteryHero(state: BatteryUiState) {
     VSpace(16.dp)
     val estimate = when {
       reading == null -> null
+      reading.isCharging && (reading.level ?: 0) >= 100 -> stringResource(R.string.battery_topped_up)
       reading.isCharging -> state.toFullMs?.let { stringResource(R.string.time_to_full, formatDuration(it)) } ?: stringResource(R.string.measuring_charge)
       reading.isPlugged -> stringResource(R.string.plugged_not_charging)
       else -> state.remainingMs?.let { stringResource(R.string.time_left, formatDuration(it)) } ?: stringResource(R.string.measuring_drain)

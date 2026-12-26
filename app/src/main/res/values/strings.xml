@@ -75,6 +75,7 @@
     <string name="level_unknown">Battery level unknown</string>
     <string name="time_to_full">%1$s to full</string>
     <string name="time_left">About %1$s left</string>
+    <string name="battery_topped_up">Fully charged</string>
     <string name="measuring_charge">Measuring charge speed…</string>
     <string name="measuring_drain">Measuring drain…</string>
     <string name="plugged_not_charging">Plugged in · not charging</string>

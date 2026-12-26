@@ -18,7 +18,8 @@ class DeviceLedger @Inject constructor(
   @param:ApplicationContext private val context: Context,
   private val store: DataStore<DeviceChanges>,
 ) {
-  private val boot: Int get() = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)
+  /** Changes with every restart of the phone. */
+  val boot: Int get() = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)
 
   suspend fun current(): DeviceChanges = store.data.first().inBoot(boot)
 

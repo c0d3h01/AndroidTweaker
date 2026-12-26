@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.c0d3h01.androidtweaker.core.common.IoDispatcher
 import com.c0d3h01.androidtweaker.core.data.history.BatteryHistoryRepository
+import com.c0d3h01.androidtweaker.core.data.store.ProfileOverridesStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileSelectionStore
+import com.c0d3h01.androidtweaker.core.engine.DeviceLedger
 import com.c0d3h01.androidtweaker.core.engine.EngineActivity
 import com.c0d3h01.androidtweaker.core.engine.TuningController
 import com.c0d3h01.androidtweaker.core.platform.BatteryReader
@@ -18,6 +20,7 @@ import com.c0d3h01.androidtweaker.domain.device.TelemetrySnapshot
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSelection
+import com.c0d3h01.androidtweaker.domain.tuning.ProfileStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -36,6 +39,7 @@ data class HomeUiState(
   val cpuTrend: List<Float> = emptyList(),
   val mode: AccessMode = AccessMode.NONE,
   val selection: ProfileSelection = ProfileSelection(),
+  val profileStatus: ProfileStatus = ProfileStatus.ACTIVE,
   val engine: EngineActivity = EngineActivity(),
   val update: com.c0d3h01.androidtweaker.domain.update.UpdateInfo? = null,
 )
@@ -47,15 +51,20 @@ class HomeViewModel @Inject constructor(
   history: BatteryHistoryRepository,
   access: ShellAccess,
   selection: ProfileSelectionStore,
+  overrides: ProfileOverridesStore,
+  ledger: DeviceLedger,
   private val controller: TuningController,
   updates: com.c0d3h01.androidtweaker.core.update.UpdateManager,
   @IoDispatcher io: CoroutineDispatcher,
 ) : ViewModel(), HomeActions {
   private val live = flow {
     val trend = ArrayDeque<Float>()
+    var snap: TelemetrySnapshot? = null
     while (true) {
       val reading = runCatching { reader.read() }.getOrNull()
-      val snap = runCatching { hardware.read() }.getOrNull()
+      // The first look at the hardware can wait for the shell; the battery doesn't need it.
+      if (snap == null) emit(Triple(reading, null, emptyList()))
+      snap = runCatching { hardware.read() }.getOrNull()
       snap?.cpu?.averageLoad?.let {
         trend.addLast(it)
         if (trend.size > 30) trend.removeFirst()
@@ -65,15 +74,20 @@ class HomeViewModel @Inject constructor(
     }
   }.flowOn(io)
 
-  val state: StateFlow<HomeUiState> = combine(live, history.samples, access.mode, selection.data, controller.state) { l, samples, mode, sel, engine ->
+  private val profile = combine(selection.data, overrides.data) { sel, all ->
+    sel to (sel.profile?.let { sel.statusOf(it, all[it], ledger.boot) } ?: ProfileStatus.OFF)
+  }
+
+  val state: StateFlow<HomeUiState> = combine(live, history.drain, access.mode, profile, controller.state) { l, drain, mode, (sel, status), engine ->
     val reading = l.first
     HomeUiState(
       reading = reading,
-      estimateMs = reading?.let { if (it.isCharging) estimateToFull(it) else estimateRemaining(samples, it, System.currentTimeMillis()) },
+      estimateMs = reading?.let { if (it.isCharging) estimateToFull(it) else estimateRemaining(drain, it) },
       snapshot = l.second,
       cpuTrend = l.third,
       mode = mode,
       selection = sel,
+      profileStatus = status,
       engine = engine,
     )
   }.combine(updates.state) { s, u ->

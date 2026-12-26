@@ -8,6 +8,7 @@ import com.c0d3h01.androidtweaker.core.data.store.AutoProfileStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileOverridesStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileSelectionStore
 import com.c0d3h01.androidtweaker.core.data.store.TuningStore
+import com.c0d3h01.androidtweaker.core.engine.DeviceLedger
 import com.c0d3h01.androidtweaker.core.engine.EngineActivity
 import com.c0d3h01.androidtweaker.core.engine.TuningController
 import com.c0d3h01.androidtweaker.core.platform.AppCatalog
@@ -21,6 +22,7 @@ import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileOverrides
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSelection
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings
+import com.c0d3h01.androidtweaker.domain.tuning.ProfileStatus
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -40,7 +42,10 @@ data class TuneUiState(
   val engine: EngineActivity = EngineActivity(),
   val auto: AutoProfileSettings = AutoProfileSettings(),
   val smart: SmartStatus = SmartStatus(),
-)
+  val boot: Int = 0,
+) {
+  fun statusOf(profile: Profile): ProfileStatus = selection.statusOf(profile, overrides[profile], boot)
+}
 
 @HiltViewModel
 class TuneViewModel @Inject constructor(
@@ -54,10 +59,11 @@ class TuneViewModel @Inject constructor(
   autoStore: AutoProfileStore,
   smart: SmartSwitching,
   private val usage: UsageReader,
+  ledger: DeviceLedger,
 ) : ViewModel(), TuneActions {
   private val base = combine(
     access.mode, selectionStore.data, overridesStore.data, tuningStore.data, controller.state,
-  ) { mode, selection, overrides, features, engine -> TuneUiState(mode, selection, overrides, features, engine) }
+  ) { mode, selection, overrides, features, engine -> TuneUiState(mode, selection, overrides, features, engine, boot = ledger.boot) }
 
   val state: StateFlow<TuneUiState> = combine(base, autoStore.data, smart.status) { s, auto, status -> s.copy(auto = auto, smart = status) }
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TuneUiState())

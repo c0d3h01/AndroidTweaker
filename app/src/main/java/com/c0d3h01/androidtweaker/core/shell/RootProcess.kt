@@ -8,6 +8,8 @@ import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 /** Serializes commands through one shell for the lifetime of a root grant. */
 class RootProcess(
@@ -22,14 +24,23 @@ class RootProcess(
   @Volatile private var process: Process? = null
   private var reader: BufferedReader? = null
   private var closed = false
+  private val lock = ReentrantLock()
 
   val isActive: Boolean
     get() = process?.isAlive == true
 
   override fun run(cmd: String): String = run(cmd, timeoutMillis)
 
-  @Synchronized
-  override fun run(cmd: String, timeoutMillis: Long): String {
+  override fun runIfFree(cmd: String): String? {
+    if (!lock.tryLock()) return null
+    return try {
+      run(cmd)
+    } finally {
+      lock.unlock()
+    }
+  }
+
+  override fun run(cmd: String, timeoutMillis: Long): String = lock.withLock {
     check(!closed) { "Root session closed" }
     val first = process == null
     val started = process ?: try {
@@ -43,7 +54,7 @@ class RootProcess(
     }
     val out = checkNotNull(reader)
     val response = executor.submit<String> { exchange(started, out, cmd) }
-    return try {
+    try {
       response.get(if (first) maxOf(timeoutMillis, grantTimeoutMillis) else timeoutMillis, TimeUnit.MILLISECONDS)
     } catch (e: TimeoutException) {
       throw fail("Root shell timed out", e)
@@ -77,13 +88,13 @@ class RootProcess(
     return IllegalStateException(message, cause)
   }
 
-  @Synchronized
-  override fun close() {
+  override fun close() = lock.withLock {
     closed = true
     val running = process
     process = null
     reader = null
     executor.shutdownNow()
     running?.destroyForcibly()
+    Unit
   }
 }

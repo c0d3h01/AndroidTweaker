@@ -71,6 +71,7 @@ import com.c0d3h01.androidtweaker.domain.device.formatBytes
 import com.c0d3h01.androidtweaker.domain.engine.CleanTarget
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
+import com.c0d3h01.androidtweaker.domain.tuning.ProfileStatus
 import com.c0d3h01.androidtweaker.feature.battery.levelColor
 import com.c0d3h01.androidtweaker.feature.tune.icon
 import com.c0d3h01.androidtweaker.ui.components.AppCard
@@ -134,7 +135,16 @@ fun HomeContent(state: HomeUiState, onOpen: (Route) -> Unit, model: HomeActions)
       SectionHeader(stringResource(R.string.home_quick_profile)) {
         TextButton(onClick = { onOpen(Route.Tune(1)) }) { Text(stringResource(R.string.home_all_tweaks)) }
       }
-      Caption(stringResource(R.string.home_profile_benefit), Modifier.padding(bottom = 10.dp))
+      Caption(
+        stringResource(
+          when (state.profileStatus) {
+            ProfileStatus.CLEARED -> R.string.tune_status_cleared_note
+            ProfileStatus.EDITED -> R.string.tune_status_edited_note
+            else -> R.string.home_profile_benefit
+          },
+        ),
+        Modifier.padding(bottom = 10.dp),
+      )
       ProfileGroup(state, onApply = model::apply)
     }
     item(key = "actions") {
@@ -218,6 +228,7 @@ private fun BatteryHero(state: HomeUiState, onClick: () -> Unit) {
         )
         Text(
           when {
+            charging && (reading?.level ?: 0) >= 100 -> stringResource(R.string.battery_topped_up)
             state.estimateMs == null -> stringResource(R.string.home_estimate_pending)
             charging -> stringResource(R.string.time_to_full, formatDuration(state.estimateMs))
             else -> stringResource(R.string.time_left, formatDuration(state.estimateMs))
@@ -256,7 +267,7 @@ private fun ProfileGroup(state: HomeUiState, onApply: (Profile) -> Unit) {
     horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
   ) {
     Profile.entries.forEachIndexed { index, profile ->
-      val active = state.selection.profile == profile
+      val active = state.selection.profile == profile && state.profileStatus != ProfileStatus.CLEARED
       val pending = state.engine.pendingProfile == profile
       ToggleButton(
         checked = active,

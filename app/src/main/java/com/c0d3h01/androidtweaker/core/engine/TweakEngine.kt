@@ -134,6 +134,7 @@ class TweakEngine @Inject constructor(
     if (tune != null && result.ok) {
       val own = !temporary || tune == selection.current().profile?.let { Tune(it) }
       ledger.update { it.applied(tune, own, setsSaver = profileSettings?.has(ProfileGroup.SYSTEM) == true) }
+      if (own) selection.update { it.copy(applied = profileSettings, appliedBoot = ledger.boot) }
     }
     if (fromBoot && result.ok && result.report?.failed == 0) {
       selection.update { it.copy(bootApplyPending = false) }

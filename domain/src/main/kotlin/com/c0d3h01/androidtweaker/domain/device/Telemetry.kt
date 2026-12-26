@@ -87,6 +87,8 @@ data class TelemetrySnapshot(
   val thermal: List<ThermalZone>,
   val memory: MemoryStats?,
   val storage: StorageStats?,
+  /** CPU time counters; two snapshots give the usage in between. */
+  val ticks: CpuTicks? = null,
 )
 
 enum class NetworkState { DISCONNECTED, CAPTIVE_PORTAL, VALIDATED, UNVALIDATED, LOCAL_ONLY }

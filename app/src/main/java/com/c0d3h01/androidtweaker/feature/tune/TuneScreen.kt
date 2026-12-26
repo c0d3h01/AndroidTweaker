@@ -74,6 +74,7 @@ import com.c0d3h01.androidtweaker.domain.tuning.ProfileGroup
 import com.c0d3h01.androidtweaker.domain.tuning.ProfilePreset
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSection
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings
+import com.c0d3h01.androidtweaker.domain.tuning.ProfileStatus
 import com.c0d3h01.androidtweaker.domain.tuning.TuningFeature
 import com.c0d3h01.androidtweaker.ui.components.AppCard
 import com.c0d3h01.androidtweaker.ui.components.BottomActionBar
@@ -146,7 +147,7 @@ fun TuneContent(state: TuneUiState, apps: List<com.c0d3h01.androidtweaker.core.p
             if (applying) BusyIndicator(color = MaterialTheme.colorScheme.onPrimary, size = 28.dp)
             else Icon(if (state.mode.isRoot) Icons.Rounded.PlayArrow else Icons.Rounded.Lock, null)
             Text(
-              stringResource(R.string.tune_apply, stringResource(profile.label)),
+              stringResource(if (state.statusOf(profile) == ProfileStatus.EDITED) R.string.tune_apply_changes else R.string.tune_apply, stringResource(profile.label)),
               Modifier.padding(start = 10.dp), style = MaterialTheme.typography.titleMediumEmphasized,
             )
           }
@@ -258,7 +259,7 @@ private fun ProfilesPanel(state: TuneUiState, profile: Profile, enabled: Boolean
     val stacked = cardWidth - CARD_PADDING * 2 < widestTitle + 1.dp
     val cards: @Composable (Modifier) -> Unit = { m ->
       Profile.entries.forEach { p ->
-        ProfileCard(p, selected = p == profile, active = state.selection.profile == p, applying = state.engine.pendingProfile == p, onClick = { onSelect(p) }, modifier = m, compact = stacked)
+        ProfileCard(p, selected = p == profile, status = state.statusOf(p), applying = state.engine.pendingProfile == p, onClick = { onSelect(p) }, modifier = m, compact = stacked)
       }
     }
     if (stacked) {
@@ -275,6 +276,11 @@ private fun ProfilesPanel(state: TuneUiState, profile: Profile, enabled: Boolean
     Text(stringResource(R.string.tune_groups_enabled, settings.enabledCount, ProfileGroup.entries.size), style = MaterialTheme.typography.labelLargeEmphasized, color = MaterialTheme.colorScheme.primary)
     VSpace(8.dp)
     LinearMeter(settings.enabledCount / ProfileGroup.entries.size.toFloat(), MaterialTheme.colorScheme.primary, height = 8.dp)
+  }
+  when (state.statusOf(profile)) {
+    ProfileStatus.EDITED -> Caption(stringResource(R.string.tune_status_edited_note))
+    ProfileStatus.CLEARED -> Caption(stringResource(R.string.tune_status_cleared_note))
+    else -> Unit
   }
   Caption(stringResource(R.string.tune_group_restart_note))
   if (state.selection.bootApplyPending) Caption(stringResource(R.string.tune_boot_paused))
@@ -381,7 +387,7 @@ private val profileTitleStyle
  * profile that is actually running carries a live status pill.
  */
 @Composable
-private fun ProfileCard(profile: Profile, selected: Boolean, active: Boolean, applying: Boolean, onClick: () -> Unit, modifier: Modifier, compact: Boolean) {
+private fun ProfileCard(profile: Profile, selected: Boolean, status: ProfileStatus, applying: Boolean, onClick: () -> Unit, modifier: Modifier, compact: Boolean) {
   val c = MaterialTheme.colorScheme
   val effects = MaterialTheme.motionScheme
   val container by animateColorAsState(if (selected) c.primaryContainer else c.surfaceContainer, effects.defaultEffectsSpec(), label = "pc")
@@ -402,7 +408,7 @@ private fun ProfileCard(profile: Profile, selected: Boolean, active: Boolean, ap
     shape = if (selected) MaterialTheme.shapes.extraLarge else MaterialTheme.shapes.large,
     color = container,
     contentColor = content,
-    border = if (active) BorderStroke(2.dp, LocalSignals.current.good) else null,
+    border = if (status == ProfileStatus.ACTIVE) BorderStroke(2.dp, LocalSignals.current.good) else null,
     interactionSource = interaction,
   ) {
     val icon: @Composable () -> Unit = {
@@ -410,10 +416,12 @@ private fun ProfileCard(profile: Profile, selected: Boolean, active: Boolean, ap
         Icon(profile.icon, null, tint = badgeContent, modifier = Modifier.size(24.dp))
       }
     }
-    val status: @Composable () -> Unit = {
+    val pill: @Composable () -> Unit = {
       when {
         applying -> StatusPill(stringResource(R.string.engine_running), c.primary, dot = true)
-        active -> StatusPill(stringResource(R.string.tune_active), LocalSignals.current.good, dot = true)
+        status == ProfileStatus.ACTIVE -> StatusPill(stringResource(R.string.tune_active), LocalSignals.current.good, dot = true)
+        status == ProfileStatus.EDITED -> StatusPill(stringResource(R.string.tune_edited), LocalSignals.current.warn, dot = true)
+        status == ProfileStatus.CLEARED -> StatusPill(stringResource(R.string.tune_cleared), LocalSignals.current.warn, dot = true)
       }
     }
     if (compact) {
@@ -423,7 +431,7 @@ private fun ProfileCard(profile: Profile, selected: Boolean, active: Boolean, ap
           Text(stringResource(profile.label), style = profileTitleStyle)
           Text(stringResource(profile.tagline), style = MaterialTheme.typography.labelMedium, color = content.copy(alpha = 0.75f))
         }
-        status()
+        pill()
       }
     } else {
       Column(Modifier.padding(horizontal = CARD_PADDING, vertical = 14.dp), verticalArrangement = Arrangement.SpaceBetween) {
@@ -432,7 +440,7 @@ private fun ProfileCard(profile: Profile, selected: Boolean, active: Boolean, ap
         Text(stringResource(profile.label), style = profileTitleStyle, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         Text(stringResource(profile.tagline), style = MaterialTheme.typography.labelMedium, maxLines = 2, color = content.copy(alpha = 0.75f))
         VSpace(8.dp)
-        status()
+        pill()
       }
     }
   }

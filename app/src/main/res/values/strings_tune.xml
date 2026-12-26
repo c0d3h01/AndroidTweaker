@@ -4,6 +4,11 @@
     <string name="tune_tab_features">Features</string>
     <string name="tune_apply">Apply %1$s</string>
     <string name="tune_active">Active</string>
+    <string name="tune_edited">Edited</string>
+    <string name="tune_cleared">Restarted</string>
+    <string name="tune_apply_changes">Apply changes to %1$s</string>
+    <string name="tune_status_edited_note">You changed this profile. Apply it again to use the new settings.</string>
+    <string name="tune_status_cleared_note">The restart cleared your profile. Apply it again, or turn on reapply after restart in Tweaks.</string>
     <string name="tune_banner_none">No shell connected</string>
     <string name="tune_banner_none_body">Connect root for everything, or Shizuku for non-root features.</string>
     <string name="tune_banner_shizuku">Shizuku (ADB) connected</string>
