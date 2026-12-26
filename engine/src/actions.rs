@@ -373,17 +373,78 @@ fn network(e: &mut Engine) {
     }
 }
 
-pub fn scan_always(e: &mut Engine, on: bool) -> bool {
-    for key in ["wifi_scan_always_enabled", "ble_scan_always_enabled"] {
-        e.put_setting("global", key, if on { "1" } else { "0" });
+/// The user's own value is kept in Android's settings under this name: through Shizuku
+/// the engine has no folder that lasts.
+fn before_key(key: &str) -> String {
+    format!("androidtweaker_before_{key}")
+}
+
+/// Sets a global setting, after saving the value to go back to.
+fn hold_setting(e: &mut Engine, key: &str, value: &str) -> bool {
+    let record = before_key(key);
+    let saved = match e.setting("global", &record).as_deref() {
+        Some("null") => e.setting("global", key).is_some_and(|before| {
+            // "null" would read as no record.
+            let before = if before == "null" { "unset" } else { before.as_str() };
+            e.put_setting("global", &record, before);
+            e.wait_for_tools();
+            e.dry_run || e.setting("global", &record).as_deref() == Some(before)
+        }),
+        other => other.is_some(),
+    };
+    if !saved {
+        e.log(&format!("network: {key} could not be saved, left alone"));
+        return false;
+    }
+    e.put_setting("global", key, value);
+    true
+}
+
+/// Puts the user's value back, unless something else changed it in the meantime.
+fn release_setting(e: &mut Engine, key: &str, value: &str) -> bool {
+    let record = before_key(key);
+    let (Some(before), Some(now)) = (e.setting("global", &record), e.setting("global", key)) else {
+        return false;
+    };
+    if now == value {
+        match before.as_str() {
+            "unset" => e.delete_setting("global", key),
+            // Versions before 19 kept no record.
+            "null" => e.put_setting("global", key, "0"),
+            before => e.put_setting("global", key, before),
+        }
+        e.wait_for_tools();
+        let wanted = match before.as_str() {
+            "unset" => "null",
+            "null" => "0",
+            before => before,
+        };
+        // The record stays until the value is back, so that it can be tried again.
+        if !e.dry_run && e.setting("global", key).as_deref() != Some(wanted) {
+            return false;
+        }
+    }
+    if before != "null" {
+        e.delete_setting("global", &record);
     }
     true
 }
 
-/// 1 keeps Wi-Fi awake while charging, 0 is Android's default.
+pub fn scan_always(e: &mut Engine, on: bool) -> bool {
+    let mut ok = true;
+    for key in ["wifi_scan_always_enabled", "ble_scan_always_enabled"] {
+        ok &= if on { hold_setting(e, key, "1") } else { release_setting(e, key, "1") };
+    }
+    ok
+}
+
+/// 1 keeps Wi-Fi awake while charging.
 pub fn wifi_awake(e: &mut Engine, on: bool) -> bool {
-    e.put_setting("global", "wifi_sleep_policy", if on { "1" } else { "0" });
-    true
+    if on {
+        hold_setting(e, "wifi_sleep_policy", "1")
+    } else {
+        release_setting(e, "wifi_sleep_policy", "1")
+    }
 }
 
 pub fn set_resolution(e: &mut Engine, name: &str) -> bool {

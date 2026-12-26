@@ -412,7 +412,7 @@ fn calls_of(command: &str, features: &[(&str, &str)]) -> Vec<String> {
 
 #[test]
 fn actions_call_the_right_tools() {
-    let cases: [(&str, &[&str]); 12] = [
+    let cases: [(&str, &[&str]); 11] = [
         ("doze now", &["dumpsys deviceidle force-idle"]),
         ("doze force", &[]),
         ("doze unlist a.b c.d", &["dumpsys deviceidle whitelist -a.b -c.d"]),
@@ -429,7 +429,6 @@ fn actions_call_the_right_tools() {
             "fps 0",
             &["cmd settings delete system peak_refresh_rate", "cmd settings delete system min_refresh_rate"],
         ),
-        ("wifi-awake off", &["cmd settings put global wifi_sleep_policy 0"]),
         ("resolution default", &["wm size reset"]),
     ];
     for (command, expected) in cases {
@@ -454,8 +453,11 @@ fn features_become_settings() {
         "dumpsys deviceidle whitelist +a.b +c.d",
         "cmd settings put global settings_enable_monitor_phantom_procs true",
         "cmd device_config put activity_manager max_phantom_processes 64",
+        "cmd settings put global androidtweaker_before_wifi_scan_always_enabled unset",
         "cmd settings put global wifi_scan_always_enabled 1",
+        "cmd settings put global androidtweaker_before_ble_scan_always_enabled unset",
         "cmd settings put global ble_scan_always_enabled 1",
+        "cmd settings put global androidtweaker_before_wifi_sleep_policy unset",
         "cmd settings put global wifi_sleep_policy 1",
         "cmd game mode performance g.one",
         "cmd game mode performance g.two",
@@ -512,6 +514,35 @@ fn switches_that_are_off_change_nothing() {
     assert_eq!(phone.run("feature"), 0);
     assert_eq!(phone.calls(), [""; 0]);
     assert_eq!(phone.get("/sys/class/thermal/thermal_zone0/mode"), "disabled");
+}
+
+#[test]
+fn network_settings_return_to_the_users_own() {
+    let mut phone = Phone::empty("network");
+    phone.e.settings.insert("wifi_scan_always_enabled".into(), "1".into());
+    phone.e.settings.insert("wifi_sleep_policy".into(), "2".into());
+    let before = phone.e.settings.clone();
+    phone.feature("FEATURE_SCAN_ALWAYS", "1");
+    phone.feature("FEATURE_WIFI_SLEEP", "1");
+    // Every profile repeats it, and the record has to survive that.
+    phone.run("feature");
+    phone.run("feature");
+    assert_eq!(phone.e.settings["ble_scan_always_enabled"], "1");
+    assert_eq!(phone.e.settings["wifi_sleep_policy"], "1");
+    assert_eq!((phone.run("scan off"), phone.run("wifi-awake off")), (0, 0));
+    assert_eq!(phone.e.settings, before);
+
+    // Chosen by the user while the switch was on.
+    phone.run("feature");
+    phone.e.settings.insert("wifi_sleep_policy".into(), "0".into());
+    phone.run("scan off");
+    phone.run("wifi-awake off");
+    assert_eq!(phone.e.settings["wifi_sleep_policy"], "0");
+
+    // Turned on by a version that kept no record.
+    phone.e.settings.insert("ble_scan_always_enabled".into(), "1".into());
+    phone.run("scan off");
+    assert_eq!(phone.e.settings["ble_scan_always_enabled"], "0");
 }
 
 #[test]

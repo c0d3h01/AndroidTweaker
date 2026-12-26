@@ -13,7 +13,7 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 - A profile shows "Edited" when you changed it without applying it, and "Restarted" when a restart of the phone cleared it. Before, both still showed "Active".
 - Live CPU, GPU and temperature readings through root or Shizuku use one command without extra processes, and no longer wait for a tweak that is running.
 - Always-on scanning, Keep Wi-Fi awake and Disable throttling leave the phone alone while they are off. Before, every apply overwrote Android's own Wi-Fi and Bluetooth settings and turned on thermal zones that the vendor leaves off.
-- Turning off Disable throttling, Reduce debug logging, Always-on scanning or Keep Wi-Fi awake undoes the change, also when it has to wait for root.
+- Turning off Disable throttling, Reduce debug logging, Always-on scanning or Keep Wi-Fi awake undoes the change, also when it has to wait for root. Scanning and Wi-Fi go back to the values you had before.
 - Keep Wi-Fi awake applies while charging, as described, and not all the time.
 - Going back to the default resolution keeps your Android display size.
 - Charge limits hold while apps are being recompiled, and recompiling can be cancelled.
