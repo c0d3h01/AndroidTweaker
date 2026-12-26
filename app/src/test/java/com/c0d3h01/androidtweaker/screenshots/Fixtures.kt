@@ -127,7 +127,11 @@ object Fixtures {
     ),
     engine = EngineActivity(),
     auto = com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings(
-      enabled = true, performanceApps = setOf("com.game.one", "com.game.two"), batteryApps = setOf("com.reader"),
+      enabled = true, apps = mapOf(
+        "com.game.one" to com.c0d3h01.androidtweaker.domain.tuning.AppRule(com.c0d3h01.androidtweaker.domain.tuning.Profile.PERFORMANCE.code, 120, 90),
+        "com.game.two" to com.c0d3h01.androidtweaker.domain.tuning.AppRule(com.c0d3h01.androidtweaker.domain.tuning.Profile.PERFORMANCE.code),
+        "com.reader" to com.c0d3h01.androidtweaker.domain.tuning.AppRule(refreshHz = 60),
+      ),
       night = true, chargingProfile = com.c0d3h01.androidtweaker.domain.tuning.Profile.BALANCED.code,
     ),
     smart = com.c0d3h01.androidtweaker.core.automation.SmartStatus(
@@ -142,5 +146,12 @@ object Fixtures {
     pageUrl = "https://github.com/c0d3h01/AndroidTweaker/releases/tag/v3.1.0", publishedAt = "2026-12-02T12:00:00Z",
     apk = com.c0d3h01.androidtweaker.domain.update.GitHubAsset("androidtweaker-3.1.0.apk", "https://example.invalid/a.apk", 4_100_000),
     sha256 = null, checksumAsset = null,
+  )
+
+  val apps = listOf(
+    com.c0d3h01.androidtweaker.core.platform.InstalledApp("com.camera", "Camera", system = false),
+    com.c0d3h01.androidtweaker.core.platform.InstalledApp("com.game.one", "Game One", system = false),
+    com.c0d3h01.androidtweaker.core.platform.InstalledApp("com.game.two", "Game Two", system = false),
+    com.c0d3h01.androidtweaker.core.platform.InstalledApp("com.reader", "Reader", system = false),
   )
 }

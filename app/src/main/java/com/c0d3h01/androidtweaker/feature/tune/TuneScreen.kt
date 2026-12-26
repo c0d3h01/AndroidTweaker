@@ -35,6 +35,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -119,6 +122,7 @@ fun TuneContent(state: TuneUiState, apps: List<com.c0d3h01.androidtweaker.core.p
   var selected by rememberSaveable { mutableStateOf<Profile?>(null) }
   val profile = selected ?: state.selection.profile ?: Profile.BALANCED
   var picker by remember { mutableStateOf<PickerKind?>(null) }
+  var appRules by rememberSaveable { mutableStateOf(false) }
   val haptic = rememberHaptic()
   val canProfile = TuningFeature.PROFILES.available(state.mode) && !state.engine.busy
   val applying = state.engine.pendingProfile == profile
@@ -172,10 +176,22 @@ fun TuneContent(state: TuneUiState, apps: List<com.c0d3h01.androidtweaker.core.p
           when (current) {
             0 -> ProfilesPanel(state, profile, canProfile, onSelect = { selected = it }, model = model)
             1 -> FeaturesPanel(state, onPick = pick, model = model)
-            else -> AutoPanel(state, onPick = pick, model = model)
+            else -> AutoPanel(state, onAppRules = { appRules = true; model.loadApps() }, model = model)
           }
         }
       }
+    }
+  }
+
+  if (appRules) {
+    ModalBottomSheet(
+      onDismissRequest = { appRules = false },
+      sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
+    ) {
+      AppRulesContent(
+        rules = state.auto.apps, apps = apps, icon = model::icon,
+        onChange = { name, rule -> model.updateSmart { it.withApp(name, rule) } },
+      )
     }
   }
 
@@ -189,21 +205,15 @@ fun TuneContent(state: TuneUiState, apps: List<com.c0d3h01.androidtweaker.core.p
         PickerKind.LIGHT -> f.lightApps
         PickerKind.WHITELIST -> f.dozeWhitelist
         PickerKind.BLOAT -> f.bloat
-        PickerKind.AUTO_PERFORMANCE -> state.auto.performanceApps
-        PickerKind.AUTO_BATTERY -> state.auto.batteryApps
       },
       icon = model::icon,
       onSave = { picked ->
-        when (kind) {
-          PickerKind.AUTO_PERFORMANCE -> model.updateSmart { it.copy(performanceApps = picked) }
-          PickerKind.AUTO_BATTERY -> model.updateSmart { it.copy(batteryApps = picked) }
-          else -> model.updateFeatures {
-            when (kind) {
-              PickerKind.HEAVY -> it.copy(heavyApps = picked)
-              PickerKind.LIGHT -> it.copy(lightApps = picked)
-              PickerKind.WHITELIST -> it.copy(dozeWhitelist = picked)
-              else -> it.copy(bloat = picked)
-            }
+        model.updateFeatures {
+          when (kind) {
+            PickerKind.HEAVY -> it.copy(heavyApps = picked)
+            PickerKind.LIGHT -> it.copy(lightApps = picked)
+            PickerKind.WHITELIST -> it.copy(dozeWhitelist = picked)
+            PickerKind.BLOAT -> it.copy(bloat = picked)
           }
         }
         picker = null

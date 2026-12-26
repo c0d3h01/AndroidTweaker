@@ -51,7 +51,7 @@ Tap in the UI
 
 Feature switches are filtered against what the connected backend allows before they're saved, then sent to the engine after a 350 ms debounce. Root-only commands are refused for Shizuku both in Kotlin and by the engine.
 
-**Background.** `BatteryMonitorService` wakes on battery and screen broadcasts. Each tick records history, checks alarms and reports, updates the notification and widget, then runs charging rules and Smart switching. Smart switching applies profiles without confirming them, so the profile you picked stays the one restored at boot. `TweakApplyService` reapplies that profile after a reboot.
+**Background.** `BatteryMonitorService` wakes on battery and screen broadcasts. Each tick records history, checks alarms and reports, updates the notification and widget, then runs charging rules and Smart switching. With app rules, Smart switching also looks at the app on screen every four seconds, without the rest of the tick. Smart switching applies profiles without confirming them, so the profile you picked stays the one restored at boot. `TweakApplyService` reapplies that profile after a reboot.
 
 **Temporary changes.** Android can end the app's process while a change stays on the phone. Anything the app has to undo later is therefore written to `DeviceLedger` *before* the change, and removed only after the undo worked. Don't keep such state in a field.
 
@@ -83,7 +83,7 @@ Each group in `profile.rs` lists its nodes with the values for Battery, Balanced
 - Application ID `com.c0d3h01.androidtweaker` and the signing certificate.
 - Component class names (`MainActivity`, `BootReceiver`, `BatteryMonitorService`, `TweakApplyService`, `BatteryTileService`, `BatteryWidgetProvider`), the `extra.SCREEN` deep link and the monitor and boot intent actions.
 - Notification IDs and channel IDs.
-- Engine files: `tweaks.log`, `custom/features.conf`, `custom/<profile>.conf`, the charging restore files, and the names in the conf files. Conf files are rewritten before every command, so their text can change together with the engine.
+- Engine files: `tweaks.log`, `custom/features.conf`, `custom/<profile>.conf`, the charging and refresh-rate restore files, and the names in the conf files. Conf files are rewritten before every command, so their text can change together with the engine.
 - CSV export and JSON backup formats.
 
 2.x preferences and JSON history are migrated once into DataStore and Room by mappers in `:domain`, covered by `LegacyMigrationTest` and `BatteryCodecTest`.

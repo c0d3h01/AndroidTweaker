@@ -2,6 +2,11 @@
 
 All notable changes to AndroidTweaker. Versions follow [semantic versioning](https://semver.org).
 
+## [Unreleased]
+
+- App rules replace the lists of Performance and Battery apps. Each app can have its own profile, refresh rate and CPU limit while it is on screen. Your existing lists become rules.
+- Watching which app is on screen no longer repeats the whole battery check every four seconds.
+
 ## [3.6.0] — 2026-12-26
 
 - Applying a profile takes a fraction of a second instead of several. The engine that changes the settings is now a small program written in Rust instead of shell scripts.

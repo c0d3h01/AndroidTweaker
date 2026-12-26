@@ -1,6 +1,7 @@
 package com.c0d3h01.androidtweaker.domain.engine
 
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
+import com.c0d3h01.androidtweaker.domain.tuning.Tune
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -32,18 +33,18 @@ class DeviceChangesTest {
 
   @Test fun aProfileThatSetsBatterySaverTakesItOver() {
     val left = DeviceChanges(powerSaver = true, dataSaver = true)
-    assertEquals(listOf(EngineCommand.DataSaver(false)), ScreenOffPolicy.undo(left.applied(Profile.BATTERY, own = false, setsSaver = true)))
-    assertTrue(left.applied(Profile.BATTERY, own = false, setsSaver = false).powerSaver)
+    assertEquals(listOf(EngineCommand.DataSaver(false)), ScreenOffPolicy.undo(left.applied(Tune(Profile.BATTERY), own = false, setsSaver = true)))
+    assertTrue(left.applied(Tune(Profile.BATTERY), own = false, setsSaver = false).powerSaver)
   }
 
   @Test fun aTemporaryProfileIsRememberedUntilTheOwnOneIsBack() {
-    val started = DeviceChanges().applying(Profile.PERFORMANCE)
+    val started = DeviceChanges().applying(Tune(Profile.PERFORMANCE))
     assertEquals(Profile.PERFORMANCE, started.profile)
     assertTrue(started.profileUnfinished)
-    val done = started.applied(Profile.PERFORMANCE, own = false, setsSaver = true)
+    val done = started.applied(Tune(Profile.PERFORMANCE), own = false, setsSaver = true)
     assertEquals(Profile.PERFORMANCE, done.profile)
     assertFalse(done.profileUnfinished)
-    assertNull(done.applied(Profile.BALANCED, own = true, setsSaver = true).profile)
+    assertNull(done.applied(Tune(Profile.BALANCED), own = true, setsSaver = true).profile)
   }
 
   @Test fun aRebootDropsOnlyWhatItReset() {
@@ -53,5 +54,16 @@ class DeviceChangesTest {
     )
     assertEquals(left, left.inBoot(4))
     assertEquals(DeviceChanges(boot = 5, powerSaver = true, dataSaver = true, featuresBefore = savers), left.inBoot(5))
+  }
+
+  @Test fun aRebootKeepsTheRefreshRateOfAnAppRule() {
+    val playing = DeviceChanges(boot = 4).applying(Tune(Profile.PERFORMANCE, 120, 90))
+    assertEquals(Tune(Profile.PERFORMANCE, 120, 90), playing.tune)
+    assertFalse(playing.refreshLeft)
+    val restarted = playing.inBoot(5)
+    assertTrue(restarted.refreshLeft)
+    assertTrue(restarted.pending)
+    assertEquals(DeviceChanges(boot = 5), restarted.undone(EngineCommand.AppRefreshReset))
+    assertEquals(DeviceChanges(boot = 5), restarted.applied(Tune(Profile.BALANCED), own = true, setsSaver = true))
   }
 }

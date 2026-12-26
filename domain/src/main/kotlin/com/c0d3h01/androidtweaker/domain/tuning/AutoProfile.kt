@@ -2,6 +2,31 @@ package com.c0d3h01.androidtweaker.domain.tuning
 
 import kotlinx.serialization.Serializable
 
+/** A profile together with what an app rule adds to it. Zero and null add nothing. */
+data class Tune(val profile: Profile, val refreshHz: Int = 0, val cpuCeiling: Int? = null)
+
+/** What one app gets while it is on screen. The defaults change nothing. */
+@Serializable
+data class AppRule(
+  /** Profile code, or -1 for the user's own profile. */
+  val profileCode: Int = -1,
+  /** Refresh rate in Hz, or 0 to leave it alone. */
+  val refreshHz: Int = 0,
+  /** CPU limit in percent, or null for what the profile sets. */
+  val cpuCeiling: Int? = null,
+) {
+  val profile: Profile? get() = Profile.fromCode(profileCode)
+  val isEmpty: Boolean get() = this == AppRule()
+
+  fun tune(base: Profile): Tune = Tune(profile ?: base, refreshHz, cpuCeiling)
+
+  fun sanitized(): AppRule = AppRule(
+    profileCode = profile?.code ?: -1,
+    refreshHz = if (refreshHz == 0) 0 else refreshHz.coerceIn(TuningSettings.FPS_RANGE),
+    cpuCeiling = cpuCeiling?.coerceIn(ProfileSettings.CEILING_RANGE),
+  )
+}
+
 /**
  * Smart switching: rules that pick a profile from what the phone is doing.
  * The profile the user applied by hand stays the base and is restored when no
@@ -10,9 +35,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class AutoProfileSettings(
   val enabled: Boolean = false,
-  /** Foreground apps that get Performance (games, cameras, editors). */
+  /** Rules for the app on screen, by package name. */
+  val apps: Map<String, AppRule> = emptyMap(),
+  /** The two lists that versions up to 3.6 had. [sanitized] turns them into [apps]. */
   val performanceApps: Set<String> = emptySet(),
-  /** Foreground apps that get Battery (readers, music, maps on a long drive). */
   val batteryApps: Set<String> = emptySet(),
   /** At or below this level, unplugged, use Battery. */
   val lowBattery: Int = 20,
@@ -28,14 +54,28 @@ data class AutoProfileSettings(
   val charging: Profile? get() = Profile.fromCode(chargingProfile)
 
   /** App rules need the foreground app, which needs Usage access. */
-  val hasAppRules: Boolean get() = performanceApps.isNotEmpty() || batteryApps.isNotEmpty()
+  val hasAppRules: Boolean get() = apps.isNotEmpty()
+
+  val hasLegacyApps: Boolean get() = performanceApps.isNotEmpty() || batteryApps.isNotEmpty()
+
+  /** Sets the rule of one app. An empty rule is removed. */
+  fun withApp(packageName: String, rule: AppRule): AutoProfileSettings =
+    copy(apps = if (rule.isEmpty) apps - packageName else apps + (packageName to rule))
 
   fun sanitized(): AutoProfileSettings {
-    val battery = batteryApps.mapNotNull(TuningSettings::cleanPackage).toSet()
+    // Battery wins over Performance as the safer choice, and a rule wins over both lists.
+    val legacy = performanceApps.associateWith { AppRule(Profile.PERFORMANCE.code) } +
+      batteryApps.associateWith { AppRule(Profile.BATTERY.code) }
+    val rules = buildMap {
+      (legacy + apps).forEach { (name, rule) ->
+        val clean = rule.sanitized()
+        if (!clean.isEmpty) TuningSettings.cleanPackage(name)?.let { put(it, clean) }
+      }
+    }
     return copy(
-      // An app cannot be in both lists; Battery wins the tie as the safer choice.
-      performanceApps = performanceApps.mapNotNull(TuningSettings::cleanPackage).toSet() - battery,
-      batteryApps = battery,
+      apps = rules,
+      performanceApps = emptySet(),
+      batteryApps = emptySet(),
       lowBattery = if (lowBattery == 0) 0 else lowBattery.coerceIn(LOW_BATTERY_RANGE),
       thermalLimit = if (thermalLimit == 0) 0 else thermalLimit.coerceIn(THERMAL_RANGE),
       nightStart = nightStart.mod(DAY_MINUTES),
@@ -74,24 +114,24 @@ data class AutoInputs(
 
 /** What the policy remembers between observations. */
 data class AutoState(
-  /** The profile on the device, as far as Smart switching knows. */
-  val profile: Profile? = null,
+  /** What is on the device, as far as Smart switching knows. */
+  val tune: Tune? = null,
   val reason: AutoReason = AutoReason.BASE,
-  /** When [profile] was applied. */
+  /** When [tune] was applied. */
   val since: Long = 0L,
   val thermalHold: Boolean = false,
   val lowHold: Boolean = false,
   /** A non-urgent change waiting to prove it is not a blip. */
-  val pending: Profile? = null,
+  val pending: Tune? = null,
   val pendingSince: Long = 0L,
-  /** The last apply didn't finish, so [profile] may be only partly on the device. */
+  /** The last apply didn't finish, so [tune] may be only partly on the device. */
   val unfinished: Boolean = false,
 )
 
 data class AutoDecision(
-  /** Apply this profile now, or null to leave the device alone. */
-  val apply: Profile?,
-  val target: Profile,
+  /** Apply this now, or null to leave the device alone. */
+  val apply: Tune?,
+  val target: Tune,
   val reason: AutoReason,
   val state: AutoState,
   /** When to look again even if nothing else changes, or null. */
@@ -121,21 +161,20 @@ object AutoProfilePolicy {
       (temp >= s.thermalLimit || (state.thermalHold && temp > s.thermalLimit - THERMAL_RELEASE_C))
     val lowHold = s.lowBattery > 0 && !inputs.charging &&
       (inputs.level <= s.lowBattery || (state.lowHold && inputs.level < s.lowBattery + LOW_RELEASE))
-    val app = inputs.foreground
+    val rule = inputs.foreground?.let(s.apps::get)
     val (target, reason) = when {
-      thermalHold -> Profile.BATTERY to AutoReason.THERMAL
-      lowHold -> Profile.BATTERY to AutoReason.LOW_BATTERY
-      app != null && app in s.batteryApps -> Profile.BATTERY to AutoReason.APP
-      app != null && app in s.performanceApps -> Profile.PERFORMANCE to AutoReason.APP
-      s.inNight(inputs.minuteOfDay) -> Profile.BATTERY to AutoReason.NIGHT
-      inputs.charging && s.charging != null -> s.charging!! to AutoReason.CHARGING
-      else -> base to AutoReason.BASE
+      thermalHold -> Tune(Profile.BATTERY) to AutoReason.THERMAL
+      lowHold -> Tune(Profile.BATTERY) to AutoReason.LOW_BATTERY
+      rule != null -> rule.tune(base) to AutoReason.APP
+      s.inNight(inputs.minuteOfDay) -> Tune(Profile.BATTERY) to AutoReason.NIGHT
+      inputs.charging && s.charging != null -> Tune(s.charging!!) to AutoReason.CHARGING
+      else -> Tune(base) to AutoReason.BASE
     }
     val held = state.copy(thermalHold = thermalHold, lowHold = lowHold)
-    val current = state.profile ?: base
+    val current = state.tune ?: Tune(base)
 
     if (target == current && !state.unfinished) {
-      return AutoDecision(null, target, reason, held.copy(profile = current, reason = reason, pending = null), null)
+      return AutoDecision(null, target, reason, held.copy(tune = current, reason = reason, pending = null), null)
     }
     // Thermal protection takes precedence over the app-switch debounce.
     if (reason == AutoReason.THERMAL) return switched(target, reason, held, inputs.now)
@@ -146,15 +185,15 @@ object AutoProfilePolicy {
     return if (inputs.now >= readyAt) {
       switched(target, reason, held, inputs.now)
     } else {
-      AutoDecision(null, target, reason, held.copy(profile = current, pending = target, pendingSince = pendingSince), readyAt - inputs.now)
+      AutoDecision(null, target, reason, held.copy(tune = current, pending = target, pendingSince = pendingSince), readyAt - inputs.now)
     }
   }
 
-  private fun switched(target: Profile, reason: AutoReason, state: AutoState, now: Long) = AutoDecision(
+  private fun switched(target: Tune, reason: AutoReason, state: AutoState, now: Long) = AutoDecision(
     apply = target,
     target = target,
     reason = reason,
-    state = state.copy(profile = target, unfinished = false, reason = reason, since = now, pending = null, pendingSince = 0L),
+    state = state.copy(tune = target, unfinished = false, reason = reason, since = now, pending = null, pendingSince = 0L),
     recheckInMs = null,
   )
 }

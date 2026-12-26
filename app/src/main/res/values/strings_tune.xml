@@ -46,8 +46,17 @@
     <string name="auto_thermal_desc">Battery profile at this battery temperature, until it cools 3 °C</string>
     <string name="auto_low">Low battery</string>
     <string name="auto_low_desc">Battery profile at this level while unplugged, until it is 5 points higher</string>
-    <string name="auto_perf_apps">Performance apps</string>
-    <string name="auto_battery_apps">Battery apps</string>
+    <string name="auto_apps">App rules</string>
+    <string name="auto_apps_desc">Profile, refresh rate and CPU limit for the app on screen</string>
+    <string name="app_rules_body">Choose what an app gets while it is on screen. Your own settings return when you leave it.</string>
+    <string name="app_rule_open">Show choices</string>
+    <string name="app_rule_close">Hide choices</string>
+    <string name="app_rule_profile">Profile</string>
+    <string name="app_rule_refresh">Refresh rate</string>
+    <string name="app_rule_hz">%1$d Hz</string>
+    <string name="app_rule_cpu">CPU %1$d%%</string>
+    <string name="app_rule_cpu_desc">Highest CPU speed while this app is open</string>
+    <string name="app_rule_remove">Remove rule</string>
     <string name="auto_night">Night hours</string>
     <string name="auto_night_desc">Battery profile overnight</string>
     <string name="auto_charging">While charging</string>
@@ -57,8 +66,6 @@
     <string name="auto_usage_body">App rules need to know which app is on screen. Android asks for Usage access; nothing leaves your phone.</string>
     <string name="auto_usage_grant">Grant</string>
     <string name="auto_note">Thermal protection acts immediately. An app rule starts after four seconds in the foreground. Other changes wait at least ten seconds, and an active profile is normally held for at least thirty seconds.</string>
-    <string name="picker_auto_perf_body">Apps that get the Performance profile while on screen.</string>
-    <string name="picker_auto_battery_body">Apps that get the Battery profile while on screen. Wins over Performance.</string>
 
     <string name="feat_charging">Health &amp; charging</string>
     <string name="feat_charge_limit">Charge limit</string>

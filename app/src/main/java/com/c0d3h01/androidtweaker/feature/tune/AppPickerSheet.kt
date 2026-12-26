@@ -54,8 +54,6 @@ enum class PickerKind(val title: Int, val body: Int, val systemByDefault: Boolea
   LIGHT(R.string.picker_light, R.string.picker_light_body, false),
   WHITELIST(R.string.picker_whitelist, R.string.picker_whitelist_body, false),
   BLOAT(R.string.picker_bloat, R.string.picker_bloat_body, true),
-  AUTO_PERFORMANCE(R.string.auto_perf_apps, R.string.picker_auto_perf_body, false),
-  AUTO_BATTERY(R.string.auto_battery_apps, R.string.picker_auto_battery_body, false),
 }
 
 /** Searchable multi-select over installed apps, with lazily loaded icons. */
@@ -122,7 +120,7 @@ fun AppPickerSheet(
 }
 
 @Composable
-private fun AppIcon(packageName: String, load: (String) -> Drawable?) {
+internal fun AppIcon(packageName: String, load: (String) -> Drawable?) {
   val bitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, packageName) {
     value = withContext(Dispatchers.IO) { runCatching { load(packageName)?.toBitmap(96, 96)?.asImageBitmap() }.getOrNull() }
   }

@@ -109,8 +109,9 @@ data class ProfileSettings(
   /**
    * `KEY=value` lines for the engine. A ceiling is a percentage of what each CPU
    * cluster or the GPU offers, so it doesn't depend on the profile.
+   * [refreshHz] is the rate of an app rule; without one the engine undoes an earlier one.
    */
-  fun conf(): String {
+  fun conf(refreshHz: Int = 0): String {
     val clean = sanitized()
     val keys = ProfileGroup.entries.filter { clean.has(it) }.joinToString(" ") { it.key }
     return buildString {
@@ -120,6 +121,7 @@ data class ProfileSettings(
       clean.gpuCeiling?.let { appendLine("GPU_CEILING_PCT=$it") }
       clean.swappiness?.let { appendLine("VM_SWAPPINESS=$it") }
       clean.readAheadKb?.let { appendLine("IO_READ_AHEAD=$it") }
+      if (refreshHz != 0) appendLine("APP_FPS=$refreshHz")
     }
   }
 

@@ -35,17 +35,17 @@ class AutoProfilePolicyTest {
 
   @Test
   fun openingARuleAppSwitchesAfterForegroundSettles() {
-    val first = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(1_000, app = game), AutoState(Profile.BALANCED, since = 900))
+    val first = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(1_000, app = game), AutoState(Tune(Profile.BALANCED), since = 900))
     assertNull(first.apply)
     assertEquals(4_000L, first.recheckInMs)
     val d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(5_000, app = game), first.state)
-    assertEquals(Profile.PERFORMANCE, d.apply)
+    assertEquals(Tune(Profile.PERFORMANCE), d.apply)
     assertEquals(AutoReason.APP, d.reason)
   }
 
   @Test
   fun leavingTheAppSettlesBeforeRevertingSoAGlanceCostsNothing() {
-    var state = AutoState(Profile.PERFORMANCE, AutoReason.APP, since = 0)
+    var state = AutoState(Tune(Profile.PERFORMANCE), AutoReason.APP, since = 0)
     // Pull down the shade for a few seconds: the launcher is foreground, but not for long.
     var d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(60_000, app = "launcher"), state)
     assertNull(d.apply)
@@ -59,13 +59,13 @@ class AutoProfilePolicyTest {
     d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(70_000), state)
     state = d.state
     d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(80_000), state)
-    assertEquals(Profile.BALANCED, d.apply)
+    assertEquals(Tune(Profile.BALANCED), d.apply)
     assertEquals(AutoReason.BASE, d.reason)
   }
 
   @Test
   fun dwellLimitsNonUrgentSwitchRate() {
-    val state = AutoState(Profile.PERFORMANCE, AutoReason.APP, since = 0, pending = Profile.BALANCED, pendingSince = 2_000)
+    val state = AutoState(Tune(Profile.PERFORMANCE), AutoReason.APP, since = 0, pending = Tune(Profile.BALANCED), pendingSince = 2_000)
     val d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(15_000), state)
     assertNull(d.apply)
     assertEquals(15_000L, d.recheckInMs)
@@ -73,8 +73,8 @@ class AutoProfilePolicyTest {
 
   @Test
   fun heatOverridesEverythingAndReleasesWithHysteresis() {
-    var d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(1_000, temp = 42.5f, app = game), AutoState(Profile.PERFORMANCE, AutoReason.APP, since = 900))
-    assertEquals(Profile.BATTERY, d.apply)
+    var d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(1_000, temp = 42.5f, app = game), AutoState(Tune(Profile.PERFORMANCE), AutoReason.APP, since = 900))
+    assertEquals(Tune(Profile.BATTERY), d.apply)
     assertEquals(AutoReason.THERMAL, d.reason)
     // 40 °C is under the limit but not 3 °C under it: stay held.
     d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(120_000, temp = 40f, app = game), d.state)
@@ -85,14 +85,14 @@ class AutoProfilePolicyTest {
     assertNull(d.apply)
     assertFalse(d.state.thermalHold)
     d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(244_000, temp = 38.9f, app = game), d.state)
-    assertEquals(Profile.PERFORMANCE, d.apply)
+    assertEquals(Tune(Profile.PERFORMANCE), d.apply)
   }
 
   @Test
   fun lowBatteryHoldsUntilChargedPastTheBand() {
-    var d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(0, level = 20), AutoState(Profile.BALANCED, since = -60_000))
+    var d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(0, level = 20), AutoState(Tune(Profile.BALANCED), since = -60_000))
     d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(20_000, level = 20), d.state)
-    assertEquals(Profile.BATTERY, d.apply)
+    assertEquals(Tune(Profile.BATTERY), d.apply)
     assertEquals(AutoReason.LOW_BATTERY, d.reason)
     d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(600_000, level = 23), d.state)
     assertTrue(d.state.lowHold)
@@ -106,9 +106,9 @@ class AutoProfilePolicyTest {
   @Test
   fun batteryAppsWinOverPerformanceForTheSamePackage() {
     val both = rules.copy(performanceApps = setOf(game, reader))
-    val first = AutoProfilePolicy.decide(both, Profile.BALANCED, inputs(0, app = reader), AutoState(Profile.BALANCED, since = -60_000))
+    val first = AutoProfilePolicy.decide(both, Profile.BALANCED, inputs(0, app = reader), AutoState(Tune(Profile.BALANCED), since = -60_000))
     val d = AutoProfilePolicy.decide(both, Profile.BALANCED, inputs(4_000, app = reader), first.state)
-    assertEquals(Profile.BATTERY, d.apply)
+    assertEquals(Tune(Profile.BATTERY), d.apply)
   }
 
   @Test
@@ -117,18 +117,18 @@ class AutoProfilePolicyTest {
     assertTrue(night.inNight(23 * 60 + 30))
     assertTrue(night.inNight(3 * 60))
     assertFalse(night.inNight(7 * 60))
-    val idle = AutoState(Profile.BALANCED, since = -60_000)
+    val idle = AutoState(Tune(Profile.BALANCED), since = -60_000)
     val atNight = AutoProfilePolicy.decide(night, Profile.BALANCED, inputs(0, charging = true, minute = 2 * 60), idle)
     assertEquals(AutoReason.NIGHT, atNight.reason)
     val evening = AutoProfilePolicy.decide(night, Profile.BALANCED, inputs(0, charging = true, minute = 20 * 60), idle)
     assertEquals(AutoReason.CHARGING, evening.reason)
-    assertEquals(Profile.PERFORMANCE, evening.target)
+    assertEquals(Tune(Profile.PERFORMANCE), evening.target)
   }
 
   @Test
   fun settingsAreClampedAndCleaned() {
     val s = AutoProfileSettings(performanceApps = setOf("bad name", game), lowBattery = 90, thermalLimit = 10, nightStart = -60, chargingProfile = 3).sanitized()
-    assertEquals(setOf(game), s.performanceApps)
+    assertEquals(mapOf(game to AppRule(Profile.PERFORMANCE.code)), s.apps)
     assertEquals(50, s.lowBattery)
     assertEquals(36, s.thermalLimit)
     assertEquals(23 * 60, s.nightStart)
@@ -137,11 +137,46 @@ class AutoProfilePolicyTest {
 
   @Test
   fun anUnfinishedApplyIsRepeatedEvenForTheSameProfile() {
-    val state = AutoState(Profile.BALANCED, unfinished = true, since = 0)
+    val state = AutoState(Tune(Profile.BALANCED), unfinished = true, since = 0)
     val waiting = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(60_000), state)
     assertNull(waiting.apply)
     val d = AutoProfilePolicy.decide(rules, Profile.BALANCED, inputs(70_000), waiting.state)
-    assertEquals(Profile.BALANCED, d.apply)
+    assertEquals(Tune(Profile.BALANCED), d.apply)
     assertFalse(d.state.unfinished)
+  }
+
+  @Test
+  fun theTwoOldAppListsBecomeRules() {
+    val old = AutoProfileSettings(performanceApps = setOf(game, reader), batteryApps = setOf(reader))
+    assertTrue(old.hasLegacyApps)
+    val now = old.sanitized()
+    assertFalse(now.hasLegacyApps)
+    assertEquals(mapOf(game to AppRule(Profile.PERFORMANCE.code), reader to AppRule(Profile.BATTERY.code)), now.apps)
+    assertEquals(now, now.sanitized())
+  }
+
+  @Test
+  fun aRuleCanAddARefreshRateAndCpuLimitToTheOwnProfile() {
+    val custom = AutoProfileSettings(enabled = true).withApp(game, AppRule(refreshHz = 120, cpuCeiling = 90))
+    val first = AutoProfilePolicy.decide(custom, Profile.BALANCED, inputs(0, app = game), AutoState(Tune(Profile.BALANCED)))
+    val d = AutoProfilePolicy.decide(custom, Profile.BALANCED, inputs(4_000, app = game), first.state)
+    assertEquals(Tune(Profile.BALANCED, 120, 90), d.apply)
+    // Same profile, but the additions still have to go when the app closes.
+    val left = AutoProfilePolicy.decide(custom, Profile.BALANCED, inputs(60_000), d.state)
+    assertEquals(Tune(Profile.BALANCED), AutoProfilePolicy.decide(custom, Profile.BALANCED, inputs(70_000), left.state).apply)
+  }
+
+  @Test
+  fun heatDropsWhatARuleAdded() {
+    val custom = rules.withApp(game, AppRule(Profile.PERFORMANCE.code, refreshHz = 120))
+    val playing = AutoState(Tune(Profile.PERFORMANCE, 120), AutoReason.APP)
+    assertEquals(Tune(Profile.BATTERY), AutoProfilePolicy.decide(custom, Profile.BALANCED, inputs(1_000, temp = 45f, app = game), playing).apply)
+  }
+
+  @Test
+  fun rulesAreClampedAndEmptyOnesRemoved() {
+    val s = AutoProfileSettings(apps = mapOf(game to AppRule(3, 999, 5), reader to AppRule(), "bad name" to AppRule(1))).sanitized()
+    assertEquals(mapOf(game to AppRule(-1, 240, 20)), s.apps)
+    assertTrue(s.withApp(game, AppRule()).apps.isEmpty())
   }
 }

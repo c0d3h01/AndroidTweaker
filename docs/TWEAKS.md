@@ -67,7 +67,9 @@ Charging rules are enforced by the background monitor. Pausing it releases any h
 
 ## Smart switching
 
-The Auto tab switches profile from what the phone is doing, then returns to yours. Rules, highest priority first: heat guard, low battery, battery apps, performance apps, night hours, while charging. Heat acts at once; other changes wait 10 seconds and hold for at least 30. It never changes the profile restored at boot.
+The Auto tab switches profile from what the phone is doing, then returns to yours. Rules, highest priority first: heat guard, low battery, app rules, night hours, while charging. Heat acts at once; other changes wait 10 seconds and hold for at least 30. It never changes the profile restored at boot.
+
+An app rule can set a profile, a refresh rate and a CPU limit for one app. It starts after four seconds on screen. The engine saves your refresh rate before a rule changes it, and puts it back afterwards unless you chose another one in the meantime.
 
 ## Safety
 

@@ -36,6 +36,7 @@ const USAGE: &str = "usage: tweaker <command>
   restore <pkg>               reinstall an app removed for the user
   resolution <default|low|high|16:9>
   fps <n|0>                   refresh-rate cap
+  app-fps-reset               undo the refresh rate of an app rule
   misc";
 
 const FAILED: i32 = 1;
@@ -93,6 +94,7 @@ fn run(e: &mut Engine, args: &[&str]) -> i32 {
         ["restore", package] => actions::restore_app(e, package),
         ["resolution", name] => actions::set_resolution(e, name),
         ["fps", hz] => actions::set_peak_fps(e, hz),
+        ["app-fps-reset"] => actions::app_fps(e, None),
         ["misc"] => actions::misc(e),
         ["stock", ..] => {
             e.print("Live stock restore is disabled. Turn off Reapply on boot and restart.");

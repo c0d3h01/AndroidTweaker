@@ -15,6 +15,7 @@ import com.c0d3h01.androidtweaker.domain.tuning.AutoProfilePolicy
 import com.c0d3h01.androidtweaker.domain.tuning.AutoReason
 import com.c0d3h01.androidtweaker.domain.tuning.AutoState
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
+import com.c0d3h01.androidtweaker.domain.tuning.Tune
 import java.time.LocalTime
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -53,7 +54,10 @@ class SmartSwitching @Inject constructor(
   private val mutableStatus = MutableStateFlow(SmartStatus())
   val status: StateFlow<SmartStatus> = mutableStatus.asStateFlow()
 
-  /** Returns how soon the monitor should tick again for this feature, or null. */
+  /**
+   * Returns how soon to call this again, or null. It reads nothing but the app on
+   * screen, so the monitor can repeat it with its last [reading] in between.
+   */
   suspend fun tick(reading: BatteryReading): Long? {
     val settings = store.current().sanitized()
     val selected = selection.current()
@@ -63,23 +67,26 @@ class SmartSwitching @Inject constructor(
       return null
     }
     val chosen = selected.profile
+    if (ledger.current().refreshLeft && SystemClock.elapsedRealtime() >= retryAt) resetRefresh()
     if (!settings.enabled || chosen == null) {
       if (SystemClock.elapsedRealtime() >= retryAt) restoreBase(chosen)
       mutableStatus.value = SmartStatus()
       return null
     }
     val left = ledger.current()
-    val onDevice = left.profile ?: chosen
-    if (onDevice != state.profile || left.profileUnfinished != state.unfinished) {
+    val onDevice = left.tune ?: Tune(chosen)
+    if (onDevice != state.tune || left.profileUnfinished != state.unfinished) {
       state = state.copy(
-        profile = onDevice,
+        tune = onDevice,
         unfinished = left.profileUnfinished,
         reason = AutoReason.BASE,
         since = SystemClock.elapsedRealtime(),
         pending = null,
       )
     }
-    val foreground = if (reading.screenOn && settings.hasAppRules) usage.foreground() else null
+    val usageAccess = !settings.hasAppRules || usage.hasAccess()
+    val watching = reading.screenOn && settings.hasAppRules && usageAccess
+    val foreground = if (watching) usage.foreground() else null
     val now = SystemClock.elapsedRealtime()
     val inputs = AutoInputs(
       // An unknown level never triggers the low-battery rule.
@@ -101,27 +108,28 @@ class SmartSwitching @Inject constructor(
       if (ok) {
         state = decision.state
       } else {
-        Log.w(TAG, "Smart switching could not apply ${target.commandKey}")
+        Log.w(TAG, "Smart switching could not apply ${target.profile.commandKey}")
         retryAt = now + RETRY_MS
-        state = decision.state.copy(profile = state.profile, unfinished = state.unfinished, since = state.since)
+        state = decision.state.copy(tune = state.tune, unfinished = state.unfinished, since = state.since)
         next = RETRY_MS
       }
     }
     mutableStatus.value = SmartStatus(
       active = true,
-      profile = state.profile,
+      profile = state.tune?.profile,
       reason = state.reason,
       foreground = foreground,
       since = state.since,
-      usageAccess = !settings.hasAppRules || usage.hasAccess(),
+      usageAccess = usageAccess,
     )
     // Watch the foreground app closely only while it can matter.
-    val poll = if (reading.screenOn && settings.hasAppRules) FOREGROUND_POLL_MS else null
+    val poll = if (watching) FOREGROUND_POLL_MS else null
     return listOfNotNull(next, poll).minOrNull()
   }
 
   /** Called when the monitor stops: nothing will watch the rules any more. */
   suspend fun release() {
+    if (ledger.current().refreshLeft) resetRefresh()
     restoreBase(selection.current().profile)
     mutableStatus.value = SmartStatus()
   }
@@ -132,6 +140,12 @@ class SmartSwitching @Inject constructor(
     if (chosen == null || ledger.current().profile == null) return
     val shell = access.current(requireRoot = true) ?: return
     if (!engine.run(shell, EngineCommand.Apply(chosen), confirm = false).ok) retryAt = SystemClock.elapsedRealtime() + RETRY_MS
+  }
+
+  private suspend fun resetRefresh() {
+    val shell = access.current(requireRoot = true) ?: return
+    if (engine.run(shell, EngineCommand.AppRefreshReset).ok) ledger.update { it.undone(EngineCommand.AppRefreshReset) }
+    else retryAt = SystemClock.elapsedRealtime() + RETRY_MS
   }
 
   private companion object {

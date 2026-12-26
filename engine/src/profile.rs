@@ -80,6 +80,8 @@ pub fn apply(e: &mut Engine, mode: Mode) -> bool {
         e.flush();
     }
     actions::apply_features(e);
+    let hz = limit(e, "APP_FPS").and_then(|hz| hz.try_into().ok());
+    actions::app_fps(e, hz);
     e.print_summary();
     e.note(&format!("notify: Applied : {}", mode.name()));
     true

@@ -12,6 +12,7 @@ import com.c0d3h01.androidtweaker.domain.engine.EngineResult
 import com.c0d3h01.androidtweaker.domain.engine.EngineScript
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileGroup
+import com.c0d3h01.androidtweaker.domain.tuning.Tune
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -94,7 +95,8 @@ class TweakEngine @Inject constructor(
 
   private suspend fun execute(shell: Shell, command: EngineCommand, fromBoot: Boolean, confirm: Boolean): EngineResult {
     val now = System.currentTimeMillis()
-    val profile = (command as? EngineCommand.Apply)?.profile
+    val tune = (command as? EngineCommand.Apply)?.tune
+    val profile = tune?.profile
     if (fromBoot && (profile == null || !selection.current().canReapply(profile.code))) {
       return EngineResult.failure("Boot reapply disabled or profile changed", now, EngineResult.EXIT_BOOT_REFUSED)
     }
@@ -105,7 +107,7 @@ class TweakEngine @Inject constructor(
     val stamp = files.stamp()
     val features = tuning.current().conf()
     val profileSettings = profile?.let { overrides.current()[it] }
-    val profileConf = profileSettings?.conf()
+    val profileConf = profileSettings?.copy(cpuCeiling = tune.cpuCeiling ?: profileSettings.cpuCeiling)?.conf(tune.refreshHz)
     val staged = shell.mode == AccessMode.SHIZUKU
     val script = if (staged) {
       stagedScript(command, profile, features, profileConf, stamp)
@@ -125,13 +127,13 @@ class TweakEngine @Inject constructor(
       return EngineResult.failure("Automatic tuning paused after interrupted boot apply", now, EngineResult.EXIT_BOOT_REFUSED)
     }
     val temporary = !confirm && !fromBoot
-    if (profile != null && temporary) ledger.update { it.applying(profile) }
+    if (tune != null && temporary) ledger.update { it.applying(tune) }
     val raw = shell.runner.run(if (command.requiresRoot) EngineScript.requireRoot(script) else script, timeoutFor(command))
     val parsed = EngineScript.parse(raw)
     val result = EngineResult(parsed.exitCode == 0, parsed.exitCode, parsed.output, now)
-    if (profile != null && result.ok) {
-      val own = !temporary || profile == selection.current().profile
-      ledger.update { it.applied(profile, own, setsSaver = profileSettings?.has(ProfileGroup.SYSTEM) == true) }
+    if (tune != null && result.ok) {
+      val own = !temporary || tune == selection.current().profile?.let { Tune(it) }
+      ledger.update { it.applied(tune, own, setsSaver = profileSettings?.has(ProfileGroup.SYSTEM) == true) }
     }
     if (fromBoot && result.ok && result.report?.failed == 0) {
       selection.update { it.copy(bootApplyPending = false) }
@@ -165,6 +167,6 @@ class TweakEngine @Inject constructor(
 
   companion object {
     /** Bump when the engine changes. Settings and diagnostics show it. */
-    const val ENGINE_VERSION = "17"
+    const val ENGINE_VERSION = "18"
   }
 }

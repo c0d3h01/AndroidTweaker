@@ -2,10 +2,18 @@ package com.c0d3h01.androidtweaker.domain.engine
 
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.Resolution
+import com.c0d3h01.androidtweaker.domain.tuning.Tune
 
 /** Every engine invocation the app makes, typed instead of free-form strings. */
 sealed class EngineCommand(val args: String) {
-  data class Apply(val profile: Profile) : EngineCommand("apply ${profile.commandKey}")
+  /** The rate and the CPU limit come from an app rule and reach the engine in the profile's conf file. */
+  data class Apply(val profile: Profile, val refreshHz: Int = 0, val cpuCeiling: Int? = null) : EngineCommand("apply ${profile.commandKey}") {
+    constructor(tune: Tune) : this(tune.profile, tune.refreshHz, tune.cpuCeiling)
+
+    val tune: Tune get() = Tune(profile, refreshHz, cpuCeiling)
+  }
+  /** Puts the user's refresh rate back after an app rule. */
+  data object AppRefreshReset : EngineCommand("app-fps-reset")
   data object Feature : EngineCommand("feature")
   data object Charge : EngineCommand("charge")
   data object ChargeReset : EngineCommand("charge reset")
@@ -31,7 +39,7 @@ sealed class EngineCommand(val args: String) {
   /** Root-only work; Shizuku (ADB) sessions are refused before the shell runs. */
   val requiresRoot: Boolean
     get() = when (this) {
-      is Apply, Charge, ChargeReset, Misc -> true
+      is Apply, AppRefreshReset, Charge, ChargeReset, Misc -> true
       is Clean -> target.requiresRoot
       else -> false
     }

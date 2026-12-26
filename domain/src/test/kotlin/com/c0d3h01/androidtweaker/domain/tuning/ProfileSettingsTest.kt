@@ -42,7 +42,9 @@ class ProfileSettingsTest {
 
   @Test
   fun everyLineIsAPlainAssignment() {
-    val conf = ProfileSettings(cpuCeiling = 75, gpuCeiling = 60, swappiness = 60, readAheadKb = 256).conf()
+    val conf = ProfileSettings(cpuCeiling = 75, gpuCeiling = 60, swappiness = 60, readAheadKb = 256).conf(refreshHz = 120)
+    assertTrue(conf.contains("APP_FPS=120\n"))
+    assertFalse(ProfileSettings().conf().contains("APP_FPS"))
     val line = Regex("""#.*|[A-Z0-9_]+=("[a-z ]*"|[0-9]+)""")
     conf.lineSequence().filter { it.isNotEmpty() }.forEach { assertTrue(it, line.matches(it)) }
   }

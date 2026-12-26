@@ -39,10 +39,9 @@ class UsageReader @Inject constructor(@param:ApplicationContext private val cont
 
   /**
    * The app on screen, from usage events. Reads only events since the last
-   * call, so polling every few seconds stays cheap; null without Usage access.
+   * call, so polling every few seconds stays cheap. Needs [hasAccess].
    */
   fun foreground(): String? {
-    if (!hasAccess()) return null
     val manager = context.getSystemService(UsageStatsManager::class.java) ?: return null
     val now = System.currentTimeMillis()
     val reset = scannedTo == 0L || now < scannedTo || now - scannedTo > FOREGROUND_LOOKBACK_MS

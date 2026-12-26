@@ -97,6 +97,8 @@ class BatteryMonitorService : Service() {
   private var lastPublishedAt = 0L
   private var published: Pair<BatteryReading, Int>? = null
   private var automationRetryAt = 0L
+  /** When Smart switching wants to look again, on the clock that counts sleep. */
+  private var smartAt: Long? = null
   private var lastAnomalyAt = 0L
 
   override fun onCreate() {
@@ -146,20 +148,32 @@ class BatteryMonitorService : Service() {
   private suspend fun loop() {
     // Charging and screen-off automation need the shell after a reboot too.
     runCatching { access.restore() }
-    var nextDelay: Long? = null
+    var fullAt: Long? = null
     var retryDelay = 0L
     while (scope.isActive) {
-      val timeout = nextDelay
-      if (timeout == null) changes.receive() else withTimeoutOrNull(timeout) { changes.receive() }
-      delay(EVENT_BATCH_MS)
-      changes.tryReceive()
+      val wakeAt = listOfNotNull(fullAt, smartAt).minOrNull()
+      val changed = if (wakeAt == null) changes.receive().let { true }
+        else withTimeoutOrNull((wakeAt - SystemClock.elapsedRealtime()).coerceAtLeast(1L)) { changes.receive() } != null
+      if (changed) {
+        delay(EVENT_BATCH_MS)
+        changes.tryReceive()
+      }
       try {
+        // Watching the app on screen needs none of the sensors, history or notifications.
+        val reading = lastReading
+        val now = SystemClock.elapsedRealtime()
+        if (!changed && reading != null && fullAt.let { it == null || now < it }) {
+          smartAt = null
+          automate { runSmart(reading) }
+          continue
+        }
         val settings = settingsStore.current()
         if (!settings.monitorEnabled) {
           shutDown()
           return
         }
-        nextDelay = tick(settings)
+        smartAt = null
+        fullAt = tick(settings)?.let { SystemClock.elapsedRealtime() + it }
         retryDelay = 0L
       } catch (cancelled: CancellationException) {
         throw cancelled
@@ -207,23 +221,33 @@ class BatteryMonitorService : Service() {
     )
     publish(reading, settings, next, now)
 
-    var smartNext: Long? = null
-    if (elapsed >= automationRetryAt) {
-      try {
-        // Reconnect a granted root session that ended, but only when automation needs it.
-        val smartOn = autoProfiles.current().enabled
-        if (features.charging.active || features.screenAutomation || charging.ownsHold() || smartOn || ledger.current().pending) access.restore()
-        charging.tick(reading, previous, features)
-        screenOff.tick(reading, previous, features)
-        smartNext = smart.tick(reading)
-      } catch (cancelled: CancellationException) {
-        throw cancelled
-      } catch (failure: Exception) {
-        Log.w(TAG, "Optional battery automation failed", failure)
-        automationRetryAt = elapsed + 60_000L
-      }
+    automate {
+      // Reconnect a granted root session that ended, but only when automation needs it.
+      val smartOn = autoProfiles.current().enabled
+      if (features.charging.active || features.screenAutomation || charging.ownsHold() || smartOn || ledger.current().pending) access.restore()
+      charging.tick(reading, previous, features)
+      screenOff.tick(reading, previous, features)
+      runSmart(reading)
     }
-    return listOfNotNull(next, smartNext).minOrNull()
+    return next
+  }
+
+  private suspend fun runSmart(reading: BatteryReading) {
+    smartAt = smart.tick(reading)?.let { SystemClock.elapsedRealtime() + it }
+  }
+
+  /** A failure here pauses the automation for a minute, never the monitor. */
+  private suspend fun automate(work: suspend () -> Unit) {
+    if (SystemClock.elapsedRealtime() < automationRetryAt) return
+    try {
+      work()
+    } catch (cancelled: CancellationException) {
+      throw cancelled
+    } catch (failure: Exception) {
+      Log.w(TAG, "Optional battery automation failed", failure)
+      automationRetryAt = SystemClock.elapsedRealtime() + 60_000L
+      smartAt = automationRetryAt
+    }
   }
 
   private suspend fun reports(reading: BatteryReading, settings: BatterySettings, now: Long) {

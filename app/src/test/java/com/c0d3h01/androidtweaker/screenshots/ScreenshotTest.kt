@@ -123,6 +123,13 @@ class ScreenshotTest {
 
   @Test fun tuneFeatures() = shoot("06-tune-features", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 1, NoTune) }
   @Test fun tuneAuto() = shoot("06b-tune-auto", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 2, NoTune) }
+  @Test fun appRules() = shoot("06c-app-rules") {
+    androidx.compose.material3.Surface {
+      androidx.compose.foundation.layout.Column {
+        com.c0d3h01.androidtweaker.feature.tune.AppRulesContent(Fixtures.tune.auto.apps, Fixtures.apps, { null }, { _, _ -> }, initiallyOpen = "com.game.one")
+      }
+    }
+  }
 
   @Test fun device() = shoot("07-device", top = TopLevel.HOME) { DeviceContent(Fixtures.device, {}) {} }
 

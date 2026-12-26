@@ -188,6 +188,28 @@ class StateRecoveryTest {
   }
 
   @Test
+  fun aRebootLeavesTheRefreshRateOfAnAppRuleToUndo() = runBlocking<Unit> {
+    val shell = Shell(AccessMode.ROOT, runner)
+    Process().engine.run(shell, EngineCommand.Apply(Profile.PERFORMANCE, refreshHz = 120), confirm = false)
+    Settings.Global.putInt(context.contentResolver, Settings.Global.BOOT_COUNT, 9)
+    taken()
+    Process().settle(unplugged)
+    assertEquals(listOf("app-fps-reset"), taken())
+  }
+
+  @Test
+  fun aRuleReachesTheEngineAndTheNextApplyDropsIt() = runBlocking<Unit> {
+    val engine = Process().engine
+    val conf = java.io.File(context.filesDir, "tweaker/custom/balanced.conf")
+    engine.run(Shell(AccessMode.ROOT, runner), EngineCommand.Apply(Profile.BALANCED, refreshHz = 120, cpuCeiling = 60), confirm = false)
+    assertEquals(120, changes.updateData { it }.tune?.refreshHz)
+    assertEquals(listOf("CPU_CEILING_PCT=60", "APP_FPS=120"), conf.readLines().takeLast(2))
+    engine.run(Shell(AccessMode.ROOT, runner), EngineCommand.Apply(Profile.BALANCED), confirm = false)
+    assertNull(changes.updateData { it }.tune)
+    assertEquals(false, conf.readText().contains("APP_FPS"))
+  }
+
+  @Test
   fun saversEndWithTheNextScreenOnInANewProcess() = runBlocking<Unit> {
     tuning.updateData { TuningSettings(autoPowerSave = true) }
     Process().screenOff.tick(dark, unplugged, tuning.updateData { it })

@@ -1,6 +1,7 @@
 package com.c0d3h01.androidtweaker.core.di
 
 import android.content.Context
+import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.room.Room
 import com.c0d3h01.androidtweaker.core.common.ApplicationScope
@@ -105,6 +106,11 @@ object DataModule {
   @Provides @Singleton
   fun autoProfiles(@ApplicationContext context: Context): DataStore<AutoProfileSettings> = jsonStore(
     context, "automation", AutoProfileSettings.serializer(), AutoProfileSettings(), storeScope(),
+    listOf(object : DataMigration<AutoProfileSettings> {
+      override suspend fun shouldMigrate(currentData: AutoProfileSettings) = currentData.hasLegacyApps
+      override suspend fun migrate(currentData: AutoProfileSettings) = currentData.sanitized()
+      override suspend fun cleanUp() = Unit
+    }),
   )
 
   @Provides @Singleton

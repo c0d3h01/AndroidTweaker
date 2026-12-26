@@ -4,10 +4,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoMode
-import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.QueryStats
-import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,7 +41,7 @@ private data class NightWindow(val start: Int, val end: Int) {
 private val NIGHT_WINDOWS = listOf(NightWindow(22 * 60, 7 * 60), NightWindow(23 * 60, 7 * 60), NightWindow(0, 8 * 60))
 
 @Composable
-internal fun AutoPanel(state: TuneUiState, onPick: (PickerKind) -> Unit, model: TuneActions) {
+internal fun AutoPanel(state: TuneUiState, onAppRules: () -> Unit, model: TuneActions) {
   val auto = state.auto
   val resources = LocalResources.current
   val base = state.selection.profile
@@ -87,9 +86,10 @@ internal fun AutoPanel(state: TuneUiState, onPick: (PickerKind) -> Unit, model: 
       ChoiceChips(AutoProfileSettings.LOW_BATTERY_OPTIONS, auto.lowBattery, { if (it == 0) resources.getString(R.string.off) else "$it%" }, { v -> set { it.copy(lowBattery = v) } }, enabled = rulesEnabled)
     }
     RowDivider()
-    NavRow(stringResource(R.string.auto_battery_apps), value = pluralApps(auto.batteryApps.size), icon = Icons.Rounded.BatterySaver, enabled = rulesEnabled) { onPick(PickerKind.AUTO_BATTERY) }
-    RowDivider()
-    NavRow(stringResource(R.string.auto_perf_apps), value = pluralApps(auto.performanceApps.size), icon = Icons.Rounded.SportsEsports, enabled = rulesEnabled) { onPick(PickerKind.AUTO_PERFORMANCE) }
+    NavRow(
+      stringResource(R.string.auto_apps), description = stringResource(R.string.auto_apps_desc), value = pluralApps(auto.apps.size),
+      icon = Icons.Rounded.Apps, enabled = rulesEnabled, onClick = onAppRules,
+    )
     RowDivider()
     ChipRow(stringResource(R.string.auto_night), stringResource(R.string.auto_night_desc)) {
       val current = if (auto.night) NIGHT_WINDOWS.firstOrNull { it.start == auto.nightStart && it.end == auto.nightEnd } ?: NightWindow(auto.nightStart, auto.nightEnd) else null

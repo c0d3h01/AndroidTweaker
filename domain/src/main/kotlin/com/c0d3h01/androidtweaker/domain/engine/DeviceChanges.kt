@@ -1,6 +1,7 @@
 package com.c0d3h01.androidtweaker.domain.engine
 
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
+import com.c0d3h01.androidtweaker.domain.tuning.Tune
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
 import kotlinx.serialization.Serializable
 
@@ -16,6 +17,9 @@ data class DeviceChanges(
   val profileCode: Int = -1,
   /** True while that profile may be only partly applied. */
   val profileUnfinished: Boolean = false,
+  /** The refresh rate and CPU limit that an app rule added to it. */
+  val appRefreshHz: Int = 0,
+  val appCpuCeiling: Int? = null,
   val dozeForced: Boolean = false,
   val powerSaver: Boolean = false,
   val dataSaver: Boolean = false,
@@ -23,27 +27,39 @@ data class DeviceChanges(
   val featuresBefore: TuningSettings? = null,
 ) {
   val profile: Profile? get() = Profile.fromCode(profileCode)
+  val tune: Tune? get() = profile?.let { Tune(it, appRefreshHz, appCpuCeiling) }
+
+  /** A reboot reset the profile, but Android kept the app rule's refresh rate. */
+  val refreshLeft: Boolean get() = profile == null && appRefreshHz != 0
   val screenOff: Boolean get() = dozeForced || powerSaver || dataSaver
 
   /** Something is left that only the monitor undoes. */
-  val pending: Boolean get() = screenOff || profile != null
+  val pending: Boolean get() = screenOff || profile != null || refreshLeft
 
-  /** A reboot resets profiles and forced idle; Android keeps the two savers. */
+  /** A reboot resets profiles and forced idle; Android keeps the two savers and the refresh rate. */
   fun inBoot(current: Int): DeviceChanges =
     if (current == boot) this
-    else copy(boot = current, profileCode = -1, profileUnfinished = false, dozeForced = false)
+    else copy(boot = current, profileCode = -1, profileUnfinished = false, appCpuCeiling = null, dozeForced = false)
 
-  fun applying(temporary: Profile): DeviceChanges = copy(profileCode = temporary.code, profileUnfinished = true)
+  fun applying(temporary: Tune): DeviceChanges = copy(
+    profileCode = temporary.profile.code,
+    profileUnfinished = true,
+    appRefreshHz = temporary.refreshHz,
+    appCpuCeiling = temporary.cpuCeiling,
+  )
 
   /** [setsSaver]: the profile chose the Battery Saver state, so it is no longer ours to undo. */
-  fun applied(profile: Profile, own: Boolean, setsSaver: Boolean): DeviceChanges = copy(
-    profileCode = if (own) -1 else profile.code,
+  fun applied(tune: Tune, own: Boolean, setsSaver: Boolean): DeviceChanges = copy(
+    profileCode = if (own) -1 else tune.profile.code,
     profileUnfinished = false,
+    appRefreshHz = if (own) 0 else tune.refreshHz,
+    appCpuCeiling = if (own) null else tune.cpuCeiling,
     powerSaver = powerSaver && !setsSaver,
   )
 
   fun undone(command: EngineCommand): DeviceChanges = when (command) {
     EngineCommand.DozeUnforce -> copy(dozeForced = false)
+    EngineCommand.AppRefreshReset -> copy(appRefreshHz = 0)
     EngineCommand.PowerSave(false) -> copy(powerSaver = false)
     EngineCommand.DataSaver(false) -> copy(dataSaver = false)
     else -> this

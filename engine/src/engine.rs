@@ -36,6 +36,8 @@ pub struct Engine {
     pub trace: Option<Vec<String>>,
     /// In tests: the system properties.
     pub properties: HashMap<String, String>,
+    /// In tests: Android's settings.
+    pub settings: HashMap<String, String>,
 }
 
 #[derive(Default, Debug, PartialEq)]
