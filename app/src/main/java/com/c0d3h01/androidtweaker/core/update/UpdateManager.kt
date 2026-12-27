@@ -144,9 +144,9 @@ class UpdateManager @Inject constructor(
             mutableState.value = UpdateState.Downloading(info, p)
           }
           val expected = info.sha256 ?: info.checksumAsset?.let { UpdatePolicy.parseChecksum(client.text(it.url)) }
-          if (expected != null && expected != actual) {
+          if (expected != actual) {
             target.delete()
-            throw VerificationFailure(UpdateError.CHECKSUM, "SHA-256 mismatch")
+            throw VerificationFailure(UpdateError.CHECKSUM, if (expected == null) "SHA-256 unavailable" else "SHA-256 mismatch")
           }
           verifier.check(target, info.apk.versionCode)?.let { problem ->
             target.delete()
