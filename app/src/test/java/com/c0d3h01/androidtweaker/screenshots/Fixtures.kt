@@ -123,6 +123,7 @@ object Fixtures {
 
   val tune = TuneUiState(
     mode = AccessMode.ROOT,
+    governors = listOf("walt", "schedutil"),
     reading = reading,
     thermal = snapshot.thermal,
     selection = selection,

@@ -18,18 +18,21 @@ Android 8.0+ · phones, tablets and foldables · open source, no ads, no trackin
 
 ## Features
 
-- **Battery stats.** Live power and temperature, a health estimate, and history you can export.
+- **Battery stats.** Live power and temperature, a health estimate, and history you can export. The notification keeps the main readings in view.
 - **Alerts.** Alarms for full, low, a target level, hot and cold, plus charge and weekly reports.
-- **Profiles** (root). Battery, Balanced, Performance or Gaming, fitted to your phone's CPU and reapplied after a restart.
+- **Profiles** (root). Battery, Balanced, Performance or Gaming, fitted to your phone's CPU and reapplied after a restart. Adjust each one: CPU governor, CPU and GPU limits, swappiness and more.
 - **Charging care** (root). Charge limit, charging bypass and a temperature fuse.
 - **Smart switching** (root). Changes the profile by app, battery level, temperature, time or charging.
+- **More controls** (Shizuku or root). Doze, display, network, game modes, app removal, cleanup, and how early Android closes background apps.
 
 <details>
 <summary><b>More screenshots</b></summary>
 
 <p align="center">
-  <img src="docs/screenshots/battery.png" alt="Battery: live level, power, temperature, current and voltage" width="240" />
-  <img src="docs/screenshots/live-monitor.png" alt="Live monitor: CPU speed, usage and history" width="240" />
+  <img src="docs/screenshots/tune-profiles.png" alt="Profiles: speed ranges, CPU governor and limits of the Performance profile" width="200" />
+  <img src="docs/screenshots/tune-features.png" alt="Features: eight pages, each with a summary of what is on" width="200" />
+  <img src="docs/screenshots/battery.png" alt="Battery: live level, power, temperature, current and voltage" width="200" />
+  <img src="docs/screenshots/live-monitor.png" alt="Live monitor: CPU speed, usage and history" width="200" />
 </p>
 
 </details>
@@ -40,8 +43,8 @@ Android 8.0+ · phones, tablets and foldables · open source, no ads, no trackin
 | --- | :---: | :---: | :---: |
 | Live battery stats, health, alarms, history, widget and Quick Settings tile | ✓ | ✓ | ✓ |
 | Device overview and live CPU, GPU, thermal and memory monitor | ✓ | ✓ | ✓ |
-| Doze, network, display, per-app game modes, bloat removal | | ✓ | ✓ |
-| Battery, Balanced, Performance and Gaming profiles, Smart switching, reapply on boot | | | ✓ |
+| Doze, network, display, app modes, app removal, cleanup, background app limits | | ✓ | ✓ |
+| Battery, Balanced, Performance and Gaming profiles, CPU governor, Smart switching, reapply on boot | | | ✓ |
 | Charge limit, charging bypass, temperature fuse, thermal control | | | ✓ |
 
 [Tweaks explained](docs/TWEAKS.md) covers what each tweak changes and its trade-off. In the app, **Settings → Quick guide** walks through the screens.
@@ -76,7 +79,7 @@ sequenceDiagram
     participant Kernel
     You->>App: Tap Apply
     Note over App: Asks for root if it isn't connected
-    App->>Engine: Profile and your own limits
+    App->>Engine: Profile, your governor and limits
     Engine->>Kernel: Detect CPU clusters and GPU
     loop Each setting in the groups you left on
         Engine->>Kernel: Read the current value

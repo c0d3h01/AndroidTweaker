@@ -55,14 +55,14 @@ class ProfilesTest : UiTest() {
   }
 
   @Test fun aGovernorOfThisPhoneCanBePicked() {
-    show { TuneContent(Fixtures.tune.copy(governors = listOf("walt", "schedutil")), 0, tune) {} }
+    profiles()
     compose.onNodeWithText("CPU governor").performScrollTo().performClick()
     compose.onNodeWithText("schedutil").performClick()
     assertEquals("schedutil", tune.profile.governor)
   }
 
   @Test fun withoutAListOfGovernorsThereIsNothingToPick() {
-    profiles()
+    show { TuneContent(Fixtures.tune.copy(governors = emptyList()), 0, tune) {} }
     compose.onNodeWithText("CPU governor").assertIsNotEnabled()
   }
 

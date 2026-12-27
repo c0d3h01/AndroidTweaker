@@ -2,8 +2,13 @@
 
 All notable changes to AndroidTweaker. Versions follow [semantic versioning](https://semver.org).
 
-## [3.6.0] — 2026-12-26
+## [3.6.0] — 2026-12-28
 
+Includes the fixes of 3.5.2, which had no release of its own.
+
+- New Gaming profile: holds the CPU, GPU, memory bus and storage at full speed and stops the vendor's heat limits, even when the phone gets hot. Applying another profile releases it.
+- A switch under Features → Heat can lock MediaTek GPUs at full speed while Gaming runs. It is off by default, because some phones then ignore heat and battery limits.
+- Trim storage under Features → Maintenance tells the storage which space is free, which can keep it fast.
 - Each profile can have its own CPU governor, from the ones your phone offers. Default goes back to the phone's own.
 - Maintenance → When memory runs low: keep more apps open, or free memory sooner for games. Works on Android 12L and newer with Shizuku or root, on phones that support it.
 - The live battery notification shows time left, power and temperature while closed; newer Android versions hid them behind its progress bar. Open it for more: current, voltage, charge in the battery, cycles, drain with the screen on and off, and what happened since the monitor started or the charger changed. Values your phone hides are left out.
@@ -58,9 +63,6 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 - A setting that your kernel doesn't accept counts as not supported instead of failed.
 - The charge limit, bypass and temperature fuse can use the charging controls of more phones, from Google, Xiaomi, OnePlus, Oppo, Huawei, LG, Asus and Nubia, and of phones with MediaTek chips.
 - Double-tap to wake is a switch under Features → Display. Before, every profile turned it on.
-- New Gaming profile: holds the CPU, GPU, memory bus and storage at full speed and stops the vendor's heat limits, even when the phone gets hot. Applying another profile releases it.
-- Trim storage under Features → Maintenance tells the storage which space is free, which can keep it fast.
-- A switch under Features → Heat can lock MediaTek GPUs at full speed while Gaming runs. It is off by default, because some phones then ignore heat and battery limits.
 - Performance no longer moves all work to the big cores, keeps more files in memory and starts the app on screen on idle cores first.
 
 ## [3.5.2] — 2026-12-26
