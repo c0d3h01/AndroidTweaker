@@ -74,7 +74,7 @@ An app rule can set a profile, a refresh rate and a CPU limit for one app. It st
 ## Safety
 
 - Before changing a setting, the engine records its original value for the current boot. A restart clears runtime tweaks.
-- **Reapply on boot** can be turned off. If a boot apply doesn't finish, automatic tuning pauses until a clean manual apply.
+- **Reapply on boot** can be turned off. If a boot apply doesn't finish, automatic tuning pauses until you apply a profile yourself.
 - Disabling thermal limits or bypassing charging can heat your phone. Keep the temperature fuse on.
 - Display overrides persist across reboots. Reset them before uninstalling.
 - Every write is logged in **Settings → Logs**.
