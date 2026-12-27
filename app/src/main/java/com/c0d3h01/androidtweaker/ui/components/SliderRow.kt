@@ -51,7 +51,7 @@ fun SliderRow(
   // Follow the stored value, except while the user is dragging.
   LaunchedEffect(state, value) { if (!dragging) state.value = toFraction(value) }
   val shown = toInt(state.value)
-  Column(modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+  Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
       Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
       RollingText(format(shown), Readout.small, color = MaterialTheme.colorScheme.primary)

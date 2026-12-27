@@ -188,6 +188,39 @@ class ScreenshotTest {
     shoot("10-small-home", top = TopLevel.HOME) { HomeContent(Fixtures.home, {}, NoHome) }
   }
 
+  /** The pages with the tightest layouts, on one kind of phone or theme. */
+  private fun variants(name: String, dark: Boolean) {
+    val heat = com.c0d3h01.androidtweaker.feature.tune.FeatureCategory.HEAT
+    val pages = listOf<Pair<String, @Composable () -> Unit>>(
+      "home" to { HomeContent(Fixtures.home, {}, NoHome) },
+      "profiles" to { TuneContent(Fixtures.tune, 0, NoTune) {} },
+      "features" to { TuneContent(Fixtures.tune, 1, NoTune) {} },
+      "heat" to { com.c0d3h01.androidtweaker.feature.tune.FeatureContent(heat, Fixtures.tune, Fixtures.apps, NoTune, {}, {}) },
+    )
+    var page by mutableStateOf(pages.first())
+    compose.setContent {
+      AppTheme(AppSettings(theme = if (dark) ThemeMode.DARK else ThemeMode.LIGHT, dynamicColor = false)) {
+        AppNavigation(TopLevel.TUNE, onSelect = {}) { androidx.compose.runtime.key(page.first) { page.second() } }
+      }
+    }
+    pages.forEach {
+      page = it
+      compose.mainClock.advanceTimeBy(3_000)
+      compose.onRoot().captureRoboImage("build/outputs/roborazzi/variants/$name-${it.first}.png")
+    }
+  }
+
+  @Test fun lightVariants() = variants("light", dark = false)
+
+  @Test @Config(qualifiers = "w320dp-h1600dp-xhdpi")
+  fun smallVariants() {
+    RuntimeEnvironment.setFontScale(1.3f)
+    variants("small", dark = true)
+  }
+
+  @Test @Config(qualifiers = "w900dp-h1400dp-xhdpi")
+  fun tabletVariants() = variants("tablet", dark = true)
+
   // Tablet: navigation rail, four-column tiles, width-capped content.
   @Test @Config(qualifiers = "w900dp-h1400dp-xhdpi")
   fun tabletBattery() = shoot("11-tablet-battery", top = TopLevel.BATTERY) { BatteryContent(Fixtures.battery, {}, NoBattery) }
