@@ -29,6 +29,22 @@ class RootProcessTest {
   }
 
   @Test
+  fun aRefusedSeparateSessionLeavesTheFirstOneOpen() {
+    val once = Files.createTempDirectory("once").toFile()
+    try {
+      RootProcess(listOf("sh", "-c", "mkdir '$once/used' || exit 1; exec sh")).use { first ->
+        assertEquals("ok", first.run("echo ok").trim())
+        (first.separate() as RootProcess).use { second ->
+          assertThrows(IllegalStateException::class.java) { second.run("echo no") }
+        }
+        assertEquals("ok", first.run("echo ok").trim())
+      }
+    } finally {
+      once.deleteRecursively()
+    }
+  }
+
+  @Test
   fun interruptedCommandIsNeverReplayed() {
     val journal = Files.createTempFile("shell-replay", ".log").toFile()
     try {

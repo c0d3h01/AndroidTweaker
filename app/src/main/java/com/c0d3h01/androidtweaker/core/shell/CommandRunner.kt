@@ -11,6 +11,9 @@ fun interface CommandRunner {
 
   /** For readings that can be skipped: null instead of waiting behind another command. */
   fun runIfFree(cmd: String): String? = run(cmd)
+
+  /** A runner whose slow work doesn't hold up this one. The caller closes it if it is a new session. */
+  fun separate(): CommandRunner = this
 }
 
 /** Validate the backend UID before accepting a privileged session. */
