@@ -17,9 +17,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
+import androidx.compose.material3.ShortNavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailItem
+import androidx.compose.material3.WideNavigationRailItemDefaults
 import androidx.compose.material3.WideNavigationRailValue
 import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
@@ -30,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -44,18 +45,14 @@ import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.ui.components.BarEdge
 import com.c0d3h01.androidtweaker.ui.components.LocalBarBackdrop
 import com.c0d3h01.androidtweaker.ui.components.LocalDockClearance
-import com.c0d3h01.androidtweaker.ui.components.Silhouette
 import com.c0d3h01.androidtweaker.ui.components.glassBar
 import com.c0d3h01.androidtweaker.ui.components.rememberHaptic
-import com.c0d3h01.androidtweaker.ui.components.rememberPolygonShape
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.rememberHazeState
 
 /**
- * Adaptive navigation. Phones get a Material 3 Expressive short navigation bar
- * with pill indicators, drawn as glass over the content. From 600 dp the app
- * switches to a navigation rail, which expands to show labels beside the icons
- * from 840 dp.
+ * Adaptive navigation: a short navigation bar on phones, drawn as glass over the
+ * content; a navigation rail from 600 dp, with labels beside the icons from 840 dp.
  */
 @Composable
 internal fun AppNavigation(
@@ -112,6 +109,9 @@ private fun NavigationBar(selection: TopLevel?, onSelect: (TopLevel) -> Unit, ha
         val active = selection == destination
         ShortNavigationBarItem(
           selected = active,
+          colors = ShortNavigationBarItemDefaults.colors(
+            selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColorTopIconPosition = MaterialTheme.colorScheme.primary, selectedIndicatorColor = Color.Transparent,
+          ),
           onClick = {
             if (!active) haptic(HapticFeedbackType.SegmentTick)
             onSelect(destination)
@@ -146,8 +146,7 @@ private fun RailLayout(
       header = {
         Image(
           painterResource(R.drawable.ic_launcher_foreground), null,
-          Modifier.padding(start = 20.dp, top = 8.dp, bottom = 16.dp).size(48.dp)
-            .clip(rememberPolygonShape(Silhouette.Cookie)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+          Modifier.padding(start = 20.dp, top = 8.dp, bottom = 16.dp).size(48.dp),
         )
       },
     ) {
@@ -162,6 +161,9 @@ private fun RailLayout(
           icon = { Icon(if (active) destination.selectedIcon else destination.icon, null) },
           label = { Text(stringResource(destination.label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
           railExpanded = expanded,
+          colors = WideNavigationRailItemDefaults.colors(
+            selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColorTopIconPosition = MaterialTheme.colorScheme.primary, selectedTextColorStartIconPosition = MaterialTheme.colorScheme.primary, selectedIndicatorColor = Color.Transparent,
+          ),
         )
       }
     }

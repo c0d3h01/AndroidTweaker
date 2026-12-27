@@ -25,7 +25,6 @@ import com.c0d3h01.androidtweaker.ui.components.ShapedIcon
 import com.c0d3h01.androidtweaker.ui.components.Silhouette
 import com.c0d3h01.androidtweaker.ui.components.rememberMorphShape
 import com.c0d3h01.androidtweaker.ui.components.rememberPolygonShape
-import com.c0d3h01.androidtweaker.ui.theme.AppShape
 import com.c0d3h01.androidtweaker.ui.theme.LocalReduceMotion
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
@@ -110,7 +109,6 @@ fun HomeContent(state: HomeUiState, onOpen: (Route) -> Unit, model: HomeActions)
 
   ScreenScaffold(
     title = stringResource(R.string.app_name),
-    subtitle = state.snapshot?.device?.let { listOfNotNull(it.manufacturer, it.model).joinToString(" ") },
     actions = {
       Box(
         Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = showAccess),
@@ -214,7 +212,7 @@ private fun BatteryHero(state: HomeUiState, onClick: () -> Unit) {
   } else {
     null
   }
-  AppCard(onClick = onClick, container = colors.surfaceContainerHigh, shape = AppShape.hero, contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp)) {
+  AppCard(onClick = onClick, container = colors.surfaceContainerHigh, shape = MaterialTheme.shapes.large, contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
       Box(Modifier.size(132.dp), contentAlignment = Alignment.Center) {
         RingGauge(reading?.level?.div(100f), tint, size = 132.dp, stroke = 6.dp)

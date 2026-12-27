@@ -1,5 +1,14 @@
 package com.c0d3h01.androidtweaker.ui.components
 
+import com.c0d3h01.androidtweaker.ui.theme.LocalSignals
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -67,7 +76,7 @@ fun IconBadge(
   ShapedIcon(icon, modifier, shape = shape, container = tint.copy(alpha = 0.16f), content = tint, size = 40.dp, iconSize = 22.dp)
 }
 
-/** Full-row switch with title, description and optional badge; the whole row toggles. */
+/** Full-row switch with title and note; the whole row toggles. */
 @Composable
 fun SwitchRow(
   title: String,
@@ -77,89 +86,84 @@ fun SwitchRow(
   description: String? = null,
   icon: ImageVector? = null,
   enabled: Boolean = true,
-  badge: String? = null,
-  iconShape: RoundedPolygon = Silhouette.Cookie,
 ) {
   val haptic = rememberHaptic()
-  val fade by animateFloatAsState(if (enabled) 1f else 0.45f, Motion.effects(), label = "rowAlpha")
-  Row(
-    modifier
-      .fillMaxWidth()
-      .heightIn(min = 64.dp)
-      .toggleable(checked, enabled = enabled, role = Role.Switch) {
-        haptic(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
-        onChange(it)
-      }
-      .padding(horizontal = 20.dp, vertical = 12.dp)
-      .alpha(fade),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    if (icon != null && !compactWidth()) {
-      IconBadge(icon, shape = iconShape)
-      Spacer(Modifier.width(16.dp))
-    }
-    Column(Modifier.weight(1f)) {
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f, fill = false))
-        if (badge != null) {
-          Spacer(Modifier.width(8.dp))
-          StatusPill(badge, MaterialTheme.colorScheme.tertiary)
-        }
-      }
-      if (description != null) {
-        Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-      }
-    }
-    Spacer(Modifier.width(12.dp))
-    Switch(
-      checked = checked,
-      onCheckedChange = null,
-      enabled = enabled,
-      thumbContent = if (checked) {
-        { Icon(Icons.Rounded.Check, null, Modifier.size(SwitchDefaults.IconSize)) }
-      } else null,
-    )
-  }
+  OptionRow(
+    title, description, icon, enabled,
+    modifier.toggleable(checked, enabled = enabled, role = Role.Switch) {
+      haptic(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+      onChange(it)
+    },
+  ) { Switch(checked = checked, onCheckedChange = null, enabled = enabled) }
 }
 
-/** Navigational row with trailing value and chevron. */
+/** Opens something: a page, a sheet or a dialog. [accent] marks a [value] that differs from the default. */
 @Composable
 fun NavRow(
   title: String,
   modifier: Modifier = Modifier,
   description: String? = null,
   value: String? = null,
+  accent: Boolean = false,
   icon: ImageVector? = null,
   enabled: Boolean = true,
-  iconShape: RoundedPolygon = Silhouette.Cookie,
   onClick: () -> Unit,
 ) {
   val haptic = rememberHaptic()
-  Row(
-    modifier
-      .fillMaxWidth()
-      .heightIn(min = 60.dp)
-      .clickable(enabled = enabled, role = Role.Button) {
-        haptic(HapticFeedbackType.ContextClick)
-        onClick()
-      }
-      .padding(horizontal = 20.dp, vertical = 12.dp)
-      .alpha(if (enabled) 1f else 0.45f),
-    verticalAlignment = Alignment.CenterVertically,
+  OptionRow(
+    title, description, icon, enabled,
+    modifier.clickable(enabled = enabled, role = Role.Button) {
+      haptic(HapticFeedbackType.ContextClick)
+      onClick()
+    },
   ) {
-    if (icon != null && !compactWidth()) {
-      IconBadge(icon, shape = iconShape)
-      Spacer(Modifier.width(16.dp))
+    if (value != null) {
+      Text(
+        value, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 180.dp),
+        style = if (accent) MaterialTheme.typography.labelLargeEmphasized else MaterialTheme.typography.labelLarge,
+        color = if (accent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+      )
     }
+    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+  }
+}
+
+/** Does something at once, and shows that while it runs. */
+@Composable
+fun ActionRow(title: String, running: Boolean, enabled: Boolean = true, description: String? = null, onClick: () -> Unit) {
+  val haptic = rememberHaptic()
+  val ready = enabled && !running
+  OptionRow(
+    title, description, null, enabled || running,
+    Modifier.clickable(enabled = ready, role = Role.Button) {
+      haptic(HapticFeedbackType.ContextClick)
+      onClick()
+    },
+  ) { if (running) BusyIndicator() }
+}
+
+/** The one layout of every option: icon, title with a note, and what stands at its end. */
+@Composable
+private fun OptionRow(
+  title: String,
+  description: String?,
+  icon: ImageVector?,
+  enabled: Boolean,
+  modifier: Modifier,
+  end: @Composable RowScope.() -> Unit,
+) {
+  val fade by animateFloatAsState(if (enabled) 1f else 0.45f, Motion.effects(), label = "rowAlpha")
+  Row(
+    modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp).alpha(fade),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    if (icon != null) Icon(icon, null, Modifier.padding(end = 6.dp).size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     Column(Modifier.weight(1f)) {
       Text(title, style = MaterialTheme.typography.titleMedium)
-      if (description != null) Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+      if (description != null) Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    if (value != null) {
-      Text(value, style = MaterialTheme.typography.labelLargeEmphasized, color = MaterialTheme.colorScheme.primary, maxLines = 1)
-      Spacer(Modifier.width(4.dp))
-    }
-    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    end()
   }
 }
 
@@ -173,58 +177,62 @@ fun InfoRow(label: String, value: String, modifier: Modifier = Modifier, valueCo
   }
 }
 
-/** True inside a [RowGroup], where dividers become gaps between list segments. */
-internal val LocalSegmented = staticCompositionLocalOf { false }
-
-/**
- * Separates rows. Inside a [RowGroup] it opens a thin gap to the page so each row
- * reads as its own segment; elsewhere it is an inset hairline.
- */
+/** Hairline between two rows. */
 @Composable
-fun RowDivider() {
-  if (LocalSegmented.current) {
-    Spacer(Modifier.fillMaxWidth().height(3.dp).background(MaterialTheme.colorScheme.surface))
-  } else {
-    HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-  }
-}
+fun RowDivider() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
-/**
- * A segmented list: rows share one container with large outer corners and are
- * split by small gaps, the Material 3 Expressive list treatment.
- */
+/** Rows that belong together share one surface. */
 @Composable
 fun RowGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
   Column(
     modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
       .background(MaterialTheme.colorScheme.surfaceContainer)
-      .animateContentSize(Motion.size)
-      .padding(vertical = 4.dp),
-  ) {
-    CompositionLocalProvider(LocalSegmented provides true) { content() }
-  }
+      .animateContentSize(Motion.size),
+  ) { content() }
 }
 
-/** Small capsule label. */
+/** A short state in its color. */
 @Composable
 fun StatusPill(text: String, color: Color, modifier: Modifier = Modifier, dot: Boolean = false) {
-  Surface(shape = CircleShape, color = color.copy(alpha = 0.16f), modifier = modifier) {
-    Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-      if (dot) PulsingDot(color)
-      Text(text, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)
-    }
+  Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    if (dot) PulsingDot(color)
+    Text(text, style = MaterialTheme.typography.labelLarge, color = color)
   }
 }
 
-/** Section title above a group: emphasized and tinted so sections scan quickly. */
+/** Quiet title above a group. */
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, trailing: @Composable RowScope.() -> Unit = {}) {
   Row(
-    modifier.fillMaxWidth().heightIn(min = 44.dp).padding(start = 8.dp, end = 4.dp, top = 16.dp, bottom = 2.dp).semantics { heading() },
+    modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = 2.dp).semantics { heading() },
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    Text(title, style = MaterialTheme.typography.titleSmallEmphasized, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+    Text(title, style = MaterialTheme.typography.bodySmallEmphasized, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
     trailing()
+  }
+}
+
+/** The one action a [SectionHeader] can offer. */
+@Composable
+fun HeaderAction(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+  TextButton(onClick, enabled = enabled, contentPadding = PaddingValues(horizontal = 8.dp)) {
+    Text(text, style = MaterialTheme.typography.bodySmallEmphasized)
+  }
+}
+
+/** A risk that is in effect right now. */
+@Composable
+fun WarningNote(lead: String, body: String) {
+  val warn = LocalSignals.current.warn
+  Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Icon(Icons.Outlined.WarningAmber, null, Modifier.size(22.dp), tint = warn)
+    Text(
+      buildAnnotatedString {
+        withStyle(SpanStyle(color = warn, fontWeight = FontWeight.SemiBold)) { append(lead) }
+        append(" $body")
+      },
+      style = MaterialTheme.typography.bodyMedium,
+    )
   }
 }
 

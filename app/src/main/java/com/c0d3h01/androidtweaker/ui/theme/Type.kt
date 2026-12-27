@@ -22,7 +22,14 @@ val Mono = FontFamily(
   Font(R.font.jetbrains_mono_semibold, FontWeight.SemiBold),
 )
 
-private val base = Typography()
+private val base = Typography().let {
+  it.copy(
+    titleMedium = it.titleMedium.copy(fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = 0.sp),
+    bodyMedium = it.bodyMedium.copy(letterSpacing = 0.sp),
+    bodySmall = it.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.sp, letterSpacing = 0.sp),
+    labelLarge = it.labelLarge.copy(letterSpacing = 0.sp),
+  )
+}
 
 private fun TextStyle.inter(weight: FontWeight, tracking: Float? = null) =
   copy(fontFamily = Inter, fontWeight = weight, letterSpacing = tracking?.sp ?: letterSpacing)
@@ -39,7 +46,7 @@ val AppTypography = Typography(
   headlineLarge = base.headlineLarge.inter(FontWeight.Medium, -0.5f),
   headlineMedium = base.headlineMedium.inter(FontWeight.Medium, -0.25f),
   headlineSmall = base.headlineSmall.inter(FontWeight.Medium),
-  titleLarge = base.titleLarge.inter(FontWeight.Medium),
+  titleLarge = base.titleLarge.inter(FontWeight.SemiBold, -0.4f),
   titleMedium = base.titleMedium.inter(FontWeight.Medium),
   titleSmall = base.titleSmall.inter(FontWeight.Medium),
   bodyLarge = base.bodyLarge.inter(FontWeight.Normal),
@@ -71,10 +78,10 @@ val AppTypography = Typography(
  */
 object Readout {
   private const val TABULAR = "tnum, ss01"
-  val hero = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 76.sp, lineHeight = 80.sp, letterSpacing = (-3).sp, fontFeatureSettings = TABULAR)
-  val large = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 32.sp, letterSpacing = (-0.8).sp, fontFeatureSettings = TABULAR)
-  val tile = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-0.5).sp, fontFeatureSettings = TABULAR)
-  val medium = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, letterSpacing = (-0.3).sp, fontFeatureSettings = TABULAR)
+  val hero = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 44.sp, lineHeight = 46.sp, letterSpacing = (-1.6).sp, fontFeatureSettings = TABULAR)
+  val large = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-0.5).sp, fontFeatureSettings = TABULAR)
+  val tile = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 24.sp, letterSpacing = (-0.3).sp, fontFeatureSettings = TABULAR)
+  val medium = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 24.sp, letterSpacing = (-0.3).sp, fontFeatureSettings = TABULAR)
   val small = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 14.sp, fontFeatureSettings = TABULAR)
   val code = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 17.sp)
 }

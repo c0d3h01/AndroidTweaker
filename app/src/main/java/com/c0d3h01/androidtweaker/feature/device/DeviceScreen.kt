@@ -29,9 +29,9 @@ import com.c0d3h01.androidtweaker.domain.device.NetworkTransport
 import com.c0d3h01.androidtweaker.domain.device.formatBytes
 import com.c0d3h01.androidtweaker.domain.device.formatKHz
 import com.c0d3h01.androidtweaker.ui.components.AppCard
+import com.c0d3h01.androidtweaker.ui.components.Caption
 import com.c0d3h01.androidtweaker.ui.components.ShapedIcon
 import com.c0d3h01.androidtweaker.ui.components.Silhouette
-import com.c0d3h01.androidtweaker.ui.theme.AppShape
 import com.c0d3h01.androidtweaker.ui.components.InfoRow
 import com.c0d3h01.androidtweaker.ui.components.LinearMeter
 import com.c0d3h01.androidtweaker.ui.components.RingGauge
@@ -59,10 +59,10 @@ fun DeviceContent(state: DeviceUiState, onBack: () -> Unit, onOpenMonitor: () ->
   ScreenScaffold(
     onBack = onBack,
     title = device?.model ?: stringResource(R.string.nav_device),
-    subtitle = device?.let { listOfNotNull(it.manufacturer, it.soc).joinToString(" · ") },
   ) {
+    device?.let { item(key = "maker") { Caption(listOfNotNull(it.manufacturer, it.soc).joinToString(" · ")) } }
     item(key = "live") {
-      AppCard(onClick = onOpenMonitor, container = MaterialTheme.colorScheme.primaryContainer, shape = AppShape.hero) {
+      AppCard(onClick = onOpenMonitor, container = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.large) {
         val on = MaterialTheme.colorScheme.onPrimaryContainer
         Row(verticalAlignment = Alignment.CenterVertically) {
           ShapedIcon(Icons.Rounded.MonitorHeart, shape = Silhouette.SoftBurst, container = MaterialTheme.colorScheme.primary, content = MaterialTheme.colorScheme.onPrimary, size = 48.dp)

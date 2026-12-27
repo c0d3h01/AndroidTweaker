@@ -40,7 +40,7 @@ enum class BarEdge { ALL, TOP, BOTTOM }
 internal fun Modifier.glassBar(state: HazeState, shape: Shape, edge: BarEdge = BarEdge.ALL): Modifier {
   val effect = LocalBarEffect.current
   val colors = MaterialTheme.colorScheme
-  val surface by animateColorAsState(colors.surfaceContainerHigh, Motion.effects(), label = "barSurface")
+  val surface by animateColorAsState(colors.surfaceContainerLow, Motion.effects(), label = "barSurface")
   val outline = remember(colors) {
     Brush.linearGradient(
       listOf(colors.onSurface.copy(alpha = 0.34f), colors.primary.copy(alpha = 0.12f), colors.outline.copy(alpha = 0.28f)),

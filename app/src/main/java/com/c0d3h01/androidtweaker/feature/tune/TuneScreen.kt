@@ -132,7 +132,6 @@ fun TuneContent(state: TuneUiState, apps: List<com.c0d3h01.androidtweaker.core.p
 
   ScreenScaffold(
     title = stringResource(R.string.nav_tune),
-    subtitle = stringResource(state.mode.label),
     bottomAction = {
       AnimatedVisibility(tab == 0, enter = scaleIn(Motion.bouncy()) + fadeIn(), exit = scaleOut() + fadeOut()) {
         BottomActionBar {

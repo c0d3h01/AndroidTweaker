@@ -26,7 +26,7 @@ fun AppCard(
   modifier: Modifier = Modifier,
   onClick: (() -> Unit)? = null,
   container: Color = MaterialTheme.colorScheme.surfaceContainer,
-  contentPadding: PaddingValues = PaddingValues(20.dp),
+  contentPadding: PaddingValues = PaddingValues(16.dp),
   shape: Shape = MaterialTheme.shapes.large,
   content: @Composable ColumnScope.() -> Unit,
 ) {

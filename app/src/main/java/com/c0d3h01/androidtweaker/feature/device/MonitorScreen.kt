@@ -82,7 +82,6 @@ fun MonitorContent(state: DeviceUiState, onBack: () -> Unit) {
   }
   ScreenScaffold(
     title = stringResource(R.string.device_live_monitor),
-    subtitle = sampledAt?.let { stringResource(R.string.monitor_captured, DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(it))) },
     onBack = onBack,
     actions = {
       val label = when {
@@ -99,6 +98,9 @@ fun MonitorContent(state: DeviceUiState, onBack: () -> Unit) {
       if (!state.loading) item { Caption(stringResource(R.string.monitor_missing)) }
       else item { AppCard { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { repeat(6) { Skeleton(height = 22.dp) } } } }
       return@ScreenScaffold
+    }
+    item(key = "captured") {
+      Caption(stringResource(R.string.monitor_captured, DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(snap.capturedAt))))
     }
     item(key = "compare") { WorkloadComparison(state.comparisonSamples, fresh) }
     item(key = "cores") {

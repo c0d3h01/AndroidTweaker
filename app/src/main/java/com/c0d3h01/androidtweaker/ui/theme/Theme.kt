@@ -21,27 +21,14 @@ import com.c0d3h01.androidtweaker.domain.settings.AppSettings
 import com.c0d3h01.androidtweaker.domain.settings.BarEffect
 import com.c0d3h01.androidtweaker.domain.settings.ThemeMode
 
-/**
- * Corner scale. Chips and buttons are pills, list segments and tiles sit at
- * medium, cards at large and hero surfaces and sheets at extra large, so
- * containers read as nested rather than uniform.
- */
+/** Corner scale: selected segments small, buttons medium, groups large, sheets extra large. */
 val AppShapes = Shapes(
   extraSmall = RoundedCornerShape(6.dp),
-  small = RoundedCornerShape(12.dp),
-  medium = RoundedCornerShape(18.dp),
-  large = RoundedCornerShape(26.dp),
-  extraLarge = RoundedCornerShape(34.dp),
+  small = RoundedCornerShape(11.dp),
+  medium = RoundedCornerShape(14.dp),
+  large = RoundedCornerShape(16.dp),
+  extraLarge = RoundedCornerShape(24.dp),
 )
-
-/** Shapes outside the standard scale. */
-object AppShape {
-  /** Hero cards: the one element per screen that carries the screen's story. */
-  val hero = RoundedCornerShape(40.dp)
-
-  /** Inner corners of a segmented list; the group's outer corners stay large. */
-  val segment = RoundedCornerShape(6.dp)
-}
 
 /** Whether interactions should emit haptic ticks. */
 val LocalHaptics = staticCompositionLocalOf { true }

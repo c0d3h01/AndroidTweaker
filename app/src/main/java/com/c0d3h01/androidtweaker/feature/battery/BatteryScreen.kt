@@ -10,7 +10,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import com.c0d3h01.androidtweaker.ui.components.Silhouette
-import com.c0d3h01.androidtweaker.ui.theme.AppShape
 import com.c0d3h01.androidtweaker.ui.theme.LocalReduceMotion
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -191,7 +190,7 @@ private fun BatteryHero(state: BatteryUiState) {
   val level by animateFloatAsState((reading?.level ?: 0) / 100f, Motion.gauge(), label = "heroLevel")
   val tint by animateColorAsState(levelColor(reading), MaterialTheme.motionScheme.defaultEffectsSpec(), label = "heroTint")
   val wave by animateFloatAsState(if (charging && (reading?.level ?: 0) < 100 && !LocalReduceMotion.current) 1f else 0f, MaterialTheme.motionScheme.slowEffectsSpec(), label = "heroWave")
-  AppCard(container = colors.surfaceContainerHigh, shape = AppShape.hero) {
+  AppCard(container = colors.surfaceContainerHigh, shape = MaterialTheme.shapes.large) {
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
       val dial = minOf(maxWidth * 0.78f, 264.dp)
       Box(Modifier.size(dial).semantics(mergeDescendants = true) {}, contentAlignment = Alignment.Center) {

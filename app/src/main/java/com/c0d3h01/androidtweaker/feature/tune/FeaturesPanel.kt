@@ -153,7 +153,7 @@ internal fun FeaturesPanel(state: TuneUiState, onPick: (PickerKind) -> Unit, mod
   }
   ActionTile(CleanTarget.TRIM, Icons.Rounded.Storage, Modifier.fillMaxWidth(), !busy, state.engine.running) { model.run(EngineCommand.Clean(CleanTarget.TRIM)) }
   RowGroup {
-    SwitchRow(stringResource(R.string.feat_logging), f.disableLogs, { v -> set { it.copy(disableLogs = v) } }, description = stringResource(R.string.feat_logging_desc), icon = Icons.Rounded.BugReport, enabled = on(TuningFeature.LOGGING), badge = if (state.mode.isRoot) null else rootBadge)
+    SwitchRow(stringResource(R.string.feat_logging), f.disableLogs, { v -> set { it.copy(disableLogs = v) } }, description = listOfNotNull(stringResource(R.string.feat_logging_desc), rootBadge.takeIf { !state.mode.isRoot }).joinToString(" · "), icon = Icons.Rounded.BugReport, enabled = on(TuningFeature.LOGGING))
     RowDivider()
     ChipRow(stringResource(R.string.feat_phantom), stringResource(R.string.feat_phantom_desc)) {
       ChoiceChips(TuningSettings.PHANTOM_OPTIONS, f.phantomLimit, { if (it == 0) resources.getString(R.string.off) else "$it" }, { v -> set { it.copy(phantomLimit = v) } }, enabled = on(TuningFeature.MAINTENANCE))

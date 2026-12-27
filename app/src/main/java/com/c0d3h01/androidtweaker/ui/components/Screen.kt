@@ -1,5 +1,10 @@
 package com.c0d3h01.androidtweaker.ui.components
 
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.Tab
+import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.IconButton
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -58,23 +63,20 @@ import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.R
 import dev.chrisbanes.haze.rememberHazeState
 
-private const val TITLE_KEY = "screen-title"
-private val CONTENT_MAX_WIDTH = 840.dp
+private val CONTENT_MAX_WIDTH = 640.dp
 
 /**
- * A screen with an expressive collapsing header. The title opens large and
- * emphasized at the top of the list; as it scrolls away, the same title fades into
- * the pinned glass bar, which stays put above a width-capped list that scrolls
- * behind both bars. [bottomAction] stays above the navigation dock and the list ends
- * clear of it; wrap it in a [BottomActionBar] so the list also fades out under it.
+ * A screen: a slim title bar, [tabs] pinned under it, and a width-capped list that
+ * scrolls behind the bars. [bottomAction] stays above the navigation dock and the list
+ * ends clear of it; wrap it in a [BottomActionBar] so the list also fades out under it.
  */
 @Composable
 fun ScreenScaffold(
   title: String,
   modifier: Modifier = Modifier,
-  subtitle: String? = null,
   onBack: (() -> Unit)? = null,
   actions: @Composable RowScope.() -> Unit = {},
+  tabs: (@Composable () -> Unit)? = null,
   refreshing: Boolean = false,
   onRefresh: (() -> Unit)? = null,
   listState: LazyListState = rememberLazyListState(),
@@ -84,18 +86,6 @@ fun ScreenScaffold(
   val haze = LocalBarBackdrop.current ?: rememberHazeState()
   val dockClearance = LocalDockClearance.current
   val colors = MaterialTheme.colorScheme
-  // 0 while the large title is fully visible, 1 once it has scrolled under the bar.
-  // Read while drawing: a scrolled pixel must not rebuild the bar and the title.
-  val collapse = remember(listState) {
-    derivedStateOf {
-      val title = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == TITLE_KEY }
-      when {
-        listState.firstVisibleItemIndex > 0 || title == null -> 1f
-        else -> (listState.firstVisibleItemScrollOffset / (title.size * 0.6f).coerceAtLeast(1f)).coerceIn(0f, 1f)
-      }
-    }
-  }
-  val collapsed by remember(collapse) { derivedStateOf { collapse.value > 0.5f } }
   Scaffold(
     modifier = modifier,
     contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -106,36 +96,21 @@ fun ScreenScaffold(
           .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
         contentAlignment = Alignment.Center,
       ) {
-        Row(
-          Modifier.widthIn(max = CONTENT_MAX_WIDTH).fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 12.dp, vertical = 6.dp),
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          if (onBack != null) {
-            FilledTonalIconButton(
-              onClick = onBack,
-              colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = colors.surfaceContainerHighest),
-            ) {
-              Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.action_back))
-            }
-          } else {
-            Image(
-              painterResource(R.drawable.ic_launcher_foreground), null,
-              Modifier.padding(start = 4.dp).size(40.dp).clip(rememberPolygonShape(Silhouette.Cookie))
-                .background(colors.surfaceContainerHighest),
-            )
-          }
-          // The small title appears only once the large one is gone, so screen readers hear it once.
-          Column(
-            Modifier.weight(1f).graphicsLayer { alpha = collapse.value; translationY = (1f - collapse.value) * 12.dp.toPx() }
-              .then(if (collapsed) Modifier.semantics { heading() } else Modifier.clearAndSetSemantics {}),
+        Column(Modifier.widthIn(max = CONTENT_MAX_WIDTH).fillMaxWidth()) {
+          Row(
+            Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = if (onBack == null) 16.dp else 4.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
           ) {
+            if (onBack != null) {
+              IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.action_back)) }
+            }
             Text(
-              title, style = MaterialTheme.typography.titleLargeEmphasized, color = colors.onSurface,
+              title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge, color = colors.onSurface,
               maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
+            actions()
           }
-          actions()
+          tabs?.invoke()
         }
       }
     },
@@ -158,12 +133,11 @@ fun ScreenScaffold(
             modifier = Modifier.widthIn(max = CONTENT_MAX_WIDTH).fillMaxSize(),
             contentPadding = PaddingValues(
               start = 16.dp, end = 16.dp,
-              top = padding.calculateTopPadding(),
+              top = padding.calculateTopPadding() + 12.dp,
               bottom = padding.calculateBottomPadding() + 24.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
           ) {
-            item(key = TITLE_KEY) { LargeTitle(title, subtitle, fade = { 1f - collapse.value }) }
             content()
           }
         }
@@ -186,22 +160,25 @@ fun ScreenScaffold(
   }
 }
 
+/** Text tabs for the title bar. They scroll when they don't fit. */
 @Composable
-private fun LargeTitle(title: String, subtitle: String?, fade: () -> Float) {
-  Column(
-    Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 8.dp)
-      .graphicsLayer { alpha = 0.2f + 0.8f * fade() },
-  ) {
-    Text(
-      title, Modifier.semantics { heading() },
-      style = MaterialTheme.typography.displaySmallEmphasized, color = MaterialTheme.colorScheme.onSurface,
-      maxLines = 2, overflow = TextOverflow.Ellipsis,
-    )
-    subtitle?.let {
-      Text(
-        it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
-      )
+fun PageTabs(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+  val haptic = rememberHaptic()
+  PrimaryScrollableTabRow(selected, containerColor = Color.Transparent, edgePadding = 4.dp, minTabWidth = 0.dp) {
+    labels.forEachIndexed { index, label ->
+      Tab(
+        selected = index == selected,
+        onClick = {
+          if (index != selected) haptic(HapticFeedbackType.SegmentTick)
+          onSelect(index)
+        },
+        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        selectedContentColor = MaterialTheme.colorScheme.onSurface,
+      ) {
+        Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+          Text(label, style = if (index == selected) MaterialTheme.typography.titleMediumEmphasized else MaterialTheme.typography.titleMedium, maxLines = 1)
+        }
+      }
     }
   }
 }

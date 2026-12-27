@@ -88,7 +88,6 @@ fun LogsScreen(onBack: () -> Unit, model: SettingsViewModel = hiltViewModel()) {
 
   ScreenScaffold(
     title = stringResource(R.string.logs_title),
-    subtitle = if (log is LogResult.Lines) stringResource(R.string.logs_count, lines.size) else null,
     onBack = onBack,
     refreshing = loading,
     onRefresh = { model.loadLog(source) },
@@ -98,6 +97,7 @@ fun LogsScreen(onBack: () -> Unit, model: SettingsViewModel = hiltViewModel()) {
       if (source == LogSource.TWEAKS) IconButton(onClick = model::clearEngineLog) { Icon(Icons.Outlined.DeleteSweep, stringResource(R.string.action_clear)) }
     },
   ) {
+    if (log is LogResult.Lines) item(key = "count") { com.c0d3h01.androidtweaker.ui.components.Caption(stringResource(R.string.logs_count, lines.size)) }
     item(key = "source") { SegmentedControl(LogSource.entries.map { stringResource(it.label) }, source.ordinal, { source = LogSource.entries[it] }) }
     item(key = "filter") {
       ChoiceChips(LevelFilter.entries, filter, {
