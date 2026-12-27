@@ -87,7 +87,8 @@ fun FeatureContent(
   onBack: () -> Unit,
   onOpen: (Route) -> Unit,
 ) {
-  var picker by rememberSaveable { mutableStateOf<PickerKind?>(null) }
+  // Not saved: a restored picker would have no apps and an empty choice, which Save would store.
+  var picker by remember { mutableStateOf<PickerKind?>(null) }
   fun pick(kind: PickerKind) {
     picker = kind
     model.loadApps()

@@ -109,4 +109,18 @@ class FeaturesTest : UiTest() {
     page(MAINTENANCE)
     compose.onNodeWithText("Run misc tweaks").assertExists()
   }
+
+  /** The app list is gone after Android ended the app: Save would then store an empty choice. */
+  @Test fun aRestoredPageDoesNotReopenTheAppPicker() {
+    val restoring = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
+    restoring.setContent {
+      com.c0d3h01.androidtweaker.ui.theme.AppTheme(com.c0d3h01.androidtweaker.domain.settings.AppSettings()) {
+        com.c0d3h01.androidtweaker.feature.tune.FeatureContent(com.c0d3h01.androidtweaker.feature.tune.FeatureCategory.REMOVE_APPS, Fixtures.tune, Fixtures.apps, RecordingTune(), {}, {})
+      }
+    }
+    compose.onNodeWithText("Choose apps to remove").performClick()
+    compose.onNodeWithText("Save").assertExists()
+    restoring.emulateSavedInstanceStateRestore()
+    compose.onNodeWithText("Save").assertDoesNotExist()
+  }
 }
