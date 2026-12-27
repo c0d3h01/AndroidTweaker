@@ -176,6 +176,16 @@ fn without_root_the_kernel_is_left_alone() {
 }
 
 #[test]
+fn a_gpu_without_max_gpuclk_gets_its_speed_back() {
+    let mut phone = Phone::full("gpu-max");
+    fs::remove_file(phone.at("/sys/class/kgsl/kgsl-3d0/max_gpuclk")).unwrap();
+    phone.run("apply battery");
+    assert_eq!(phone.get(GPU_MAX), "490000000");
+    phone.run("apply balanced");
+    assert_eq!(phone.get(GPU_MAX), "840000000");
+}
+
+#[test]
 fn doze_and_saver_follow_the_profile() {
     let mut phone = Phone::empty("doze");
     phone.run("apply battery");
