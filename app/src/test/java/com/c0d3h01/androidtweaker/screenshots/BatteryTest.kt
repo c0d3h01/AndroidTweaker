@@ -10,14 +10,17 @@ import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
 import com.c0d3h01.androidtweaker.feature.battery.BatteryActions
 import com.c0d3h01.androidtweaker.feature.battery.BatteryContent
 import com.c0d3h01.androidtweaker.feature.battery.BatteryUiState
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BatteryTest : UiTest() {
   private var deleted = false
+  private var appInfo = 0
   private val actions = object : BatteryActions {
     override fun refreshUsage() = Unit
     override fun openUsageAccess() = Unit
+    override fun openAppInfo() { appInfo++ }
     override fun setMonitoring(on: Boolean) = Unit
     override fun update(change: (BatterySettings) -> BatterySettings) = Unit
     override fun deleteHistory() { deleted = true }
@@ -55,6 +58,18 @@ class BatteryTest : UiTest() {
     battery(usage = true)
     compose.onNodeWithText("Usage access needed").assertExists()
     compose.onNodeWithText("Grant").assertExists()
+  }
+
+  @Test fun aGreyedOutSwitchIsExplained() {
+    battery(usage = true)
+    compose.onNodeWithText("Switch greyed out?").performClick()
+    assertEquals(1, appInfo)
+  }
+
+  @Test @org.robolectric.annotation.Config(sdk = [32]) fun olderAndroidNeverGreysItOut() {
+    battery(usage = true)
+    compose.onNodeWithText("Usage access needed").assertExists()
+    compose.onNodeWithText("Switch greyed out?").assertDoesNotExist()
   }
 
   @Test fun historyIsDeletedOnlyAfterAQuestion() {

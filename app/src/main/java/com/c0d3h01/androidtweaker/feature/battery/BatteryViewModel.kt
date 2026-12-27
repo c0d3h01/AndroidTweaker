@@ -11,6 +11,7 @@ import com.c0d3h01.androidtweaker.core.monitor.MonitorLauncher
 import com.c0d3h01.androidtweaker.core.monitor.MonitorStatus
 import com.c0d3h01.androidtweaker.core.platform.BatteryReader
 import com.c0d3h01.androidtweaker.core.platform.UsageReader
+import com.c0d3h01.androidtweaker.core.shell.ShellAccess
 import com.c0d3h01.androidtweaker.domain.battery.AppUsage
 import com.c0d3h01.androidtweaker.domain.battery.BatteryCodec
 import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
@@ -67,6 +68,7 @@ class BatteryViewModel @Inject constructor(
   private val settings: BatterySettingsStore,
   private val monitor: MonitorLauncher,
   private val usage: UsageReader,
+  private val shell: ShellAccess,
   @param:IoDispatcher private val io: CoroutineDispatcher,
 ) : ViewModel(), BatteryActions {
   /** Polls only while the screen collects (WhileSubscribed), so leaving the tab stops reads. */
@@ -115,8 +117,10 @@ class BatteryViewModel @Inject constructor(
   }
 
   override fun openUsageAccess() {
-    runCatching { context.startActivity(usage.settingsIntent()) }
+    viewModelScope.launch { if (usage.request(shell)) refreshUsage() }
   }
+
+  override fun openAppInfo() = usage.openAppInfo()
 
   override fun setMonitoring(on: Boolean) {
     viewModelScope.launch { if (on) monitor.enable() else monitor.disable() }
@@ -156,6 +160,7 @@ class BatteryViewModel @Inject constructor(
 interface BatteryActions {
   fun refreshUsage()
   fun openUsageAccess()
+  fun openAppInfo()
   fun setMonitoring(on: Boolean)
   fun update(change: (BatterySettings) -> BatterySettings)
   fun deleteHistory()

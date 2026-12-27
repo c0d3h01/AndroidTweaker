@@ -75,7 +75,7 @@ fun BatteryContent(state: BatteryUiState, onOpenAlerts: () -> Unit, model: Batte
             model.setMonitoring(on)
           })
           BatteryTab.HEALTH -> HealthPanel(state)
-          BatteryTab.USAGE -> UsagePanel(state, onGrant = model::openUsageAccess)
+          BatteryTab.USAGE -> UsagePanel(state, onGrant = model::openUsageAccess, onAppInfo = model::openAppInfo)
           BatteryTab.HISTORY -> HistoryPanel(state, onDelete = model::deleteHistory)
         }
       }

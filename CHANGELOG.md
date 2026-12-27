@@ -4,6 +4,7 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 
 ## [3.6.0] — 2026-12-26
 
+- Usage access works on phones that grey out its switch as a restricted setting. With root or Shizuku connected, Grant turns it on directly. Without them, Battery → Usage explains how to unlock it and opens the right page.
 - Every screen is more compact and uses the same rows. Values open in a list from the bottom instead of rows of chips.
 - Features are grouped into eight pages, and the list shows what is on in each.
 - Heat settings are together on one page: throttling, the GPU lock, live temperatures, the heat guard and the temperature fuse.

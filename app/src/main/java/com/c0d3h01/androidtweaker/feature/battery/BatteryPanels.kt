@@ -1,5 +1,6 @@
 package com.c0d3h01.androidtweaker.feature.battery
 
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -205,7 +206,7 @@ private fun qualityColor(score: Int): Color {
 }
 
 @Composable
-internal fun UsagePanel(state: BatteryUiState, onGrant: () -> Unit) {
+internal fun UsagePanel(state: BatteryUiState, onGrant: () -> Unit, onAppInfo: () -> Unit) {
   val screen = state.screen
   val c = MaterialTheme.colorScheme
   SectionHeader(stringResource(R.string.battery_screen_week))
@@ -233,6 +234,11 @@ internal fun UsagePanel(state: BatteryUiState, onGrant: () -> Unit) {
         stringResource(R.string.battery_usage_access), description = stringResource(R.string.battery_usage_access_body),
         value = stringResource(R.string.action_grant), accent = true, onClick = onGrant,
       )
+      // Since Android 13, sensitive settings can be locked for apps installed from a file.
+      if (Build.VERSION.SDK_INT >= 33) {
+        RowDivider()
+        NavRow(stringResource(R.string.battery_usage_restricted), description = stringResource(R.string.battery_usage_restricted_body), onClick = onAppInfo)
+      }
     }
     state.apps.isEmpty() -> Caption(stringResource(R.string.battery_apps_empty))
     else -> AppCard {

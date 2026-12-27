@@ -22,6 +22,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /** What Smart switching is doing, for the Tune screen. */
 data class SmartStatus(
@@ -53,6 +54,9 @@ class SmartSwitching @Inject constructor(
   private var retryAt = 0L
   private val mutableStatus = MutableStateFlow(SmartStatus())
   val status: StateFlow<SmartStatus> = mutableStatus.asStateFlow()
+
+  /** Shows it now; the next tick starts to follow the app on screen. */
+  fun usageGranted() = mutableStatus.update { it.copy(usageAccess = true) }
 
   /**
    * Returns how soon to call this again, or null. It reads nothing but the app on

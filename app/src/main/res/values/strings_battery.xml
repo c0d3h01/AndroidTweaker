@@ -68,4 +68,6 @@
     <string name="alerts_anomaly_desc">When screen-off drain exceeds 8%/h</string>
     <string name="alerts_footer">Alarms and reports need the background monitor and notification permission.</string>
     <string name="battery_level_range">%1$d to %2$d%%</string>
+    <string name="battery_usage_restricted">Switch greyed out?</string>
+    <string name="battery_usage_restricted_body">Android locks it for apps installed from a file. Tap the grey switch once, then open App info here and choose ⋮ → Allow restricted settings. With root or Shizuku connected, Grant does it for you.</string>
 </resources>

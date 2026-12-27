@@ -68,14 +68,14 @@ data class TuneUiState(
 @HiltViewModel
 class TuneViewModel @Inject constructor(
   @param:dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
-  access: ShellAccess,
+  private val access: ShellAccess,
   private val selectionStore: ProfileSelectionStore,
   overridesStore: ProfileOverridesStore,
   tuningStore: TuningStore,
   private val controller: TuningController,
   private val catalog: AppCatalog,
   autoStore: AutoProfileStore,
-  smart: SmartSwitching,
+  private val smart: SmartSwitching,
   charging: ChargingAutomation,
   private val usage: UsageReader,
   ledger: DeviceLedger,
@@ -136,14 +136,7 @@ class TuneViewModel @Inject constructor(
   }
 
   override fun openUsageAccess() {
-    // Some builds have no per-app page; fall back to the list of apps.
-    runCatching { appContext.startActivity(usage.settingsIntent()) }.onFailure {
-      runCatching {
-        appContext.startActivity(
-          android.content.Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
-      }
-    }
+    viewModelScope.launch { if (usage.request(access)) smart.usageGranted() }
   }
 
   override fun setBootReapply(enabled: Boolean) {

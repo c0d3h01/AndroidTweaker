@@ -72,6 +72,7 @@ class ScreenshotTest {
   private object NoBattery : BatteryActions {
     override fun refreshUsage() = Unit
     override fun openUsageAccess() = Unit
+    override fun openAppInfo() = Unit
     override fun setMonitoring(on: Boolean) = Unit
     override fun update(change: (BatterySettings) -> BatterySettings) = Unit
     override fun deleteHistory() = Unit

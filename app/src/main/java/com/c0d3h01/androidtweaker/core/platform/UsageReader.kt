@@ -8,6 +8,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import com.c0d3h01.androidtweaker.core.shell.CommandRunner
+import com.c0d3h01.androidtweaker.core.shell.ShellAccess
 import com.c0d3h01.androidtweaker.domain.battery.AppUsage
 import com.c0d3h01.androidtweaker.domain.battery.analysis.ScreenEvent
 import com.c0d3h01.androidtweaker.domain.battery.analysis.ScreenEventType
@@ -15,6 +17,8 @@ import com.c0d3h01.androidtweaker.domain.battery.analysis.screenTime
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Optional UsageStats adapter for "which apps ran during this discharge". */
 @Singleton
@@ -33,9 +37,34 @@ class UsageReader @Inject constructor(@param:ApplicationContext private val cont
     return mode == AppOpsManager.MODE_ALLOWED
   }
 
-  fun settingsIntent(): Intent =
-    Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:${context.packageName}"))
-      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+  /**
+   * The user asked for access. A connected shell turns it on at once; otherwise Android's page opens.
+   * Newer Android versions grey that page out for apps installed from a file, see [openAppInfo].
+   */
+  suspend fun request(shell: ShellAccess): Boolean {
+    shell.restore()
+    if (withContext(Dispatchers.IO) { shell.current()?.let { grant(it.runner) } == true }) return true
+    // Some builds have no per-app page; fall back to the list of apps.
+    if (!open(Settings.ACTION_USAGE_ACCESS_SETTINGS, thisApp)) open(Settings.ACTION_USAGE_ACCESS_SETTINGS, null)
+    return false
+  }
+
+  /** Some phones refuse this to the ADB shell, so only the resulting access counts. */
+  internal fun grant(runner: CommandRunner): Boolean {
+    val user = android.os.Process.myUid() / 100_000
+    runCatching { runner.run("cmd appops set --user $user ${context.packageName} GET_USAGE_STATS allow") }
+    return hasAccess()
+  }
+
+  /** The only place where a user can allow restricted settings. */
+  fun openAppInfo() {
+    open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, thisApp)
+  }
+
+  private val thisApp get() = Uri.parse("package:${context.packageName}")
+
+  private fun open(action: String, data: Uri?): Boolean =
+    runCatching { context.startActivity(Intent(action, data).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
 
   @Volatile private var foreground: String? = null
   @Volatile private var scannedTo = 0L
