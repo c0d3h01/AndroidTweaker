@@ -73,7 +73,7 @@ import com.c0d3h01.androidtweaker.ui.theme.Readout
 @Composable
 fun FeatureScreen(category: FeatureCategory, onBack: () -> Unit, onOpen: (Route) -> Unit, model: TuneViewModel = hiltViewModel()) {
   val live = remember(model, category) { model.live(category) }
-  val state by live.collectAsStateWithLifecycle(model.state.value)
+  val state by live.collectAsStateWithLifecycle(remember(model, category) { model.state.value })
   val apps by model.apps.collectAsStateWithLifecycle()
   FeatureContent(category, state, apps, model, onBack, onOpen)
 }

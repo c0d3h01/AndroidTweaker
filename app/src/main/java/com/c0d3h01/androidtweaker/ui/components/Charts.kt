@@ -140,30 +140,6 @@ fun AreaChart(
   }
 }
 
-/** Tiny trend line for tiles; no interaction. */
-@Composable
-fun Sparkline(values: List<Float>, color: Color, modifier: Modifier = Modifier, height: Dp = 36.dp) {
-  if (values.size < 2) return
-  Canvas(modifier.fillMaxWidth().height(height)) {
-    val lo = values.min()
-    val hi = values.max().takeIf { it > lo } ?: (lo + 1f)
-    val step = this.size.width / (values.size - 1)
-    val path = Path()
-    values.forEachIndexed { i, v ->
-      val o = Offset(i * step, this.size.height - (v - lo) / (hi - lo) * this.size.height)
-      if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y)
-    }
-    val fill = Path().apply {
-      addPath(path)
-      lineTo(this@Canvas.size.width, this@Canvas.size.height)
-      lineTo(0f, this@Canvas.size.height)
-      close()
-    }
-    drawPath(fill, Brush.verticalGradient(listOf(color.copy(alpha = 0.25f), Color.Transparent)))
-    drawPath(path, color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-  }
-}
-
 /** Proportional horizontal bar of segments (e.g. screen on / awake / deep sleep). */
 @Composable
 fun SegmentBar(segments: List<Pair<Float, Color>>, modifier: Modifier = Modifier, height: Dp = 14.dp) {

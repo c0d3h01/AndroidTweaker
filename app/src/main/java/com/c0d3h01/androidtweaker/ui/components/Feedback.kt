@@ -1,5 +1,6 @@
 package com.c0d3h01.androidtweaker.ui.components
 
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.core.Animatable
@@ -9,18 +10,14 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -77,10 +74,10 @@ fun EmptyState(
   action: String? = null,
   onAction: (() -> Unit)? = null,
 ) {
-  Column(modifier.fillMaxWidth().padding(vertical = 32.dp, horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-    ShapedIcon(icon, shape = Silhouette.SoftBurst, size = 88.dp, iconSize = 36.dp)
-    Spacer(Modifier.height(20.dp))
-    Text(title, style = MaterialTheme.typography.titleLargeEmphasized, textAlign = TextAlign.Center)
+  Column(modifier.fillMaxWidth().padding(vertical = 20.dp, horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Icon(icon, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    Spacer(Modifier.height(12.dp))
+    Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
     if (body != null) {
       Spacer(Modifier.height(6.dp))
       Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
@@ -92,24 +89,10 @@ fun EmptyState(
   }
 }
 
-/** Two equal buttons side by side. */
-@Composable
-fun ButtonPair(
-  primary: String,
-  onPrimary: () -> Unit,
-  secondary: String,
-  onSecondary: () -> Unit,
-  modifier: Modifier = Modifier,
-  enabled: Boolean = true,
-) {
-  Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-    FilledTonalButton(onClick = onSecondary, enabled = enabled, modifier = Modifier.weight(1f)) { Text(secondary, maxLines = 1) }
-    Button(onClick = onPrimary, enabled = enabled, modifier = Modifier.weight(1f)) { Text(primary, maxLines = 1) }
-  }
-}
-
-@Composable
-fun HSpace(width: Dp) = Spacer(Modifier.width(width))
-
 @Composable
 fun VSpace(height: Dp) = Spacer(Modifier.height(height))
+
+/** Work of unknown length, in the size of the icon it stands in for. */
+@Composable
+fun BusyIndicator(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary, size: Dp = 24.dp) =
+  LoadingIndicator(modifier = modifier.size(size), color = color)

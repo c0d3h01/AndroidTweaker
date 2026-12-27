@@ -17,6 +17,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import com.c0d3h01.androidtweaker.ui.components.UserGuide
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
@@ -150,6 +151,28 @@ class ScreenshotTest {
 
   @Test fun device() = shoot("07-device", top = TopLevel.HOME) { DeviceContent(Fixtures.device, {}) {} }
 
+  @Test fun deviceLight() = shoot("13-device-light", dark = false, top = TopLevel.SETTINGS) { DeviceContent(Fixtures.device, {}) {} }
+
+  @Test fun accessSheet() = shootSheet("14-access-sheet") {
+    com.c0d3h01.androidtweaker.app.AccessSheet(com.c0d3h01.androidtweaker.domain.access.AccessMode.NONE, false, false, false, {}, {}, {}, {})
+  }
+
+  @Test fun appPicker() = shootSheet("15-app-picker") {
+    com.c0d3h01.androidtweaker.feature.tune.AppPickerSheet(com.c0d3h01.androidtweaker.feature.tune.PickerKind.HEAVY, Fixtures.apps, setOf("com.game.one"), { null }, {}, {})
+  }
+
+  private fun shootSheet(name: String, sheet: @Composable () -> Unit) {
+    compose.setContent { AppTheme(AppSettings(theme = ThemeMode.DARK, dynamicColor = false)) { sheet() } }
+    compose.mainClock.advanceTimeBy(3_000)
+    compose.onAllNodes(androidx.compose.ui.test.isRoot()).onLast().captureRoboImage("build/outputs/roborazzi/$name.png")
+  }
+
+  @Test fun monitorWithoutShellOffersToConnect() {
+    val hidden = Fixtures.device.copy(mode = com.c0d3h01.androidtweaker.domain.access.AccessMode.NONE, snapshot = Fixtures.device.snapshot!!.copy(thermal = emptyList()))
+    shoot("08b-monitor-no-shell") { MonitorContent(hidden) {} }
+    compose.onNodeWithText("Connect").assertIsDisplayed()
+  }
+
   @Test fun monitor() = shoot("08-live-monitor") { MonitorContent(Fixtures.device) {} }
 
   // Small phone with large text.
@@ -237,7 +260,7 @@ class ScreenshotTest {
     compose.setContent { AppTheme(AppSettings()) { UserGuide { closed = true } } }
     compose.onNodeWithText("Next").performClick()
     compose.onNodeWithText("Choose a performance profile").assertIsDisplayed()
-    compose.onNodeWithText("Tweaks → Profiles, Features, or Smart switching").assertIsDisplayed()
+    compose.onNodeWithText("Tweaks → Profiles, Features or Smart switching").assertIsDisplayed()
     compose.onRoot().captureRoboImage("build/outputs/roborazzi/docs/quick-guide.png")
     compose.onNodeWithText("Back").performClick()
     compose.onNodeWithText("Start with your phone").assertIsDisplayed()

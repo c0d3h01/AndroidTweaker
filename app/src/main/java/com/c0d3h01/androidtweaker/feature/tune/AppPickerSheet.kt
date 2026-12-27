@@ -1,5 +1,7 @@
 package com.c0d3h01.androidtweaker.feature.tune
 
+import com.c0d3h01.androidtweaker.ui.components.BusyIndicator
+import com.c0d3h01.androidtweaker.ui.components.SearchField
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -14,17 +16,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Android
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
@@ -71,24 +70,16 @@ fun AppPickerSheet(
   var picked by remember { mutableStateOf(initial) }
   ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-      Text(stringResource(kind.title), style = MaterialTheme.typography.headlineSmall)
+      Text(stringResource(kind.title), style = MaterialTheme.typography.titleLarge)
       Caption(stringResource(kind.body))
-      OutlinedTextField(
-        value = query,
-        onValueChange = { query = it },
-        leadingIcon = { Icon(Icons.Rounded.Search, null) },
-        placeholder = { Text(stringResource(R.string.action_search)) },
-        singleLine = true,
-        shape = CircleShape,
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-      )
+      SearchField(query, Modifier.padding(top = 12.dp)) { query = it }
       Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         FilterChip(selected = system, onClick = { system = !system }, label = { Text(stringResource(R.string.picker_show_system)) })
         Text(stringResource(R.string.picker_selected, picked.size), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
       }
     }
     if (apps == null) {
-      Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) { com.c0d3h01.androidtweaker.ui.components.BusyIndicator(size = 56.dp) }
+      Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) { BusyIndicator(size = 40.dp) }
     } else {
       val filtered = remember(apps, query, system, picked) {
         apps.filter { (system || !it.system || it.packageName in picked) && (query.isBlank() || it.label.contains(query, true) || it.packageName.contains(query, true)) }

@@ -84,8 +84,8 @@ fun UserGuide(onClose: () -> Unit) {
           modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-          IconBadge(page.icon)
-          Text(stringResource(page.title), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+          Icon(page.icon, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+          Text(stringResource(page.title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
         }
       }
     },

@@ -1,5 +1,8 @@
 package com.c0d3h01.androidtweaker.feature.device
 
+import com.c0d3h01.androidtweaker.ui.components.TickBar
+import com.c0d3h01.androidtweaker.ui.components.StatGroup
+import com.c0d3h01.androidtweaker.ui.components.Stat
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -34,6 +37,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -53,7 +57,6 @@ import com.c0d3h01.androidtweaker.ui.components.ChartPoint
 import com.c0d3h01.androidtweaker.ui.components.EmptyState
 import com.c0d3h01.androidtweaker.ui.components.InfoRow
 import com.c0d3h01.androidtweaker.ui.components.LinearMeter
-import com.c0d3h01.androidtweaker.ui.components.RingGauge
 import com.c0d3h01.androidtweaker.ui.components.RollingText
 import com.c0d3h01.androidtweaker.ui.components.ScreenScaffold
 import com.c0d3h01.androidtweaker.ui.components.SectionHeader
@@ -91,7 +94,7 @@ fun MonitorContent(state: DeviceUiState, onBack: () -> Unit) {
         else -> R.string.monitor_missing
       }
       StatusPill(stringResource(label), if (fresh) signals.good else MaterialTheme.colorScheme.onSurfaceVariant,
-        dot = fresh)
+        dot = fresh, modifier = Modifier.padding(end = 8.dp))
     },
   ) {
     if (snap == null) {
@@ -104,33 +107,31 @@ fun MonitorContent(state: DeviceUiState, onBack: () -> Unit) {
     }
     item(key = "compare") { WorkloadComparison(state.comparisonSamples, fresh) }
     item(key = "cores") {
-      AppCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-          Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.monitor_cpu), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            RollingText(formatKHz(snap.cpu.peakKHz), Readout.large)
-            Text(stringResource(R.string.monitor_cores_online, snap.cpu.onlineCount, snap.cpu.cores.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-          }
-          FeatureInfo(R.string.monitor_cpu_usage, R.string.monitor_cpu_help)
-        }
-        InfoRow(stringResource(R.string.monitor_cpu_usage), state.cpuLoad.lastOrNull()?.let { "${it.roundToInt()}%" } ?: "—")
-        if (snap.cpu.cores.isNotEmpty()) {
-          Caption(stringResource(R.string.monitor_load_note))
-        }
-        VSpace(16.dp)
+      Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeader(stringResource(R.string.monitor_cpu_title)) { FeatureInfo(R.string.monitor_cpu_usage, R.string.monitor_cpu_help) }
+        StatGroup(
+          listOf(
+            Stat(stringResource(R.string.monitor_cpu), formatKHz(snap.cpu.peakKHz)),
+            Stat(stringResource(R.string.monitor_cpu_usage), state.cpuLoad.lastOrNull()?.let { "${it.roundToInt()}%" } ?: "—"),
+            Stat(stringResource(R.string.monitor_cores), stringResource(R.string.monitor_cores_online, snap.cpu.onlineCount, snap.cpu.cores.size)),
+          ),
+        )
         if (snap.cpu.cores.isEmpty()) {
           Caption(stringResource(R.string.monitor_cpu_hidden))
         } else {
-          CoreBars(snap.cpu.cores)
-        }
-        if (state.cpuLoad.size >= 2) {
-          VSpace(16.dp)
-          AreaChart(
-            points = state.cpuLoad.mapIndexed { i, v -> ChartPoint(i.toFloat(), v) },
-            color = MaterialTheme.colorScheme.primary,
-            height = 96.dp, minY = 0f, maxY = 100f,
-            label = { "${it.y.toInt()}%" },
-          )
+          AppCard {
+            CoreBars(snap.cpu.cores)
+            if (state.cpuLoad.size >= 2) {
+              VSpace(12.dp)
+              AreaChart(
+                points = state.cpuLoad.mapIndexed { i, v -> ChartPoint(i.toFloat(), v) },
+                color = MaterialTheme.colorScheme.primary,
+                height = 80.dp, minY = 0f, maxY = 100f,
+                label = { "${it.y.toInt()}%" },
+              )
+            }
+          }
+          Caption(stringResource(R.string.monitor_load_note))
         }
       }
     }
@@ -138,16 +139,18 @@ fun MonitorContent(state: DeviceUiState, onBack: () -> Unit) {
       val cluster = snap.cpu.clusters[i]
       AppCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-          Text(cluster.label.lowercase().replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMediumEmphasized, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-          cluster.governor?.let { StatusPill(it, MaterialTheme.colorScheme.secondary) }
+          Text(cluster.label.lowercase().replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+          RollingText(formatKHz(cluster.curKHz), Readout.medium)
         }
-        RollingText(formatKHz(cluster.curKHz), Readout.medium)
-        Text("${formatKHz(cluster.minKHz)} – ${formatKHz(cluster.maxKHz)} · ${cluster.cores.size} × CPU", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+          listOfNotNull("${formatKHz(cluster.minKHz)} – ${formatKHz(cluster.maxKHz)}", pluralStringResource(R.plurals.monitor_core_count, cluster.cores.size, cluster.cores.size), cluster.governor).joinToString(", "),
+          style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         val history = state.clusterHistory[cluster.key].orEmpty()
         if (history.size >= 2) {
-          VSpace(10.dp)
+          VSpace(8.dp)
           AreaChart(
-            history.mapIndexed { x, v -> ChartPoint(x.toFloat(), v) }, MaterialTheme.colorScheme.secondary, height = 72.dp,
+            history.mapIndexed { x, v -> ChartPoint(x.toFloat(), v) }, MaterialTheme.colorScheme.primary, height = 56.dp,
             minY = (cluster.minKHz ?: 0L).toFloat(), maxY = (cluster.maxKHz ?: history.max().toLong()).toFloat(),
             label = { formatKHz(it.y.toLong()) },
           )
@@ -156,19 +159,16 @@ fun MonitorContent(state: DeviceUiState, onBack: () -> Unit) {
     }
     snap.gpu?.let { gpu ->
       item(key = "gpu") {
+        SectionHeader(stringResource(R.string.monitor_gpu))
         AppCard {
           Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-              Text(stringResource(R.string.monitor_gpu), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-              Text(gpu.model ?: "—", style = MaterialTheme.typography.titleMedium)
-              RollingText(formatHz(gpu.curHz), Readout.medium)
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-              RingGauge(gpu.busyPercent?.div(100f), MaterialTheme.colorScheme.tertiary, size = 64.dp, stroke = 7.dp)
-              Text(gpu.busyPercent?.let { "$it%" } ?: "—", style = Readout.small, modifier = Modifier.padding(top = 4.dp))
-            }
+            Text(gpu.model ?: "—", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            RollingText(formatHz(gpu.curHz), Readout.medium)
           }
+          VSpace(10.dp)
+          TickBar(gpu.busyPercent?.div(100f))
           VSpace(8.dp)
+          InfoRow(stringResource(R.string.monitor_gpu_load), gpu.busyPercent?.let { "$it%" } ?: "—")
           InfoRow(stringResource(R.string.monitor_range), "${formatHz(gpu.minHz)} – ${formatHz(gpu.maxHz)}")
           gpu.governor?.let { InfoRow(stringResource(R.string.monitor_governor), it) }
           gpu.tempC?.let { InfoRow(stringResource(R.string.battery_temperature), formatTemp(it)) }
@@ -182,7 +182,7 @@ fun MonitorContent(state: DeviceUiState, onBack: () -> Unit) {
           EmptyState(Icons.Rounded.Lock, stringResource(R.string.monitor_thermal_hidden), body = stringResource(R.string.monitor_thermal_hidden_body), action = if (!state.mode.hasShell) stringResource(R.string.access_connect) else null, onAction = LocalShowAccess.current)
         } else {
           snap.thermal.forEach { zone ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
               Text(zone.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(84.dp))
               LinearMeter((zone.tempC - 20f) / 70f, heatColor(zone.tempC), Modifier.weight(1f))
               Text(formatTemp(zone.tempC), style = Readout.small, textAlign = TextAlign.End, modifier = Modifier.width(76.dp))
@@ -199,13 +199,10 @@ fun MonitorContent(state: DeviceUiState, onBack: () -> Unit) {
       item(key = "memory") {
         SectionHeader(stringResource(R.string.device_memory))
         AppCard {
-          Row(verticalAlignment = Alignment.Bottom) {
-            RollingText(formatBytes(mem.usedBytes), Readout.large)
-            Text(" / ${formatBytes(mem.totalBytes)}", style = Readout.small, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
-          }
+          Text("${formatBytes(mem.usedBytes)} / ${formatBytes(mem.totalBytes)}", style = Readout.medium)
           VSpace(8.dp)
-          LinearMeter(mem.usedFraction, MaterialTheme.colorScheme.primary, height = 12.dp)
-          VSpace(8.dp)
+          LinearMeter(mem.usedFraction, MaterialTheme.colorScheme.primary)
+          VSpace(4.dp)
           if (mem.swapTotalBytes != null && mem.swapTotalBytes!! > 0) {
             InfoRow(stringResource(R.string.monitor_swap), "${formatBytes(mem.swapFreeBytes?.let { mem.swapTotalBytes!! - it })} / ${formatBytes(mem.swapTotalBytes)}")
           }
@@ -222,7 +219,7 @@ private fun heatColor(temp: Float): Color {
   return when {
     temp >= 55f -> s.bad
     temp >= 42f -> s.warn
-    else -> s.good
+    else -> MaterialTheme.colorScheme.primary
   }
 }
 
@@ -230,7 +227,7 @@ private fun heatColor(temp: Float): Color {
 @Composable
 private fun CoreBars(cores: List<CoreSample>) {
   val c = MaterialTheme.colorScheme
-  Row(Modifier.fillMaxWidth().height(120.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+  Row(Modifier.fillMaxWidth().height(88.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
     cores.forEach { core ->
       val load by animateFloatAsState(if (core.online) core.load ?: 0f else 0f, Motion.spatial(), label = "core${core.index}")
       val color by animateColorAsState(if (!core.online) c.outlineVariant else lerp(c.secondary, c.primary, load), Motion.effects(), label = "coreColor${core.index}")

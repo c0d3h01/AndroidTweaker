@@ -11,13 +11,9 @@
     <string name="action_back">Back</string>
     <string name="action_refresh">Refresh</string>
     <string name="action_share">Share</string>
-    <string name="action_copy">Copy</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_save">Save</string>
     <string name="action_ok">OK</string>
-    <string name="action_apply">Apply</string>
-    <string name="action_retry">Retry</string>
-    <string name="action_open">Open</string>
     <string name="action_view_log">View log</string>
     <string name="action_search">Search</string>
     <string name="action_clear">Clear</string>
@@ -34,10 +30,6 @@
     <string name="profile_balanced_desc">Everyday speed</string>
     <string name="profile_performance_desc">Fast starts, and it can still rest</string>
     <string name="profile_gaming_desc">Full speed, even when hot</string>
-    <string name="profile_battery_tag">Endurance</string>
-    <string name="profile_balanced_tag">Daily</string>
-    <string name="profile_performance_tag">Max output</string>
-    <string name="profile_gaming_tag">Always boosted</string>
 
     <!-- Access -->
     <string name="access_root">Root</string>

@@ -1,5 +1,6 @@
 package com.c0d3h01.androidtweaker.feature.settings
 
+import com.c0d3h01.androidtweaker.ui.components.HeaderAction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
@@ -54,7 +55,7 @@ fun DiagnosticsScreen(onBack: () -> Unit, model: SettingsViewModel = hiltViewMod
     crash?.let { text ->
       item {
         SectionHeader(stringResource(R.string.diag_crash)) {
-          androidx.compose.material3.TextButton(onClick = { model.clearCrashLog(); crash = null }) { Text(stringResource(R.string.diag_crash_clear)) }
+          HeaderAction(stringResource(R.string.diag_crash_clear)) { model.clearCrashLog(); crash = null }
         }
         AppCard(container = MaterialTheme.colorScheme.errorContainer) {
           Text(text.take(3000), style = Readout.code, color = MaterialTheme.colorScheme.onErrorContainer)
@@ -86,7 +87,7 @@ fun DiagnosticsScreen(onBack: () -> Unit, model: SettingsViewModel = hiltViewMod
         if (last != null) {
           VSpace(8.dp)
           Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            StatusPill("${state.engine.lastCommand} · exit ${last.exitCode} · ${TimeText.clock(context, last.at)}", if (last.ok) signals.good else signals.bad)
+            StatusPill("${state.engine.lastCommand}, exit ${last.exitCode}, ${TimeText.clock(context, last.at)}", if (last.ok) signals.good else signals.bad)
             Text(last.output.takeLast(1200).ifBlank { "—" }, style = Readout.code, color = MaterialTheme.colorScheme.onSurfaceVariant)
           }
         }
@@ -98,10 +99,10 @@ fun DiagnosticsScreen(onBack: () -> Unit, model: SettingsViewModel = hiltViewMod
         val d = snap?.device
         if (d == null) Skeleton() else {
           InfoRow(stringResource(R.string.diag_model), "${d.manufacturer.orEmpty()} ${d.model}")
-          InfoRow(stringResource(R.string.device_android), "${d.android} · API ${d.sdk}")
+          InfoRow(stringResource(R.string.device_android), "${d.android}, API ${d.sdk}")
           InfoRow(stringResource(R.string.device_soc), d.soc ?: "—")
           InfoRow(stringResource(R.string.device_kernel), d.kernel ?: "—")
-          snap?.cpu?.clusters?.forEach { InfoRow("CPU ${it.label}", "${it.cores.size} · ${it.governor ?: "—"}") }
+          snap?.cpu?.clusters?.forEach { InfoRow("CPU ${it.label}", "${it.cores.size}, ${it.governor ?: "—"}") }
           snap?.gpu?.let { InfoRow(stringResource(R.string.device_gpu), it.model ?: "—") }
           InfoRow(stringResource(R.string.diag_thermal_zones), "${snap?.thermal?.size ?: 0}")
         }

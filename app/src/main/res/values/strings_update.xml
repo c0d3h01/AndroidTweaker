@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_updates">Updates</string>
-    <string name="update_title">App updates</string>
     <string name="update_available">Version %1$s is available</string>
     <string name="update_checking">Checking GitHub…</string>
     <string name="update_up_to_date">Up to date</string>
     <string name="update_failed">Update didn\'t finish</string>
     <string name="update_installed">Installed: %1$s</string>
-    <string name="update_installed_checked">Installed: %1$s. Checked %2$s.</string>
     <string name="update_check">Check</string>
     <string name="update_download">Download %1$s</string>
     <string name="update_downloading">Downloading, %1$d%%</string>
@@ -29,7 +26,6 @@
     <string name="home_update_body">See what\'s new and update from Settings.</string>
     <string name="home_update_action">Update</string>
 
-    <string name="settings_support">Support development</string>
     <string name="settings_support_title">Sponsor on GitHub</string>
     <string name="settings_support_body">AndroidTweaker is free and open source. Sponsorship keeps updates and device support coming.</string>
     <string name="diag_crash">Last crash</string>

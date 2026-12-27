@@ -12,8 +12,6 @@
     <string name="access_start_shizuku">Open Shizuku to start it</string>
     <string name="access_get_shizuku">Get Shizuku</string>
     <string name="access_connected">Connected</string>
-    <string name="access_needed_root">Needs root</string>
-    <string name="access_needed_shell">Needs root or Shizuku</string>
     <string name="access_connect">Connect</string>
     <string name="access_root_granted">Root connected</string>
     <string name="access_root_denied">Root unavailable: %1$s</string>

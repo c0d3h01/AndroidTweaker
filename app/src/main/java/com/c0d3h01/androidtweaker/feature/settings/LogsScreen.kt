@@ -1,5 +1,9 @@
 package com.c0d3h01.androidtweaker.feature.settings
 
+import com.c0d3h01.androidtweaker.ui.components.RowGroup
+import com.c0d3h01.androidtweaker.ui.components.PageTabs
+import com.c0d3h01.androidtweaker.ui.components.ChoiceRow
+import com.c0d3h01.androidtweaker.ui.components.SearchField
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -10,18 +14,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.automirrored.rounded.TextSnippet
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,10 +51,8 @@ import com.c0d3h01.androidtweaker.domain.logs.LogLine
 import com.c0d3h01.androidtweaker.domain.logs.LogResult
 import com.c0d3h01.androidtweaker.domain.logs.LogSource
 import com.c0d3h01.androidtweaker.ui.components.AppCard
-import com.c0d3h01.androidtweaker.ui.components.ChoiceChips
 import com.c0d3h01.androidtweaker.ui.components.EmptyState
 import com.c0d3h01.androidtweaker.ui.components.ScreenScaffold
-import com.c0d3h01.androidtweaker.ui.components.SegmentedControl
 import com.c0d3h01.androidtweaker.ui.components.rememberHaptic
 import com.c0d3h01.androidtweaker.ui.text.label
 import com.c0d3h01.androidtweaker.ui.theme.LocalSignals
@@ -96,25 +95,25 @@ fun LogsScreen(onBack: () -> Unit, model: SettingsViewModel = hiltViewModel()) {
       IconButton(onClick = { model.shareLog(title, lines.map { it.text }) }, enabled = lines.isNotEmpty()) { Icon(Icons.Rounded.Share, stringResource(R.string.action_share)) }
       if (source == LogSource.TWEAKS) IconButton(onClick = model::clearEngineLog) { Icon(Icons.Outlined.DeleteSweep, stringResource(R.string.action_clear)) }
     },
+    tabs = { PageTabs(LogSource.entries.map { stringResource(it.label) }, source.ordinal) { source = LogSource.entries[it] } },
   ) {
-    if (log is LogResult.Lines) item(key = "count") { com.c0d3h01.androidtweaker.ui.components.Caption(stringResource(R.string.logs_count, lines.size)) }
-    item(key = "source") { SegmentedControl(LogSource.entries.map { stringResource(it.label) }, source.ordinal, { source = LogSource.entries[it] }) }
+    item(key = "search") { SearchField(query) { query = it } }
     item(key = "filter") {
-      ChoiceChips(LevelFilter.entries, filter, {
-        resources.getString(
-          when (it) {
-            LevelFilter.ALL -> R.string.logs_all
-            LevelFilter.ISSUES -> R.string.logs_issues
-            LevelFilter.ERRORS -> R.string.logs_errors
+      RowGroup {
+        ChoiceRow(
+          stringResource(R.string.logs_show), LevelFilter.entries, filter,
+          {
+            resources.getString(
+              when (it) {
+                LevelFilter.ALL -> R.string.logs_all
+                LevelFilter.ISSUES -> R.string.logs_issues
+                LevelFilter.ERRORS -> R.string.logs_errors
+              },
+            )
           },
+          { filter = it }, description = if (log is LogResult.Lines) stringResource(R.string.logs_count, lines.size) else null, sheetNote = null,
         )
-      }, { filter = it }, inset = 4.dp)
-    }
-    item(key = "search") {
-      OutlinedTextField(
-        query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, shape = CircleShape,
-        leadingIcon = { Icon(Icons.Rounded.Search, null) }, placeholder = { Text(stringResource(R.string.action_search)) },
-      )
+      }
     }
     if (loading) item(key = "progress") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
     when (val result = log) {

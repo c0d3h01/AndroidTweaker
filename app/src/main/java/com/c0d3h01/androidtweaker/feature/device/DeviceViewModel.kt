@@ -29,8 +29,7 @@ data class DeviceUiState(
   val snapshot: TelemetrySnapshot? = null,
   val system: SystemStatus? = null,
   val mode: AccessMode = AccessMode.NONE,
-  /** Rolling history of peak CPU kHz, average core load and hottest zone. */
-  val cpuPeak: List<Float> = emptyList(),
+  /** Rolling history of average core load and the hottest zone. */
   val cpuLoad: List<Float> = emptyList(),
   val hottest: List<Float> = emptyList(),
   val clusterHistory: Map<String, List<Float>> = emptyMap(),
@@ -88,7 +87,6 @@ class DeviceViewModel @Inject constructor(
         )).takeLast(10),
         system = s.system,
         loading = false,
-        cpuPeak = snap.cpu.peakKHz?.let { (acc.cpuPeak + it.toFloat()).takeLast(HISTORY) } ?: acc.cpuPeak,
         cpuLoad = s.usage?.let { (acc.cpuLoad + it).takeLast(HISTORY) } ?: acc.cpuLoad,
         hottest = snap.thermal.maxOfOrNull { it.tempC }?.let { (acc.hottest + it).takeLast(HISTORY) } ?: acc.hottest,
         clusterHistory = snap.cpu.clusters.associate { c ->

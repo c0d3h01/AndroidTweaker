@@ -185,7 +185,7 @@ internal fun HealthPanel(state: BatteryUiState) {
       charges.reversed().forEach { s ->
         Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
           Text(stringResource(R.string.battery_level_range, s.startLevel, s.endLevel), style = Readout.small, modifier = Modifier.widthIn(min = 92.dp))
-          LinearMeter(s.quality / 100f, qualityColor(s.quality), Modifier.weight(1f), height = 6.dp)
+          LinearMeter(s.quality / 100f, qualityColor(s.quality), Modifier.weight(1f))
           Text("${s.quality}", style = Readout.small, textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 38.dp))
         }
       }
@@ -243,7 +243,7 @@ internal fun UsagePanel(state: BatteryUiState, onGrant: () -> Unit) {
             Text(formatDuration(app.screenMs), style = Readout.small)
           }
           VSpace(4.dp)
-          LinearMeter(app.share, c.primary, height = 6.dp)
+          LinearMeter(app.share, c.primary)
         }
       }
     }

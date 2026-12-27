@@ -18,13 +18,9 @@
     <string name="battery_temperature">Temperature</string>
     <string name="battery_current">Current</string>
     <string name="battery_voltage">Voltage</string>
-    <string name="battery_chart_empty">Collecting data</string>
     <string name="battery_chart_empty_body">Turn on the background monitor; charts fill in over the next hour.</string>
-    <string name="battery_level_24h">Level over the last 24 hours</string>
-    <string name="battery_scrub_hint">Hold to scrub</string>
     <string name="battery_drain_screen_on">Drain, screen on</string>
     <string name="battery_drain_screen_off">Drain, screen off</string>
-    <string name="battery_health">Battery health</string>
     <string name="battery_capacity_now">Full capacity</string>
     <string name="battery_capacity_design">Design capacity</string>
     <string name="battery_cycles">Charge cycles</string>
@@ -43,7 +39,6 @@
     <string name="battery_usage_access">Usage access needed</string>
     <string name="battery_usage_access_body">Allow usage access to see which apps were on screen. Data stays on this device.</string>
     <string name="battery_apps_empty">No app used for more than 30 seconds yet.</string>
-    <string name="battery_history_empty">No sessions yet</string>
     <string name="battery_history_empty_body">Charges and discharges longer than a minute are saved while the monitor runs.</string>
     <string name="battery_delete_history">Delete history</string>
     <string name="battery_delete_history_body">Removes every saved sample and session. Health estimates start learning again.</string>

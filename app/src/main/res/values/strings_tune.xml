@@ -13,13 +13,9 @@
     <string name="tune_banner_none_body">Connect root for everything, or Shizuku for non-root features.</string>
     <string name="tune_banner_shizuku">Shizuku (ADB) connected</string>
     <string name="tune_banner_shizuku_body">Profiles, charging and thermal controls need root.</string>
-    <string name="tune_groups_enabled">%1$d of %2$d engine groups enabled</string>
     <string name="tune_group_restart_note">Turning a group off skips its tweaks on future applies. Restart to clear runtime changes.</string>
     <string name="tune_preset">Preset</string>
-    <string name="tune_preset_none_note">Nothing will be applied for this profile.</string>
-    <string name="tune_preset_all_note">Every engine group is applied.</string>
     <string name="tune_preset_recommended_note">Recommended leaves thermal throttling alone.</string>
-    <string name="tune_preset_custom_note">Only the groups you enabled below are written.</string>
     <string name="tune_limits">Limits</string>
     <string name="tune_reset">Reset</string>
     <string name="tune_cpu_ceiling">CPU limit</string>
@@ -31,8 +27,6 @@
     <string name="tune_boot_reapply">Reapply on boot</string>
     <string name="tune_boot_reapply_desc">Applies your profile again after a restart</string>
     <string name="tune_boot_reapply_locked">Apply a profile with root first</string>
-    <string name="tuning_root_badge">Root</string>
-    <string name="tune_tab_auto">Auto</string>
 
     <string name="auto_enable">Smart switching</string>
     <string name="auto_enable_desc">Picks a profile from what your phone is doing, then returns to yours. Runs in the battery monitor.</string>
