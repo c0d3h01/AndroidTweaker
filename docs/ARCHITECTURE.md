@@ -2,18 +2,22 @@
 
 AndroidTweaker has two layers. A Kotlin app decides *what* to change, and a bundled engine written in Rust is the only code that touches kernel nodes.
 
-```
-┌─────────────────────────── :app (Android) ───────────────────────────┐
-│ feature/*  Compose screens ── ViewModels (StateFlow<UiState>)         │
-│ core/      engine · shell · data · platform · automation · monitor    │
-│ ui/        Material 3 Expressive theme, motion, components            │
-└───────────────┬───────────────────────────────────┬──────────────────┘
-                │ depends on                        │ runs
-┌───────────────▼──────────────┐   ┌────────────────▼─────────────────┐
-│ :domain (pure Kotlin/JVM)    │   │ engine/ (Rust, libtweaker.so)    │
-│ models, policies, analysis,  │   │ profiles, charging, actions      │
-│ conf and command builders    │   │ → sysfs, procfs, settings, cmd   │
-└──────────────────────────────┘   └──────────────────────────────────┘
+```mermaid
+flowchart TD
+    subgraph app [":app (Android)"]
+        ui["ui/<br/>theme and components"]
+        feature["feature/*<br/>Compose screens and ViewModels"]
+        core["core/*<br/>engine, shell, data, platform,<br/>automation, monitor, update"]
+    end
+    domain[":domain (pure Kotlin/JVM)<br/>models, policies, analysis,<br/>conf and command text"]
+    engine["engine/ (Rust, libtweaker.so)<br/>profiles, charging, actions"]
+    device["sysfs, procfs, settings, cmd"]
+    feature --> ui
+    feature --> core
+    feature --> domain
+    core --> domain
+    core -->|runs through a shell| engine
+    engine --> device
 ```
 
 ## Modules
@@ -40,18 +44,57 @@ AndroidTweaker has two layers. A Kotlin app decides *what* to change, and a bund
 
 ## How a tweak is applied
 
-```
-Tap in the UI
-  → TuningController   one change at a time; checks access and primary user
-  → TweakEngine        writes features.conf / <profile>.conf, holds a mutex
-  → Shell              root session, or the ADB shell through Shizuku
-  → libtweaker.so      detects hardware, runs the profile, then features
-  → summary line       written / unchanged / missing / failed → shown in the app
+```mermaid
+sequenceDiagram
+    actor User
+    participant VM as ViewModel
+    participant TC as TuningController
+    participant SA as ShellAccess
+    participant TE as TweakEngine
+    participant E as libtweaker.so
+    User->>VM: Tap Apply
+    VM->>TC: apply(profile)
+    Note over TC: One change at a time
+    TC->>SA: obtain(requireRoot)
+    SA-->>TC: Root or Shizuku shell, or none
+    alt No suitable shell
+        TC-->>VM: Refused with a reason
+    else Shell ready
+        TC->>TE: run(shell, command)
+        Note over TE: Holds a mutex, writes features.conf<br/>and the profile's conf
+        TE->>E: Start through the shell
+        Note over E: Detects hardware, runs the profile,<br/>then the features
+        E-->>TE: Summary line and exit code
+        TE-->>TC: EngineResult
+        TC-->>VM: Written, unchanged, missing, failed
+    end
 ```
 
 Feature switches are filtered against what the connected backend allows before they're saved, then sent to the engine after a 350 ms debounce. Root-only commands are refused for Shizuku both in Kotlin and by the engine.
 
-**Background.** `BatteryMonitorService` wakes on battery and screen broadcasts. Each tick records history, checks alarms and reports, updates the notification and widget, then runs charging rules and Smart switching. With app rules, Smart switching also looks at the app on screen every four seconds, without the rest of the tick. Smart switching applies profiles without confirming them, so the profile you picked stays the one restored at boot. `TweakApplyService` reapplies that profile after a reboot.
+**Background.** `BatteryMonitorService` wakes on battery and screen broadcasts and on settings changes. Each tick runs these steps in order:
+
+1. Read the battery and record sessions and history.
+2. Check alarms and reports.
+3. Update the notification and widget.
+4. Run `ChargingAutomation`, `ScreenOffAutomation` and `SmartSwitching`.
+
+With app rules, `SmartSwitching` also runs alone every four seconds while the screen is on, to look at the app on screen.
+
+If the automation steps fail, they pause for a minute; the monitor itself goes on. Smart switching applies profiles without confirming them, so the profile you picked stays the one restored at boot.
+
+**Boot.** `BootReceiver` restarts the monitor and hands the profile to `TweakApplyService`. A flag guards against a profile that crashes the phone: it is saved before the apply and cleared only after it worked.
+
+```mermaid
+flowchart TD
+    boot["BOOT_COMPLETED"] --> monitor["Start the monitor, if enabled"]
+    monitor --> allowed("canReapply?")
+    allowed -->|no| stop["Leave the phone alone"]
+    allowed -->|yes| flag["TweakApplyService:<br/>get root, set bootApplyPending"]
+    flag --> apply["Apply the profile"]
+    apply -->|worked| clear["Clear bootApplyPending"]
+    apply -->|failed or phone restarted| paused["Flag stays: automatic tuning is paused<br/>until the user applies a profile"]
+```
 
 **Temporary changes.** Android can end the app's process while a change stays on the phone. Anything the app has to undo later is therefore written to `DeviceLedger` *before* the change, and removed only after the undo worked. Don't keep such state in a field.
 
@@ -72,7 +115,24 @@ engine/src/
 
 The engine is a program that runs once per command and exits; there is no daemon. It reads and writes kernel files, priorities and properties itself, and starts another program only for what an Android service owns (`cmd`, `dumpsys`, `wm`). Commands that don't depend on each other run side by side.
 
-Each group in `profile.rs` lists its nodes with the values for Battery, Balanced and Performance next to each other. `Engine::write` skips nodes that are missing, read-only or already right, and saves the first value it sees in this boot before it changes anything. What each group does is in [TWEAKS.md](TWEAKS.md).
+Each group in `profile.rs` lists its nodes with the values for Battery, Balanced and Performance next to each other. `Engine::write` is the one way to change a node:
+
+```mermaid
+flowchart TD
+    start["write(node, value)"] --> exists("Node exists?")
+    exists -->|no| missing["Count as missing"]
+    exists -->|yes| same("Already this value?")
+    same -->|yes| unchanged["Count as unchanged"]
+    same -->|no| readonly("Read-only?")
+    readonly -->|yes| missing
+    readonly -->|no| save("First value of<br/>this boot saved?")
+    save -->|no| failed["Count as failed"]
+    save -->|yes| write("Write worked, and CPU<br/>limits read back the same?")
+    write -->|no| failed
+    write -->|yes| written["Count as written"]
+```
+
+What each group does is in [TWEAKS.md](TWEAKS.md).
 
 `engine/build.sh` builds it for every ABI, and Gradle packages it as `libtweaker.so`. Android only unpacks files that are named like a library, and only to a folder where root and the ADB shell can run them. Configuration, log and records stay in app-private storage; for Shizuku, which can't read those, the configuration is copied to a temporary folder.
 

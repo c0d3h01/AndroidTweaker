@@ -49,6 +49,18 @@ Pull requests are **rebase-merged**: every commit lands on `main` separately, so
 
 Releases publish from `main` only. Every release is a stable `X.Y.Z`; old `-beta.N` prereleases stay on GitHub for history.
 
+```mermaid
+flowchart TD
+    merge["Rebase-merge<br/>into main"] --> checks("Android checks<br/>pass?")
+    checks -->|no| fix["Fix on main"]
+    checks -->|yes| version("New<br/>versionName?")
+    version -->|no| stop["Nothing published"]
+    version -->|yes| build["Build and sign"]
+    build --> cert("Certificate and<br/>version match?")
+    cert -->|no| fail["Stop"]
+    cert -->|yes| publish["Tag and GitHub release<br/>with .sha256"]
+```
+
 1. Follow *Changes that alter the APK* above. The new `versionCode` must beat every published APK, old betas included.
 2. Run `make check && make check-release`.
 3. Rebase-merge into `main`. Once Android checks pass there, a new `versionName` starts the [Release workflow](.github/workflows/release.yml): it checks the version against published history, builds and signs the APK, checks its certificate, then creates the tag and GitHub release with a `.sha256` file. To retry a missed release, run it from **Actions → Release** on `main`.

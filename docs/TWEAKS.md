@@ -67,7 +67,23 @@ Charging rules are enforced by the background monitor. Pausing it releases any h
 
 ## Smart switching
 
-The Auto tab switches profile from what the phone is doing, then returns to yours. Rules, highest priority first: heat guard, low battery, app rules, night hours, while charging. Heat acts at once; other changes wait 10 seconds and hold for at least 30. It never changes the profile restored at boot.
+The Auto tab switches profile from what the phone is doing, then returns to yours. The first rule that matches wins:
+
+```mermaid
+flowchart TD
+    heat("Battery too hot?") -->|yes| battery["Battery profile"]
+    heat -->|no| low("Low battery, unplugged?")
+    low -->|yes| battery
+    low -->|no| app("Rule for the app on screen?")
+    app -->|yes| rule["That app's rule"]
+    app -->|no| night("Night hours?")
+    night -->|yes| battery
+    night -->|no| charging("Charging, with a profile set for it?")
+    charging -->|yes| chosen["Your charging profile"]
+    charging -->|no| base["Your own profile"]
+```
+
+Heat acts at once; other changes wait 10 seconds and hold for at least 30. It never changes the profile restored at boot.
 
 An app rule can set a profile, a refresh rate and a CPU limit for one app. It starts after four seconds on screen. The engine saves your refresh rate before a rule changes it, and puts it back afterwards unless you chose another one in the meantime.
 

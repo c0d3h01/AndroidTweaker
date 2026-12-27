@@ -1,46 +1,47 @@
 <div align="center">
 
-# AndroidTweaker
+<h1><img src="docs/screenshots/banner.png" alt="AndroidTweaker. Know your battery. Tune your phone." width="100%" /></h1>
 
-**Know your battery. Tune your phone.**
+Live battery stats, health and smart alerts for Android, plus performance profiles, charge limits and thermal control with root.
 
-Live battery stats, health and smart alerts on any Android phone. Add root for performance profiles, charge limits and thermal control.
+[![Release](https://img.shields.io/github/v/release/c0d3h01/AndroidTweaker?sort=semver&display_name=tag&label=release&color=2ea44f)](https://github.com/c0d3h01/AndroidTweaker/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/c0d3h01/AndroidTweaker/total?color=f77f00)](https://github.com/c0d3h01/AndroidTweaker/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-8250df)](LICENSE)
+[![Telegram channel](https://img.shields.io/badge/telegram-channel-26a5e4?logo=telegram&logoColor=white)](https://t.me/c0d3h01prjkts)
+[![Sponsor](https://img.shields.io/badge/sponsor-GitHub-e5343d?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/c0d3h01)
 
-[![Latest release](https://img.shields.io/github/v/release/c0d3h01/AndroidTweaker?sort=semver&display_name=tag&label=release)](https://github.com/c0d3h01/AndroidTweaker/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/c0d3h01/AndroidTweaker/total)](https://github.com/c0d3h01/AndroidTweaker/releases)
-[![Android checks](https://github.com/c0d3h01/AndroidTweaker/actions/workflows/android.yml/badge.svg)](https://github.com/c0d3h01/AndroidTweaker/actions/workflows/android.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[![Sponsor](https://img.shields.io/github/sponsors/c0d3h01?label=sponsor&logo=github)](https://github.com/sponsors/c0d3h01)
+[**Download**](https://github.com/c0d3h01/AndroidTweaker/releases/latest) · [How it works](#how-it-works) · [Tweaks explained](docs/TWEAKS.md) · [Changelog](CHANGELOG.md)
 
-[**Download the latest APK**](https://github.com/c0d3h01/AndroidTweaker/releases/latest) · [Tweaks explained](docs/TWEAKS.md) · [Privacy](PRIVACY.md) · [Changelog](CHANGELOG.md)
-
-Android 8.0+ · phones, tablets and foldables · free, open source, no ads, no tracking
+Android 8.0+ · phones, tablets and foldables · open source, no ads, no tracking
 
 </div>
 
+## Features
+
+- **Battery stats.** Live power and temperature, a health estimate, and history you can export.
+- **Alerts.** Alarms for full, low, a target level, hot and cold, plus charge and weekly reports.
+- **Profiles** (root). Battery, Balanced or Performance, fitted to your phone's CPU and reapplied after a restart.
+- **Charging care** (root). Charge limit, charging bypass and a temperature fuse.
+- **Smart switching** (root). Changes the profile by app, battery level, temperature, time or charging.
+
+<details>
+<summary><b>More screenshots</b></summary>
+
 <p align="center">
-  <img src="docs/screenshots/home.png" alt="Home: battery level, profile switch and quick actions" width="200" />
-  <img src="docs/screenshots/battery.png" alt="Battery: live level, power, temperature, current and voltage" width="200" />
-  <img src="docs/screenshots/tune-features.png" alt="Tweaks: charge limit, charging bypass and temperature fuse" width="200" />
-  <img src="docs/screenshots/live-monitor.png" alt="Live monitor: CPU, GPU, thermal and memory readings" width="200" />
+  <img src="docs/screenshots/battery.png" alt="Battery: live level, power, temperature, current and voltage" width="240" />
+  <img src="docs/screenshots/live-monitor.png" alt="Live monitor: CPU speed, usage and history" width="240" />
 </p>
 
-## Why AndroidTweaker
+</details>
 
-- **See what your battery is really doing.** Live power, temperature, health estimate and charge quality, with history you can export.
-- **Get told before it matters.** Alarms for full, low, a target level, hot and cold, plus charge and weekly reports.
-- **One tap to tune.** Battery, Balanced or Performance profiles, applied per CPU cluster and reapplied after every reboot.
-- **Charge kinder.** Charge limits, charging bypass and a temperature fuse protect the battery over time.
-- **Made for Android.** Material 3 Expressive design that follows your wallpaper and adapts to tablets and foldables.
-
-## What you get
+## What each access level adds
 
 | | No root | Shizuku | Root |
 | --- | :---: | :---: | :---: |
 | Live battery stats, health, alarms, history, widget and Quick Settings tile | ✓ | ✓ | ✓ |
 | Device overview and live CPU, GPU, thermal and memory monitor | ✓ | ✓ | ✓ |
 | Doze, network, display, per-app game modes, bloat removal | | ✓ | ✓ |
-| Battery / Balanced / Performance kernel profiles, reapplied at boot | | | ✓ |
+| Battery, Balanced and Performance profiles, Smart switching, reapply on boot | | | ✓ |
 | Charge limit, charging bypass, temperature fuse, thermal control | | | ✓ |
 
 [Tweaks explained](docs/TWEAKS.md) covers what each tweak changes and its trade-off. In the app, **Settings → Quick guide** walks through the screens.
@@ -53,15 +54,73 @@ Android 8.0+ · phones, tablets and foldables · free, open source, no ads, no t
 
 The app checks for new stable releases once a day, verifies each download and asks before installing. To check a download yourself, keep the APK and its `.sha256` file together and run `sha256sum -c *.apk.sha256`.
 
+## How it works
+
+A Kotlin app decides *what* to change. A small Rust engine, bundled in the APK, is the only part that writes kernel settings. Without root or Shizuku, the app only reads what Android reports.
+
+```mermaid
+flowchart TD
+    readings["Battery and sensor readings"] -->|no access needed| app["AndroidTweaker app<br/>screens, monitor, rules"]
+    app -->|root or Shizuku| engine["Rust engine<br/>runs once per command"]
+    engine -->|root only| kernel["Kernel<br/>CPU, GPU, memory, charging"]
+    engine -->|root or Shizuku| services["Android services<br/>doze, display, network, apps"]
+```
+
+### When you apply a profile
+
+```mermaid
+sequenceDiagram
+    actor You
+    participant App
+    participant Engine as Rust engine
+    participant Kernel
+    You->>App: Tap Apply
+    Note over App: Asks for root if it isn't connected
+    App->>Engine: Profile and your own limits
+    Engine->>Kernel: Detect CPU clusters and GPU
+    loop Each setting in the groups you left on
+        Engine->>Kernel: Read the current value
+        opt Present and different
+            Note over Engine: Saves the original value
+            Engine->>Kernel: Write the new value
+        end
+    end
+    Engine-->>App: Written, unchanged, missing, failed
+    App-->>You: Result
+```
+
+With **Reapply on boot** on, the app does this again after a restart.
+
+### In the background
+
+The battery monitor wakes when something happens, such as a new battery level, a charger or the screen turning on. It uses timers only when a feature needs them.
+
+```mermaid
+flowchart LR
+    event["Battery, charger<br/>or screen event"] --> monitor["Battery monitor"]
+    monitor --> history["History and reports"]
+    monitor --> alerts["Alarms"]
+    monitor --> show["Notification and widget"]
+    monitor --> charge["Charge limit, bypass,<br/>temperature fuse"]
+    monitor --> smart["Smart switching"]
+    charge -->|root| engine["Rust engine"]
+    smart -->|root| engine
+```
+
+More detail: [architecture](docs/ARCHITECTURE.md) · [Smart switching rules](docs/TWEAKS.md#smart-switching) · [how updates are verified](SECURITY.md#how-updates-are-verified).
+
 ## Privacy
 
 Your battery history, settings and logs never leave your phone. No accounts, analytics or ads. The only network access is to GitHub, to check for and download updates. [Privacy policy](PRIVACY.md).
 
 ## Good to know
 
+> [!WARNING]
+> Disabling thermal throttling or bypassing charging can heat your phone. Keep the temperature fuse on.
+
 - Battery health, power and time left are estimates built from what your phone reports. Some phones expose more sensors than others.
 - Kernel controls differ between vendors. The app applies only what your device supports and logs everything in **Settings → Logs**.
-- Disabling thermal throttling or bypassing charging can heat your phone. Keep the temperature fuse on.
+- A restart clears kernel tweaks. Turn off **Reapply on boot** to keep them cleared.
 
 ## Support
 
@@ -71,9 +130,22 @@ Found a bug? Open an [issue](https://github.com/c0d3h01/AndroidTweaker/issues) a
 
 ## For developers
 
-Kotlin and Jetpack Compose, with JDK 17+ and Android SDK platform 37.2. Run `make doctor` to check your setup, then `make debug` to build. `make help` lists everything else.
+You need JDK 17+, Android SDK platform 37.2 with an NDK, and [Rust](https://rustup.rs).
 
-[Contributing](CONTRIBUTING.md) · [Architecture](docs/ARCHITECTURE.md) · [Security](SECURITY.md) · [Notices](THIRD_PARTY_NOTICES.md)
+```sh
+make doctor   # check the JDK and Android SDK
+make check    # quick tests
+make debug    # build the debug APK
+```
+
+| Path | What it holds |
+| --- | --- |
+| [`app/`](app) | Android app: Compose screens, services, storage |
+| [`domain/`](domain) | Pure Kotlin rules, models and parsers, tested without Android |
+| [`engine/`](engine) | Rust engine that runs on the phone |
+| [`docs/`](docs) | [Architecture](docs/ARCHITECTURE.md) and [tweaks explained](docs/TWEAKS.md) |
+
+Start with [Contributing](CONTRIBUTING.md). See also [Security](SECURITY.md) and [Notices](THIRD_PARTY_NOTICES.md).
 
 ## License
 

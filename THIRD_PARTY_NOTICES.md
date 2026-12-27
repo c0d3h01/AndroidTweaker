@@ -25,4 +25,4 @@ Exact versions are pinned in [`gradle/libs.versions.toml`](gradle/libs.versions.
 
 ## Build and test only (not shipped)
 
-JUnit 4 (EPL 1.0), Robolectric (MIT), Roborazzi (Apache 2.0), Turbine (Apache 2.0), kotlinx-coroutines-test (Apache 2.0).
+JUnit 4 (EPL 1.0), Robolectric (MIT), Roborazzi (Apache 2.0), kotlinx-coroutines-test (Apache 2.0).
