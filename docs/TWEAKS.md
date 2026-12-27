@@ -36,7 +36,7 @@ Each profile runs up to 15 groups. Turn any of them off per profile; **Recommend
 | Filesystem | inotify and file-lease limits | Compatibility, not speed |
 | KSM | Same-page merging of identical memory | Saves RAM, costs CPU |
 | Thermal | Vendor thermal limits and power-efficient workqueues | **Can raise temperature** |
-| Doze timings | Earlier idle maintenance on Battery | Background delivery may be delayed |
+| Doze timings | Earlier idle maintenance on Battery, unless you set your own timings | Background delivery may be delayed |
 | Network stack | TCP timeouts and socket buffers | Bigger buffers use memory |
 | Display | Touch boost, double-tap to wake, panel power hints | Faster touch costs power |
 | Priorities | Nice values: UI and SurfaceFlinger up, Play services and swap down | Background work may wait longer |

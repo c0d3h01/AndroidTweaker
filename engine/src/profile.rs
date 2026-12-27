@@ -453,13 +453,19 @@ fn network(e: &mut Engine, mode: Mode, _: &Device) {
     write_all(e, "/proc/sys/net", &nodes);
 }
 
-/// Battery enters idle earlier, which can delay background work.
+/// Battery enters idle earlier, which can delay background work. Timings that the user set stay.
 fn doze(e: &mut Engine, mode: Mode, _: &Device) {
+    // Android shows "null" for a setting that isn't there.
+    let current = e.setting("global", "device_idle_constants").unwrap_or_else(|| "null".into());
     if mode == Mode::Battery {
-        e.put_setting("global", "device_idle_constants", DOZE_TIMES);
+        if current == "null" || current == DOZE_TIMES {
+            e.put_setting("global", "device_idle_constants", DOZE_TIMES);
+            e.log("doze: aggressive idle timings on");
+        } else {
+            e.log("doze: kept your own idle timings");
+        }
         e.start("dumpsys", &["deviceidle", "enable", "all"]);
-        e.log("doze: aggressive idle timings on");
-    } else if e.setting("global", "device_idle_constants").as_deref() == Some(DOZE_TIMES) {
+    } else if current == DOZE_TIMES {
         e.delete_setting("global", "device_idle_constants");
     }
 }
