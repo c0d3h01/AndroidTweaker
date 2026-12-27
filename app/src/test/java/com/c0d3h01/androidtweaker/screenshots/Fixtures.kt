@@ -119,6 +119,8 @@ object Fixtures {
 
   val tune = TuneUiState(
     mode = AccessMode.ROOT,
+    reading = reading,
+    thermal = snapshot.thermal,
     selection = selection,
     features = TuningSettings(
       charging = ChargingSettings(chargeLimit = 80, tempFuse = 45),

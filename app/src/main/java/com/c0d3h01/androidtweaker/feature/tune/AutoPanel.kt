@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.R
+import com.c0d3h01.androidtweaker.ui.components.VSpace
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
@@ -129,5 +130,17 @@ private fun StatusCard(state: TuneUiState) {
         StatusPill(stringResource(R.string.auto_status_paused), MaterialTheme.colorScheme.onSurfaceVariant)
       }
     }
+  }
+}
+
+@Composable
+internal fun ChipRow(title: String, description: String?, chips: @Composable () -> Unit) {
+  Column(Modifier.padding(vertical = 12.dp)) {
+    Column(Modifier.padding(horizontal = 20.dp)) {
+      Text(title, style = MaterialTheme.typography.titleSmall)
+      if (description != null) Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    VSpace(10.dp)
+    chips()
   }
 }

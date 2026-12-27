@@ -130,7 +130,7 @@
     <string name="clean_cache">Clear cache</string>
     <string name="clean_logs">Clear logs</string>
     <string name="clean_trim">Trim storage</string>
-    <string name="clean_art">Recompile ART</string>
+    <string name="clean_art">Recompile apps</string>
     <string name="log_tweaks">Tweaks</string>
     <string name="log_kernel">Kernel</string>
     <string name="log_system">System</string>

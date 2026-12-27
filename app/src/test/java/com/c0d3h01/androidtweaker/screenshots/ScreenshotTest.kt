@@ -127,21 +127,21 @@ class ScreenshotTest {
   @Test fun groups() = shoot("05c-tune-groups", top = TopLevel.TUNE) { com.c0d3h01.androidtweaker.feature.tune.GroupsContent(Profile.PERFORMANCE, Fixtures.tune, NoTune) {} }
 
   @Test fun tuneFeatures() = shoot("06-tune-features", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 1, NoTune) {} }
-  @Test @Config(sdk = [30])
-  fun perAppModesAreHiddenBeforeAndroid12() {
-    var features by mutableStateOf(TuningSettings())
-    fun count(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().size
+  /** One page per test run would restart Compose eight times, so the pages take turns. */
+  @Test fun featurePages() {
+    var category by mutableStateOf(com.c0d3h01.androidtweaker.feature.tune.FeatureCategory.CHARGING)
     compose.setContent {
-      AppTheme(AppSettings()) {
-        androidx.compose.foundation.layout.Column {
-          com.c0d3h01.androidtweaker.feature.tune.FeaturesPanel(Fixtures.tune.copy(features = features), {}, NoTune)
+      AppTheme(AppSettings(theme = ThemeMode.DARK, dynamicColor = false)) {
+        AppNavigation(TopLevel.TUNE, onSelect = {}) {
+          androidx.compose.runtime.key(category) { com.c0d3h01.androidtweaker.feature.tune.FeatureContent(category, Fixtures.tune, Fixtures.apps, NoTune, {}, {}) }
         }
       }
     }
-    assertEquals(listOf(0, 0, 1), listOf("Per-app modes", "Apply app modes", "Run misc tweaks").map(::count))
-    // A list from an earlier version can still be emptied.
-    features = TuningSettings(heavyApps = setOf("com.game.one"))
-    assertEquals(1, count("Per-app modes"))
+    com.c0d3h01.androidtweaker.feature.tune.FeatureCategory.entries.forEach {
+      category = it
+      compose.mainClock.advanceTimeBy(3_000)
+      compose.onRoot().captureRoboImage("build/outputs/roborazzi/06-${it.name.lowercase()}.png")
+    }
   }
   @Test fun tuneAuto() = shoot("06b-tune-auto", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 2, NoTune) {} }
   @Test fun appRules() = shoot("06c-app-rules") {

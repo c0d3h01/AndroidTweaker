@@ -19,7 +19,10 @@ import kotlinx.serialization.Serializable
 sealed interface Route {
   @Serializable data object Home : Route
   @Serializable data class Battery(val showUsage: Boolean = false) : Route
-  @Serializable data class Tune(val tab: Int = 0) : Route
+  /** -1: the tab the user left. */
+  @Serializable data class Tune(val tab: Int = -1) : Route
+  /** One page of features, by the name of its FeatureCategory. */
+  @Serializable data class Feature(val category: String) : Route
   /** What a profile changes, by its code. */
   @Serializable data class Groups(val code: Int) : Route
   @Serializable data object Device : Route

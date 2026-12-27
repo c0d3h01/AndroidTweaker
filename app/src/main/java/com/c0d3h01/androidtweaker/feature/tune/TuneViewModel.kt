@@ -26,6 +26,18 @@ import com.c0d3h01.androidtweaker.domain.tuning.ProfileSelection
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileStatus
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
+import com.c0d3h01.androidtweaker.core.common.IoDispatcher
+import com.c0d3h01.androidtweaker.core.platform.BatteryReader
+import com.c0d3h01.androidtweaker.core.platform.HardwareReader
+import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
+import com.c0d3h01.androidtweaker.domain.device.ThermalZone
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onStart
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,6 +58,9 @@ data class TuneUiState(
   val smart: SmartStatus = SmartStatus(),
   val boot: Int = 0,
   val charging: ChargingStatus = ChargingStatus.IDLE,
+  /** Read only while a page shows them. */
+  val reading: BatteryReading? = null,
+  val thermal: List<ThermalZone> = emptyList(),
 ) {
   fun statusOf(profile: Profile): ProfileStatus = selection.statusOf(profile, overrides[profile], boot)
 }
@@ -64,13 +79,36 @@ class TuneViewModel @Inject constructor(
   charging: ChargingAutomation,
   private val usage: UsageReader,
   ledger: DeviceLedger,
+  private val battery: BatteryReader,
+  private val hardware: HardwareReader,
+  @param:IoDispatcher private val io: CoroutineDispatcher,
 ) : ViewModel(), TuneActions {
   private val base = combine(
     access.mode, selectionStore.data, overridesStore.data, tuningStore.data, controller.state,
   ) { mode, selection, overrides, features, engine -> TuneUiState(mode, selection, overrides, features, engine, boot = ledger.boot) }
 
   val state: StateFlow<TuneUiState> = combine(base, autoStore.data, smart.status, charging.status) { s, auto, status, charge -> s.copy(auto = auto, smart = status, charging = charge) }
-    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TuneUiState())
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TuneUiState(mode = access.mode.value))
+
+  /** [state] with the battery and temperatures a page shows, for as long as it is collected. */
+  fun live(category: FeatureCategory): Flow<TuneUiState> {
+    if (category != FeatureCategory.CHARGING && category != FeatureCategory.HEAT) return state
+    val readings = flow<Pair<BatteryReading?, List<ThermalZone>>> {
+      while (true) {
+        emit(runCatching { battery.read() }.getOrNull() to if (category == FeatureCategory.HEAT) temperatures() else emptyList())
+        delay(2_500)
+      }
+    }.flowOn(io)
+    return combine(state, readings.onStart { emit(null to emptyList()) }) { s, (reading, thermal) -> s.copy(reading = reading, thermal = thermal) }
+  }
+
+  private suspend fun temperatures(): List<ThermalZone> = try {
+    hardware.read().thermal
+  } catch (e: CancellationException) {
+    throw e
+  } catch (_: Exception) {
+    emptyList()
+  }
 
   private val mutableApps = MutableStateFlow<List<InstalledApp>?>(null)
   val apps: StateFlow<List<InstalledApp>?> = mutableApps.asStateFlow()

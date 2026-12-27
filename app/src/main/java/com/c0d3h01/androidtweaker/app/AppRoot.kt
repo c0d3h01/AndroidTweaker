@@ -57,6 +57,8 @@ import com.c0d3h01.androidtweaker.feature.settings.DiagnosticsScreen
 import com.c0d3h01.androidtweaker.feature.settings.LogsScreen
 import com.c0d3h01.androidtweaker.feature.settings.SettingsScreen
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
+import com.c0d3h01.androidtweaker.feature.tune.FeatureCategory
+import com.c0d3h01.androidtweaker.feature.tune.FeatureScreen
 import com.c0d3h01.androidtweaker.feature.tune.GroupsScreen
 import com.c0d3h01.androidtweaker.feature.tune.TuneScreen
 import com.c0d3h01.androidtweaker.ui.text.label
@@ -144,7 +146,7 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
   CompositionLocalProvider(LocalShowAccess provides { showAccess = true }) {
     AppNavigation(
       selection = TopLevel.entries.firstOrNull { backStack.isOn(it) },
-      onSelect = { nav.openTopLevel(it.route) },
+      onSelect = nav::selectTopLevel,
       overlay = { SnackbarHost(snackbar) },
     ) {
       NavHost(
@@ -162,6 +164,9 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
         composable<Route.Tune> { entry -> TuneScreen(initialTab = entry.toRoute<Route.Tune>().tab, onOpen = nav::openTopLevelOrDetail) }
         composable<Route.Groups> { entry ->
           GroupsScreen(Profile.fromCode(entry.toRoute<Route.Groups>().code) ?: Profile.BALANCED, onBack = nav::popBackStack)
+        }
+        composable<Route.Feature> { entry ->
+          FeatureScreen(FeatureCategory.valueOf(entry.toRoute<Route.Feature>().category), onBack = nav::popBackStack, onOpen = nav::openTopLevelOrDetail)
         }
         composable<Route.Device> { DeviceScreen(onBack = nav::popBackStack, onOpenMonitor = { nav.navigate(Route.Monitor) }) }
         composable<Route.Settings> { SettingsScreen(onOpen = nav::openTopLevelOrDetail) }
@@ -213,7 +218,7 @@ private fun NavBackStackEntry?.isOn(top: TopLevel): Boolean =
       TopLevel.HOME -> destination.hasRoute<Route.Device>() || destination.hasRoute<Route.Monitor>()
       TopLevel.BATTERY -> destination.hasRoute<Route.BatteryAlerts>()
       TopLevel.SETTINGS -> destination.hasRoute<Route.Diagnostics>() || destination.hasRoute<Route.Logs>()
-      TopLevel.TUNE -> destination.hasRoute<Route.Groups>()
+      TopLevel.TUNE -> destination.hasRoute<Route.Groups>() || destination.hasRoute<Route.Feature>()
     }
   } == true
 
@@ -243,11 +248,18 @@ fun NavHostController.openTopLevel(route: Route) {
     popUpTo(graph.findStartDestination().id) { saveState = true }
     launchSingleTop = true
     restoreState = when (route) {
-      is Route.Tune -> route.tab == 0
+      is Route.Tune -> route.tab < 0
       is Route.Battery -> !route.showUsage
       else -> true
     }
   }
+}
+
+/** A tap in the navigation bar: back to the tab's own page if one of its pages is open, else to where the user left it. */
+fun NavHostController.selectTopLevel(top: TopLevel) {
+  if (currentDestination?.hasRoute(top.route::class) == true) return
+  // Home is below every tab, so going there must keep what is open in the others.
+  if (!popBackStack(top.route::class, inclusive = false, saveState = top == TopLevel.HOME)) openTopLevel(top.route)
 }
 
 fun NavHostController.openTopLevelOrDetail(route: Route) {

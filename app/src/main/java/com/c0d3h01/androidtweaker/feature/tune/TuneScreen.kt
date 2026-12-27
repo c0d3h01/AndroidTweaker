@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -55,7 +54,6 @@ fun TuneContent(state: TuneUiState, apps: List<InstalledApp>?, initialTab: Int, 
   var tab by rememberSaveable { mutableIntStateOf(initialTab.coerceIn(0, 2)) }
   var selected by rememberSaveable { mutableStateOf<Profile?>(null) }
   val profile = selected ?: state.selection.profile ?: Profile.BALANCED
-  var picker by remember { mutableStateOf<PickerKind?>(null) }
   var appRules by rememberSaveable { mutableStateOf(false) }
   val lists = List(3) { rememberLazyListState() }
 
@@ -75,7 +73,7 @@ fun TuneContent(state: TuneUiState, apps: List<InstalledApp>?, initialTab: Int, 
       Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when (tab) {
           0 -> ProfilesPanel(state, profile, onSelect = { selected = it }, model = model, onOpen = onOpen)
-          1 -> FeaturesPanel(state, onPick = { picker = it; model.loadApps() }, model = model)
+          1 -> FeaturesPanel(state, onOpen)
           else -> AutoPanel(state, onAppRules = { appRules = true; model.loadApps() }, model = model)
         }
       }
@@ -92,33 +90,6 @@ fun TuneContent(state: TuneUiState, apps: List<InstalledApp>?, initialTab: Int, 
         onChange = { name, rule -> model.updateSmart { it.withApp(name, rule) } },
       )
     }
-  }
-
-  picker?.let { kind ->
-    val f = state.features
-    AppPickerSheet(
-      kind = kind,
-      apps = apps,
-      initial = when (kind) {
-        PickerKind.HEAVY -> f.heavyApps
-        PickerKind.LIGHT -> f.lightApps
-        PickerKind.WHITELIST -> f.dozeWhitelist
-        PickerKind.BLOAT -> f.bloat
-      },
-      icon = model::icon,
-      onSave = { picked ->
-        model.updateFeatures {
-          when (kind) {
-            PickerKind.HEAVY -> it.copy(heavyApps = picked)
-            PickerKind.LIGHT -> it.copy(lightApps = picked)
-            PickerKind.WHITELIST -> it.copy(dozeWhitelist = picked)
-            PickerKind.BLOAT -> it.copy(bloat = picked)
-          }
-        }
-        picker = null
-      },
-      onDismiss = { picker = null },
-    )
   }
 }
 

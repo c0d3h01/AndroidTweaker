@@ -1,5 +1,8 @@
 package com.c0d3h01.androidtweaker.ui.components
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
@@ -80,6 +83,25 @@ fun TileGrid(tiles: List<@Composable (Modifier) -> Unit>, modifier: Modifier = M
         row.forEach { tile -> tile(Modifier.weight(1f).fillMaxHeight()) }
         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
       }
+    }
+  }
+}
+
+/** The battery level in large digits, with its status and one [detail] beside it. */
+@Composable
+fun LevelReadout(level: Int?, status: String, detail: String?) {
+  val muted = MaterialTheme.colorScheme.onSurfaceVariant
+  Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Text(
+      buildAnnotatedString {
+        append(level?.toString() ?: "—")
+        if (level != null) withStyle(Readout.large.toSpanStyle().copy(color = muted)) { append("%") }
+      },
+      style = Readout.hero,
+    )
+    Column(Modifier.weight(1f).padding(bottom = 4.dp), horizontalAlignment = Alignment.End) {
+      Text(status, style = MaterialTheme.typography.bodySmall, color = muted, textAlign = TextAlign.End)
+      if (detail != null) Text(detail, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.End)
     }
   }
 }

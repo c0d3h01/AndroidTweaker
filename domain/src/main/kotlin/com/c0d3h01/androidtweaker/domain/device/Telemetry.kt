@@ -63,6 +63,9 @@ data class GpuInfo(
 
 data class ThermalZone(val name: String, val tempC: Float)
 
+/** The hottest zone of a [chip]. Many phones have several, such as "CPU 0" and "CPU 1". */
+fun List<ThermalZone>.hottest(chip: String): Float? = filter { it.name.startsWith(chip) }.maxOfOrNull { it.tempC }
+
 data class MemoryStats(
   val totalBytes: Long,
   val availableBytes: Long,
