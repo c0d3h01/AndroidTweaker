@@ -188,6 +188,7 @@ fn gpu(e: &mut Engine, mode: Mode, device: &Device) {
         let stock_max = e.read(&format!("{gpu}/max_gpuclk"));
         let max = match (limit(e, "GPU_CEILING_PCT").or(mode.pick(Some(70), None, None)), &table) {
             (Some(percent), Some(table)) => table.ceil(percent).to_string(),
+            (_, Some(table)) => stock_max.unwrap_or_else(|| table.ceil(100).to_string()),
             _ => stock_max.unwrap_or_default(),
         };
         let min = table.map(|t| t.floor(mode.pick(0, 0, 40)).to_string()).unwrap_or_default();
