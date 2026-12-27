@@ -20,7 +20,7 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 - Turning off Disable throttling, Reduce debug logging, Always-on scanning or Keep Wi-Fi awake undoes the change, also when it has to wait for root. Scanning and Wi-Fi go back to the values you had before.
 - Keep Wi-Fi awake applies while charging, as described, and not all the time.
 - Going back to the default resolution keeps your Android display size.
-- Charge limits hold while apps are being recompiled, and recompiling can be cancelled.
+- Charge limits, the temperature fuse and battery alarms keep working while apps are being recompiled, and recompiling can be cancelled.
 - Features shows when charging is held, waits for root or has no control the app can use. The app no longer asks the engine every 20 seconds while the battery is far from a limit.
 - Removing apps no longer fails because one of them is already gone, and a restored app leaves the list.
 - Clear logs no longer shrinks Android's log buffers.
@@ -30,6 +30,14 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 - Home no longer keeps redrawing when the phone is fully charged on the charger, and status dots pulse three times instead of endlessly.
 - The app opens a little faster, because Android can prepare more of its code ahead of time.
 - Home shows the battery level right away instead of after the hardware readings, and the Battery tab does its calculations in the background.
+- Reapply on boot and Smart switching no longer stop for good when the phone refuses a single setting. If they are paused now, apply a profile once.
+- Clear cache no longer deletes your own files in /data/local/tmp.
+- An update whose checksum is missing or unreadable is refused.
+- Balanced and Performance restore the GPU speed on more phones.
+- Profiles no longer replace or delete idle timings that you set yourself.
+- Per-app modes are hidden before Android 12, which doesn't have them.
+- Only launchers get a launcher's priority, not every app with "home" in its name.
+- The uninstall dialog says what to do while charging is held.
 
 ## [3.5.2] — 2026-12-26
 
