@@ -12,6 +12,7 @@ use crate::priority;
 const CPU: &str = "/sys/devices/system/cpu";
 const KERNEL: &str = "/proc/sys/kernel";
 
+/// Also recognises what an earlier version set. If this text changes, keep the old one for that.
 const DOZE_TIMES: &str = "inactive_to=60000,sensing_to=0,locating_to=0,location_accuracy=2000,\
 motion_inactive_to=0,idle_after_inactive_to=0,idle_pending_to=60000,max_idle_pending_to=120000,\
 idle_pending_factor=2.0,idle_to=900000,max_idle_to=21600000,idle_factor=2.0,\
@@ -458,7 +459,7 @@ fn doze(e: &mut Engine, mode: Mode, _: &Device) {
         e.put_setting("global", "device_idle_constants", DOZE_TIMES);
         e.start("dumpsys", &["deviceidle", "enable", "all"]);
         e.log("doze: aggressive idle timings on");
-    } else {
+    } else if e.setting("global", "device_idle_constants").as_deref() == Some(DOZE_TIMES) {
         e.delete_setting("global", "device_idle_constants");
     }
 }
