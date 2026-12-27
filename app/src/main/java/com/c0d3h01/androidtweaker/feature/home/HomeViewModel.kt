@@ -2,6 +2,8 @@ package com.c0d3h01.androidtweaker.feature.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.c0d3h01.androidtweaker.core.automation.SmartStatus
+import com.c0d3h01.androidtweaker.core.automation.SmartSwitching
 import com.c0d3h01.androidtweaker.core.common.IoDispatcher
 import com.c0d3h01.androidtweaker.core.data.history.BatteryHistoryRepository
 import com.c0d3h01.androidtweaker.core.data.store.ProfileOverridesStore
@@ -36,13 +38,17 @@ data class HomeUiState(
   val reading: BatteryReading? = null,
   val estimateMs: Long? = null,
   val snapshot: TelemetrySnapshot? = null,
-  val cpuTrend: List<Float> = emptyList(),
   val mode: AccessMode = AccessMode.NONE,
   val selection: ProfileSelection = ProfileSelection(),
   val profileStatus: ProfileStatus = ProfileStatus.ACTIVE,
   val engine: EngineActivity = EngineActivity(),
   val update: com.c0d3h01.androidtweaker.domain.update.UpdateInfo? = null,
-)
+  val smart: SmartStatus = SmartStatus(),
+) {
+  /** What is on the phone now: Smart switching may have replaced the user's profile. */
+  val runningProfile: Profile?
+    get() = if (profileStatus == ProfileStatus.CLEARED) null else smart.profile?.takeIf { smart.active } ?: selection.profile
+}
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -54,22 +60,18 @@ class HomeViewModel @Inject constructor(
   overrides: ProfileOverridesStore,
   ledger: DeviceLedger,
   private val controller: TuningController,
+  smart: SmartSwitching,
   updates: com.c0d3h01.androidtweaker.core.update.UpdateManager,
   @IoDispatcher io: CoroutineDispatcher,
 ) : ViewModel(), HomeActions {
-  private val live = flow {
-    val trend = ArrayDeque<Float>()
+  private val live = flow<Pair<BatteryReading?, TelemetrySnapshot?>> {
     var snap: TelemetrySnapshot? = null
     while (true) {
       val reading = runCatching { reader.read() }.getOrNull()
       // The first look at the hardware can wait for the shell; the battery doesn't need it.
-      if (snap == null) emit(Triple(reading, null, emptyList()))
+      if (snap == null) emit(reading to null)
       snap = runCatching { hardware.read() }.getOrNull()
-      snap?.cpu?.averageLoad?.let {
-        trend.addLast(it)
-        if (trend.size > 30) trend.removeFirst()
-      }
-      emit(Triple(reading, snap, trend.toList()))
+      emit(reading to snap)
       delay(2_500)
     }
   }.flowOn(io)
@@ -84,13 +86,12 @@ class HomeViewModel @Inject constructor(
       reading = reading,
       estimateMs = reading?.let { if (it.isCharging) estimateToFull(it) else estimateRemaining(drain, it) },
       snapshot = l.second,
-      cpuTrend = l.third,
       mode = mode,
       selection = sel,
       profileStatus = status,
       engine = engine,
     )
-  }.combine(updates.state) { s, u ->
+  }.combine(smart.status) { s, status -> s.copy(smart = status) }.combine(updates.state) { s, u ->
     s.copy(update = (u as? com.c0d3h01.androidtweaker.core.update.UpdateState.Available)?.info)
   }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 

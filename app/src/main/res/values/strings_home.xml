@@ -11,4 +11,11 @@
     <string name="home_battery_usage">View battery usage</string>
     <string name="home_device_details">Device details</string>
     <string name="home_profile_benefit">Choose a profile for gaming, everyday use or longer battery life.</string>
+    <string name="home_profile">Profile</string>
+    <string name="home_edit">Edit</string>
+    <string name="home_smart">Set by Smart switching, %1$s</string>
+    <string name="home_cpu_speed">CPU speed</string>
+    <string name="home_cpu_temp">CPU temp</string>
+    <string name="home_battery_temp">Battery temp</string>
+    <string name="battery_power">Power</string>
 </resources>

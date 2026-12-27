@@ -107,11 +107,16 @@ object Fixtures {
 
   val selection = ProfileSelection(code = Profile.PERFORMANCE.code, access = AccessMode.ROOT.name, reapplyOnBoot = true)
 
+  private val smart = com.c0d3h01.androidtweaker.core.automation.SmartStatus(
+    active = true, profile = com.c0d3h01.androidtweaker.domain.tuning.Profile.PERFORMANCE,
+    reason = com.c0d3h01.androidtweaker.domain.tuning.AutoReason.APP,
+  )
+
   val home = HomeUiState(
+    smart = smart,
     reading = reading,
     estimateMs = 11 * 60 * MIN + 20 * MIN,
     snapshot = snapshot,
-    cpuTrend = cpuLoad.map { it / 100f },
     mode = AccessMode.ROOT,
     selection = selection,
     engine = EngineActivity(),
@@ -137,10 +142,7 @@ object Fixtures {
       ),
       night = true, chargingProfile = com.c0d3h01.androidtweaker.domain.tuning.Profile.BALANCED.code,
     ),
-    smart = com.c0d3h01.androidtweaker.core.automation.SmartStatus(
-      active = true, profile = com.c0d3h01.androidtweaker.domain.tuning.Profile.PERFORMANCE,
-      reason = com.c0d3h01.androidtweaker.domain.tuning.AutoReason.APP,
-    ),
+    smart = smart,
   )
 
   val update = com.c0d3h01.androidtweaker.domain.update.UpdateInfo(

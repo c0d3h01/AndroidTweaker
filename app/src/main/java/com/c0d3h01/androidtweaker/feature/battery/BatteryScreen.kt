@@ -165,15 +165,11 @@ fun BatteryContent(state: BatteryUiState, onOpenAlerts: () -> Unit, model: Batte
 }
 
 @Composable
-internal fun levelColor(reading: BatteryReading?): Color {
-  val signals = LocalSignals.current
-  val level = reading?.level ?: return MaterialTheme.colorScheme.outline
-  return when {
-    reading.isCharging -> signals.charge
-    level <= 15 -> signals.bad
-    level <= 30 -> signals.warn
-    else -> signals.good
-  }
+internal fun levelColor(level: Int?): Color = when {
+  level == null -> MaterialTheme.colorScheme.outline
+  level <= 15 -> LocalSignals.current.bad
+  level <= 30 -> LocalSignals.current.warn
+  else -> MaterialTheme.colorScheme.primary
 }
 
 /**
@@ -188,7 +184,7 @@ private fun BatteryHero(state: BatteryUiState) {
   val density = LocalDensity.current
   val charging = reading?.isCharging == true
   val level by animateFloatAsState((reading?.level ?: 0) / 100f, Motion.gauge(), label = "heroLevel")
-  val tint by animateColorAsState(levelColor(reading), MaterialTheme.motionScheme.defaultEffectsSpec(), label = "heroTint")
+  val tint by animateColorAsState(levelColor(reading?.level), MaterialTheme.motionScheme.defaultEffectsSpec(), label = "heroTint")
   val wave by animateFloatAsState(if (charging && (reading?.level ?: 0) < 100 && !LocalReduceMotion.current) 1f else 0f, MaterialTheme.motionScheme.slowEffectsSpec(), label = "heroWave")
   AppCard(container = colors.surfaceContainerHigh, shape = MaterialTheme.shapes.large) {
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -210,7 +206,7 @@ private fun BatteryHero(state: BatteryUiState) {
             Text("%", style = MaterialTheme.typography.headlineMediumEmphasized, color = colors.onSurfaceVariant, modifier = Modifier.padding(bottom = 12.dp))
           }
           if (reading != null) {
-            StatusPill(stringResource(reading.statusLabel), levelColor(reading), dot = reading.isCharging)
+            StatusPill(stringResource(reading.statusLabel), levelColor(reading?.level), dot = reading.isCharging)
           }
         }
       }

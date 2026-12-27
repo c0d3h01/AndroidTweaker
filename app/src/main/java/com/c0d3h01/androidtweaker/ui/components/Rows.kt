@@ -1,6 +1,8 @@
 package com.c0d3h01.androidtweaker.ui.components
 
 import com.c0d3h01.androidtweaker.ui.theme.LocalSignals
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
@@ -219,22 +221,23 @@ fun StatusPill(text: String, color: Color, modifier: Modifier = Modifier, dot: B
   }
 }
 
-/** Quiet title above a group. */
+/** Quiet title above a group, closer to that group than to the one before it. */
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, trailing: @Composable RowScope.() -> Unit = {}) {
   Row(
-    modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = 2.dp).semantics { heading() },
+    modifier.fillMaxWidth().padding(start = 2.dp, top = 8.dp).heightIn(min = 28.dp).semantics { heading() },
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Text(title, style = MaterialTheme.typography.bodySmallEmphasized, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-    trailing()
+    // Drawn small to keep the title near its group; Compose still takes taps on 48 dp.
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) { trailing() }
   }
 }
 
 /** The one action a [SectionHeader] can offer. */
 @Composable
 fun HeaderAction(text: String, enabled: Boolean = true, onClick: () -> Unit) {
-  TextButton(onClick, enabled = enabled, contentPadding = PaddingValues(horizontal = 8.dp)) {
+  TextButton(onClick, Modifier.heightIn(min = 28.dp), enabled = enabled, contentPadding = PaddingValues(horizontal = 8.dp)) {
     Text(text, style = MaterialTheme.typography.bodySmallEmphasized)
   }
 }
