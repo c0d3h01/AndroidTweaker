@@ -90,6 +90,7 @@ fun HomeContent(state: HomeUiState, onOpen: (Route) -> Unit, model: HomeActions)
         SectionHeader(stringResource(R.string.home_profile)) { HeaderAction(stringResource(R.string.home_edit)) { onOpen(Route.Tune(0)) } }
         ProfileSwitch(state.runningProfile, model::apply, pending = state.engine.pendingProfile)
         when {
+          state.ruleProfile != null -> Caption(stringResource(R.string.home_smart, stringResource(state.smart.reason.label)))
           state.profileStatus == ProfileStatus.CLEARED -> Caption(stringResource(R.string.tune_status_cleared_note))
           state.profileStatus == ProfileStatus.EDITED -> Caption(stringResource(R.string.tune_status_edited_note))
           state.smart.active && state.smart.reason != AutoReason.BASE -> Caption(stringResource(R.string.home_smart, stringResource(state.smart.reason.label)))

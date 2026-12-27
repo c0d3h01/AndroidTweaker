@@ -20,6 +20,7 @@ import com.c0d3h01.androidtweaker.domain.battery.analysis.estimateRemaining
 import com.c0d3h01.androidtweaker.domain.battery.analysis.estimateToFull
 import com.c0d3h01.androidtweaker.domain.device.TelemetrySnapshot
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
+import com.c0d3h01.androidtweaker.domain.tuning.AutoReason
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSelection
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileStatus
@@ -45,9 +46,13 @@ data class HomeUiState(
   val update: com.c0d3h01.androidtweaker.domain.update.UpdateInfo? = null,
   val smart: SmartStatus = SmartStatus(),
 ) {
-  /** What is on the phone now: Smart switching may have replaced the user's profile. */
+  /** The profile of a rule that runs instead of the user's own. */
+  val ruleProfile: Profile?
+    get() = smart.profile?.takeIf { smart.active && smart.reason != AutoReason.BASE && it != selection.profile }
+
+  /** What is on the phone now. */
   val runningProfile: Profile?
-    get() = if (profileStatus == ProfileStatus.CLEARED) null else smart.profile?.takeIf { smart.active } ?: selection.profile
+    get() = ruleProfile ?: selection.profile.takeIf { profileStatus != ProfileStatus.CLEARED }
 }
 
 @HiltViewModel

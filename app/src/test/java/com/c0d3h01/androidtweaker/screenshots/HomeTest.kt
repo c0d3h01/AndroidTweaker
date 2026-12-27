@@ -1,5 +1,8 @@
 package com.c0d3h01.androidtweaker.screenshots
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -54,6 +57,32 @@ class HomeTest : UiTest() {
     home(quiet.copy(profileStatus = ProfileStatus.CLEARED))
     listOf("Battery", "Balanced", "Performance", "Gaming").forEach { compose.onNodeWithText(it).assertIsNotSelected() }
     compose.onNodeWithText("The restart cleared your profile.", substring = true).assertIsDisplayed()
+  }
+
+  @Test fun aRuleThatRunsBeatsNotesAboutYourOwnProfile() {
+    var status by mutableStateOf(ProfileStatus.CLEARED)
+    show {
+      HomeContent(quiet.copy(
+        selection = Fixtures.selection.copy(code = Profile.BATTERY.code), profileStatus = status,
+        smart = SmartStatus(active = true, profile = Profile.GAMING, reason = AutoReason.APP),
+      ), {}, actions)
+    }
+    listOf(ProfileStatus.CLEARED, ProfileStatus.EDITED).forEach {
+      status = it
+      compose.onNodeWithText("Gaming").assertIsSelected()
+      compose.onNodeWithText("Set by Smart switching, because of an app rule").assertIsDisplayed()
+    }
+  }
+
+  @Test fun aRuleForYourClearedProfileDidNotBringItBack() {
+    home(quiet.copy(profileStatus = ProfileStatus.CLEARED, smart = SmartStatus(active = true, profile = Profile.PERFORMANCE, reason = AutoReason.APP)))
+    compose.onNodeWithText("Performance").assertIsNotSelected()
+    compose.onNodeWithText("The restart cleared your profile.", substring = true).assertIsDisplayed()
+  }
+
+  @Test fun aNewChoiceShowsBeforeSmartSwitchingNoticesIt() {
+    home(quiet.copy(selection = Fixtures.selection.copy(code = Profile.BALANCED.code), smart = SmartStatus(active = true, profile = Profile.PERFORMANCE)))
+    compose.onNodeWithText("Balanced").assertIsSelected()
   }
 
   @Test fun aTapAppliesAProfile() {
