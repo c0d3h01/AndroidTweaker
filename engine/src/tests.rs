@@ -189,8 +189,10 @@ fn a_gpu_without_max_gpuclk_gets_its_speed_back() {
 fn the_users_own_idle_timings_stay() {
     let mut phone = Phone::empty("own-doze");
     phone.e.settings.insert("device_idle_constants".into(), "idle_to=1".into());
-    phone.run("apply balanced");
-    assert_eq!(phone.e.settings["device_idle_constants"], "idle_to=1");
+    for profile in ["battery", "balanced"] {
+        phone.run(&format!("apply {profile}"));
+        assert_eq!(phone.e.settings["device_idle_constants"], "idle_to=1", "{profile}");
+    }
 }
 
 #[test]
