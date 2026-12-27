@@ -47,6 +47,7 @@ import androidx.navigation.toRoute
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.core.common.DeepLink
 import com.c0d3h01.androidtweaker.core.engine.TuningEvent
+import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.engine.EngineResult
 import com.c0d3h01.androidtweaker.feature.battery.BatteryAlertsScreen
 import com.c0d3h01.androidtweaker.feature.battery.BatteryScreen
@@ -110,6 +111,7 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
           null
         }
         is TuningEvent.CommandDone -> when {
+          !event.result.ok && event.command == EngineCommand.Apps -> resources.getString(R.string.event_apps_unsupported)
           !event.result.ok -> resources.getString(R.string.event_command_failed, event.result.exitCode)
           else -> resources.getString(R.string.event_command_done)
         }

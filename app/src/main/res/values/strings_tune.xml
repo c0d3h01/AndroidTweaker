@@ -116,7 +116,7 @@
     <string name="feat_scan">Always-on scanning</string>
     <string name="feat_scan_desc">Keep Wi-Fi and Bluetooth scanning available</string>
     <string name="feat_app_profiles">App modes</string>
-    <string name="feat_heavy_desc">Game mode: performance hints for these apps</string>
+    <string name="feat_heavy_desc">Performance game mode, for games that support it</string>
     <string name="feat_light_desc">Battery mode: power-saving hints for these apps</string>
     <string name="feat_apps_apply">Apply app modes</string>
     <string name="feat_misc">Run misc tweaks</string>

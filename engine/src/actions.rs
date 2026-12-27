@@ -323,21 +323,26 @@ pub fn misc(e: &mut Engine) -> bool {
 /// Heavy apps get Android's performance game mode, light ones its battery mode.
 pub fn apps(e: &mut Engine) -> bool {
     let heavy = e.feature("FEATURE_HEAVY");
-    game_mode(e, "performance", heavy.split_whitespace());
+    let mut ok = game_mode(e, "performance", heavy.split_whitespace());
     let light = e.feature("FEATURE_LIGHT");
-    game_mode(e, "battery", light.split_whitespace());
+    ok &= game_mode(e, "battery", light.split_whitespace());
     // Versions before 21 wrote the list here too, where it had no use.
     if !heavy.is_empty() && e.setting("system", "rt_pkg_black_list").as_ref() == Some(&heavy) {
         e.delete_setting("system", "rt_pkg_black_list");
     }
-    true
+    ok
 }
 
-fn game_mode<'a>(e: &mut Engine, mode: &str, packages: impl Iterator<Item = &'a str>) {
+/// Android refuses a mode that the app doesn't support, which is most apps that aren't games.
+fn game_mode<'a>(e: &mut Engine, mode: &str, packages: impl Iterator<Item = &'a str>) -> bool {
+    let mut ok = true;
     for package in packages {
-        e.start("cmd", &["game", "mode", mode, package]);
-        e.log(&format!("apps: {package} -> {mode}"));
+        let (set, _) = e.tool_output("cmd", &["game", "mode", mode, package]);
+        let result = if set { "->" } else { "doesn't support" };
+        e.log(&format!("apps: {package} {result} {mode}"));
+        ok &= set;
     }
+    ok
 }
 
 pub fn apps_standard(e: &mut Engine, packages: &[&str]) -> bool {
