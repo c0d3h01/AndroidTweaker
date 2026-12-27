@@ -83,6 +83,8 @@ android {
       it.systemProperty("robolectric.graphicsMode", "NATIVE")
       it.systemProperty("roborazzi.test.record", System.getProperty("roborazzi.test.record") ?: "true")
       it.maxHeapSize = "2g"
+      // The screenshots come back too when Gradle takes the test results from its cache.
+      it.outputs.dir(layout.buildDirectory.dir("outputs/roborazzi"))
       // `-PquickTests` (make check) skips the Robolectric tests that render screens or load
       // other Android versions; each needs a few hundred MB of Android system images on first run.
       if (providers.gradleProperty("quickTests").isPresent) {
@@ -96,32 +98,11 @@ android {
   }
 }
 
-/** Builds the Rust engine for every ABI. Cargo itself skips what is up to date. */
-abstract class BuildEngine @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
-  @get:InputFiles
-  @get:PathSensitive(PathSensitivity.RELATIVE)
-  abstract val sources: ConfigurableFileCollection
-
-  @get:Internal
-  abstract val script: RegularFileProperty
-
-  @get:OutputDirectory
-  abstract val output: DirectoryProperty
-
-  @TaskAction
-  fun build() {
-    exec.exec { commandLine("bash", script.get().asFile.path, output.get().asFile.path) }
-  }
-}
-
-val buildEngine = tasks.register<BuildEngine>("buildEngine") {
-  val engine = rootProject.layout.projectDirectory.dir("engine")
-  sources.from(engine.dir("src"), engine.files("Cargo.toml", "Cargo.lock", "build.sh", "rust-toolchain.toml"))
-  script.set(engine.file("build.sh"))
-}
+// In a file of its own, so that a new versionCode in this one doesn't make Gradle rebuild the engine.
+apply(from = "../engine/build-engine.gradle.kts")
 
 androidComponents.onVariants { variant ->
-  variant.sources.jniLibs?.addGeneratedSourceDirectory(buildEngine, BuildEngine::output)
+  variant.sources.jniLibs?.addGeneratedSourceDirectory(tasks.named("buildEngine")) { it.property("output") as DirectoryProperty }
 }
 
 kotlin {
