@@ -18,6 +18,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import com.c0d3h01.androidtweaker.ui.components.UserGuide
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
@@ -127,6 +128,22 @@ class ScreenshotTest {
     TuneContent(Fixtures.tune.copy(selection = applied), emptyList(), 0, NoTune)
   }
   @Test fun tuneFeatures() = shoot("06-tune-features", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 1, NoTune) }
+  @Test @Config(sdk = [30])
+  fun perAppModesAreHiddenBeforeAndroid12() {
+    var features by mutableStateOf(TuningSettings())
+    fun count(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().size
+    compose.setContent {
+      AppTheme(AppSettings()) {
+        androidx.compose.foundation.layout.Column {
+          com.c0d3h01.androidtweaker.feature.tune.FeaturesPanel(Fixtures.tune.copy(features = features), {}, NoTune)
+        }
+      }
+    }
+    assertEquals(listOf(0, 0, 1), listOf("Per-app modes", "Apply app modes", "Run misc tweaks").map(::count))
+    // A list from an earlier version can still be emptied.
+    features = TuningSettings(heavyApps = setOf("com.game.one"))
+    assertEquals(1, count("Per-app modes"))
+  }
   @Test fun tuneAuto() = shoot("06b-tune-auto", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 2, NoTune) }
   @Test fun appRules() = shoot("06c-app-rules") {
     androidx.compose.material3.Surface {

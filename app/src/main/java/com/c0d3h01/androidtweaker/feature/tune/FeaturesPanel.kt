@@ -1,5 +1,6 @@
 package com.c0d3h01.androidtweaker.feature.tune
 
+import android.os.Build
 import com.c0d3h01.androidtweaker.ui.components.FeatureInfo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -199,16 +200,20 @@ internal fun FeaturesPanel(state: TuneUiState, onPick: (PickerKind) -> Unit, mod
     SwitchRow(stringResource(R.string.feat_scan), f.scanAlways, { v -> set { it.copy(scanAlways = v) } }, description = stringResource(R.string.feat_scan_desc), icon = Icons.Rounded.WifiFind, enabled = on(TuningFeature.NETWORK))
   }
 
-  SectionHeader(stringResource(R.string.feat_app_profiles)) {
-    FeatureInfo(R.string.feat_app_profiles, R.string.help_feat_app_profiles)
-  }
-  RowGroup {
-    NavRow(stringResource(R.string.picker_heavy), description = stringResource(R.string.feat_heavy_desc), value = pluralApps(f.heavyApps.size), icon = Icons.Rounded.SportsEsports, enabled = on(TuningFeature.PACKAGES)) { onPick(PickerKind.HEAVY) }
-    RowDivider()
-    NavRow(stringResource(R.string.picker_light), description = stringResource(R.string.feat_light_desc), value = pluralApps(f.lightApps.size), icon = Icons.Rounded.AutoStories, enabled = on(TuningFeature.PACKAGES)) { onPick(PickerKind.LIGHT) }
+  // Game modes came with Android 12. Lists chosen before this check stay visible, so they can be emptied.
+  val appModes = Build.VERSION.SDK_INT >= 31 || f.heavyApps.isNotEmpty() || f.lightApps.isNotEmpty()
+  if (appModes) {
+    SectionHeader(stringResource(R.string.feat_app_profiles)) {
+      FeatureInfo(R.string.feat_app_profiles, R.string.help_feat_app_profiles)
+    }
+    RowGroup {
+      NavRow(stringResource(R.string.picker_heavy), description = stringResource(R.string.feat_heavy_desc), value = pluralApps(f.heavyApps.size), icon = Icons.Rounded.SportsEsports, enabled = on(TuningFeature.PACKAGES)) { onPick(PickerKind.HEAVY) }
+      RowDivider()
+      NavRow(stringResource(R.string.picker_light), description = stringResource(R.string.feat_light_desc), value = pluralApps(f.lightApps.size), icon = Icons.Rounded.AutoStories, enabled = on(TuningFeature.PACKAGES)) { onPick(PickerKind.LIGHT) }
+    }
   }
   Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-    FilledTonalButton(onClick = { model.run(EngineCommand.Apps) }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.feat_apps_apply)) }
+    if (appModes) FilledTonalButton(onClick = { model.run(EngineCommand.Apps) }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.feat_apps_apply)) }
     FilledTonalButton(onClick = { model.run(EngineCommand.Misc) }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.feat_misc)) }
   }
 
