@@ -128,7 +128,6 @@ fn cpu(e: &mut Engine, mode: Mode, device: &Device) {
                 ("use_migration_notif", "1"),
                 ("ignore_hispeed_on_notif", "1"),
                 ("use_sched_load", "1"),
-                ("boostpulse", "0"),
                 ("fastlane", "1"),
                 ("fast_ramp_down", v("1", "0", "0")),
                 ("sampling_rate", own("50000", "40000", "20000")),

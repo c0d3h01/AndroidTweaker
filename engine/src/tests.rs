@@ -99,6 +99,8 @@ fn compare(case: &str, mode: &str, conf: &str, expected: &str, changed: &[(&str,
     expected.insert("/sys/block/dm-0/queue/nr_requests", "7");
     // It turned on every thermal zone, also those that the vendor leaves off.
     expected.insert("/sys/class/thermal/thermal_zone0/mode", "disabled");
+    // Write-only on a phone, and any write starts a boost.
+    expected.insert("/sys/devices/system/cpu/cpufreq/policy4/interactive/boostpulse", "7");
     expected.extend(changed.iter().copied());
     for (node, value) in &expected {
         assert_eq!(phone.get(node), *value, "{case}: {node}");
