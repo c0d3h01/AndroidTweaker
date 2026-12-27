@@ -40,6 +40,8 @@ for abi; do
     export "CARGO_TARGET_${name}_LINKER=$bin/${target/armv7-/armv7a-}$api-clang"
     # For phones with 16 KB memory pages.
     export "CARGO_TARGET_${name}_RUSTFLAGS=-C link-arg=-Wl,-z,max-page-size=16384"
+    # Only installs what is missing.
+    [[ ${cargo[0]} != rustup ]] || rustup --quiet target add --toolchain stable "$target"
     "${cargo[@]}" build --release --locked --target "$target"
     mkdir -p "$out/$abi"
     cp "target/$target/release/tweaker" "$out/$abi/libtweaker.so"

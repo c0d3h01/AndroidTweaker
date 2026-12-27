@@ -51,7 +51,7 @@ Releases publish from `main` only. Every release is a stable `X.Y.Z`; old `-beta
 
 1. Follow *Changes that alter the APK* above. The new `versionCode` must beat every published APK, old betas included.
 2. Run `make check && make check-release`.
-3. Rebase-merge into `main`. A new `versionName` starts the [Release workflow](.github/workflows/release.yml): it checks the version against published history, tests, builds and signs the APK, checks its certificate, then creates the tag and GitHub release with a `.sha256` file. To retry a missed release, run it from **Actions → Release** on `main`.
+3. Rebase-merge into `main`. Once Android checks pass there, a new `versionName` starts the [Release workflow](.github/workflows/release.yml): it checks the version against published history, builds and signs the APK, checks its certificate, then creates the tag and GitHub release with a `.sha256` file. To retry a missed release, run it from **Actions → Release** on `main`.
 
 Installed copies read the GitHub Releases API, offer only the newest stable release with a higher version and build number, verify the SHA-256, package and signer, and install after the user confirms.
 
