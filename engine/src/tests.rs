@@ -359,6 +359,7 @@ fn priorities_are_set_once_and_never_weakened() {
     process(14, "a) b (c", "", 0);
     process(15, "ksmd", "", 5);
     process(16, "ndroid.launcher", "com.android.launcher", 0);
+    process(17, "stant.companion", "io.homeassistant.companion.android", 0);
     priority::apply(&mut phone.e);
     assert_eq!(phone.calls(), ["nice 10 -10", "nice 12 6", "nice 13 6", "nice 16 -5"]);
 }
