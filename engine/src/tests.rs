@@ -605,13 +605,14 @@ fn debug_logging_comes_back() {
 fn cleaning_keeps_folders_and_hidden_files() {
     let mut phone = Phone::empty("clean");
     phone.set("/data/anr/trace", "x");
+    phone.set("/data/anr/.hidden", "x");
     phone.set("/data/local/tmp/folder/file", "x");
     phone.set("/data/local/tmp/.shizuku", "x");
     phone.set("/data/important", "x");
     std::os::unix::fs::symlink(phone.at("/data"), phone.at("/data/anr/link")).unwrap();
     assert_eq!(phone.run("clean cache"), 0);
     let left = |folder: &str| fs::read_dir(phone.at(folder)).unwrap().count();
-    assert_eq!((left("/data/anr"), left("/data/local/tmp")), (0, 1));
+    assert_eq!((left("/data/anr"), left("/data/local/tmp")), (1, 2));
     assert!(phone.at("/data/important").exists());
 }
 

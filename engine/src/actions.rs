@@ -253,11 +253,9 @@ pub fn clean_cache(e: &mut Engine) -> bool {
     // `cmd package` can't do this on Android 8.
     e.tool("pm", &["trim-caches", "999G"]);
     if !e.dry_run {
-        for folder in
-            ["/data/local/tmp", "/data/anr", "/data/tombstones", "/data/dropbox", "/data/system/dropbox"]
-        {
+        for folder in ["/data/anr", "/data/tombstones", "/data/dropbox", "/data/system/dropbox"] {
             let entries = fs::read_dir(e.path(folder)).into_iter().flatten().flatten();
-            // Hidden entries belong to running tools, such as Shizuku's.
+            // Hidden entries belong to running tools.
             for entry in entries.filter(|entry| !entry.file_name().as_encoded_bytes().starts_with(b".")) {
                 // Links are removed, not followed.
                 let _ = match entry.file_type() {
