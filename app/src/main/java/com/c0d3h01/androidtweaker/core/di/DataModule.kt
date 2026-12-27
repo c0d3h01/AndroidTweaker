@@ -5,7 +5,6 @@ import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.room.Room
 import com.c0d3h01.androidtweaker.core.common.ApplicationScope
-import com.c0d3h01.androidtweaker.core.common.DefaultDispatcher
 import com.c0d3h01.androidtweaker.core.common.IoDispatcher
 import com.c0d3h01.androidtweaker.core.data.history.BatteryHistoryDao
 import com.c0d3h01.androidtweaker.core.data.history.BatteryHistoryDatabase
@@ -39,9 +38,6 @@ import kotlinx.coroutines.SupervisorJob
 object DataModule {
   @Provides @IoDispatcher
   fun ioDispatcher(): CoroutineDispatcher = Dispatchers.IO
-
-  @Provides @DefaultDispatcher
-  fun defaultDispatcher(): CoroutineDispatcher = Dispatchers.Default
 
   @Provides @Singleton @ApplicationScope
   fun appScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

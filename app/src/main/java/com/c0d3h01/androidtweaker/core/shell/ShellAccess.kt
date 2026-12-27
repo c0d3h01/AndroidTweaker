@@ -58,9 +58,6 @@ class ShellAccess @Inject constructor(
     return shell.takeIf { !requireRoot || it.mode.isRoot }
   }
 
-  fun require(requireRoot: Boolean = false): Shell = current(requireRoot)
-    ?: error(if (requireRoot) "Connect root to continue" else "Connect root or Shizuku to continue")
-
   suspend fun refresh(details: Boolean = false): AccessMode = withContext(io) {
     val mode = current()?.mode ?: AccessMode.NONE
     mutableMode.value = mode

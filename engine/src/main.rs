@@ -24,11 +24,11 @@ const USAGE: &str = "usage: tweaker <command>
   apply <battery|balanced|performance>
   feature                     apply the global feature switches
   charge [reset]              enforce or release the monitor's charging hold
-  doze [force|unforce|now|restore]
+  doze [force|unforce|now]
   doze unlist <pkg>...        remove packages from the doze whitelist
   throttle <on|off>           thermal throttling
   clean <ram|cache|logs>      one-shot maintenance
-  apps | apps-reset           per-app game-mode profiles
+  apps                        per-app game-mode profiles
   apps-standard <pkg>...      return packages to the standard game mode
   logs-restore                undo less debug logging
   scan <on|off>               Wi-Fi and Bluetooth scanning
@@ -79,7 +79,6 @@ fn run(e: &mut Engine, args: &[&str]) -> i32 {
         ["doze", "force"] => actions::doze_force(e),
         ["doze", "now"] => actions::doze_now(e),
         ["doze", "unforce"] => actions::doze_unforce(e),
-        ["doze", "restore"] => actions::doze_restore(e),
         ["doze", "unlist", ref packages @ ..] => actions::doze_unlist(e, packages),
         ["throttle", "on"] => actions::throttle(e, true),
         ["throttle", "off"] => actions::throttle(e, false),
@@ -87,7 +86,6 @@ fn run(e: &mut Engine, args: &[&str]) -> i32 {
         ["clean", "cache"] => actions::clean_cache(e),
         ["clean", "logs"] => actions::clean_logs(e),
         ["apps"] => actions::apps(e),
-        ["apps-reset"] => actions::apps_reset(e),
         ["apps-standard", ref packages @ ..] => actions::apps_standard(e, packages),
         ["logs-restore"] => actions::logs_restore(e),
         ["scan", state @ ("on" | "off")] => actions::scan_always(e, state == "on"),

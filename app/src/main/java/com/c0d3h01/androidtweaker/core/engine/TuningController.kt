@@ -71,7 +71,6 @@ class TuningController @Inject constructor(
   private val tuning: TuningStore,
   private val overrides: ProfileOverridesStore,
   private val autoProfiles: AutoProfileStore,
-  private val selection: com.c0d3h01.androidtweaker.core.data.store.ProfileSelectionStore,
   private val activity: ActivityNotifier,
   private val monitor: MonitorLauncher,
   private val ledger: DeviceLedger,
