@@ -22,14 +22,14 @@
     <string name="tune_preset_custom_note">Only the groups you enabled below are written.</string>
     <string name="tune_limits">Limits</string>
     <string name="tune_reset">Reset</string>
-    <string name="tune_cpu_ceiling">CPU ceiling</string>
-    <string name="tune_gpu_ceiling">GPU ceiling</string>
+    <string name="tune_cpu_ceiling">CPU limit</string>
+    <string name="tune_gpu_ceiling">GPU limit</string>
     <string name="tune_swappiness">Swappiness</string>
     <string name="tune_read_ahead">Read-ahead</string>
     <string name="tune_profile_default">Profile default</string>
     <string name="tune_default_short">Default</string>
     <string name="tune_boot_reapply">Reapply on boot</string>
-    <string name="tune_boot_reapply_desc">Applies your selected profile after a restart. Turn this off before restarting to skip profile reapply. Persistent settings such as display overrides can be reset separately.</string>
+    <string name="tune_boot_reapply_desc">Applies your profile again after a restart</string>
     <string name="tune_boot_reapply_locked">Apply a profile with root first</string>
     <string name="tuning_root_badge">Root</string>
     <string name="tune_tab_auto">Auto</string>
@@ -141,4 +141,16 @@
         <item quantity="one">%1$d app</item>
         <item quantity="other">%1$d apps</item>
     </plurals>
+    <string name="profile_gaming_warning">Gets hot and drains fast.</string>
+    <string name="profile_gaming_warning_body">Switch back after playing.</string>
+    <string name="speed_unchanged">Unchanged</string>
+    <string name="speed_held">Held at %1$d%%</string>
+    <string name="speed_up_to">Up to %1$d%%</string>
+    <string name="speed_range">%1$d to %2$d%%</string>
+    <string name="tune_adjust">Adjust %1$s</string>
+    <string name="tune_groups">What it changes</string>
+    <string name="tune_groups_title">What %1$s changes</string>
+    <string name="tune_groups_all">All %1$d groups</string>
+    <string name="tune_groups_some">%1$d of %2$d groups</string>
+    <string name="preset_custom">Custom</string>
 </resources>

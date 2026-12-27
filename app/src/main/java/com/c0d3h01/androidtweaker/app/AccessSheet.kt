@@ -22,6 +22,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -40,6 +42,17 @@ import com.c0d3h01.androidtweaker.ui.components.StatusPill
 import com.c0d3h01.androidtweaker.ui.components.VSpace
 import com.c0d3h01.androidtweaker.ui.text.label
 import com.c0d3h01.androidtweaker.ui.theme.LocalSignals
+
+/** The access level in a title bar. Opens the sheet. */
+@Composable
+fun AccessAction(mode: AccessMode) {
+  TextButton(onClick = LocalShowAccess.current, contentPadding = PaddingValues(horizontal = 8.dp)) {
+    Text(
+      stringResource(mode.label), style = MaterialTheme.typography.bodySmallEmphasized,
+      color = if (mode.hasShell) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+    )
+  }
+}
 
 /** Explains the two privileged backends and connects either in place. */
 @Composable

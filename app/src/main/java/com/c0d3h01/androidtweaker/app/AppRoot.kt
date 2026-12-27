@@ -56,6 +56,8 @@ import com.c0d3h01.androidtweaker.feature.home.HomeScreen
 import com.c0d3h01.androidtweaker.feature.settings.DiagnosticsScreen
 import com.c0d3h01.androidtweaker.feature.settings.LogsScreen
 import com.c0d3h01.androidtweaker.feature.settings.SettingsScreen
+import com.c0d3h01.androidtweaker.domain.tuning.Profile
+import com.c0d3h01.androidtweaker.feature.tune.GroupsScreen
 import com.c0d3h01.androidtweaker.feature.tune.TuneScreen
 import com.c0d3h01.androidtweaker.ui.text.label
 import com.c0d3h01.androidtweaker.ui.theme.Motion
@@ -157,7 +159,10 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
         composable<Route.Battery> { entry ->
           BatteryScreen(onOpenAlerts = { nav.navigate(Route.BatteryAlerts) }, showUsage = entry.toRoute<Route.Battery>().showUsage)
         }
-        composable<Route.Tune> { entry -> TuneScreen(initialTab = entry.toRoute<Route.Tune>().tab) }
+        composable<Route.Tune> { entry -> TuneScreen(initialTab = entry.toRoute<Route.Tune>().tab, onOpen = nav::openTopLevelOrDetail) }
+        composable<Route.Groups> { entry ->
+          GroupsScreen(Profile.fromCode(entry.toRoute<Route.Groups>().code) ?: Profile.BALANCED, onBack = nav::popBackStack)
+        }
         composable<Route.Device> { DeviceScreen(onBack = nav::popBackStack, onOpenMonitor = { nav.navigate(Route.Monitor) }) }
         composable<Route.Settings> { SettingsScreen(onOpen = nav::openTopLevelOrDetail) }
         composable<Route.Monitor> { MonitorScreen(onBack = nav::popBackStack) }
@@ -208,7 +213,7 @@ private fun NavBackStackEntry?.isOn(top: TopLevel): Boolean =
       TopLevel.HOME -> destination.hasRoute<Route.Device>() || destination.hasRoute<Route.Monitor>()
       TopLevel.BATTERY -> destination.hasRoute<Route.BatteryAlerts>()
       TopLevel.SETTINGS -> destination.hasRoute<Route.Diagnostics>() || destination.hasRoute<Route.Logs>()
-      TopLevel.TUNE -> false
+      TopLevel.TUNE -> destination.hasRoute<Route.Groups>()
     }
   } == true
 

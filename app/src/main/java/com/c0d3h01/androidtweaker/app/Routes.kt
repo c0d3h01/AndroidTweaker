@@ -20,6 +20,8 @@ sealed interface Route {
   @Serializable data object Home : Route
   @Serializable data class Battery(val showUsage: Boolean = false) : Route
   @Serializable data class Tune(val tab: Int = 0) : Route
+  /** What a profile changes, by its code. */
+  @Serializable data class Groups(val code: Int) : Route
   @Serializable data object Device : Route
   @Serializable data object Settings : Route
   @Serializable data object Monitor : Route

@@ -1,5 +1,6 @@
 package com.c0d3h01.androidtweaker.ui.components
 
+import androidx.compose.foundation.layout.size
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,7 +29,7 @@ import com.c0d3h01.androidtweaker.R
 fun FeatureInfo(@StringRes title: Int, @StringRes description: Int) {
   var open by rememberSaveable { mutableStateOf(false) }
   IconButton(onClick = { open = true }) {
-    Icon(Icons.Outlined.Info, stringResource(R.string.help_about, stringResource(title)))
+    Icon(Icons.Outlined.Info, stringResource(R.string.help_about, stringResource(title)), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
   }
   if (open) AlertDialog(
     onDismissRequest = { open = false },

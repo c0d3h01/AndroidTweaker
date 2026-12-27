@@ -8,8 +8,14 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
+import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
 import com.c0d3h01.androidtweaker.domain.settings.ThemeMode
+import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
+import com.c0d3h01.androidtweaker.domain.tuning.Profile
+import com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings
+import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
+import com.c0d3h01.androidtweaker.feature.tune.TuneActions
 import com.c0d3h01.androidtweaker.ui.theme.AppTheme
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -35,4 +41,20 @@ abstract class UiTest {
   protected fun layoutOf(value: String): TextLayoutResult = mutableListOf<TextLayoutResult>().also {
     text(value).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!.invoke(it)
   }.single()
+}
+
+/** Remembers what a screen asked for. */
+class RecordingTune(var profile: ProfileSettings = ProfileSettings(), var features: TuningSettings = TuningSettings(), var smart: AutoProfileSettings = AutoProfileSettings()) : TuneActions {
+  val applied = mutableListOf<Profile>()
+  val commands = mutableListOf<EngineCommand>()
+  override fun apply(profile: Profile) { applied += profile }
+  override fun run(command: EngineCommand) { commands += command }
+  override fun cancelCompile() = Unit
+  override fun updateProfile(profile: Profile, change: (ProfileSettings) -> ProfileSettings) { this.profile = change(this.profile) }
+  override fun updateFeatures(change: (TuningSettings) -> TuningSettings) { features = change(features) }
+  override fun setBootReapply(enabled: Boolean) = Unit
+  override fun updateSmart(change: (AutoProfileSettings) -> AutoProfileSettings) { smart = change(smart) }
+  override fun openUsageAccess() = Unit
+  override fun loadApps() = Unit
+  override fun icon(packageName: String): android.graphics.drawable.Drawable? = null
 }

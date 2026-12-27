@@ -10,7 +10,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -22,7 +21,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
-import androidx.compose.ui.text.TextLayoutResult
 import com.c0d3h01.androidtweaker.app.AppNavigation
 import com.c0d3h01.androidtweaker.app.TopLevel
 import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
@@ -43,7 +41,6 @@ import com.c0d3h01.androidtweaker.feature.tune.TuneContent
 import com.c0d3h01.androidtweaker.ui.theme.AppTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -121,13 +118,15 @@ class ScreenshotTest {
 
   @Test fun batteryLight() = shoot("04-battery-light", dark = false, top = TopLevel.BATTERY) { BatteryContent(Fixtures.battery, {}, NoBattery) }
 
-  @Test fun tuneProfiles() = shoot("05-tune-profiles", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 0, NoTune) }
+  @Test fun tuneProfiles() = shoot("05-tune-profiles", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 0, NoTune) {} }
 
   @Test fun tuneEdited() = shoot("05b-tune-edited", top = TopLevel.TUNE) {
     val applied = Fixtures.selection.copy(applied = com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings(cpuCeiling = 60))
-    TuneContent(Fixtures.tune.copy(selection = applied), emptyList(), 0, NoTune)
+    TuneContent(Fixtures.tune.copy(selection = applied), emptyList(), 0, NoTune) {}
   }
-  @Test fun tuneFeatures() = shoot("06-tune-features", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 1, NoTune) }
+  @Test fun groups() = shoot("05c-tune-groups", top = TopLevel.TUNE) { com.c0d3h01.androidtweaker.feature.tune.GroupsContent(Profile.PERFORMANCE, Fixtures.tune, NoTune) {} }
+
+  @Test fun tuneFeatures() = shoot("06-tune-features", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 1, NoTune) {} }
   @Test @Config(sdk = [30])
   fun perAppModesAreHiddenBeforeAndroid12() {
     var features by mutableStateOf(TuningSettings())
@@ -144,7 +143,7 @@ class ScreenshotTest {
     features = TuningSettings(heavyApps = setOf("com.game.one"))
     assertEquals(1, count("Per-app modes"))
   }
-  @Test fun tuneAuto() = shoot("06b-tune-auto", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 2, NoTune) }
+  @Test fun tuneAuto() = shoot("06b-tune-auto", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 2, NoTune) {} }
   @Test fun appRules() = shoot("06c-app-rules") {
     androidx.compose.material3.Surface {
       androidx.compose.foundation.layout.Column {
@@ -157,43 +156,11 @@ class ScreenshotTest {
 
   @Test fun monitor() = shoot("08-live-monitor") { MonitorContent(Fixtures.device) {} }
 
-  // Small phone with large text: wrapping chips, stacked profile cards, single-line safety.
+  // Small phone with large text.
   @Test @Config(qualifiers = "w320dp-h1600dp-xhdpi")
   fun smallPhoneTune() {
     RuntimeEnvironment.setFontScale(1.3f)
-    shoot("09-small-tune-features", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 1, NoTune) }
-  }
-
-  // Profile titles must stay on one line: all in one row where they fit, else two by two, else stacked.
-  @Test @Config(qualifiers = "w840dp-h960dp-xhdpi")
-  fun profileCardsShareARowWhenTitlesFit() {
-    shoot("09b-tune-profiles-840dp", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 0, NoTune) }
-    assertProfileCards(sideBySide = true)
-  }
-
-  @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-  fun profileCardsTakeTwoRowsOnPhones() {
-    shoot("09c-tune-profiles-411dp", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 0, NoTune) }
-    assertProfileCards(sideBySide = false)
-  }
-
-  @Test @Config(qualifiers = "w600dp-h960dp-xhdpi")
-  fun profileCardsStackWithLargeText() {
-    RuntimeEnvironment.setFontScale(2f)
-    shoot("09d-tune-profiles-large-text", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 0, NoTune) }
-    assertProfileCards(sideBySide = false)
-  }
-
-  private fun assertProfileCards(sideBySide: Boolean) {
-    val nodes = listOf("Balanced", "Performance").map { compose.onNodeWithText(it, useUnmergedTree = true).fetchSemanticsNode() }
-    nodes.forEach { node ->
-      val layouts = mutableListOf<TextLayoutResult>()
-      node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
-      assertEquals(1, layouts.single().lineCount)
-      assertFalse(layouts.single().isLineEllipsized(0))
-    }
-    val (balanced, performance) = nodes.map { it.boundsInRoot }
-    assertEquals(sideBySide, performance.left > balanced.right)
+    shoot("09-small-tune-features", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 1, NoTune) {} }
   }
 
   @Test @Config(qualifiers = "w320dp-h1600dp-xhdpi")

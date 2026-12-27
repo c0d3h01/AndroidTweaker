@@ -76,7 +76,10 @@ import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileStatus
 import com.c0d3h01.androidtweaker.feature.battery.levelColor
-import com.c0d3h01.androidtweaker.feature.tune.icon
+import androidx.compose.material.icons.rounded.Balance
+import androidx.compose.material.icons.rounded.EnergySavingsLeaf
+import androidx.compose.material.icons.rounded.RocketLaunch
+import androidx.compose.material.icons.rounded.SportsEsports
 import com.c0d3h01.androidtweaker.ui.components.AppCard
 import com.c0d3h01.androidtweaker.ui.components.LinearMeter
 import com.c0d3h01.androidtweaker.ui.components.RingGauge
@@ -193,6 +196,14 @@ fun HomeContent(state: HomeUiState, onOpen: (Route) -> Unit, model: HomeActions)
     }
   }
 }
+
+private val Profile.icon: ImageVector
+  get() = when (this) {
+    Profile.BATTERY -> Icons.Rounded.EnergySavingsLeaf
+    Profile.BALANCED -> Icons.Rounded.Balance
+    Profile.PERFORMANCE -> Icons.Rounded.RocketLaunch
+    Profile.GAMING -> Icons.Rounded.SportsEsports
+  }
 
 /**
  * The hero: the battery level inside a shape that morphs from a calm cookie to a

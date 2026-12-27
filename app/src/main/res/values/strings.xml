@@ -30,10 +30,10 @@
     <string name="profile_balanced">Balanced</string>
     <string name="profile_performance">Performance</string>
     <string name="profile_gaming">Gaming</string>
-    <string name="profile_battery_desc">Lowers max speeds, calms background activity. Longest screen-on time.</string>
-    <string name="profile_balanced_desc">Stock-like speeds with smoother scheduling. Everyday use.</string>
-    <string name="profile_performance_desc">Maximum speeds and touch boost for demanding tasks.</string>
-    <string name="profile_gaming_desc">Holds the CPU, GPU and memory at full speed and stops the vendor\'s heat limits, even when the phone gets hot. Drains the battery fast. Switch back after playing.</string>
+    <string name="profile_battery_desc">Lasts longest</string>
+    <string name="profile_balanced_desc">Everyday speed</string>
+    <string name="profile_performance_desc">Fast starts, and it can still rest</string>
+    <string name="profile_gaming_desc">Full speed, even when hot</string>
     <string name="profile_battery_tag">Endurance</string>
     <string name="profile_balanced_tag">Daily</string>
     <string name="profile_performance_tag">Max output</string>

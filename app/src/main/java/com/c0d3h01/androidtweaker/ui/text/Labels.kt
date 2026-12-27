@@ -41,14 +41,6 @@ import com.c0d3h01.androidtweaker.domain.tuning.Resolution
     Profile.GAMING -> R.string.profile_gaming_desc
   }
 
-@get:StringRes val Profile.tagline: Int
-  get() = when (this) {
-    Profile.BATTERY -> R.string.profile_battery_tag
-    Profile.BALANCED -> R.string.profile_balanced_tag
-    Profile.PERFORMANCE -> R.string.profile_performance_tag
-    Profile.GAMING -> R.string.profile_gaming_tag
-  }
-
 @get:StringRes val AccessMode.label: Int
   get() = when (this) {
     AccessMode.ROOT -> R.string.access_root
