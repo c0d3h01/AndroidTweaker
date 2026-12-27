@@ -61,7 +61,7 @@ These run independently of profiles. Turning one off undoes it.
 | Bloatware | Removes apps for the main user, and restores them | Shizuku or root |
 | Display | Resolution (native, 75%, 16:9) and a fixed refresh rate | Shizuku or root |
 | Network | Wi-Fi awake while charging, always-on scanning | Shizuku or root |
-| Per-app modes | Game performance mode for heavy apps, battery mode for light ones | Shizuku or root |
+| Per-app modes | Game performance mode for heavy apps, battery mode for light ones | Shizuku or root, Android 12+ |
 
 Charging rules are enforced by the background monitor. Pausing it releases any hold and restores the nodes it changed. The Features tab shows when charging is held, and when a phone has no charging control the app can use.
 
