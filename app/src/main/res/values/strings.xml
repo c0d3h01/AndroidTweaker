@@ -205,4 +205,6 @@
     <string name="widget_battery_desc">Battery level, state, temperature and live power.</string>
     <string name="widget_desc">Battery %1$s, %2$s, %3$s, %4$s</string>
     <string name="widget_desc_unavailable">Battery reading unavailable</string>
+    <string name="row_open">Show details</string>
+    <string name="row_close">Hide details</string>
 </resources>

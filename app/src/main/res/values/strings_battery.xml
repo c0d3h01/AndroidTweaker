@@ -47,8 +47,8 @@
     <string name="battery_history_empty_body">Charges and discharges longer than a minute are saved while the monitor runs.</string>
     <string name="battery_delete_history">Delete history</string>
     <string name="battery_delete_history_body">Removes every saved sample and session. Health estimates start learning again.</string>
-    <string name="battery_session_charge">Charged %1$d%% → %2$d%%</string>
-    <string name="battery_session_discharge">Used %1$d%% → %2$d%%</string>
+    <string name="battery_session_charge">Charged %1$d to %2$d%%</string>
+    <string name="battery_session_discharge">Used %1$d to %2$d%%</string>
     <string name="battery_added">Added</string>
     <string name="battery_peak_power">Peak power</string>
     <string name="battery_peak_temp">Peak temperature</string>
@@ -72,4 +72,5 @@
     <string name="alerts_weekly_desc">Mondays: drain, charges and screen time</string>
     <string name="alerts_anomaly_desc">When screen-off drain exceeds 8%/h</string>
     <string name="alerts_footer">Alarms and reports need the background monitor and notification permission.</string>
+    <string name="battery_level_range">%1$d to %2$d%%</string>
 </resources>

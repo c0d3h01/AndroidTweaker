@@ -82,5 +82,6 @@ class HomeTest : UiTest() {
   @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi") fun homeFitsOnePhoneScreen() {
     home()
     assertTrue(bounds(text("Doze now")).bottom <= 780.dp)
+    assertEquals(top("CPU speed"), top("Memory"))
   }
 }

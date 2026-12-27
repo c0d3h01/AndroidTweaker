@@ -1,6 +1,10 @@
 package com.c0d3h01.androidtweaker.ui.components
 
+import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.ui.theme.LocalSignals
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.shape.ZeroCornerSize
@@ -100,7 +104,10 @@ fun SwitchRow(
   ) { Switch(checked = checked, onCheckedChange = null, enabled = enabled) }
 }
 
-/** Opens something: a page, a sheet or a dialog. [accent] marks a [value] that differs from the default. */
+/**
+ * Opens something: a page, a sheet or a dialog. [accent] marks a [value] that differs from the default.
+ * With [open], the row unfolds in place and its arrow shows which way.
+ */
 @Composable
 fun NavRow(
   title: String,
@@ -110,6 +117,7 @@ fun NavRow(
   accent: Boolean = false,
   icon: ImageVector? = null,
   enabled: Boolean = true,
+  open: Boolean? = null,
   onClick: () -> Unit,
 ) {
   val haptic = rememberHaptic()
@@ -127,7 +135,12 @@ fun NavRow(
         color = if (accent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }
-    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    val arrow = when (open) {
+      null -> Icons.AutoMirrored.Rounded.KeyboardArrowRight
+      true -> Icons.Rounded.ExpandLess
+      false -> Icons.Rounded.ExpandMore
+    }
+    Icon(arrow, open?.let { stringResource(if (it) R.string.row_close else R.string.row_open) }, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
   }
 }
 

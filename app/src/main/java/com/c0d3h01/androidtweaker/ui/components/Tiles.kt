@@ -109,7 +109,8 @@ fun LevelReadout(level: Int?, status: String, detail: String?) {
 /** One number with its name. */
 data class Stat(val label: String, val value: String, val tint: Color? = null)
 
-private val CELL_PADDING = 16.dp
+private val CELL_START = 16.dp
+private val CELL_END = 8.dp
 
 /** Numbers side by side on one surface, in fewer columns when a value would not fit on its line. */
 @Composable
@@ -120,14 +121,14 @@ fun StatGroup(stats: List<Stat>, columns: Int = 3, onClick: (() -> Unit)? = null
   val line = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
   RowGroup(if (onClick == null) Modifier else Modifier.clip(MaterialTheme.shapes.large).clickable(role = Role.Button, onClick = onClick)) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-      val fitting = (columns downTo 2).firstOrNull { maxWidth / it - CELL_PADDING * 2 >= widest + 4.dp } ?: 1
+      val fitting = (columns downTo 2).firstOrNull { maxWidth / it - CELL_START - CELL_END >= widest + 2.dp } ?: 1
       Column {
         stats.chunked(fitting).forEachIndexed { index, row ->
           if (index > 0) RowDivider()
           Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
             row.forEachIndexed { cell, stat ->
               if (cell > 0) VerticalDivider(color = line)
-              Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}.padding(horizontal = CELL_PADDING, vertical = 12.dp)) {
+              Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}.padding(start = CELL_START, end = CELL_END, top = 12.dp, bottom = 12.dp)) {
                 Text(stat.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 RollingText(stat.value, style, color = stat.tint ?: MaterialTheme.colorScheme.onSurface)
               }
