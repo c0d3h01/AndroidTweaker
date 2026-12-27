@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.RocketLaunch
+import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -108,6 +109,7 @@ internal val Profile.icon: ImageVector
     Profile.BATTERY -> Icons.Rounded.EnergySavingsLeaf
     Profile.BALANCED -> Icons.Rounded.Balance
     Profile.PERFORMANCE -> Icons.Rounded.RocketLaunch
+    Profile.GAMING -> Icons.Rounded.SportsEsports
   }
 
 @Composable
@@ -249,24 +251,23 @@ internal fun AccessBanner(mode: AccessMode) {
 private fun ProfilesPanel(state: TuneUiState, profile: Profile, enabled: Boolean, onSelect: (Profile) -> Unit, model: TuneActions) {
   val settings = state.overrides[profile]
   val resources = LocalResources.current
-  // Three across when every title fits on one line; stacked on narrow screens or large font sizes.
+  // Side by side when every title fits on one line, else two by two, else stacked for large font sizes.
   val measurer = rememberTextMeasurer()
   val titleStyle = profileTitleStyle
   val titles = Profile.entries.map { stringResource(it.label) }
   val widestTitle = with(LocalDensity.current) { titles.maxOf { measurer.measure(it, titleStyle, softWrap = false).size.width }.toDp() }
   androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val cardWidth = (maxWidth - CARD_GAP * (titles.size - 1)) / titles.size
-    val stacked = cardWidth - CARD_PADDING * 2 < widestTitle + 1.dp
-    val cards: @Composable (Modifier) -> Unit = { m ->
-      Profile.entries.forEach { p ->
-        ProfileCard(p, selected = p == profile, status = state.statusOf(p), applying = state.engine.pendingProfile == p, onClick = { onSelect(p) }, modifier = m, compact = stacked)
-      }
-    }
-    if (stacked) {
-      Column(verticalArrangement = Arrangement.spacedBy(CARD_GAP)) { cards(Modifier.fillMaxWidth()) }
-    } else {
-      Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
-        cards(Modifier.weight(1f).fillMaxHeight())
+    val columns = listOf(titles.size, 2).firstOrNull { (maxWidth - CARD_GAP * (it - 1)) / it - CARD_PADDING * 2 >= widestTitle + 1.dp } ?: 1
+    Column(verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
+      Profile.entries.chunked(columns).forEach { row ->
+        Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
+          row.forEach { p ->
+            ProfileCard(
+              p, selected = p == profile, status = state.statusOf(p), applying = state.engine.pendingProfile == p,
+              onClick = { onSelect(p) }, modifier = Modifier.weight(1f).fillMaxHeight(), compact = columns == 1,
+            )
+          }
+        }
       }
     }
   }
@@ -372,6 +373,7 @@ private val Profile.silhouette
     Profile.BATTERY -> Silhouette.Clover
     Profile.BALANCED -> Silhouette.Cookie
     Profile.PERFORMANCE -> Silhouette.SoftBurst
+    Profile.GAMING -> Silhouette.VerySunny
   }
 
 private val CARD_GAP = 10.dp

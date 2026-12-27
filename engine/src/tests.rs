@@ -87,10 +87,43 @@ impl Drop for Phone {
 
 // Profiles
 
+/// What every phone gets differently from the shell engine: battery, balanced, performance.
+const CHANGED: [(&str, [&str; 3]); 19] = [
+    // It put visible apps behind everything outside the app groups.
+    ("/dev/cpuctl/top-app/cpu.shares", ["1024"; 3]),
+    ("/dev/cpuctl/foreground/cpu.shares", ["1024"; 3]),
+    ("/dev/cpuctl/background/cpu.shares", ["256", "430", "61"]),
+    ("/dev/cpuctl/system-background/cpu.shares", ["256", "430", "61"]),
+    ("/dev/cpuctl/bg_non_interactive/cpu.shares", ["256", "430", "61"]),
+    // It heated the phone up, delayed the app on screen and dropped the file caches.
+    ("/proc/sys/kernel/sched_boost", ["0"; 3]),
+    ("/dev/stune/top-app/schedtune.prefer_idle", ["1"; 3]),
+    ("/proc/sys/vm/vfs_cache_pressure", ["50", "50", "100"]),
+    // Double tap to wake is the user's choice.
+    ("/sys/touchpanel/double_tap", ["7"; 3]),
+    ("/proc/tp_gesture", ["7"; 3]),
+    // It made buffers smaller than the phone's own.
+    ("/proc/sys/net/ipv4/tcp_rmem", ["4096 131072 6291456", "4096 131072 6291456", "4096 131072 12582912"]),
+    // It turned off merging, which slows down eMMC storage and SD cards.
+    ("/sys/block/sda/queue/nomerges", ["0"; 3]),
+    ("/sys/block/dm-0/queue/nomerges", ["0"; 3]),
+    // It delayed the way up as long as the way down.
+    ("/sys/devices/system/cpu/cpufreq/policy0/schedutil/rate_limit_us", ["8000", "4000", "500"]),
+    ("/sys/devices/system/cpu/cpufreq/policy7/schedutil/rate_limit_us", ["8000", "4000", "500"]),
+    // It used the fastest cluster's speed for all of them.
+    ("/sys/devices/system/cpu/cpufreq/policy0/schedutil/hispeed_freq", ["900000", "1800000", "1800000"]),
+    ("/sys/devices/system/cpu/cpufreq/policy4/interactive/hispeed_freq", ["1200000", "2400000", "2400000"]),
+    ("/sys/devices/system/cpu/cpufreq/policy7/schedutil/hispeed_freq", ["1200000", "3000000", "3000000"]),
+    ("/sys/devices/system/cpu/cpufreq/policy0/scaling_governor", ["schedutil"; 3]),
+];
+
 /// `tests/<case>.txt` is what the shell engine, up to version 16, left on the same
 /// phone. `changed` lists the nodes that are different on purpose.
 fn compare(case: &str, mode: &str, conf: &str, expected: &str, changed: &[(&str, &str)]) {
     let mut phone = Phone::full(case);
+    // It replaced a vendor's governor; a test of its own covers that.
+    let governors = format!("{CPU}/cpufreq/policy0/scaling_available_governors");
+    phone.set(&governors, "schedutil performance");
     fs::write(phone.root.join(format!("engine/custom/{mode}.conf")), conf).unwrap();
     assert_eq!(phone.run(&format!("apply {mode}")), 0);
 
@@ -101,6 +134,11 @@ fn compare(case: &str, mode: &str, conf: &str, expected: &str, changed: &[(&str,
     expected.insert("/sys/class/thermal/thermal_zone0/mode", "disabled");
     // Write-only on a phone, and any write starts a boost.
     expected.insert("/sys/devices/system/cpu/cpufreq/policy4/interactive/boostpulse", "7");
+    expected.insert(&governors, "schedutil performance");
+    let index = ["battery", "balanced", "performance"].iter().position(|name| *name == mode).unwrap();
+    for (node, values) in CHANGED {
+        expected.insert(node, values[index]);
+    }
     expected.extend(changed.iter().copied());
     for (node, value) in &expected {
         assert_eq!(phone.get(node), *value, "{case}: {node}");
@@ -110,7 +148,7 @@ fn compare(case: &str, mode: &str, conf: &str, expected: &str, changed: &[(&str,
     // A second time there is nothing left to do, but for nodes that show a list.
     let first = std::mem::take(&mut phone.e.counts);
     assert_eq!(phone.run(&format!("apply {mode}")), 0);
-    assert!(first.written > 130, "{first:?}");
+    assert!(first.written + first.unchanged > 130, "{first:?}");
     let expected = Counts {
         written: phone.e.counts.written,
         unchanged: first.written + first.unchanged - phone.e.counts.written,
@@ -167,12 +205,328 @@ fn groups_that_are_off_change_nothing() {
 fn without_root_the_kernel_is_left_alone() {
     let mut phone = Phone::full("shizuku");
     phone.e.is_root = false;
-    for command in ["apply battery", "charge", "charge reset", "misc", "clean ram", "clean cache"] {
+    for command in [
+        "apply battery",
+        "charge",
+        "charge reset",
+        "misc",
+        "clean ram",
+        "clean cache",
+        "clean trim",
+        "gpu-lock off",
+    ] {
         assert_eq!(phone.run(command), 126, "{command}");
     }
     phone.feature("FEATURE_THROTTLE_OFF", "1");
     assert_eq!(phone.run("feature"), 0);
     assert_eq!(phone.e.counts, Counts::default());
+}
+
+#[test]
+fn a_vendors_governor_stays() {
+    for vendor in ["walt", "sched_pixel", "sugov_ext"] {
+        let mut phone = Phone::empty(vendor);
+        let policy = format!("{CPU}/cpufreq/policy0");
+        phone.set(&format!("{policy}/scaling_max_freq"), "2000000");
+        phone.set(
+            &format!("{policy}/scaling_available_governors"),
+            &format!("{vendor} schedutil performance"),
+        );
+        phone.set(&format!("{policy}/scaling_governor"), vendor);
+        phone.set(&format!("{policy}/{vendor}/up_rate_limit_us"), "0");
+        phone.set(&format!("{policy}/{vendor}/hispeed_load"), "90");
+        phone.run("apply performance");
+        assert_eq!(phone.get(&format!("{policy}/scaling_governor")), vendor);
+        assert_eq!(phone.get(&format!("{policy}/{vendor}/up_rate_limit_us")), "500");
+        assert_eq!(phone.get(&format!("{policy}/{vendor}/hispeed_load")), "90");
+
+        // A generic one that pins the clocks is still replaced.
+        phone.set(&format!("{policy}/scaling_governor"), "performance");
+        phone.run("apply balanced");
+        assert_eq!(phone.get(&format!("{policy}/scaling_governor")), "schedutil");
+    }
+}
+
+#[test]
+fn one_governor_folder_can_serve_all_clusters() {
+    let mut phone = Phone::empty("shared-governor");
+    for (policy, max) in [(0, "1800000"), (4, "2400000")] {
+        let policy = format!("{CPU}/cpufreq/policy{policy}");
+        phone.set(&format!("{policy}/cpuinfo_max_freq"), max);
+        phone.set(&format!("{policy}/scaling_max_freq"), max);
+        phone.set(&format!("{policy}/scaling_available_governors"), "schedutil");
+        phone.set(&format!("{policy}/scaling_governor"), "schedutil");
+    }
+    phone.set(&format!("{CPU}/cpufreq/schedutil/rate_limit_us"), "1000");
+    phone.set(&format!("{CPU}/cpufreq/schedutil/hispeed_freq"), "1");
+    phone.run("apply performance");
+    assert_eq!(phone.get(&format!("{CPU}/cpufreq/schedutil/rate_limit_us")), "500");
+    assert_eq!(phone.get(&format!("{CPU}/cpufreq/schedutil/hispeed_freq")), "2400000");
+}
+
+#[test]
+fn gpus_of_other_vendors_get_limits() {
+    let cases = [
+        ("/sys/class/devfreq/13000000.mali", "min_freq", "max_freq", "available_frequencies"),
+        (
+            "/sys/devices/platform/1c500000.mali",
+            "scaling_min_freq",
+            "scaling_max_freq",
+            "available_frequencies",
+        ),
+        ("/sys/kernel/gpu", "gpu_min_clock", "gpu_max_clock", "gpu_freq_table"),
+    ];
+    for (index, (folder, min, max, table)) in cases.into_iter().enumerate() {
+        let mut phone = Phone::empty(&format!("gpu-{index}"));
+        phone.set(&format!("{folder}/{min}"), "200");
+        phone.set(&format!("{folder}/{max}"), "800");
+        phone.set(&format!("{folder}/{table}"), "800 650 500 350 200");
+        // Not a GPU, although its name has "gpu" in it.
+        let bus = "/sys/class/devfreq/soc:qcom,gpubw/max_freq";
+        phone.set(bus, "9");
+        for (profile, limits) in
+            [("battery", ("200", "500")), ("performance", ("350", "800")), ("balanced", ("200", "800"))]
+        {
+            phone.run(&format!("apply {profile}"));
+            let now = (phone.get(&format!("{folder}/{min}")), phone.get(&format!("{folder}/{max}")));
+            assert_eq!(now, (limits.0.into(), limits.1.into()), "{folder} {profile}");
+        }
+        assert_eq!(phone.get(bus), "9");
+    }
+}
+
+#[test]
+fn a_gpu_without_a_table_does_not_shrink() {
+    let mut phone = Phone::empty("gpu-no-table");
+    let folder = "/sys/class/devfreq/13000000.mali";
+    phone.set(&format!("{folder}/min_freq"), "100");
+    phone.set(&format!("{folder}/max_freq"), "1000");
+    for (profile, max) in [("battery", "700"), ("battery", "700"), ("balanced", "1000")] {
+        phone.run(&format!("apply {profile}"));
+        assert_eq!(phone.get(&format!("{folder}/max_freq")), max);
+    }
+}
+
+#[test]
+fn newer_kernels_boost_through_uclamp() {
+    let mut phone = Phone::empty("uclamp");
+    let node = "/dev/cpuctl/top-app/cpu.uclamp.min";
+    phone.set(node, "0.00");
+    for (profile, value) in
+        [("gaming", "50.00"), ("performance", "20.00"), ("balanced", "0.00"), ("battery", "0.00")]
+    {
+        phone.run(&format!("apply {profile}"));
+        assert_eq!(phone.get(node), value, "{profile}");
+    }
+    // The phone's own boost is stronger.
+    let mut phone = Phone::empty("uclamp-own");
+    phone.set(node, "42.00");
+    phone.run("apply performance");
+    assert_eq!(phone.get(node), "42.00");
+}
+
+/// Every file of the phone, but not the engine's own.
+fn nodes(phone: &Phone) -> BTreeMap<PathBuf, String> {
+    let mut found = BTreeMap::new();
+    let mut folders = vec![phone.root.clone()];
+    while let Some(folder) = folders.pop() {
+        for path in fs::read_dir(folder).unwrap().map(|entry| entry.unwrap().path()) {
+            if path.is_symlink() || path == phone.root.join("engine") {
+                continue;
+            } else if path.is_dir() {
+                folders.push(path);
+            } else {
+                let value = fs::read_to_string(&path).unwrap();
+                found.insert(path, value);
+            }
+        }
+    }
+    found
+}
+
+const DDR: &str = "/sys/class/devfreq/soc:qcom,cpu-llcc-ddr-bw";
+const NPU: &str = "/sys/class/devfreq/soc:qcom,npu-npu-ddr-bw";
+const DCVS: &str = "/sys/devices/system/cpu/bus_dcvs/LLCC";
+const UFS: &str = "/sys/bus/platform/devices/1d84000.ufshc/clkscale_enable";
+const ZONE: &str = "/sys/class/thermal/thermal_zone10/mode";
+
+fn gaming_phone(name: &str) -> Phone {
+    let mut phone = Phone::full(name);
+    for bus in [DDR, NPU] {
+        phone.set(&format!("{bus}/min_freq"), "762");
+        phone.set(&format!("{bus}/max_freq"), "7980");
+    }
+    phone.set(&format!("{DCVS}/hw_max_freq"), "1066000");
+    phone.set(&format!("{DCVS}/boost_freq"), "300000");
+    phone.set(UFS, "1");
+    phone.set("/sys/devices/system/cpu/cpu4/core_ctl/enable", "1");
+    phone.set("/proc/sys/vm/compaction_proactiveness", "20");
+    phone.e.properties.insert("init.svc.mi_thermald".into(), "running".into());
+    phone
+}
+
+#[test]
+fn gaming_pins_the_clocks() {
+    let mut phone = gaming_phone("gaming");
+    assert_eq!(phone.run("apply gaming"), 0);
+    assert_eq!(phone.e.counts.failed, 0);
+    for (min, max) in cluster_limits(&phone) {
+        assert_eq!(min, max);
+    }
+    assert_eq!((phone.get(GPU_MIN), phone.get(GPU_MAX)), ("840000000".into(), "840000000".into()));
+    let expected = [
+        ("/sys/class/kgsl/kgsl-3d0/force_clk_on", "1"),
+        ("/sys/class/kgsl/kgsl-3d0/throttling", "0"),
+        ("/sys/devices/system/cpu/cpu4/core_ctl/enable", "0"),
+        ("/proc/sys/kernel/sched_boost", "1"),
+        ("/proc/sys/vm/compaction_proactiveness", "0"),
+        (UFS, "0"),
+        // The kernel's own protection stays.
+        (ZONE, "enabled"),
+    ];
+    for (node, value) in expected {
+        assert_eq!(phone.get(node), value, "{node}");
+    }
+    assert_eq!(phone.get(&format!("{DDR}/min_freq")), "7980");
+    assert_eq!(phone.get(&format!("{NPU}/min_freq")), "762");
+    assert_eq!(phone.get(&format!("{DCVS}/boost_freq")), "1066000");
+    assert!(phone.calls().contains(&"setprop ctl.stop mi_thermald".to_string()));
+}
+
+#[test]
+fn gaming_leaves_nothing_behind() {
+    for profile in ["battery", "balanced", "performance"] {
+        let after = |first: &str| {
+            let mut phone = gaming_phone(&format!("{first}-{profile}"));
+            phone.run(&format!("apply {first}"));
+            if first == "gaming" {
+                phone.e.properties.insert("init.svc.mi_thermald".into(), "stopped".into());
+            }
+            phone.calls();
+            phone.run(&format!("apply {profile}"));
+            phone
+        };
+        let (mut gaming, performance) = (after("gaming"), after("performance"));
+        assert!(gaming.calls().contains(&"setprop ctl.start mi_thermald".to_string()), "{profile}");
+        for (path, value) in nodes(&performance) {
+            let node = path.strip_prefix(&performance.root).unwrap().to_str().unwrap();
+            assert_eq!(gaming.get(node), value.trim_end(), "{profile}: {node}");
+        }
+    }
+}
+
+#[test]
+fn groups_that_are_off_still_release_gaming() {
+    let mut phone = gaming_phone("gaming-groups");
+    let limits = cluster_limits(&phone);
+    phone.run("apply gaming");
+    phone.e.properties.insert("init.svc.mi_thermald".into(), "stopped".into());
+    phone.calls();
+    fs::write(phone.root.join("engine/custom/balanced.conf"), "TWEAK_GROUPS=\"\"\n").unwrap();
+    phone.run("apply balanced");
+    for (now, own) in cluster_limits(&phone).iter().zip(&limits) {
+        assert_eq!(now.0, own.0);
+    }
+    assert_eq!(phone.get(GPU_MIN), "305000000");
+    assert_eq!(phone.get("/proc/sys/kernel/sched_boost"), "7");
+    assert_eq!(phone.get("/sys/class/kgsl/kgsl-3d0/force_clk_on"), "7");
+    assert_eq!(phone.get(&format!("{DDR}/min_freq")), "762");
+    assert_eq!(phone.get(UFS), "1");
+    assert!(phone.calls().contains(&"setprop ctl.start mi_thermald".to_string()));
+}
+
+#[test]
+fn gaming_keeps_the_users_limits_and_throttle_switch() {
+    let mut phone = gaming_phone("gaming-limits");
+    let conf = "CPU_CEILING_PCT=50\nGPU_CEILING_PCT=60\n";
+    fs::write(phone.root.join("engine/custom/gaming.conf"), conf).unwrap();
+    phone.feature("FEATURE_THROTTLE_OFF", "1");
+    phone.run("apply gaming");
+    assert_eq!(phone.get(GPU_MAX), "490000000");
+    assert_eq!(phone.get(GPU_MIN), "490000000");
+    // Older kernels refuse a maximum below the minimum.
+    fs::write(phone.root.join("engine/custom/battery.conf"), "GPU_CEILING_PCT=40\n").unwrap();
+    phone.e.take_log();
+    phone.run("apply battery");
+    let log = phone.log();
+    assert!(log.rfind("devfreq/min_freq 490000000 ->") < log.rfind("devfreq/max_freq 490000000 ->"));
+    // The user turned throttling off, so it stays off.
+    assert_eq!(phone.get(ZONE), "disabled");
+}
+
+#[test]
+fn a_mediatek_gpu_is_locked_only_on_request() {
+    let old = ("/proc/gpufreq/gpufreq_opp_freq", "/proc/gpufreq/gpufreq_opp_dump", " = ", "800000", "0");
+    let new =
+        ("/proc/gpufreqv2/fix_target_opp_index", "/proc/gpufreqv2/gpu_working_opp_table", ": ", "0", "-1");
+    for (index, (node, table, equals, top, free)) in [old, new].into_iter().enumerate() {
+        let mut phone = Phone::empty(&format!("gpu-lock-{index}"));
+        let line = |step: u8, freq: u32| format!("[0{step}] freq{equals}{freq}, volt{equals}75000\n");
+        phone.set(table, &(line(0, 800000) + &line(1, 600000) + &line(2, 300000)));
+        let idle = "[GPU] fixed OPP is disabled";
+        phone.set(node, idle);
+        phone.run("apply gaming");
+        assert_eq!(phone.get(node), idle);
+
+        phone.feature("FEATURE_GPU_LOCK", "1");
+        phone.run("apply performance");
+        assert_eq!(phone.get(node), idle);
+        phone.run("apply gaming");
+        assert_eq!(phone.get(node), top);
+        phone.run("apply balanced");
+        assert_eq!(phone.get(node), free);
+
+        // The user's own ceiling counts, and the switch releases it at once.
+        phone.set(node, idle);
+        fs::write(phone.root.join("engine/custom/gaming.conf"), "GPU_CEILING_PCT=80\n").unwrap();
+        phone.run("apply gaming");
+        assert_eq!(phone.get(node), if index == 0 { "600000" } else { "1" });
+        phone.run("gpu-lock off");
+        assert_eq!(phone.get(node), free);
+    }
+    // Another app fixed it before.
+    let mut phone = Phone::empty("gpu-lock-other");
+    phone.set(old.0, "[GPU] fixed OPP is enabled");
+    phone.run("apply balanced");
+    assert_eq!(phone.get(old.0), "[GPU] fixed OPP is enabled");
+}
+
+#[test]
+fn old_kernels_make_room_for_a_game() {
+    let mut phone = Phone::empty("minfree");
+    let node = "/sys/module/lowmemorykiller/parameters/minfree";
+    let own = "18432,23040,27648,32256,55296,80640";
+    phone.set(node, own);
+    for _ in 0..2 {
+        phone.run("apply gaming");
+        assert_eq!(phone.get(node), "18432,23040,27648,32256,82944,120960");
+    }
+    phone.run("apply balanced");
+    assert_eq!(phone.get(node), own);
+}
+
+#[test]
+fn background_shares_never_go_up() {
+    let mut phone = Phone::empty("shares");
+    let node = |group: &str| format!("/dev/cpuctl/{group}/cpu.shares");
+    phone.set(&node("top-app"), "20480");
+    phone.set(&node("background"), "1024");
+    phone.run("apply performance");
+    assert_eq!(
+        (phone.get(&node("top-app")), phone.get(&node("background"))),
+        ("20480".into(), "1024".into())
+    );
+}
+
+#[test]
+fn network_buffers_are_not_made_smaller() {
+    let mut phone = Phone::empty("buffers");
+    let node = "/proc/sys/net/core/rmem_max";
+    phone.set(node, "8388608");
+    for (profile, value) in [("performance", "12582912"), ("battery", "8388608")] {
+        phone.run(&format!("apply {profile}"));
+        assert_eq!(phone.get(node), value);
+    }
 }
 
 #[test]
@@ -264,6 +618,26 @@ fn old_kernels_have_limits_per_core() {
     device.set_cpu_limits(&mut phone.e, 30, 70);
     assert_eq!(phone.get(&format!("{CPU}/cpu1/cpufreq/scaling_max_freq")), "700000");
     assert_eq!(phone.get(&format!("{CPU}/cpu1/cpufreq/scaling_min_freq")), "300000");
+}
+
+#[test]
+fn boost_steps_and_statistics_complete_the_table() {
+    let mut phone = Phone::empty("steps");
+    let policy = |n: u8, file: &str| format!("{CPU}/cpufreq/policy{n}/{file}");
+    for n in [0, 7] {
+        phone.set(&policy(n, "cpuinfo_min_freq"), "500000");
+        phone.set(&policy(n, "cpuinfo_max_freq"), "2840000");
+        phone.set(&policy(n, "scaling_min_freq"), "500000");
+        phone.set(&policy(n, "scaling_max_freq"), "2840000");
+    }
+    phone.set(&policy(0, "stats/time_in_state"), "500000 12\n1900000 7\n2840000 0");
+    phone.set(&policy(7, "scaling_available_frequencies"), "500000 1900000 2400000");
+    let device = Device::detect(&phone.e);
+    for (ceiling, max) in [(70, "1900000"), (100, "2840000")] {
+        device.set_cpu_limits(&mut phone.e, 0, ceiling);
+        assert_eq!(phone.get(&policy(0, "scaling_max_freq")), max);
+        assert_eq!(phone.get(&policy(7, "scaling_max_freq")), max);
+    }
 }
 
 // Writes
@@ -410,6 +784,44 @@ fn charging_follows_heat_and_level() {
 }
 
 #[test]
+fn vendor_controls_hold_and_release() {
+    let cases = [
+        ("/sys/devices/platform/google,charger/charge_stop_level", "100", "80"),
+        ("/sys/class/qcom-battery/input_suspend", "0", "1"),
+        ("/sys/devices/virtual/oplus_chg/battery/mmi_charging_enable", "1", "0"),
+        ("/proc/mtk_battery_cmd/current_cmd", "0 0", "0 1"),
+    ];
+    for (index, (node, normal, held)) in cases.into_iter().enumerate() {
+        let mut phone = Phone::empty(&format!("vendor-{index}"));
+        phone.feature("FEATURE_CHARGE_LIMIT", "80");
+        phone.set(node, normal);
+        for (level, value) in [("79", normal), ("80", held), ("79", held), ("78", normal)] {
+            phone.set(&format!("{BATTERY}/capacity"), level);
+            assert!(charging::apply(&mut phone.e));
+            assert_eq!(phone.get(node), value, "{node} at {level}");
+        }
+        // A standard control is enough on its own.
+        phone.set(&format!("{BATTERY}/charging_enabled"), "1");
+        phone.set(&format!("{BATTERY}/capacity"), "80");
+        assert!(charging::apply(&mut phone.e));
+        assert_eq!(phone.get(&format!("{BATTERY}/charging_enabled")), "0");
+        assert_eq!(phone.get(node), normal);
+    }
+}
+
+#[test]
+fn a_vendor_control_with_another_value_is_left_alone() {
+    let mut phone = Phone::empty("vendor-own");
+    let node = "/sys/devices/platform/google,charger/charge_stop_level";
+    phone.set(node, "80");
+    phone.set(&format!("{BATTERY}/capacity"), "90");
+    phone.feature("FEATURE_CHARGE_LIMIT", "85");
+    assert!(!charging::apply(&mut phone.e));
+    assert_eq!(phone.get(node), "80");
+    assert!(!phone.root.join("engine/custom/charge.restore").exists());
+}
+
+#[test]
 fn a_hold_record_cannot_point_elsewhere() {
     let mut phone = Phone::empty("record");
     phone.set("/proc/secret", "1");
@@ -435,7 +847,8 @@ fn calls_of(command: &str, features: &[(&str, &str)]) -> Vec<String> {
 
 #[test]
 fn actions_call_the_right_tools() {
-    let cases: [(&str, &[&str]); 11] = [
+    let cases: [(&str, &[&str]); 12] = [
+        ("clean trim", &["fstrim /cache", "fstrim /data"]),
         ("doze now", &["dumpsys deviceidle force-idle"]),
         ("doze force", &[]),
         ("doze unlist a.b c.d", &["dumpsys deviceidle whitelist -a.b -c.d"]),
@@ -468,6 +881,7 @@ fn features_become_settings() {
         ("FEATURE_PHANTOM_LIMIT", "64"),
         ("FEATURE_WIFI_SLEEP", "1"),
         ("FEATURE_SCAN_ALWAYS", "1"),
+        ("FEATURE_DOUBLE_TAP", "1"),
         ("FEATURE_HEAVY", "g.one g.two"),
         ("FEATURE_LIGHT", "l.one"),
         ("PEAK_FPS", "90"),
@@ -485,7 +899,8 @@ fn features_become_settings() {
         "cmd game mode performance g.one",
         "cmd game mode performance g.two",
         "cmd game mode battery l.one",
-        "cmd settings put system rt_pkg_black_list g.one g.two",
+        "cmd settings put global androidtweaker_before_double_tap_to_wake unset",
+        "cmd settings put secure double_tap_to_wake 1",
         "cmd settings put system peak_refresh_rate 90",
         "cmd settings put system min_refresh_rate 90",
     ];
@@ -566,6 +981,33 @@ fn network_settings_return_to_the_users_own() {
     phone.e.settings.insert("ble_scan_always_enabled".into(), "1".into());
     phone.run("scan off");
     assert_eq!(phone.e.settings["ble_scan_always_enabled"], "0");
+}
+
+#[test]
+fn double_tap_returns_to_the_users_own() {
+    let mut phone = Phone::empty("double-tap");
+    let node = "/sys/touchpanel/double_tap";
+    phone.set(node, "0");
+    phone.e.settings.insert("double_tap_to_wake".into(), "0".into());
+    let before = phone.e.settings.clone();
+    phone.feature("FEATURE_DOUBLE_TAP", "1");
+    phone.run("feature");
+    phone.run("feature");
+    assert_eq!((phone.get(node), phone.e.settings["double_tap_to_wake"].as_str()), ("1".into(), "1"));
+    assert_eq!(phone.run("double-tap off"), 0);
+    assert_eq!((phone.get(node), &phone.e.settings), ("0".into(), &before));
+}
+
+#[test]
+fn an_unused_app_list_is_cleaned_up() {
+    let mut phone = Phone::empty("old-list");
+    phone.feature("FEATURE_HEAVY", "g.one");
+    phone.e.settings.insert("rt_pkg_black_list".into(), "g.one".into());
+    phone.run("apps");
+    assert!(!phone.e.settings.contains_key("rt_pkg_black_list"));
+    phone.e.settings.insert("rt_pkg_black_list".into(), "other".into());
+    phone.run("apps");
+    assert_eq!(phone.e.settings["rt_pkg_black_list"], "other");
 }
 
 #[test]

@@ -20,7 +20,7 @@ Android 8.0+ · phones, tablets and foldables · open source, no ads, no trackin
 
 - **Battery stats.** Live power and temperature, a health estimate, and history you can export.
 - **Alerts.** Alarms for full, low, a target level, hot and cold, plus charge and weekly reports.
-- **Profiles** (root). Battery, Balanced or Performance, fitted to your phone's CPU and reapplied after a restart.
+- **Profiles** (root). Battery, Balanced, Performance or Gaming, fitted to your phone's CPU and reapplied after a restart.
 - **Charging care** (root). Charge limit, charging bypass and a temperature fuse.
 - **Smart switching** (root). Changes the profile by app, battery level, temperature, time or charging.
 
@@ -41,7 +41,7 @@ Android 8.0+ · phones, tablets and foldables · open source, no ads, no trackin
 | Live battery stats, health, alarms, history, widget and Quick Settings tile | ✓ | ✓ | ✓ |
 | Device overview and live CPU, GPU, thermal and memory monitor | ✓ | ✓ | ✓ |
 | Doze, network, display, per-app game modes, bloat removal | | ✓ | ✓ |
-| Battery, Balanced and Performance profiles, Smart switching, reapply on boot | | | ✓ |
+| Battery, Balanced, Performance and Gaming profiles, Smart switching, reapply on boot | | | ✓ |
 | Charge limit, charging bypass, temperature fuse, thermal control | | | ✓ |
 
 [Tweaks explained](docs/TWEAKS.md) covers what each tweak changes and its trade-off. In the app, **Settings → Quick guide** walks through the screens.

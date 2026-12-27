@@ -40,8 +40,8 @@
     <string name="guide_access_detail">Battery and device readings work without a shell where Android exposes them. Shizuku can change supported system settings. Kernel profiles require root.</string>
     <string name="guide_shortcuts_title">Start with one change</string>
     <string name="guide_shortcuts_detail">Open Explore tweaks to review the controls. Change one setting at a time so you can compare its effect in the live monitor.</string>
-    <string name="guide_profiles_title">Battery, Balanced and Performance</string>
-    <string name="guide_profiles_detail">Balanced is a starting point for everyday use. Battery favors lower power use. Performance can increase heat and power draw. Review written, unavailable and failed counts after applying.</string>
+    <string name="guide_profiles_title">Battery, Balanced, Performance and Gaming</string>
+    <string name="guide_profiles_detail">Balanced is a starting point for everyday use. Battery favors lower power use. Performance can increase heat and power draw. Gaming holds full speed and makes the phone hot, so use it only while you play. Review written, unavailable and failed counts after applying.</string>
     <string name="guide_reapply_detail">Enable this to apply the same profile after restart. Turn it off before restarting if you want to clear runtime tweaks without reapplying them. Reset persistent settings, such as display overrides, separately.</string>
     <string name="guide_art_detail">Profile guided uses app profiles. Speed can trade storage and processing time for more compilation. Verify checks bytecode with minimal compilation. Watch the per-package progress before starting another tuning task.</string>
     <string name="guide_usage_detail">Usage shows screen activity and time spent in apps. Grant Usage access to see per-app activity since the last charge.</string>

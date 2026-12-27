@@ -44,8 +44,8 @@ class FeatureTransitionsTest {
   }
 
   @Test fun everySwitchThatStaysOnThePhoneIsUndone() {
-    val before = TuningSettings(throttleOff = true, disableLogs = true, scanAlways = true, wifiSleep = true)
-    val undo = listOf(EngineCommand.ThrottleRestore, EngineCommand.LogsRestore, EngineCommand.ScanOff, EngineCommand.WifiAwakeOff)
+    val before = TuningSettings(throttleOff = true, gpuLock = true, disableLogs = true, scanAlways = true, wifiSleep = true, doubleTapWake = true)
+    val undo = listOf(EngineCommand.ThrottleRestore, EngineCommand.GpuUnlock, EngineCommand.LogsRestore, EngineCommand.ScanOff, EngineCommand.WifiAwakeOff, EngineCommand.DoubleTapOff)
     assertEquals(undo, FeatureTransitions.followUps(before, TuningSettings()))
     assertEquals(before, FeatureTransitions.outstanding(before, TuningSettings(), undo))
     assertTrue(FeatureTransitions.followUps(TuningSettings(), before).isEmpty())

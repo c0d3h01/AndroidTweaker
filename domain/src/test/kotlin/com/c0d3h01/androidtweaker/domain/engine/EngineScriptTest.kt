@@ -37,6 +37,8 @@ class EngineScriptTest {
     assertTrue(EngineCommand.Misc.requiresRoot)
     assertTrue(EngineCommand.Clean(CleanTarget.RAM).requiresRoot)
     assertTrue(EngineCommand.Clean(CleanTarget.CACHE).requiresRoot)
+    assertTrue(EngineCommand.Clean(CleanTarget.TRIM).requiresRoot)
+    assertTrue(EngineCommand.GpuUnlock.requiresRoot)
     assertFalse(EngineCommand.Clean(CleanTarget.LOGS).requiresRoot)
     assertFalse(EngineCommand.CompileArt(ArtMode.PROFILE_GUIDED, includeSystem = false).requiresRoot)
     assertEquals(7, ArtProgress(total = 10, completed = 2, failed = 1).pending)

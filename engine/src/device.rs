@@ -15,14 +15,12 @@ pub struct Table {
 }
 
 impl Table {
-    /// The table in `folder`. `None` if nothing there tells the highest frequency.
-    fn read(e: &Engine, folder: &str, files: [&str; 3], known_max: Option<u64>) -> Option<Table> {
-        let [min, max, steps] = files.map(|file| e.read(&format!("{folder}/{file}")).unwrap_or_default());
-        let steps: Vec<u64> = steps.split_whitespace().filter_map(|step| step.parse().ok()).collect();
+    /// `None` if nothing tells the highest frequency.
+    fn new(min: Option<u64>, max: Option<u64>, steps: Vec<u64>) -> Option<Table> {
         // The kernel's own limits can be narrower than its table.
-        let min = min.parse().ok().into_iter().chain(steps.iter().copied()).min();
-        let max = max.parse().ok().into_iter().chain(steps.iter().copied()).max();
-        Some(Table { min: min.unwrap_or(0), max: max.or(known_max)?, steps })
+        let lowest = min.into_iter().chain(steps.iter().copied()).min();
+        let highest = max.into_iter().chain(steps.iter().copied()).max();
+        Some(Table { min: lowest.unwrap_or(0), max: highest?, steps })
     }
 
     /// The highest step up to `target`, else the lowest step.
@@ -40,6 +38,12 @@ impl Table {
     pub fn ceil(&self, percent: u64) -> u64 {
         self.snap((self.max * percent / 100).max(self.min))
     }
+}
+
+pub struct GpuLimits {
+    pub table: Table,
+    pub min_node: String,
+    pub max_node: String,
 }
 
 pub struct Device {
@@ -61,19 +65,49 @@ impl Device {
     }
 
     pub fn cpu_table(&self, e: &Engine, folder: &str) -> Option<Table> {
-        let files = ["cpuinfo_min_freq", "cpuinfo_max_freq", "scaling_available_frequencies"];
-        Table::read(e, folder, files, self.cpu_max)
+        let text = |file: &str| e.read(&format!("{folder}/{file}")).unwrap_or_default();
+        let max = text("cpuinfo_max_freq").parse().ok();
+        let mut steps = numbers(&text("scaling_available_frequencies"));
+        if steps.is_empty() {
+            // Some drivers show their steps only in the statistics, as `frequency time`.
+            let times = text("stats/time_in_state");
+            steps = times.lines().filter_map(|line| line.split_whitespace().next()?.parse().ok()).collect();
+        } else {
+            // Boost steps are not in the list. Without the top one, the fastest cores
+            // would stop below their stock maximum.
+            steps.extend(max);
+        }
+        let known_max = if steps.is_empty() { max.or(self.cpu_max) } else { max };
+        Table::new(text("cpuinfo_min_freq").parse().ok(), known_max, steps)
     }
 
-    /// In Hz.
-    pub fn gpu_table(&self, e: &Engine, gpu: &str) -> Option<Table> {
-        let known_max = e.read(&format!("{gpu}/max_gpuclk")).and_then(|v| v.parse().ok());
-        Table::read(
-            e,
-            &format!("{gpu}/devfreq"),
-            ["min_freq", "max_freq", "available_frequencies"],
-            known_max,
-        )
+    /// Each driver has its own unit; targets are steps of its own table.
+    pub fn gpu_limits(&self, e: &mut Engine) -> Option<GpuLimits> {
+        let devfreq = ["min_freq", "max_freq", "available_frequencies"];
+        let mut places: Vec<(String, [&str; 3])> = Vec::new();
+        places.extend(self.gpu.iter().map(|gpu| (format!("{gpu}/devfreq"), devfreq)));
+        // Not the GPU's memory bus, such as `soc:qcom,gpubw`.
+        let is_gpu = |name: &str| ["mali", "kgsl-3d0", "gpu"].iter().any(|end| name.ends_with(end));
+        let class = "/sys/class/devfreq";
+        places.extend(e.list(class, is_gpu).iter().map(|name| (format!("{class}/{name}"), devfreq)));
+        // Google Tensor
+        let platform = "/sys/devices/platform";
+        let tensor = ["scaling_min_freq", "scaling_max_freq", "available_frequencies"];
+        let names = e.list(platform, |name| name.ends_with(".mali"));
+        places.extend(names.iter().map(|name| (format!("{platform}/{name}"), tensor)));
+        // Samsung Exynos
+        places.push(("/sys/kernel/gpu".into(), ["gpu_min_clock", "gpu_max_clock", "gpu_freq_table"]));
+
+        places.into_iter().find_map(|(folder, files)| {
+            let [min_node, max_node, steps] = files.map(|file| format!("{folder}/{file}"));
+            let steps = numbers(&e.read(&steps).unwrap_or_default());
+            let mut number = |node: &str| e.original(node)?.parse().ok();
+            let (min, max) = (number(&min_node), Some(number(&max_node)?));
+            // Without a table, the limits before the first change tell the range.
+            let (min, max) = if steps.is_empty() { (min, max) } else { (None, None) };
+            let table = Table::new(min, max, steps)?;
+            Some(GpuLimits { table, min_node, max_node })
+        })
     }
 
     /// Sets each cluster's limits, as shares of its own range.
@@ -108,6 +142,10 @@ impl Device {
         });
         pairs.collect::<Vec<_>>().join(" ")
     }
+}
+
+fn numbers(text: &str) -> Vec<u64> {
+    text.split_whitespace().filter_map(|step| step.parse().ok()).collect()
 }
 
 fn is_numbered(name: &str, stem: &str) -> bool {

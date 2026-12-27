@@ -41,6 +41,9 @@ pub fn apply_features(e: &mut Engine) {
     if e.is_root && e.feature("FEATURE_THROTTLE_OFF") == "1" {
         throttle(e, false);
     }
+    if e.feature("FEATURE_DOUBLE_TAP") == "1" {
+        double_tap(e, true);
+    }
     let resolution = e.feature("RESOLUTION");
     if !matches!(resolution.as_str(), "" | "default") {
         set_resolution(e, &resolution);
@@ -113,15 +116,31 @@ fn thermal_file(e: &Engine) -> std::path::PathBuf {
     e.dir.join("custom/thermal.restore")
 }
 
-/// The vendor's thermal services and the kernel's thermal zones. Only what differs
-/// is changed: this runs with every profile.
+/// The vendor's thermal services and the kernel's thermal zones.
 pub fn throttle(e: &mut Engine, on: bool) -> bool {
+    set_throttle(e, on, true)
+}
+
+/// Gaming stops only the vendor's services, which slow a phone down when it feels warm.
+/// The kernel's zones stay: they also shut an overheating phone down.
+pub fn gaming_throttle(e: &mut Engine, on: bool) {
+    // With the switch off, a record means that Gaming ran before.
+    let is_ours = e.feature("FEATURE_THROTTLE_OFF") != "1" && thermal_file(e).exists();
+    if !on {
+        set_throttle(e, false, false);
+    } else if is_ours {
+        set_throttle(e, true, true);
+    }
+}
+
+/// Only what differs is changed: this runs with every profile.
+fn set_throttle(e: &mut Engine, on: bool, with_kernel: bool) -> bool {
     let record = fs::read_to_string(thermal_file(e)).ok();
     let mut stopped: Vec<String> = record.iter().flat_map(|text| text.lines()).map(String::from).collect();
     // Versions before 19 kept no record.
     let ours = |name: &str| record.as_ref().is_none_or(|text| text.lines().any(|line| line == name));
     let zones = "/sys/class/thermal";
-    let zone_names = e.list(zones, |name| name.starts_with("thermal_zone"));
+    let zone_names = e.list(zones, |name| with_kernel && name.starts_with("thermal_zone"));
     if !on {
         let services = THERMAL_SERVICES
             .iter()
@@ -146,7 +165,8 @@ pub fn throttle(e: &mut Engine, on: bool) -> bool {
         }
     }
     let (from, to) = if on { ("false", "true") } else { ("true", "false") };
-    for name in ["sys.thermal.enable", "persist.sys.thermal.enable"] {
+    let switches = ["sys.thermal.enable", "persist.sys.thermal.enable"];
+    for name in switches.into_iter().filter(|_| with_kernel) {
         let now = e.property(name);
         // An unset property already means "on".
         if now == from || (!on && now.is_empty()) {
@@ -262,6 +282,14 @@ pub fn clean_cache(e: &mut Engine) -> bool {
     true
 }
 
+/// Tells the storage which blocks are free. Android does this too, when idle and charging.
+pub fn trim(e: &mut Engine) -> bool {
+    e.start("fstrim", &["/cache"]);
+    let ok = e.tool("fstrim", &["/data"]);
+    e.log(if ok { "clean: storage trimmed" } else { "clean: storage could not be trimmed" });
+    ok
+}
+
 pub fn clean_logs(e: &mut Engine) -> bool {
     e.tool("logcat", &["-b", "all", "-c"]);
     e.log("clean: log buffers cleared");
@@ -298,8 +326,9 @@ pub fn apps(e: &mut Engine) -> bool {
     game_mode(e, "performance", heavy.split_whitespace());
     let light = e.feature("FEATURE_LIGHT");
     game_mode(e, "battery", light.split_whitespace());
-    if !heavy.is_empty() {
-        e.put_setting("system", "rt_pkg_black_list", &heavy);
+    // Versions before 21 wrote the list here too, where it had no use.
+    if !heavy.is_empty() && e.setting("system", "rt_pkg_black_list").as_ref() == Some(&heavy) {
+        e.delete_setting("system", "rt_pkg_black_list");
     }
     true
 }
@@ -362,11 +391,11 @@ fn before_key(key: &str) -> String {
     format!("androidtweaker_before_{key}")
 }
 
-/// Sets a global setting, after saving the value to go back to.
-fn hold_setting(e: &mut Engine, key: &str, value: &str) -> bool {
+/// Changes a setting, after saving the value to go back to.
+fn hold_setting(e: &mut Engine, table: &str, key: &str, value: &str) -> bool {
     let record = before_key(key);
     let saved = match e.setting("global", &record).as_deref() {
-        Some("null") => e.setting("global", key).is_some_and(|before| {
+        Some("null") => e.setting(table, key).is_some_and(|before| {
             // "null" would read as no record.
             let before = if before == "null" { "unset" } else { before.as_str() };
             e.put_setting("global", &record, before);
@@ -376,25 +405,25 @@ fn hold_setting(e: &mut Engine, key: &str, value: &str) -> bool {
         other => other.is_some(),
     };
     if !saved {
-        e.log(&format!("network: {key} could not be saved, left alone"));
+        e.log(&format!("settings: {key} could not be saved, left alone"));
         return false;
     }
-    e.put_setting("global", key, value);
+    e.put_setting(table, key, value);
     true
 }
 
 /// Puts the user's value back, unless something else changed it in the meantime.
-fn release_setting(e: &mut Engine, key: &str, value: &str) -> bool {
+fn release_setting(e: &mut Engine, table: &str, key: &str, value: &str) -> bool {
     let record = before_key(key);
-    let (Some(before), Some(now)) = (e.setting("global", &record), e.setting("global", key)) else {
+    let (Some(before), Some(now)) = (e.setting("global", &record), e.setting(table, key)) else {
         return false;
     };
     if now == value {
         match before.as_str() {
-            "unset" => e.delete_setting("global", key),
+            "unset" => e.delete_setting(table, key),
             // Versions before 19 kept no record.
-            "null" => e.put_setting("global", key, "0"),
-            before => e.put_setting("global", key, before),
+            "null" => e.put_setting(table, key, "0"),
+            before => e.put_setting(table, key, before),
         }
         e.wait_for_tools();
         let wanted = match before.as_str() {
@@ -403,7 +432,7 @@ fn release_setting(e: &mut Engine, key: &str, value: &str) -> bool {
             before => before,
         };
         // The record stays until the value is back, so that it can be tried again.
-        if !e.dry_run && e.setting("global", key).as_deref() != Some(wanted) {
+        if !e.dry_run && e.setting(table, key).as_deref() != Some(wanted) {
             return false;
         }
     }
@@ -416,7 +445,7 @@ fn release_setting(e: &mut Engine, key: &str, value: &str) -> bool {
 pub fn scan_always(e: &mut Engine, on: bool) -> bool {
     let mut ok = true;
     for key in ["wifi_scan_always_enabled", "ble_scan_always_enabled"] {
-        ok &= if on { hold_setting(e, key, "1") } else { release_setting(e, key, "1") };
+        ok &= if on { hold_setting(e, "global", key, "1") } else { release_setting(e, "global", key, "1") };
     }
     ok
 }
@@ -424,9 +453,26 @@ pub fn scan_always(e: &mut Engine, on: bool) -> bool {
 /// 1 keeps Wi-Fi awake while charging.
 pub fn wifi_awake(e: &mut Engine, on: bool) -> bool {
     if on {
-        hold_setting(e, "wifi_sleep_policy", "1")
+        hold_setting(e, "global", "wifi_sleep_policy", "1")
     } else {
-        release_setting(e, "wifi_sleep_policy", "1")
+        release_setting(e, "global", "wifi_sleep_policy", "1")
+    }
+}
+
+/// Through Android's own setting, and through the touch panel on kernels that Android
+/// doesn't know about.
+pub fn double_tap(e: &mut Engine, on: bool) -> bool {
+    if e.is_root {
+        for node in ["/sys/touchpanel/double_tap", "/proc/tp_gesture"] {
+            let value = if on { Some("1".into()) } else { e.original(node) };
+            e.write_if_present(node, &value.unwrap_or_default());
+        }
+    }
+    let key = "double_tap_to_wake";
+    if on {
+        hold_setting(e, "secure", key, "1")
+    } else {
+        release_setting(e, "secure", key, "1")
     }
 }
 

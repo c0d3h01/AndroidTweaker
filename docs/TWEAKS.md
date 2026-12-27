@@ -11,8 +11,9 @@ Nothing here is a universal speed-up. Kernels differ between vendors, so the eng
 | **Battery** | stock minimum | ~70% of each cluster's max | ceiling ~70% | on |
 | **Balanced** | stock minimum | stock maximum | stock range | off |
 | **Performance** | 30% up each cluster's range | stock maximum | floor ~40%, can still idle | off |
+| **Gaming** | stock maximum | stock maximum | held at maximum | off |
 
-Three rules shape these numbers:
+Three rules shape the first three; Gaming breaks them on purpose:
 
 - **Race to idle, never pin.** Performance starts bursts warm but never locks clocks at max. A core that finishes sooner sleeps sooner; a pinned core heats up and throttles below where it started.
 - **Stop at the efficiency knee.** The top clock steps cost far more energy for little speed. Battery stops near 70% of *each* cluster's own max, instead of one fixed value that would pin small cores at their top step.
@@ -20,25 +21,40 @@ Three rules shape these numbers:
 
 Targets are percentages, snapped to a step each cluster's frequency table really offers. Your CPU and GPU limits in the app replace the ceiling.
 
+### Gaming
+
+Gaming starts from Performance and holds full speed for as long as it is applied, even when the phone gets hot:
+
+- **CPU.** Every cluster stays at its maximum and the kernel can't park cores. On kernels with `sched_boost`, tasks move to the big cores.
+- **GPU.** The clock stays at its maximum. Adreno GPUs also stay powered between frames.
+- **Memory bus.** The memory and cache buses stay at full speed on Qualcomm phones, and on others that show them in `devfreq`.
+- **Storage.** UFS storage doesn't slow its clock between requests.
+- **Memory.** No page merging, and no tidying in advance, both of which take CPU time during a game. Old kernels with their own low-memory killer close background apps earlier.
+- **Heat.** The vendor's thermal services stop. They are what slows a phone down when it feels warm.
+
+The kernel's own thermal zones stay on, because they also shut an overheating phone down. **Features → Disable throttling** turns those off too. Some chips and vendor firmware also limit speed on their own, and no app can change that.
+
+Expect heat and a fast battery drain, also with the screen off. A phone that reaches its hardware limit can end up slower than with Performance. Switch back after playing, or let an [app rule](#smart-switching) apply Gaming only while the game is open. If you turned on the heat guard, it still switches to Battery. Your CPU and GPU limits still count. Applying another profile releases the held speeds and restarts the thermal services, even if that profile has those groups off.
+
 ## Engine groups
 
 Each profile runs up to 15 groups. Turn any of them off per profile; **Recommended** leaves Thermal off.
 
 | Group | What it changes | Trade-off |
 | --- | --- | --- |
-| CPU | Governor, ramp-up and ramp-down delays, boost, clock bounds | Faster response costs energy |
-| GPU | Max clock, power level, idle timer | Smoother frames versus idle power |
-| Kernel & boost | cpufreq flags, cgroup CPU shares for visible apps, entropy, wakelocks, console logging | Effects vary by kernel |
+| CPU | Governor (a vendor's own one stays), ramp-up and ramp-down delays, boost, clock bounds | Faster response costs energy |
+| GPU | Clock bounds on Adreno, Mali, Tensor and Exynos; power level and idle timer on Adreno | Smoother frames versus idle power |
+| Kernel & boost | cpufreq flags, fewer cgroup CPU shares for background apps, entropy, wakelocks, console logging | Effects vary by kernel |
 | Scheduler | Task wake-up, migration and fairness tunables | Legacy vendor controls, often absent |
-| CPU boost | Schedtune boost for top-app and foreground tasks | Responsiveness at an energy cost |
-| Storage I/O | Read-ahead, queue depth, merge policy | Throughput versus latency and memory |
+| CPU boost | Schedtune boost for top-app and foreground tasks; on newer kernels, uclamp for top-app in Performance and Gaming | Responsiveness at an energy cost |
+| Storage I/O | Read-ahead, queue depth, request handling | Throughput versus latency and memory |
 | Memory | Swappiness, dirty-page writeback, how readily caches are reclaimed | Depends on RAM and workload |
 | Filesystem | inotify and file-lease limits | Compatibility, not speed |
 | KSM | Same-page merging of identical memory | Saves RAM, costs CPU |
-| Thermal | Vendor thermal limits and power-efficient workqueues | **Can raise temperature** |
+| Thermal | Vendor thermal limits, thermal services in Gaming, and power-efficient workqueues | **Can raise temperature** |
 | Doze timings | Earlier idle maintenance on Battery, unless you set your own timings | Background delivery may be delayed |
-| Network stack | TCP timeouts and socket buffers | Bigger buffers use memory |
-| Display | Touch boost, double-tap to wake, panel power hints | Faster touch costs power |
+| Network stack | TCP timeouts and socket buffers, never below the phone's own | Bigger buffers use memory |
+| Display | Touch boost, panel power hints | Faster touch costs power |
 | Priorities | Nice values: UI and SurfaceFlinger up, Play services and swap down | Background work may wait longer |
 | Doze & system | Battery Saver on for Battery, off for the others | Saver limits background work |
 
@@ -56,14 +72,15 @@ These run independently of profiles. Turning one off undoes it.
 | Charging bypass | Holds charging so the phone runs from the charger | Root |
 | Temperature fuse | Holds charging while the battery is too hot | Root |
 | Disable throttling | Turns off the vendor thermal service | Root |
+| Lock MediaTek GPU in Gaming | Fixes the GPU at its top speed while Gaming runs. Older drivers then ignore their heat and battery power limits | Root |
 | Doze controls | Force idle on screen off, kill background apps, auto Battery and Data Saver, idle whitelist | Shizuku or root |
-| Maintenance | Free RAM, clear cache (root); clear logs, ART compilation, less debug logging, phantom-process limit | Shizuku or root |
+| Maintenance | Free RAM, clear cache, trim storage (root); clear logs, ART compilation, less debug logging, phantom-process limit | Shizuku or root |
 | Bloatware | Removes apps for the main user, and restores them | Shizuku or root |
-| Display | Resolution (native, 75%, 16:9) and a fixed refresh rate | Shizuku or root |
+| Display | Resolution (native, 75%, 16:9), a fixed refresh rate and double-tap to wake | Shizuku or root |
 | Network | Wi-Fi awake while charging, always-on scanning | Shizuku or root |
 | Per-app modes | Game performance mode for heavy apps, battery mode for light ones | Shizuku or root, Android 12+ |
 
-Charging rules are enforced by the background monitor. Pausing it releases any hold and restores the nodes it changed. The Features tab shows when charging is held, and when a phone has no charging control the app can use.
+Charging rules are enforced by the background monitor. Pausing it releases any hold and restores the nodes it changed. The Features tab shows when charging is held, and when a phone has no charging control the app can use. It tries the standard controls first, then those of single vendors. A vendor control that something else already changed, such as Android's own charge limit on a Pixel, is left alone.
 
 ## Smart switching
 
@@ -97,4 +114,4 @@ An app rule can set a profile, a refresh rate and a CPU limit for one app. It st
 
 ## How it's verified
 
-`make test-engine` runs the engine on simulated phones. It checks charging, per-cluster frequency targets, priorities, features, and every value the three profiles write, compared with what the earlier shell engine wrote. These prove what the engine *requests*, not the effect on real hardware. Engine, charging and boot changes are also tested on a rooted device.
+`make test-engine` runs the engine on simulated phones. It checks charging, per-cluster frequency targets, priorities, features, and every value that Battery, Balanced and Performance write, compared with what the earlier shell engine wrote, except for changes made on purpose. It also checks that nothing of Gaming is left after another profile. These prove what the engine *requests*, not the effect on real hardware. Engine, charging and boot changes are also tested on a rooted device.

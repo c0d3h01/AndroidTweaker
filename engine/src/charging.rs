@@ -19,6 +19,41 @@ const DISABLE: [&str; 2] = ["charge_disable", "input_suspend"];
 /// The same, on the supply called `battery`.
 const BATTERY_DISABLE: [&str; 2] = ["batt_slate_mode", "battery_input_suspend"];
 
+/// Controls outside the power supplies, as `(node, normal, held)`. Used only when the
+/// ones above change nothing. The list follows the module "Advanced Charging Controller";
+/// a node with any other value than its normal one is left alone.
+const VENDOR: [(&str, &str, &str); 19] = [
+    // Xiaomi and other Qualcomm phones
+    ("/sys/class/qcom-battery/input_suspend", "0", "1"),
+    ("/sys/class/qcom-battery/charging_enabled", "1", "0"),
+    ("/sys/class/battchg_ext/input_suspend", "0", "1"),
+    ("/sys/class/battchg_ext/charge_disable", "0", "1"),
+    // OnePlus, Oppo and Realme
+    ("/sys/devices/virtual/oplus_chg/battery/mmi_charging_enable", "1", "0"),
+    ("/sys/devices/platform/soc/soc:oplus,chg_intf/oplus_chg/battery/mmi_charging_enable", "1", "0"),
+    // Google Pixel. At the current level it stops charging and keeps the charger's
+    // power; at a lower one it would run the battery down to that level.
+    ("/sys/devices/platform/google,charger/charge_stop_level", "100", LEVEL),
+    ("/sys/devices/platform/soc/soc:google,charger/charge_stop_level", "100", LEVEL),
+    ("/sys/devices/platform/soc/soc:google,charger/charge_disable", "0", "1"),
+    // MediaTek
+    ("/proc/mtk_battery_cmd/current_cmd", "0 0", "0 1"),
+    ("/sys/devices/platform/mt-battery/disable_charger", "0", "1"),
+    // Huawei and Honor
+    ("/sys/class/hw_power/charger/charge_data/enable_charger", "1", "0"),
+    ("/sys/devices/platform/huawei_charger/enable_charger", "1", "0"),
+    // LG
+    ("/sys/devices/platform/lge-unified-nodes/charging_enable", "1", "0"),
+    ("/sys/devices/platform/lge-unified-nodes/charging_completed", "0", "1"),
+    // Asus, Nubia and others
+    ("/sys/class/asuslib/charging_suspend_en", "0", "1"),
+    ("/sys/kernel/nubia_charge/charger_bypass", "off", "on"),
+    ("/sys/class/power_supply/battery/mmi_charging_enable", "1", "0"),
+    ("/sys/class/power_supply/battery/op_disable_charge", "0", "1"),
+];
+/// Stands for the battery's level.
+const LEVEL: &str = "level";
+
 struct Held {
     path: String,
     old: String,
@@ -41,12 +76,10 @@ fn held_nodes(e: &Engine) -> Vec<Held> {
         .filter_map(|line| {
             let mut parts = line.split('|');
             let (path, old, held) = (parts.next()?, parts.next()?, parts.next()?);
-            // The file is in the app's folder; never write anywhere else because of it.
-            (path.starts_with(&folder) && !path.contains("/../")).then(|| Held {
-                path: path.into(),
-                old: old.into(),
-                held: held.into(),
-            })
+            // The file is in the app's folder; it must not lead to any other node.
+            let is_supply = path.starts_with(&folder) && !path.contains("/../");
+            let is_vendor = || VENDOR.iter().any(|(node, ..)| e.path(node) == path);
+            (is_supply || is_vendor()).then(|| Held { path: path.into(), old: old.into(), held: held.into() })
         })
         .collect()
 }
@@ -121,17 +154,33 @@ fn hold(e: &mut Engine) -> bool {
             }
         }
     }
+    if start(e, &found) || start(e, &vendor_nodes(e)) {
+        return true;
+    }
+    let _ = fs::remove_file(restore_file(e));
+    e.log("charge: no supported charging control changed");
+    false
+}
+
+fn vendor_nodes(e: &Engine) -> Vec<Held> {
+    let level = e.read(&format!("{SUPPLY}/battery/capacity")).and_then(|level| level.parse::<u32>().ok());
+    let found = VENDOR.iter().filter_map(|&(node, old, held)| {
+        // 100 is the normal value and would hold nothing.
+        let held = if held == LEVEL { level?.clamp(1, 99).to_string() } else { held.into() };
+        (e.read(node)? == old).then(|| Held { path: e.path(node), old: old.into(), held })
+    });
+    found.collect()
+}
+
+/// True if at least one node changed.
+fn start(e: &mut Engine, nodes: &[Held]) -> bool {
     // Saved first, so that a hold can always be undone.
-    if !found.is_empty() && !e.dry_run && save(e, &found).is_err() {
+    if nodes.is_empty() || (!e.dry_run && save(e, nodes).is_err()) {
         return false;
     }
     let mut any = false;
-    for n in &found {
+    for n in nodes {
         any |= e.write(node(e, &n.path), &n.held);
-    }
-    if !any {
-        let _ = fs::remove_file(restore_file(e));
-        e.log("charge: no supported charging control changed");
     }
     any
 }

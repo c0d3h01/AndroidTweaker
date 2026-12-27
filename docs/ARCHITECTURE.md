@@ -105,7 +105,7 @@ engine/src/
 ├── main.rs        commands and exit codes
 ├── engine.rs      safe writes, group gates, log, record of the original values
 ├── device.rs      CPU clusters, GPU and their frequency steps
-├── profile.rs     the three profiles, one function per group
+├── profile.rs     the four profiles, one function per group
 ├── priority.rs    process priorities
 ├── charging.rs    charging holds
 ├── actions.rs     features, doze, display, network, apps, cleanup, thermal
@@ -115,7 +115,7 @@ engine/src/
 
 The engine is a program that runs once per command and exits; there is no daemon. It reads and writes kernel files, priorities and properties itself, and starts another program only for what an Android service owns (`cmd`, `dumpsys`, `wm`). Commands that don't depend on each other run side by side.
 
-Each group in `profile.rs` lists its nodes with the values for Battery, Balanced and Performance next to each other. `Engine::write` is the one way to change a node:
+Each group in `profile.rs` lists its nodes with the values for Battery, Balanced and Performance next to each other. Gaming uses the Performance value unless the code names another one; what only Gaming changes goes through `while_gaming`, which puts the phone's own value back in the other profiles. `Engine::write` is the one way to change a node:
 
 ```mermaid
 flowchart TD
@@ -128,6 +128,7 @@ flowchart TD
     readonly -->|no| save("First value of<br/>this boot saved?")
     save -->|no| failed["Count as failed"]
     save -->|yes| write("Write worked, and CPU<br/>limits read back the same?")
+    write -->|"kernel doesn't accept it"| missing
     write -->|no| failed
     write -->|yes| written["Count as written"]
 ```

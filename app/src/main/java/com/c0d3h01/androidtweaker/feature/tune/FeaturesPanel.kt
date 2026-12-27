@@ -23,7 +23,10 @@ import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
 import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Thermostat
+import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material.icons.rounded.WifiFind
 import androidx.compose.material.icons.rounded.Block
@@ -117,6 +120,8 @@ internal fun FeaturesPanel(state: TuneUiState, onPick: (PickerKind) -> Unit, mod
   }
   RowGroup {
     SwitchRow(stringResource(R.string.feat_throttle), f.throttleOff, { v -> set { it.copy(throttleOff = v) } }, description = stringResource(R.string.feat_throttle_desc), icon = Icons.Rounded.Thermostat, enabled = on(TuningFeature.THERMAL))
+    RowDivider()
+    SwitchRow(stringResource(R.string.feat_gpu_lock), f.gpuLock, { v -> set { it.copy(gpuLock = v) } }, description = stringResource(R.string.feat_gpu_lock_desc), icon = Icons.Rounded.SportsEsports, enabled = on(TuningFeature.THERMAL))
   }
 
   SectionHeader(stringResource(R.string.feat_doze)) {
@@ -146,6 +151,7 @@ internal fun FeaturesPanel(state: TuneUiState, onPick: (PickerKind) -> Unit, mod
     ActionTile(CleanTarget.LOGS, Icons.Rounded.DeleteSweep, Modifier.weight(1f), !busy, state.engine.running) { model.run(EngineCommand.Clean(CleanTarget.LOGS)) }
     ActionTile(CleanTarget.ART, Icons.Rounded.SettingsBackupRestore, Modifier.weight(1f), !busy, state.engine.running) { showArt = true }
   }
+  ActionTile(CleanTarget.TRIM, Icons.Rounded.Storage, Modifier.fillMaxWidth(), !busy, state.engine.running) { model.run(EngineCommand.Clean(CleanTarget.TRIM)) }
   RowGroup {
     SwitchRow(stringResource(R.string.feat_logging), f.disableLogs, { v -> set { it.copy(disableLogs = v) } }, description = stringResource(R.string.feat_logging_desc), icon = Icons.Rounded.BugReport, enabled = on(TuningFeature.LOGGING), badge = if (state.mode.isRoot) null else rootBadge)
     RowDivider()
@@ -189,6 +195,8 @@ internal fun FeaturesPanel(state: TuneUiState, onPick: (PickerKind) -> Unit, mod
     ChipRow(stringResource(R.string.feat_refresh), stringResource(R.string.feat_refresh_desc)) {
       ChoiceChips(TuningSettings.FPS_OPTIONS, f.peakFps, { if (it == 0) resources.getString(R.string.off) else "$it Hz" }, { v -> set { it.copy(peakFps = v) } }, enabled = on(TuningFeature.DISPLAY))
     }
+    RowDivider()
+    SwitchRow(stringResource(R.string.feat_double_tap), f.doubleTapWake, { v -> set { it.copy(doubleTapWake = v) } }, description = stringResource(R.string.feat_double_tap_desc), icon = Icons.Rounded.TouchApp, enabled = on(TuningFeature.DISPLAY))
   }
 
   SectionHeader(stringResource(R.string.feat_network)) {

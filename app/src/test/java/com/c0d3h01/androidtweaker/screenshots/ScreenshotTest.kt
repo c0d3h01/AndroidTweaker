@@ -164,15 +164,15 @@ class ScreenshotTest {
     shoot("09-small-tune-features", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 1, NoTune) }
   }
 
-  // Profile titles must stay on one line: side by side where they fit, stacked otherwise.
-  @Test @Config(qualifiers = "w600dp-h960dp-xhdpi")
+  // Profile titles must stay on one line: all in one row where they fit, else two by two, else stacked.
+  @Test @Config(qualifiers = "w840dp-h960dp-xhdpi")
   fun profileCardsShareARowWhenTitlesFit() {
-    shoot("09b-tune-profiles-600dp", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 0, NoTune) }
+    shoot("09b-tune-profiles-840dp", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 0, NoTune) }
     assertProfileCards(sideBySide = true)
   }
 
   @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-  fun profileCardsStackOnPhones() {
+  fun profileCardsTakeTwoRowsOnPhones() {
     shoot("09c-tune-profiles-411dp", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 0, NoTune) }
     assertProfileCards(sideBySide = false)
   }

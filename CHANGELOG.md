@@ -38,6 +38,20 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 - Per-app modes are hidden before Android 12, which doesn't have them.
 - Only launchers get a launcher's priority, not every app with "home" in its name.
 - The uninstall dialog says what to do while charging is held.
+- Profiles keep the CPU governor that came with your phone or kernel, such as `walt` or `sched_pixel`. Before, they replaced it with a generic one.
+- GPU limits can also reach MediaTek, Google Tensor and Samsung Exynos phones. Before, only Adreno GPUs and a few older ones were found.
+- Balanced and Performance give the fastest cores their full speed on phones that list their boost speeds separately.
+- Performance reacts faster on newer kernels, which used the same long delay for speeding up as for slowing down.
+- CPU boost works on newer kernels, which replaced the control that it used.
+- Visible apps keep their full share of the CPU, and only background apps give way. Before, every profile put visible apps behind some system work.
+- Network buffers are never made smaller than your phone's own, and storage requests are merged again, which helps phones with eMMC storage or an SD card.
+- A setting that your kernel doesn't accept counts as not supported instead of failed.
+- The charge limit, bypass and temperature fuse can use the charging controls of more phones, from Google, Xiaomi, OnePlus, Oppo, Huawei, LG, Asus and Nubia, and of phones with MediaTek chips.
+- Double-tap to wake is a switch under Features → Display. Before, every profile turned it on.
+- New Gaming profile: holds the CPU, GPU, memory bus and storage at full speed and stops the vendor's heat limits, even when the phone gets hot. Applying another profile releases it.
+- Trim storage under Features → Maintenance tells the storage which space is free, which can keep it fast.
+- A switch under Features → Thermal can lock MediaTek GPUs at full speed while Gaming runs. It is off by default, because some phones then ignore heat and battery limits.
+- Performance no longer moves all work to the big cores, keeps more files in memory and starts the app on screen on idle cores first.
 
 ## [3.5.2] — 2026-12-26
 

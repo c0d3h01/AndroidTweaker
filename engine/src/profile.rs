@@ -1,11 +1,11 @@
-//! The three profiles, group by group. docs/TWEAKS.md explains them.
+//! The four profiles, group by group. docs/TWEAKS.md explains them.
 //!
-//! Values stand in the order battery, balanced, performance. An empty value leaves
-//! the node alone. Nodes that a phone doesn't have are skipped.
+//! Values stand in the order battery, balanced, performance. Gaming starts from
+//! performance and goes further where the code says so. An empty value leaves the node alone. Nodes that a phone doesn't have are skipped.
 
 use crate::actions;
 use crate::conf;
-use crate::device::Device;
+use crate::device::{Device, Table};
 use crate::engine::Engine;
 use crate::priority;
 
@@ -28,22 +28,32 @@ pub enum Mode {
     Battery,
     Balanced,
     Performance,
+    Gaming,
 }
 
 impl Mode {
     pub fn from_name(name: &str) -> Option<Mode> {
-        [Mode::Battery, Mode::Balanced, Mode::Performance].into_iter().find(|mode| mode.name() == name)
+        [Mode::Battery, Mode::Balanced, Mode::Performance, Mode::Gaming]
+            .into_iter()
+            .find(|mode| mode.name() == name)
     }
 
     pub fn name(self) -> &'static str {
-        self.pick("battery", "balanced", "performance")
+        match self {
+            Mode::Gaming => "gaming",
+            _ => self.pick("battery", "balanced", "performance"),
+        }
+    }
+
+    fn is_fast(self) -> bool {
+        self.pick(false, false, true)
     }
 
     fn pick<T>(self, battery: T, balanced: T, performance: T) -> T {
         match self {
             Mode::Battery => battery,
             Mode::Balanced => balanced,
-            Mode::Performance => performance,
+            Mode::Performance | Mode::Gaming => performance,
         }
     }
 }
@@ -80,7 +90,10 @@ pub fn apply(e: &mut Engine, mode: Mode) -> bool {
         // If a write crashes the phone, the log shows how far it got.
         e.flush();
     }
+    release_pins(e, &device);
     actions::apply_features(e);
+    let unthrottled = mode == Mode::Gaming && e.includes("thermal");
+    actions::gaming_throttle(e, !unthrottled);
     let hz = limit(e, "APP_FPS").and_then(|hz| hz.try_into().ok());
     actions::app_fps(e, hz);
     e.print_summary();
@@ -94,34 +107,170 @@ fn write_all(e: &mut Engine, folder: &str, nodes: &[(&str, &str)]) {
     }
 }
 
+/// For what only Gaming changes. Otherwise the phone's own value comes back.
+fn while_gaming(e: &mut Engine, on: bool, node: &str, value: &str) {
+    if on {
+        e.write_if_present(node, value);
+    } else if let Some(own) = e.original(node) {
+        if e.read(node).as_ref() != Some(&own) {
+            e.write(node, &own);
+        }
+    }
+}
+
+/// A group that is off leaves its values as they are, but never what Gaming pinned.
+fn release_pins(e: &mut Engine, device: &Device) {
+    if !e.includes("cpu") {
+        for folder in &device.clusters {
+            while_gaming(e, false, &format!("{folder}/scaling_min_freq"), "");
+        }
+        for node in core_controls(e).into_iter().flatten() {
+            while_gaming(e, false, &node, "");
+        }
+        memory_bus(e, false);
+    }
+    if !e.includes("gpu") {
+        release_gpu(e);
+        if let Some(limits) = device.gpu_limits(e) {
+            while_gaming(e, false, &limits.min_node, "");
+        }
+        for node in ["force_no_nap", "force_bus_on", "force_clk_on", "force_rail_on"] {
+            if let Some(gpu) = &device.gpu {
+                while_gaming(e, false, &format!("{gpu}/{node}"), "");
+            }
+        }
+    }
+    if !e.includes("io") {
+        storage_awake(e, false);
+    }
+    if !e.includes("sched") {
+        while_gaming(e, false, &format!("{KERNEL}/sched_boost"), "");
+    }
+}
+
+/// The nodes that let the kernel park cores: those named `enable` and those named `disable`.
+fn core_controls(e: &Engine) -> [Vec<String>; 2] {
+    let cores = e.list(CPU, |name| name.starts_with("cpu"));
+    let named = |file: &str| {
+        let nodes = cores.iter().map(|core| format!("{CPU}/{core}/core_ctl/{file}"));
+        nodes.filter(|node| e.exists(node)).collect::<Vec<_>>()
+    };
+    let enable = named("enable");
+    let disable = if enable.is_empty() { named("disable") } else { Vec::new() };
+    [enable, disable]
+}
+
+/// Full speed for the memory and cache buses, which otherwise follow the load.
+fn memory_bus(e: &mut Engine, on: bool) {
+    let class = "/sys/class/devfreq";
+    let is_bus = |name: &str| {
+        ["cpubw", "gpubw", "llcc", "ddr", "l3", "devfreq_mif"].iter().any(|part| name.contains(part))
+            && !["npu", "cdsp", "snoc"].iter().any(|part| name.contains(part))
+    };
+    for bus in e.list(class, is_bus) {
+        let max = e.read(&format!("{class}/{bus}/max_freq")).unwrap_or_default();
+        while_gaming(e, on, &format!("{class}/{bus}/min_freq"), &max);
+    }
+    // Qualcomm since kernel 5.10
+    for bus in ["DDR", "LLCC", "L3"] {
+        let bus = format!("{CPU}/bus_dcvs/{bus}");
+        let max = e.read(&format!("{bus}/hw_max_freq")).unwrap_or_default();
+        while_gaming(e, on, &format!("{bus}/boost_freq"), &max);
+    }
+}
+
+/// Keeps UFS storage at full clock instead of slowing down between requests.
+fn storage_awake(e: &mut Engine, on: bool) {
+    let devices = "/sys/bus/platform/devices";
+    for ufs in e.list(devices, |name| name.contains("ufs")) {
+        for switch in ["clkscale_enable", "clkgate_enable"] {
+            while_gaming(e, on, &format!("{devices}/{ufs}/{switch}"), "0");
+        }
+    }
+}
+
+/// Fixes a MediaTek GPU at one step, which its driver otherwise picks by load. Older
+/// drivers then also ignore their heat and battery power limits, so the user has to ask for it.
+fn lock_gpu(e: &mut Engine, percent: u64) {
+    release_gpu(e);
+    let places = [
+        ("/proc/gpufreqv2/fix_target_opp_index", "/proc/gpufreqv2/stack_working_opp_table", true),
+        ("/proc/gpufreqv2/fix_target_opp_index", "/proc/gpufreqv2/gpu_working_opp_table", true),
+        ("/proc/gpufreq/gpufreq_opp_freq", "/proc/gpufreq/gpufreq_opp_dump", false),
+    ];
+    for (node, table, by_index) in places {
+        // `[00] freq: 836000, volt: ...` or `[00] freq = 836000, volt = ...`
+        let text = e.read(table).unwrap_or_default();
+        let steps: Vec<u64> = text
+            .split("freq")
+            .skip(1)
+            .filter_map(|rest| rest.trim_start_matches([' ', ':', '=']).split(',').next()?.parse().ok())
+            .collect();
+        let most = steps.iter().max().unwrap_or(&0) * percent / 100;
+        let step = steps.iter().enumerate().filter(|(_, step)| **step <= most).max_by_key(|(_, step)| **step);
+        let is_free = e.read(node).is_some_and(|state| state.contains("disabled"));
+        if let (Some((index, step)), true) = (step, is_free) {
+            e.write(node, &if by_index { index as u64 } else { *step }.to_string());
+            return;
+        }
+    }
+}
+
+/// Only what this app fixed: the drivers answer "disabled" while nothing is.
+pub fn release_gpu(e: &mut Engine) {
+    for (node, free) in
+        [("/proc/gpufreqv2/fix_target_opp_index", "-1"), ("/proc/gpufreq/gpufreq_opp_freq", "0")]
+    {
+        let was_free = e.original(node).is_some_and(|state| state.contains("disabled"));
+        if was_free && e.read(node).is_some_and(|state| !state.contains("disabled")) {
+            e.write(node, free);
+        }
+    }
+}
+
 fn limit(e: &Engine, name: &str) -> Option<u64> {
     e.custom.get(name)?.parse().ok()
 }
 
-/// Ramp-up delays, boost and frequency limits, in kHz and microseconds.
-fn cpu(e: &mut Engine, mode: Mode, device: &Device) {
+/// Governors that every kernel has. Another one that is in use came with the phone or
+/// its kernel, such as `walt`, `sched_pixel` or `sugov_ext`, and fits it better.
+const GENERIC_GOVERNORS: [&str; 7] =
+    ["schedutil", "interactive", "ondemand", "conservative", "performance", "powersave", "userspace"];
+
+fn pick_governor(e: &Engine, folder: &str) -> Option<String> {
+    let available = e.read(&format!("{folder}/scaling_available_governors")).unwrap_or_default();
+    let has = |name: &str| available.split_whitespace().any(|governor| governor == name);
+    let current = e.read(&format!("{folder}/scaling_governor")).unwrap_or_default();
+    if has(&current) && !GENERIC_GOVERNORS.contains(&current.as_str()) {
+        return Some(current);
+    }
+    ["schedutil", "interactive"].into_iter().find(|name| has(name)).map(String::from)
+}
+
+/// Delays in microseconds, frequencies in kHz.
+fn tune_governor(e: &mut Engine, mode: Mode, governor: &str, folder: &str, table: Option<Table>) {
     let v = |a, b, c| mode.pick(a, b, c);
     // The kernel group sets these too, and its values win.
     let kernel = e.includes("kernel");
     let own = |a, b, c| if kernel { "" } else { mode.pick(a, b, c) };
-    let top = device.cpu_max.unwrap_or(0);
-    let hispeed = mode.pick(top / 2, top, u32::MAX.into()).to_string();
-    for folder in &device.clusters {
-        let governors = e.read(&format!("{folder}/scaling_available_governors")).unwrap_or_default();
-        if governors.contains("schedutil") {
-            e.write(&format!("{folder}/scaling_governor"), "schedutil");
+    let hispeed = table.map(|t| mode.pick(t.ceil(50), t.max, t.max).to_string()).unwrap_or_default();
+    let (up, down) = (v("8000", "4000", "500"), v("32000", "16000", "20000"));
+    match governor {
+        "schedutil" => {
             let nodes = [
-                ("up_rate_limit_us", v("8000", "4000", "500")),
-                ("down_rate_limit_us", v("32000", "16000", "20000")),
+                ("up_rate_limit_us", up),
+                ("down_rate_limit_us", down),
                 ("pl", v("0", "0", "1")),
                 ("iowait_boost_enable", own("0", "0", "1")),
-                ("rate_limit_us", v("32000", "16000", "20000")),
+                // Kernels with only this one use it in both directions. A long delay
+                // would also hold back the way up.
+                ("rate_limit_us", up),
                 ("hispeed_load", v("99", "89", "80")),
                 ("hispeed_freq", &hispeed),
             ];
-            write_all(e, &format!("{folder}/schedutil"), &nodes);
-        } else if governors.contains("interactive") {
-            e.write(&format!("{folder}/scaling_governor"), "interactive");
+            write_all(e, folder, &nodes);
+        }
+        "interactive" => {
             let nodes = [
                 ("timer_rate", v("50000", "40000", "20000")),
                 ("boost", own("0", "0", "1")),
@@ -137,14 +286,46 @@ fn cpu(e: &mut Engine, mode: Mode, device: &Device) {
                 ("go_hispeed_load", v("99", "89", "80")),
                 ("hispeed_freq", &hispeed),
             ];
-            write_all(e, &format!("{folder}/interactive"), &nodes);
+            write_all(e, folder, &nodes);
+        }
+        // The rest of a vendor's governor is tuned for its phone.
+        _ => {
+            for (node, value) in [("up_rate_limit_us", up), ("down_rate_limit_us", down)] {
+                e.write_if_present(&format!("{folder}/{node}"), value);
+            }
+        }
+    }
+}
+
+/// Governor, boost and frequency limits.
+fn cpu(e: &mut Engine, mode: Mode, device: &Device) {
+    let v = |a, b, c| mode.pick(a, b, c);
+    let mut shared = None;
+    for folder in &device.clusters {
+        let Some(governor) = pick_governor(e, folder) else {
+            continue;
+        };
+        e.write(&format!("{folder}/scaling_governor"), &governor);
+        let table = device.cpu_table(e, folder);
+        let own = format!("{folder}/{governor}");
+        if e.is_dir(&own) {
+            tune_governor(e, mode, &governor, &own, table);
+        } else {
+            shared = Some((governor, table));
+        }
+    }
+    // Some kernels keep one folder for all clusters. The fastest one's table counts.
+    if let Some((governor, table)) = shared {
+        let folder = format!("{CPU}/cpufreq/{governor}");
+        if e.is_dir(&folder) {
+            tune_governor(e, mode, &governor, &folder, table);
         }
     }
 
     // How far a touch raises the clocks. Each core gets a step of its own table.
     let boost = "/sys/module/cpu_boost/parameters";
     if e.is_dir(boost) {
-        if mode == Mode::Performance {
+        if mode.is_fast() {
             let map = device.boost_map(e, 60);
             e.write(&format!("{boost}/input_boost_freq"), &map);
         }
@@ -153,7 +334,7 @@ fn cpu(e: &mut Engine, mode: Mode, device: &Device) {
     let boost = "/sys/module/cpu_input_boost/parameters";
     if e.is_dir(boost) {
         e.write(&format!("{boost}/input_boost_duration"), v("0", "", "128"));
-        if mode == Mode::Performance {
+        if mode.is_fast() {
             for (node, cluster) in [("hp", device.clusters.last()), ("lp", device.clusters.first())] {
                 let table = cluster.and_then(|folder| device.cpu_table(e, folder));
                 let step = table.map(|t| t.floor(60).to_string()).unwrap_or_default();
@@ -164,56 +345,71 @@ fn cpu(e: &mut Engine, mode: Mode, device: &Device) {
 
     // Battery stops near each cluster's efficiency knee, where more speed costs far
     // more energy. Performance starts warm but can still idle: a core that is pinned
-    // at its maximum heats up and throttles.
+    // at its maximum heats up and throttles. Gaming accepts that.
     let ceiling = limit(e, "CPU_CEILING_PCT").unwrap_or(mode.pick(70, 100, 100));
-    device.set_cpu_limits(e, mode.pick(0, 0, 30), ceiling);
+    let gaming = mode == Mode::Gaming;
+    device.set_cpu_limits(e, if gaming { 100 } else { mode.pick(0, 0, 30) }, ceiling);
+    memory_bus(e, gaming);
 
-    if mode != Mode::Performance {
-        for core in e.list(CPU, |name| name.starts_with("cpu")) {
-            let control = format!("{CPU}/{core}/core_ctl");
-            if e.exists(&format!("{control}/enable")) {
-                e.write(&format!("{control}/enable"), "1");
-            } else {
-                e.write_if_present(&format!("{control}/disable"), "0");
+    let [enable, disable] = core_controls(e);
+    for (nodes, on, off) in [(enable, "1", "0"), (disable, "0", "1")] {
+        for node in nodes {
+            match mode {
+                Mode::Battery | Mode::Balanced => {
+                    e.write(&node, on);
+                }
+                _ => while_gaming(e, gaming, &node, off),
             }
         }
     }
     e.write_if_present(&format!("{CPU}/cpuidle/use_deepest_state"), v("1", "1", "0"));
 }
 
-/// Frame response versus idle power. Frequencies are in Hz.
+/// Frame response versus idle power.
 fn gpu(e: &mut Engine, mode: Mode, device: &Device) {
     let v = |a, b, c| mode.pick(a, b, c);
+    let gaming = mode == Mode::Gaming;
+    let forced = if gaming { "1" } else { "0" };
+    let unthrottled = gaming && e.includes("thermal");
+    let limits = device.gpu_limits(e);
+    if let Some(gpu) = &limits {
+        let max = gpu.table.ceil(limit(e, "GPU_CEILING_PCT").unwrap_or(mode.pick(70, 100, 100)));
+        let min = gpu.table.floor(if gaming { 100 } else { mode.pick(0, 0, 40) }).min(max);
+        let mut nodes = [(&gpu.max_node, max), (&gpu.min_node, min)];
+        // Older kernels refuse a maximum below the current minimum.
+        if e.read(&gpu.min_node).and_then(|now| now.parse().ok()).is_some_and(|now: u64| now > max) {
+            nodes.reverse();
+        }
+        for (node, value) in nodes {
+            e.write(node, &value.to_string());
+        }
+    }
     if let Some(gpu) = &device.gpu {
-        let table = device.gpu_table(e, gpu);
-        let stock_max = e.read(&format!("{gpu}/max_gpuclk"));
-        let max = match (limit(e, "GPU_CEILING_PCT").or(mode.pick(Some(70), None, None)), &table) {
-            (Some(percent), Some(table)) => table.ceil(percent).to_string(),
-            (_, Some(table)) => stock_max.unwrap_or_else(|| table.ceil(100).to_string()),
-            _ => stock_max.unwrap_or_default(),
-        };
-        let min = table.map(|t| t.floor(mode.pick(0, 0, 40)).to_string()).unwrap_or_default();
         let level = e.read(&format!("{gpu}/{}", v("min_pwrlevel", "min_pwrlevel", "max_pwrlevel")));
         let nodes = [
-            ("throttling", "1"),
+            ("throttling", if unthrottled { "0" } else { "1" }),
             ("thermal_pwrlevel", "0"),
-            ("devfreq/adrenoboost", v("0", "0", "2")),
-            ("force_no_nap", "0"),
+            ("devfreq/adrenoboost", if gaming { "3" } else { v("0", "0", "2") }),
+            ("force_no_nap", forced),
             ("bus_split", v("1", "1", "0")),
-            ("devfreq/max_freq", &max),
-            ("devfreq/min_freq", &min),
             ("default_pwrlevel", level.as_deref().unwrap_or_default()),
-            ("force_bus_on", "0"),
-            ("force_clk_on", "0"),
-            ("force_rail_on", "0"),
+            ("force_bus_on", forced),
+            ("force_clk_on", forced),
+            ("force_rail_on", forced),
             ("idle_timer", v("36", "96", "80")),
         ];
         write_all(e, gpu, &nodes);
-    } else {
+    } else if limits.is_none() {
         e.log("skip: no known GPU controls");
     }
+    if gaming && e.feature("FEATURE_GPU_LOCK") == "1" {
+        lock_gpu(e, limit(e, "GPU_CEILING_PCT").unwrap_or(100));
+    } else {
+        release_gpu(e);
+    }
 
-    e.write_if_present("/proc/gpufreq/gpufreq_limited_thermal_ignore", "0");
+    let ignore = if unthrottled { "1" } else { "0" };
+    e.write_if_present("/proc/gpufreq/gpufreq_limited_thermal_ignore", ignore);
     e.write_if_present("/proc/mali/dvfs_enable", "1");
     e.write_if_present("/sys/module/pvrsrvkm/parameters/gpu_dvfs_enable", "1");
     e.write_if_present("/sys/module/simple_gpu_algorithm/parameters/simple_gpu_activate", "1");
@@ -232,13 +428,15 @@ fn gpu(e: &mut Engine, mode: Mode, device: &Device) {
 
 /// Read-ahead (KiB), queue depth and merging.
 fn io(e: &mut Engine, mode: Mode, _: &Device) {
+    storage_awake(e, mode == Mode::Gaming);
     let v = |a, b, c| mode.pick(a, b, c);
     let read_ahead = limit(e, "IO_READ_AHEAD").map(|kb| kb.to_string());
     let nodes = [
         ("add_random", "0"),
         ("iostats", "0"),
         ("read_ahead_kb", read_ahead.as_deref().unwrap_or(v("128", "128", "512"))),
-        ("nomerges", v("0", "2", "2")),
+        // Phones with eMMC storage or an SD card depend on merged requests.
+        ("nomerges", "0"),
         ("rq_affinity", v("0", "1", "2")),
     ];
     for disk in e.list("/sys/block", |_| true) {
@@ -268,7 +466,8 @@ fn sched(e: &mut Engine, mode: Mode, _: &Device) {
     }
     let nodes = [
         ("sched_child_runs_first", v("1", "0", "0")),
-        ("sched_boost", v("0", "0", "1")),
+        // 1 moves everything to the big cores, which heats the phone up.
+        ("sched_boost", if mode == Mode::Gaming { "1" } else { "0" }),
         ("perf_cpu_time_max_percent", v("10", "15", "25")),
         ("sched_autogroup_enabled", "1"),
         ("random/urandom_min_reseed_secs", "90"),
@@ -297,9 +496,17 @@ fn sched(e: &mut Engine, mode: Mode, _: &Device) {
     }
 }
 
-/// Boost for visible apps, on kernels before uclamp.
+/// Boost for visible apps.
 fn stune(e: &mut Engine, mode: Mode, _: &Device) {
     let v = |a, b, c| mode.pick(a, b, c);
+    // Kernels since 5.4 have uclamp instead: the least load, in percent, that the
+    // scheduler assumes. The other profiles go back to the phone's own value.
+    let uclamp = "/dev/cpuctl/top-app/cpu.uclamp.min";
+    if let Some(own) = e.original(uclamp) {
+        let wanted = if mode == Mode::Gaming { "50.00" } else { v("", "", "20.00") };
+        let is_lower = |wanted: f32| own.parse::<f32>().is_ok_and(|percent| percent < wanted);
+        e.write(uclamp, if wanted.parse().is_ok_and(is_lower) { wanted } else { &own });
+    }
     if !e.is_dir("/dev/stune") {
         return;
     }
@@ -307,7 +514,7 @@ fn stune(e: &mut Engine, mode: Mode, _: &Device) {
         ("background/", "0", "0"),
         ("foreground/", v("0", "0", "50"), v("1", "1", "0")),
         ("rt/", "0", "0"),
-        ("top-app/", v("5", "10", "50"), v("1", "1", "0")),
+        ("top-app/", v("5", "10", "50"), "1"),
         ("", "0", "0"),
     ];
     for (group, boost, prefer_idle) in groups {
@@ -316,7 +523,8 @@ fn stune(e: &mut Engine, mode: Mode, _: &Device) {
     }
 }
 
-/// Performance turns the vendor's limits off, which can raise the temperature.
+/// Performance turns the old Qualcomm limits off, which can raise the temperature.
+/// Gaming also stops the vendor's thermal services, after all groups.
 fn thermal(e: &mut Engine, mode: Mode, _: &Device) {
     let v = |a, b, c| mode.pick(a, b, c);
     if e.is_dir("/sys/module/msm_thermal") {
@@ -345,9 +553,24 @@ fn vm(e: &mut Engine, mode: Mode, _: &Device) {
         ("stat_interval", "60"),
         ("swappiness", &swappiness),
         ("laptop_mode", "0"),
-        ("vfs_cache_pressure", v("50", "50", "200")),
+        ("vfs_cache_pressure", v("50", "50", "100")),
     ];
     write_all(e, "/proc/sys/vm", &nodes);
+    // Kernels before 4.12 can end apps by themselves. The last two numbers, in pages of
+    // free memory, are for apps in the background: they make room for the game earlier.
+    let killer = "/sys/module/lowmemorykiller/parameters/minfree";
+    let own = e.original(killer).unwrap_or_default();
+    let mut pages: Vec<u64> = own.split(',').filter_map(|pages| pages.parse().ok()).collect();
+    if let [_, _, _, _, hidden, empty] = &mut pages[..] {
+        *hidden += *hidden / 2;
+        *empty += *empty / 2;
+        let wanted = pages.iter().map(u64::to_string).collect::<Vec<_>>().join(",");
+        while_gaming(e, mode == Mode::Gaming, killer, &wanted);
+    }
+    // Tidying memory in advance takes CPU time in the middle of a game.
+    for node in ["compaction_proactiveness", "watermark_boost_factor"] {
+        while_gaming(e, mode == Mode::Gaming, &format!("/proc/sys/vm/{node}"), "0");
+    }
 }
 
 fn fs(e: &mut Engine, _: Mode, _: &Device) {
@@ -355,11 +578,9 @@ fn fs(e: &mut Engine, _: Mode, _: &Device) {
     write_all(e, "/proc/sys/fs", &nodes);
 }
 
-/// Touch boost, double tap to wake and panel power.
+/// Touch boost and panel power.
 fn display(e: &mut Engine, mode: Mode, _: &Device) {
     let v = |a, b, c| mode.pick(a, b, c);
-    e.write_if_present("/sys/touchpanel/double_tap", "1");
-    e.write_if_present("/proc/tp_gesture", "1");
     let touch = ["/sys/module/msm_performance/parameters/touchboost", "/sys/power/pnpmgr/touch_boost"];
     if let Some(node) = touch.iter().find(|node| e.exists(node)) {
         e.write(node, v("0", "0", "1"));
@@ -374,7 +595,7 @@ fn display(e: &mut Engine, mode: Mode, _: &Device) {
 fn ksm(e: &mut Engine, mode: Mode, _: &Device) {
     let run = ["/sys/kernel/mm/ksm/run", "/sys/kernel/mm/uksm/run"];
     if let Some(node) = run.iter().find(|node| e.exists(node)) {
-        e.write(node, mode.pick("0", "1", "1"));
+        e.write(node, if mode == Mode::Gaming { "0" } else { mode.pick("0", "1", "1") });
     }
 }
 
@@ -402,13 +623,23 @@ fn kernel(e: &mut Engine, mode: Mode, device: &Device) {
     }
 
     e.write(&format!("{KERNEL}/sched_cfs_boost"), v("0", "0", "1"));
-    let is_group = |name: &str| {
-        ["top-app", "foreground", "system-background", "background"].contains(&name)
-            || name.starts_with("bg_")
-    };
-    for group in e.list("/dev/cpuctl", is_group) {
-        let shares = if group.contains("background") { v("10", "22", "5") } else { v("40", "52", "80") };
-        e.write_if_present(&format!("/dev/cpuctl/{group}/cpu.shares"), shares);
+    // Everything outside these groups keeps its own shares. Lowering those of visible
+    // apps would put them behind it, so only the background gives way.
+    let is_background = |name: &str| name.contains("background") || name.starts_with("bg_");
+    let shares = |name: &str| format!("/dev/cpuctl/{name}/cpu.shares");
+    let mut visible = 1024;
+    for group in ["foreground", "top-app"] {
+        if let Some(own) = e.original(&shares(group)) {
+            e.write(&shares(group), &own);
+            visible = own.parse().unwrap_or(visible);
+        }
+    }
+    for group in e.list("/dev/cpuctl", is_background) {
+        let own = e.original(&shares(&group)).and_then(|own| own.parse::<u64>().ok());
+        if let Some(own) = own {
+            let share = (visible * mode.pick(25, 42, 6) / 100).min(own);
+            e.write(&shares(&group), &share.to_string());
+        }
     }
     let nodes = [
         ("random/read_wakeup_threshold", v("64", "128", "256")),
@@ -440,17 +671,32 @@ fn quiet_console(e: &mut Engine) {
 /// TCP timeouts and socket buffers.
 fn network(e: &mut Engine, mode: Mode, _: &Device) {
     let v = |a, b, c| mode.pick(a, b, c);
-    let most = v("4194304", "6291456", "12582912");
     let nodes = [
         ("ipv4/tcp_fin_timeout", v("20", "30", "30")),
         ("ipv4/tcp_tw_reuse", "1"),
         ("ipv4/tcp_keepalive_time", v("300", "600", "600")),
-        ("ipv4/tcp_rmem", &format!("4096 87380 {most}")),
-        ("ipv4/tcp_wmem", &format!("4096 {} {most}", v("16384", "87380", "87380"))),
-        ("core/rmem_max", most),
-        ("core/wmem_max", most),
     ];
     write_all(e, "/proc/sys/net", &nodes);
+    let most = v("4194304", "6291456", "12582912");
+    let buffers = [
+        ("ipv4/tcp_rmem", format!("4096 87380 {most}")),
+        ("ipv4/tcp_wmem", format!("4096 {} {most}", v("16384", "87380", "87380"))),
+        ("core/rmem_max", most.into()),
+        ("core/wmem_max", most.into()),
+    ];
+    for (node, wanted) in buffers {
+        let node = format!("/proc/sys/net/{node}");
+        // Phones with fast modems come with bigger buffers. Never go below those.
+        let own = e.original(&node).unwrap_or_default();
+        e.write(&node, &larger(&wanted, &own));
+    }
+}
+
+/// The larger number at each place.
+fn larger(wanted: &str, own: &str) -> String {
+    let mut own = own.split_whitespace().map(|n| n.parse().unwrap_or(0));
+    let numbers = wanted.split(' ').map(|n| n.parse().unwrap_or(0u64).max(own.next().unwrap_or(0)));
+    numbers.map(|n| n.to_string()).collect::<Vec<_>>().join(" ")
 }
 
 /// Battery enters idle earlier, which can delay background work. Timings that the user set stay.

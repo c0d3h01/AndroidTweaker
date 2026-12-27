@@ -18,7 +18,8 @@ class ProfileTest {
     assertEquals(Profile.BALANCED, Profile.fromCode(2))
     assertNull(Profile.fromCode(3))
     assertEquals(Profile.PERFORMANCE, Profile.fromCode(4))
-    assertEquals(3, Profile.entries.size)
+    assertEquals(Profile.GAMING, Profile.fromCode(5))
+    assertEquals(4, Profile.entries.size)
     assertEquals("gaming", Profile.PERFORMANCE.preferenceKey)
     assertEquals("performance", Profile.PERFORMANCE.commandKey)
   }
@@ -36,7 +37,7 @@ class ProfileTest {
   @Test
   fun unknownIsNull() {
     assertNull(Profile.fromCode(0))
-    assertNull(Profile.fromCode(5))
+    assertNull(Profile.fromCode(6))
     assertNull(Profile.fromCode(9))
     assertNull(Profile.fromCode(null))
   }

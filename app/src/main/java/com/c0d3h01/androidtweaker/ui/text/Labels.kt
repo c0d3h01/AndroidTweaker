@@ -30,6 +30,7 @@ import com.c0d3h01.androidtweaker.domain.tuning.Resolution
     Profile.BATTERY -> R.string.profile_battery
     Profile.BALANCED -> R.string.profile_balanced
     Profile.PERFORMANCE -> R.string.profile_performance
+    Profile.GAMING -> R.string.profile_gaming
   }
 
 @get:StringRes val Profile.description: Int
@@ -37,6 +38,7 @@ import com.c0d3h01.androidtweaker.domain.tuning.Resolution
     Profile.BATTERY -> R.string.profile_battery_desc
     Profile.BALANCED -> R.string.profile_balanced_desc
     Profile.PERFORMANCE -> R.string.profile_performance_desc
+    Profile.GAMING -> R.string.profile_gaming_desc
   }
 
 @get:StringRes val Profile.tagline: Int
@@ -44,6 +46,7 @@ import com.c0d3h01.androidtweaker.domain.tuning.Resolution
     Profile.BATTERY -> R.string.profile_battery_tag
     Profile.BALANCED -> R.string.profile_balanced_tag
     Profile.PERFORMANCE -> R.string.profile_performance_tag
+    Profile.GAMING -> R.string.profile_gaming_tag
   }
 
 @get:StringRes val AccessMode.label: Int
@@ -172,6 +175,7 @@ import com.c0d3h01.androidtweaker.domain.tuning.Resolution
     CleanTarget.RAM -> R.string.clean_ram
     CleanTarget.CACHE -> R.string.clean_cache
     CleanTarget.LOGS -> R.string.clean_logs
+    CleanTarget.TRIM -> R.string.clean_trim
     CleanTarget.ART -> R.string.clean_art
   }
 

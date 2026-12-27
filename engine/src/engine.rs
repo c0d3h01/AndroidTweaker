@@ -1,6 +1,6 @@
 //! Safe writes to kernel nodes, with a log, counters and a record of the old values.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
@@ -238,7 +238,13 @@ impl Engine {
             .truncate(true)
             .open(&path)
             .and_then(|mut file| file.write_all(format!("{value}\n").as_bytes()));
-        if written.is_err() {
+        if let Err(error) = written {
+            // Kernels differ in the values they know, such as scheduler features.
+            if is_unsupported(&error) {
+                self.counts.missing += 1;
+                self.log(&format!("skip: {path} doesn't accept {value} on this kernel"));
+                return false;
+            }
             return self.failed(&format!("fail: {path} -> {value}"));
         }
         // The CPU driver accepts a limit and may still choose another one.
@@ -275,11 +281,24 @@ impl Engine {
         if value.contains('\n') {
             return false;
         }
+        self.snapshot().is_some_and(|s| s.add(path, value).is_ok())
+    }
+
+    fn snapshot(&mut self) -> Option<&mut Snapshot> {
         if self.snapshot.is_none() {
             let boot = self.read("/proc/sys/kernel/random/boot_id").unwrap_or_default();
             self.snapshot = Snapshot::open(&self.dir.join("custom/kernel.snapshot"), &boot).ok();
         }
-        self.snapshot.as_mut().is_some_and(|s| s.add(path, value).is_ok())
+        self.snapshot.as_mut()
+    }
+
+    /// The phone's own value: the one from before this boot's first change.
+    pub fn original(&mut self, node: &str) -> Option<String> {
+        let now = self.read(node)?;
+        let path = self.path(node);
+        // Opening the record can replace the file.
+        let saved = if self.dry_run { None } else { self.snapshot() };
+        Some(saved.and_then(|s| s.values.get(&path).cloned()).unwrap_or(now))
     }
 }
 
@@ -287,10 +306,14 @@ fn is_absent(e: &io::Error) -> bool {
     matches!(e.raw_os_error(), Some(libc::ENOENT | libc::ENOTDIR | libc::EISDIR))
 }
 
+fn is_unsupported(e: &io::Error) -> bool {
+    matches!(e.raw_os_error(), Some(libc::EINVAL | libc::EOPNOTSUPP | libc::ENODEV))
+}
+
 /// `kernel.snapshot`: a line with the boot ID, then one `path<TAB>value` per node.
 struct Snapshot {
     file: File,
-    paths: HashSet<String>,
+    values: HashMap<String, String>,
 }
 
 impl Snapshot {
@@ -307,15 +330,18 @@ impl Snapshot {
             lines = "".lines();
         }
         Ok(Snapshot {
-            paths: lines.filter_map(|line| Some(line.split_once('\t')?.0.to_string())).collect(),
+            values: lines
+                .filter_map(|line| line.split_once('\t'))
+                .map(|(path, value)| (path.to_string(), value.to_string()))
+                .collect(),
             file: OpenOptions::new().append(true).open(path)?,
         })
     }
 
     fn add(&mut self, path: &str, value: &str) -> io::Result<()> {
-        if !self.paths.contains(path) {
+        if !self.values.contains_key(path) {
             self.file.write_all(format!("{path}\t{value}\n").as_bytes())?;
-            self.paths.insert(path.to_string());
+            self.values.insert(path.to_string(), value.to_string());
         }
         Ok(())
     }

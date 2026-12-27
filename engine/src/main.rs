@@ -21,18 +21,20 @@ use engine::Engine;
 use profile::Mode;
 
 const USAGE: &str = "usage: tweaker <command>
-  apply <battery|balanced|performance>
+  apply <battery|balanced|performance|gaming>
   feature                     apply the global feature switches
   charge [reset]              enforce or release the monitor's charging hold
   doze [force|unforce|now]
   doze unlist <pkg>...        remove packages from the doze whitelist
   throttle <on|off>           thermal throttling
-  clean <ram|cache|logs>      one-shot maintenance
+  clean <ram|cache|logs|trim>      one-shot maintenance
   apps                        per-app game-mode profiles
   apps-standard <pkg>...      return packages to the standard game mode
   logs-restore                undo less debug logging
   scan <on|off>               Wi-Fi and Bluetooth scanning
   wifi-awake <on|off>         Wi-Fi awake while charging
+  double-tap <on|off>         double tap to wake the screen
+  gpu-lock off                let a MediaTek GPU choose its speed again
   phantom-reset               restore the stock phantom process limit
   bloat                       remove the selected bloatware for user 0
   bg-kill | power-save on|off | datasaver on|off
@@ -57,7 +59,8 @@ fn main() {
 }
 
 fn run(e: &mut Engine, args: &[&str]) -> i32 {
-    let needs_root = matches!(args, ["apply" | "charge" | "misc", ..] | ["clean", "ram" | "cache"]);
+    let needs_root =
+        matches!(args, ["apply" | "charge" | "misc" | "gpu-lock", ..] | ["clean", "ram" | "cache" | "trim"]);
     if needs_root && !e.is_root {
         e.print("Root access required");
         return ROOT_REQUIRED;
@@ -84,12 +87,18 @@ fn run(e: &mut Engine, args: &[&str]) -> i32 {
         ["throttle", "off"] => actions::throttle(e, false),
         ["clean", "ram"] => actions::clean_ram(e),
         ["clean", "cache"] => actions::clean_cache(e),
+        ["clean", "trim"] => actions::trim(e),
         ["clean", "logs"] => actions::clean_logs(e),
         ["apps"] => actions::apps(e),
         ["apps-standard", ref packages @ ..] => actions::apps_standard(e, packages),
         ["logs-restore"] => actions::logs_restore(e),
         ["scan", state @ ("on" | "off")] => actions::scan_always(e, state == "on"),
         ["wifi-awake", state @ ("on" | "off")] => actions::wifi_awake(e, state == "on"),
+        ["double-tap", state @ ("on" | "off")] => actions::double_tap(e, state == "on"),
+        ["gpu-lock", "off"] => {
+            profile::release_gpu(e);
+            true
+        }
         ["phantom-reset"] => actions::phantom_reset(e),
         ["bloat"] => actions::remove_bloat(e),
         ["bg-kill"] => e.cmd(&["activity", "kill-all"]),

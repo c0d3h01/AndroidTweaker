@@ -29,12 +29,15 @@
     <string name="profile_battery">Battery</string>
     <string name="profile_balanced">Balanced</string>
     <string name="profile_performance">Performance</string>
+    <string name="profile_gaming">Gaming</string>
     <string name="profile_battery_desc">Lowers max speeds, calms background activity. Longest screen-on time.</string>
     <string name="profile_balanced_desc">Stock-like speeds with smoother scheduling. Everyday use.</string>
     <string name="profile_performance_desc">Maximum speeds and touch boost for demanding tasks.</string>
+    <string name="profile_gaming_desc">Holds the CPU, GPU and memory at full speed and stops the vendor\'s heat limits, even when the phone gets hot. Drains the battery fast. Switch back after playing.</string>
     <string name="profile_battery_tag">Endurance</string>
     <string name="profile_balanced_tag">Daily</string>
     <string name="profile_performance_tag">Max output</string>
+    <string name="profile_gaming_tag">Always boosted</string>
 
     <!-- Access -->
     <string name="access_root">Root</string>
@@ -126,6 +129,7 @@
     <string name="clean_ram">Free RAM</string>
     <string name="clean_cache">Clear cache</string>
     <string name="clean_logs">Clear logs</string>
+    <string name="clean_trim">Trim storage</string>
     <string name="clean_art">Recompile ART</string>
     <string name="log_tweaks">Tweaks</string>
     <string name="log_kernel">Kernel</string>

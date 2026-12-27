@@ -57,6 +57,9 @@ data class TuningSettings(
   val bloat: Set<String> = emptySet(),
   val resolution: String = Resolution.DEFAULT.key,
   val peakFps: Int = 0,
+  val doubleTapWake: Boolean = false,
+  /** Works while the Gaming profile runs, on MediaTek GPUs. */
+  val gpuLock: Boolean = false,
 ) {
   val resolutionPreset: Resolution get() = Resolution.fromKey(resolution)
 
@@ -90,12 +93,14 @@ data class TuningSettings(
       appendLine("FEATURE_CHARGE_BYPASS=${flag(c.charging.chargeBypass)}")
       appendLine("FEATURE_TEMP_FUSE=${optional(c.charging.tempFuse)}")
       appendLine("FEATURE_THROTTLE_OFF=${flag(c.throttleOff)}")
+      appendLine("FEATURE_GPU_LOCK=${flag(c.gpuLock)}")
       appendLine("FEATURE_FORCE_DOZE=${flag(c.forceDoze)}")
       appendLine("FEATURE_DOZE_WHITELIST=\"${list(c.dozeWhitelist)}\"")
       appendLine("FEATURE_DISABLE_LOGS=${flag(c.disableLogs)}")
       appendLine("FEATURE_PHANTOM_LIMIT=${optional(c.phantomLimit)}")
       appendLine("FEATURE_WIFI_SLEEP=${flag(c.wifiSleep)}")
       appendLine("FEATURE_SCAN_ALWAYS=${flag(c.scanAlways)}")
+      appendLine("FEATURE_DOUBLE_TAP=${flag(c.doubleTapWake)}")
       appendLine("FEATURE_HEAVY=\"${list(c.heavyApps)}\"")
       appendLine("FEATURE_LIGHT=\"${list(c.lightApps)}\"")
       appendLine("FEATURE_BLOAT=\"${list(c.bloat)}\"")
@@ -157,6 +162,7 @@ object TuningAccess {
     return if (mode.isRoot) clean else clean.copy(
       charging = current.charging,
       throttleOff = current.throttleOff,
+      gpuLock = current.gpuLock,
       disableLogs = current.disableLogs,
     )
   }

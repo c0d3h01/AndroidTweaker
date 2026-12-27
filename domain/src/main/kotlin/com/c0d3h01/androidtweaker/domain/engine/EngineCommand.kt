@@ -24,9 +24,11 @@ sealed class EngineCommand(val args: String) {
   data class DozeUnlist(val packages: List<String>) : EngineCommand("doze unlist ${packages.joinToString(" ")}")
   data class AppsStandard(val packages: List<String>) : EngineCommand("apps-standard ${packages.joinToString(" ")}")
   data object ThrottleRestore : EngineCommand("throttle on")
+  data object GpuUnlock : EngineCommand("gpu-lock off")
   data object LogsRestore : EngineCommand("logs-restore")
   data object ScanOff : EngineCommand("scan off")
   data object WifiAwakeOff : EngineCommand("wifi-awake off")
+  data object DoubleTapOff : EngineCommand("double-tap off")
   data object PhantomReset : EngineCommand("phantom-reset")
   data class SetResolution(val resolution: Resolution) : EngineCommand("resolution ${resolution.key}")
   data class PeakFps(val hz: Int) : EngineCommand("fps $hz")
@@ -43,7 +45,7 @@ sealed class EngineCommand(val args: String) {
   /** Root-only work; Shizuku (ADB) sessions are refused before the shell runs. */
   val requiresRoot: Boolean
     get() = when (this) {
-      is Apply, AppRefreshReset, Charge, ChargeReset, ThrottleRestore, LogsRestore, Misc -> true
+      is Apply, AppRefreshReset, Charge, ChargeReset, ThrottleRestore, GpuUnlock, LogsRestore, Misc -> true
       is Clean -> target.requiresRoot
       else -> false
     }
@@ -73,7 +75,7 @@ data class ArtProgress(
 }
 
 enum class CleanTarget(val key: String, val requiresRoot: Boolean) {
-  RAM("ram", true), CACHE("cache", true), LOGS("logs", false), ART("art", false)
+  RAM("ram", true), CACHE("cache", true), LOGS("logs", false), TRIM("trim", true), ART("art", false)
 }
 
 /**

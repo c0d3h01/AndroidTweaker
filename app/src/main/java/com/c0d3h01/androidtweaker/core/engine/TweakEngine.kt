@@ -179,6 +179,6 @@ class TweakEngine @Inject constructor(
 
   companion object {
     /** Bump when the engine changes. Settings and diagnostics show it. */
-    const val ENGINE_VERSION = "20"
+    const val ENGINE_VERSION = "21"
   }
 }

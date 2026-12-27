@@ -41,6 +41,7 @@ class LegacyMigrationTest {
       "gaming.cpuCeiling" to 75, "gaming.readAhead" to 512,
       "battery.cpu" to false,
     )
+    assertEquals(ProfileSettings(), ProfileSettings.fromLegacy(legacy, Profile.GAMING))
     val perf = ProfileSettings.fromLegacy(legacy, Profile.PERFORMANCE)
     assertEquals(setOf("cpu"), perf.groups)
     assertEquals(75, perf.cpuCeiling)

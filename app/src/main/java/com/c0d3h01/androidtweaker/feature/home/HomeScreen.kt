@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,13 +51,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -260,40 +264,57 @@ private fun ReadingChip(text: String) {
 /**
  * Profiles as a connected button group: the active profile fills with the
  * primary color and morphs to a pill, and a loading indicator replaces its icon
- * while the engine applies it.
+ * while the engine applies it. Two rows when the labels don't fit in one.
  */
 @Composable
 private fun ProfileGroup(state: HomeUiState, onApply: (Profile) -> Unit) {
-  val haptic = rememberHaptic()
-  Row(
-    Modifier.fillMaxWidth().selectableGroup(),
-    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-  ) {
-    Profile.entries.forEachIndexed { index, profile ->
-      val active = state.selection.profile == profile && state.profileStatus != ProfileStatus.CLEARED
-      val pending = state.engine.pendingProfile == profile
-      ToggleButton(
-        checked = active,
-        onCheckedChange = {
-          haptic(HapticFeedbackType.Confirm)
-          onApply(profile)
-        },
-        shapes = when (index) {
-          0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-          Profile.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-          else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-        },
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 12.dp),
-        modifier = Modifier.weight(1f).heightIn(min = 88.dp).semantics { role = Role.RadioButton },
-      ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-          if (pending) BusyIndicator(color = LocalContentColor.current, size = 28.dp) else Icon(profile.icon, null, Modifier.size(26.dp))
-          Text(
-            stringResource(profile.label), maxLines = 1, overflow = TextOverflow.Ellipsis,
-            style = if (active) MaterialTheme.typography.labelLargeEmphasized else MaterialTheme.typography.labelLarge,
-          )
+  val measurer = rememberTextMeasurer()
+  val style = MaterialTheme.typography.labelLargeEmphasized
+  val labels = Profile.entries.map { stringResource(it.label) }
+  val widest = with(LocalDensity.current) { labels.maxOf { measurer.measure(it, style, softWrap = false).size.width }.toDp() }
+  BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val gap = ButtonGroupDefaults.ConnectedSpaceBetween
+    val fits = (maxWidth - gap * (labels.size - 1)) / labels.size - PROFILE_PADDING * 2 >= widest + 1.dp
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(gap)) {
+      Profile.entries.chunked(if (fits) labels.size else 2).forEach { row ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+          row.forEachIndexed { index, profile ->
+            val shapes = when (index) {
+              0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+              row.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+              else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+            }
+            ProfileButton(state, profile, shapes, Modifier.weight(1f), onApply)
+          }
         }
       }
+    }
+  }
+}
+
+private val PROFILE_PADDING = 6.dp
+
+@Composable
+private fun ProfileButton(state: HomeUiState, profile: Profile, shapes: ToggleButtonShapes, modifier: Modifier, onApply: (Profile) -> Unit) {
+  val haptic = rememberHaptic()
+  val active = state.selection.profile == profile && state.profileStatus != ProfileStatus.CLEARED
+  val pending = state.engine.pendingProfile == profile
+  ToggleButton(
+    checked = active,
+    onCheckedChange = {
+      haptic(HapticFeedbackType.Confirm)
+      onApply(profile)
+    },
+    shapes = shapes,
+    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = PROFILE_PADDING, vertical = 12.dp),
+    modifier = modifier.heightIn(min = 88.dp).semantics { role = Role.RadioButton },
+  ) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+      if (pending) BusyIndicator(color = LocalContentColor.current, size = 28.dp) else Icon(profile.icon, null, Modifier.size(26.dp))
+      Text(
+        stringResource(profile.label), maxLines = 1, overflow = TextOverflow.Ellipsis,
+        style = if (active) MaterialTheme.typography.labelLargeEmphasized else MaterialTheme.typography.labelLarge,
+      )
     }
   }
 }
