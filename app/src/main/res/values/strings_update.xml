@@ -19,7 +19,7 @@
     <string name="update_no_notes">No release notes.</string>
     <string name="update_needs_permission">Allow AndroidTweaker to install apps, then tap Install update again.</string>
     <string name="update_error_network">Couldn\'t reach GitHub. Check your connection and try again.</string>
-    <string name="update_error_checksum">The download was damaged (checksum mismatch) and was deleted. Try again.</string>
+    <string name="update_error_checksum">The download could not be verified and was deleted. Try again.</string>
     <string name="update_error_signature">This build is signed with a different key than the one installed, so Android can\'t update in place. Install it from the release page.</string>
     <string name="update_error_build">This APK cannot update the installed build. Check the release page.</string>
     <string name="update_error_install">Android refused the install. Free some space and try again.</string>

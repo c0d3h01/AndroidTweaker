@@ -10,7 +10,6 @@ import android.app.Application
 import android.content.Context
 import android.os.PowerManager
 import android.provider.Settings
-import androidx.datastore.core.DataStore
 import com.c0d3h01.androidtweaker.core.automation.ScreenOffAutomation
 import com.c0d3h01.androidtweaker.core.automation.SmartSwitching
 import com.c0d3h01.androidtweaker.core.data.store.AppSettingsStore
@@ -53,8 +52,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -72,12 +69,6 @@ import org.robolectric.shadows.ShadowSystemClock
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [36])
 class StateRecoveryTest {
-  private class Saved<T>(initial: T) : DataStore<T> {
-    private val value = MutableStateFlow(initial)
-    override val data: Flow<T> = value
-    override suspend fun updateData(transform: suspend (t: T) -> T): T = transform(value.value).also { value.value = it }
-  }
-
   private val context: Application = RuntimeEnvironment.getApplication()
   private val scope = CoroutineScope(Dispatchers.Unconfined)
 

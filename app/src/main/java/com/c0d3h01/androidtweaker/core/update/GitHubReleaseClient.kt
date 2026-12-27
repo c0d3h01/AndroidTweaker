@@ -18,10 +18,10 @@ import kotlinx.serialization.json.Json
  * token or personal data is sent; only the app name as User-Agent.
  */
 @Singleton
-class GitHubReleaseClient @Inject constructor() {
+open class GitHubReleaseClient @Inject constructor() {
   private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
 
-  suspend fun releases(): List<GitHubRelease> {
+  open suspend fun releases(): List<GitHubRelease> {
     val releases = mutableListOf<GitHubRelease>()
     var page = 1
     do {
@@ -36,10 +36,10 @@ class GitHubReleaseClient @Inject constructor() {
     return releases
   }
 
-  fun text(url: String): String = open(url).use { it.inputStream.bufferedReader().readText() }
+  open fun text(url: String): String = open(url).use { it.inputStream.bufferedReader().readText() }
 
   /** Streams [url] into [target], reporting progress 0..1, and returns the SHA-256 hex. */
-  suspend fun download(url: String, target: File, expectedSize: Long, onProgress: (Float) -> Unit): String {
+  open suspend fun download(url: String, target: File, expectedSize: Long, onProgress: (Float) -> Unit): String {
     val digest = MessageDigest.getInstance("SHA-256")
     target.parentFile?.mkdirs()
     open(url).use { connection ->
