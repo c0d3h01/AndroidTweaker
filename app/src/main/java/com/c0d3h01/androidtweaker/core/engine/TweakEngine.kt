@@ -4,6 +4,7 @@ import com.c0d3h01.androidtweaker.core.common.IoDispatcher
 import com.c0d3h01.androidtweaker.core.data.store.ProfileOverridesStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileSelectionStore
 import com.c0d3h01.androidtweaker.core.data.store.TuningStore
+import com.c0d3h01.androidtweaker.core.shell.CommandRunner
 import com.c0d3h01.androidtweaker.core.shell.Shell
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.engine.ArtProgress
@@ -13,6 +14,7 @@ import com.c0d3h01.androidtweaker.domain.engine.EngineScript
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileGroup
 import com.c0d3h01.androidtweaker.domain.tuning.Tune
+import java.io.Closeable
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -46,8 +48,15 @@ class TweakEngine @Inject constructor(
     run {
       try {
         // Compiling takes many minutes and touches no engine files, so charging rules don't wait for it.
-        if (command is EngineCommand.CompileArt) compileArt(shell, command, onArtProgress)
-        else operations.withLock { execute(shell, command, fromBoot, confirm) }
+        if (command is EngineCommand.CompileArt) {
+          // A root session runs one command at a time, so compiling gets its own.
+          val own = shell.runner.separate()
+          try {
+            compileArt(own, command, onArtProgress)
+          } finally {
+            if (own !== shell.runner) (own as? Closeable)?.close()
+          }
+        } else operations.withLock { execute(shell, command, fromBoot, confirm) }
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
@@ -57,12 +66,12 @@ class TweakEngine @Inject constructor(
   }
 
   private suspend fun compileArt(
-    shell: Shell,
+    runner: CommandRunner,
     command: EngineCommand.CompileArt,
     onProgress: (ArtProgress) -> Unit,
   ): EngineResult {
     fun runTool(commandLine: String, timeout: Long): EngineScript.Parsed {
-      val output = shell.runner.run("$commandLine 2>&1; echo ${EngineScript.EXIT_MARKER}$?", timeout)
+      val output = runner.run("$commandLine 2>&1; echo ${EngineScript.EXIT_MARKER}$?", timeout)
       return EngineScript.parse(output)
     }
     val now = System.currentTimeMillis()

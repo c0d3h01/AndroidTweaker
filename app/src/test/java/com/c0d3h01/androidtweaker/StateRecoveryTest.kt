@@ -28,6 +28,7 @@ import com.c0d3h01.androidtweaker.core.monitor.MonitorStatus
 import com.c0d3h01.androidtweaker.core.notify.ActivityNotifier
 import com.c0d3h01.androidtweaker.core.platform.UsageReader
 import com.c0d3h01.androidtweaker.core.shell.CommandRunner
+import com.c0d3h01.androidtweaker.core.shell.RootProcess
 import com.c0d3h01.androidtweaker.core.shell.RootShell
 import com.c0d3h01.androidtweaker.core.shell.Shell
 import com.c0d3h01.androidtweaker.core.shell.ShellAccess
@@ -255,7 +256,33 @@ class StateRecoveryTest {
   }
 
   @Test
-  fun chargingRulesDoNotWaitForACompile() = runBlocking<Unit> {
+  fun chargingRulesDoNotWaitForACompileInTheSameSession() = runBlocking<Unit> {
+    val dir = java.nio.file.Files.createTempDirectory("stubs").toFile()
+    fun stub(name: String, body: String) = java.io.File(dir, name).run {
+      writeText("#!/bin/sh\n$body\n")
+      setExecutable(true)
+    }
+    stub("id", "echo 0")
+    stub("pm", "echo package:a.b")
+    stub("cmd", "touch $dir/started; sleep 3; touch $dir/done; echo Success")
+    try {
+      RootProcess(listOf("env", "PATH=$dir:${System.getenv("PATH")}", "sh")).use { root ->
+        val engine = Process().engine
+        val shell = Shell(AccessMode.ROOT, root)
+        val job = launch(Dispatchers.IO) { engine.run(shell, EngineCommand.CompileArt(ArtMode.VERIFY, false)) }
+        withTimeout(10_000) { while (!java.io.File(dir, "started").exists()) delay(10) }
+        engine.run(shell, EngineCommand.Charge)
+        assertEquals(false, java.io.File(dir, "done").exists())
+        job.join()
+        assertTrue(root.isActive)
+      }
+    } finally {
+      dir.deleteRecursively()
+    }
+  }
+
+  @Test
+  fun cancellingACompileEndsItAfterTheCurrentApp() = runBlocking<Unit> {
     val compiling = CompletableDeferred<Unit>()
     val finish = CountDownLatch(1)
     val slow = CommandRunner { script ->
@@ -268,9 +295,6 @@ class StateRecoveryTest {
     val engine = Process().engine
     val job = launch(Dispatchers.IO) { engine.run(Shell(AccessMode.ROOT, slow), EngineCommand.CompileArt(ArtMode.VERIFY, false)) }
     compiling.await()
-    withTimeout(5_000) { engine.run(Shell(AccessMode.ROOT, runner), EngineCommand.Charge) }
-    assertEquals(listOf("charge"), taken())
-    // Cancelling ends it after the current app.
     job.cancel()
     finish.countDown()
     withTimeout(5_000) { job.join() }

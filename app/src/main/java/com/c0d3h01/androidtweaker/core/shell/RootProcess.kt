@@ -31,6 +31,8 @@ class RootProcess(
 
   override fun run(cmd: String): String = run(cmd, timeoutMillis)
 
+  override fun separate(): CommandRunner = RootProcess(command, timeoutMillis, grantTimeoutMillis)
+
   override fun runIfFree(cmd: String): String? {
     if (!lock.tryLock()) return null
     return try {
