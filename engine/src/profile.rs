@@ -134,7 +134,8 @@ fn release_pins(e: &mut Engine, device: &Device) {
         if let Some(limits) = device.gpu_limits(e) {
             while_gaming(e, false, &limits.min_node, "");
         }
-        for node in ["force_no_nap", "force_bus_on", "force_clk_on", "force_rail_on"] {
+        while_gaming(e, false, "/proc/gpufreq/gpufreq_limited_thermal_ignore", "");
+        for node in ["throttling", "force_no_nap", "force_bus_on", "force_clk_on", "force_rail_on"] {
             if let Some(gpu) = &device.gpu {
                 while_gaming(e, false, &format!("{gpu}/{node}"), "");
             }

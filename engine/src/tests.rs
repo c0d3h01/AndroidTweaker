@@ -359,6 +359,7 @@ fn gaming_phone(name: &str) -> Phone {
     phone.set(&format!("{DCVS}/hw_max_freq"), "1066000");
     phone.set(&format!("{DCVS}/boost_freq"), "300000");
     phone.set(UFS, "1");
+    phone.set("/proc/gpufreq/gpufreq_limited_thermal_ignore", "0");
     phone.set("/sys/devices/system/cpu/cpu4/core_ctl/enable", "1");
     phone.set("/proc/sys/vm/compaction_proactiveness", "20");
     phone.e.properties.insert("init.svc.mi_thermald".into(), "running".into());
@@ -432,6 +433,8 @@ fn groups_that_are_off_still_release_gaming() {
     assert_eq!(phone.get("/sys/class/kgsl/kgsl-3d0/force_clk_on"), "7");
     assert_eq!(phone.get(&format!("{DDR}/min_freq")), "762");
     assert_eq!(phone.get(UFS), "1");
+    assert_eq!(phone.get("/sys/class/kgsl/kgsl-3d0/throttling"), "7");
+    assert_eq!(phone.get("/proc/gpufreq/gpufreq_limited_thermal_ignore"), "0");
     assert!(phone.calls().contains(&"setprop ctl.start mi_thermald".to_string()));
 }
 
