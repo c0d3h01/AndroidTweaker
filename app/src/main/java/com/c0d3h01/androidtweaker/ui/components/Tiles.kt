@@ -77,4 +77,4 @@ fun TileGrid(tiles: List<@Composable (Modifier) -> Unit>, modifier: Modifier = M
 
 @Composable
 fun Caption(text: String, modifier: Modifier = Modifier) =
-  Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier.padding(horizontal = 8.dp))
+  Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier.padding(horizontal = 2.dp))
