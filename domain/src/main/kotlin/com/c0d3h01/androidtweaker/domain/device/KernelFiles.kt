@@ -24,6 +24,12 @@ val CORE_FILES = listOf(
   "online", "cpufreq/scaling_cur_freq", "cpufreq/cpuinfo_cur_freq", "cpufreq/cpuinfo_min_freq", "cpufreq/scaling_min_freq",
   "cpufreq/cpuinfo_max_freq", "cpufreq/scaling_max_freq", "cpufreq/scaling_governor",
 )
+const val GOVERNORS_FILE = "cpufreq/scaling_available_governors"
+
+/** What the clusters offer, from one line each. `userspace` stays at one speed without a program that sets it. */
+fun governorsFrom(lines: Collection<String>): List<String> =
+  lines.flatMap { it.split(' ') }.filter { it.isNotBlank() && it != "userspace" }.distinct()
+
 val THERMAL_FILES = listOf("type", "temp")
 val GPU_FILES = listOf(
   "gpu_model", "model", "devfreq/cur_freq", "cur_freq", "devfreq/scaling_cur_freq", "scaling_cur_freq", "gpu_clock", "clk",

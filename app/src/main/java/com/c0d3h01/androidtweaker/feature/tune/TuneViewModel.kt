@@ -37,6 +37,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -58,6 +59,8 @@ data class TuneUiState(
   val smart: SmartStatus = SmartStatus(),
   val boot: Int = 0,
   val charging: ChargingStatus = ChargingStatus.IDLE,
+  /** What this phone's CPU offers; empty until it can be read. */
+  val governors: List<String> = emptyList(),
   /** Read only while a page shows them. */
   val reading: BatteryReading? = null,
   val thermal: List<ThermalZone> = emptyList(),
@@ -87,7 +90,9 @@ class TuneViewModel @Inject constructor(
     access.mode, selectionStore.data, overridesStore.data, tuningStore.data, controller.state,
   ) { mode, selection, overrides, features, engine -> TuneUiState(mode, selection, overrides, features, engine, boot = ledger.boot) }
 
-  val state: StateFlow<TuneUiState> = combine(base, autoStore.data, smart.status, charging.status) { s, auto, status, charge -> s.copy(auto = auto, smart = status, charging = charge) }
+  val state: StateFlow<TuneUiState> = combine(
+    base, autoStore.data, smart.status, charging.status, access.mode.map { hardware.governors() }.onStart { emit(emptyList()) },
+  ) { s, auto, status, charge, governors -> s.copy(auto = auto, smart = status, charging = charge, governors = governors) }
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TuneUiState(mode = access.mode.value))
 
   /** [state] with the battery and temperatures a page shows, for as long as it is collected. */

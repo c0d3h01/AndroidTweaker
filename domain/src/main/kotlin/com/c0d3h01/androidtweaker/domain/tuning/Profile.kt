@@ -89,6 +89,7 @@ data class ProfileSettings(
   val gpuCeiling: Int? = null,
   val swappiness: Int? = null,
   val readAheadKb: Int? = null,
+  val governor: String? = null,
 ) {
   val enabledGroups: Set<ProfileGroup> get() = groups.mapNotNull(ProfileGroup::fromKey).toSet()
   val enabledCount: Int get() = enabledGroups.size
@@ -119,6 +120,7 @@ data class ProfileSettings(
     gpuCeiling = gpuCeiling?.coerceIn(CEILING_RANGE),
     swappiness = swappiness?.coerceIn(SWAPPINESS_RANGE),
     readAheadKb = readAheadKb?.coerceIn(READ_AHEAD_RANGE),
+    governor = governor?.takeIf(GOVERNOR::matches),
   )
 
   /**
@@ -136,12 +138,14 @@ data class ProfileSettings(
       clean.gpuCeiling?.let { appendLine("GPU_CEILING_PCT=$it") }
       clean.swappiness?.let { appendLine("VM_SWAPPINESS=$it") }
       clean.readAheadKb?.let { appendLine("IO_READ_AHEAD=$it") }
+      clean.governor?.let { appendLine("CPU_GOVERNOR=$it") }
       if (refreshHz != 0) appendLine("APP_FPS=$refreshHz")
     }
   }
 
   companion object {
     val ALL_KEYS: Set<String> = ProfileGroup.entries.map { it.key }.toSet()
+    private val GOVERNOR = Regex("[A-Za-z0-9_-]+")
     val CEILING_RANGE = 20..100
     val SWAPPINESS_RANGE = 0..200
     val READ_AHEAD_RANGE = 32..4096

@@ -33,4 +33,10 @@ class KernelFilesTest {
     assertEquals("Adreno", gpu.model)
     assertNull(gpu.tempC)
   }
+
+  /** `userspace` needs a program that sets every speed, and stays at one speed without it. */
+  @Test fun governorsOfAllClustersAreListedOnce() {
+    assertEquals(listOf("walt", "schedutil", "performance"), governorsFrom(listOf("walt schedutil userspace", "schedutil performance ")))
+    assertEquals(emptyList<String>(), governorsFrom(emptyList()))
+  }
 }

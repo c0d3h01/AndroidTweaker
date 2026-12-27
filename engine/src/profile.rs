@@ -238,12 +238,18 @@ fn limit(e: &Engine, name: &str) -> Option<u64> {
 const GENERIC_GOVERNORS: [&str; 7] =
     ["schedutil", "interactive", "ondemand", "conservative", "performance", "powersave", "userspace"];
 
-fn pick_governor(e: &Engine, folder: &str) -> Option<String> {
+/// The user's pick, or the phone's own one if it is a vendor's. A cluster that lacks the
+/// pick falls back to its default.
+fn pick_governor(e: &mut Engine, folder: &str) -> Option<String> {
     let available = e.read(&format!("{folder}/scaling_available_governors")).unwrap_or_default();
     let has = |name: &str| available.split_whitespace().any(|governor| governor == name);
-    let current = e.read(&format!("{folder}/scaling_governor")).unwrap_or_default();
-    if has(&current) && !GENERIC_GOVERNORS.contains(&current.as_str()) {
-        return Some(current);
+    if let Some(picked) = e.custom.get("CPU_GOVERNOR").filter(|name| has(name)) {
+        return Some(picked.clone());
+    }
+    // Not the current one: that may be the pick of another profile.
+    let own = e.original(&format!("{folder}/scaling_governor")).unwrap_or_default();
+    if has(&own) && !GENERIC_GOVERNORS.contains(&own.as_str()) {
+        return Some(own);
     }
     ["schedutil", "interactive"].into_iter().find(|name| has(name)).map(String::from)
 }

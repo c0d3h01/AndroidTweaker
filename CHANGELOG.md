@@ -4,6 +4,7 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 
 ## [3.6.0] — 2026-12-26
 
+- Each profile can have its own CPU governor, from the ones your phone offers. Default goes back to the phone's own.
 - Maintenance → When memory runs low: keep more apps open, or free memory sooner for games. Works on Android 12L and newer with Shizuku or root, on phones that support it.
 - The live battery notification shows time left, power and temperature while closed; newer Android versions hid them behind its progress bar. Open it for more: current, voltage, charge in the battery, cycles, drain with the screen on and off, and what happened since the monitor started or the charger changed. Values your phone hides are left out.
 - App modes tells you when an app doesn't support a game mode. Before, it said the mode was set.

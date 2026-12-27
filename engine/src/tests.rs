@@ -248,6 +248,33 @@ fn a_vendors_governor_stays() {
 }
 
 #[test]
+fn a_picked_governor_ends_with_its_profile() {
+    let mut phone = Phone::empty("picked-governor");
+    let policy = |number: u32| format!("/sys/devices/system/cpu/cpufreq/policy{number}");
+    for (number, available) in [(0, "walt schedutil performance"), (4, "walt schedutil")] {
+        phone.set(&format!("{}/scaling_max_freq", policy(number)), "2000000");
+        phone.set(&format!("{}/scaling_available_governors", policy(number)), available);
+        phone.set(&format!("{}/scaling_governor", policy(number)), "walt");
+    }
+    let conf = phone.root.join("engine/custom/performance.conf");
+    let governors = |phone: &Phone| [0, 4].map(|n| phone.get(&format!("{}/scaling_governor", policy(n))));
+
+    fs::write(&conf, "CPU_GOVERNOR=schedutil\n").unwrap();
+    phone.run("apply performance");
+    assert_eq!(governors(&phone), ["schedutil", "schedutil"]);
+
+    // The second cluster doesn't have this one, so it uses its own.
+    fs::write(&conf, "CPU_GOVERNOR=performance\n").unwrap();
+    phone.run("apply performance");
+    assert_eq!(governors(&phone), ["performance", "walt"]);
+
+    // The app writes a file for every profile that it applies.
+    fs::write(phone.root.join("engine/custom/balanced.conf"), "").unwrap();
+    phone.run("apply balanced");
+    assert_eq!(governors(&phone), ["walt", "walt"]);
+}
+
+#[test]
 fn one_governor_folder_can_serve_all_clusters() {
     let mut phone = Phone::empty("shared-governor");
     for (policy, max) in [(0, "1800000"), (4, "2400000")] {

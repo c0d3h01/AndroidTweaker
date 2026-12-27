@@ -42,7 +42,7 @@ Each profile runs up to 15 groups. Turn any of them off per profile; **Recommend
 
 | Group | What it changes | Trade-off |
 | --- | --- | --- |
-| CPU | Governor (a vendor's own one stays), ramp-up and ramp-down delays, boost, clock bounds | Faster response costs energy |
+| CPU | Governor (your pick; otherwise a vendor's own one stays), ramp-up and ramp-down delays, boost, clock bounds | Faster response costs energy |
 | GPU | Clock bounds on Adreno, Mali, Tensor and Exynos; power level and idle timer on Adreno | Smoother frames versus idle power |
 | Kernel & boost | cpufreq flags, fewer cgroup CPU shares for background apps, entropy, wakelocks, console logging | Effects vary by kernel |
 | Scheduler | Task wake-up, migration and fairness tunables | Legacy vendor controls, often absent |

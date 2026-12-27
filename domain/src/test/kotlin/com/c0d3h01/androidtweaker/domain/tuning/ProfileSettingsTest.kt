@@ -41,11 +41,19 @@ class ProfileSettingsTest {
   }
 
   @Test
+  fun aGovernorIsWrittenOnlyWhenItIsAName() {
+    assertTrue(ProfileSettings(governor = "sugov_ext").conf().contains("CPU_GOVERNOR=sugov_ext\n"))
+    listOf(null, "", "a b", "x\nTWEAK_GROUPS=", "\$(reboot)").forEach {
+      assertFalse("$it", ProfileSettings(governor = it).conf().contains("CPU_GOVERNOR"))
+    }
+  }
+
+  @Test
   fun everyLineIsAPlainAssignment() {
-    val conf = ProfileSettings(cpuCeiling = 75, gpuCeiling = 60, swappiness = 60, readAheadKb = 256).conf(refreshHz = 120)
+    val conf = ProfileSettings(governor = "schedutil", cpuCeiling = 75, gpuCeiling = 60, swappiness = 60, readAheadKb = 256).conf(refreshHz = 120)
     assertTrue(conf.contains("APP_FPS=120\n"))
     assertFalse(ProfileSettings().conf().contains("APP_FPS"))
-    val line = Regex("""#.*|[A-Z0-9_]+=("[a-z ]*"|[0-9]+)""")
+    val line = Regex("""#.*|[A-Z0-9_]+=("[a-z ]*"|[A-Za-z0-9_-]+)""")
     conf.lineSequence().filter { it.isNotEmpty() }.forEach { assertTrue(it, line.matches(it)) }
   }
 

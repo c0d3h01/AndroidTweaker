@@ -18,6 +18,8 @@
     <string name="tune_preset_recommended_note">Recommended leaves thermal throttling alone.</string>
     <string name="tune_limits">Limits</string>
     <string name="tune_reset">Reset</string>
+    <string name="tune_governor">CPU governor</string>
+    <string name="tune_governor_note">Decides how fast the CPU changes speed. Default keeps your phone maker\'s own one, or uses schedutil. performance holds the top speed and heats the phone; powersave holds the lowest and makes it slow. Works with the CPU group on.</string>
     <string name="tune_cpu_ceiling">CPU limit</string>
     <string name="tune_gpu_ceiling">GPU limit</string>
     <string name="tune_swappiness">Swappiness</string>

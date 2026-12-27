@@ -1,6 +1,7 @@
 package com.c0d3h01.androidtweaker.screenshots
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -51,6 +52,18 @@ class ProfilesTest : UiTest() {
     assertTrue(tune.applied.isEmpty())
     compose.onNodeWithText("Apply Gaming").performClick()
     assertEquals(listOf(Profile.GAMING), tune.applied)
+  }
+
+  @Test fun aGovernorOfThisPhoneCanBePicked() {
+    show { TuneContent(Fixtures.tune.copy(governors = listOf("walt", "schedutil")), 0, tune) {} }
+    compose.onNodeWithText("CPU governor").performScrollTo().performClick()
+    compose.onNodeWithText("schedutil").performClick()
+    assertEquals("schedutil", tune.profile.governor)
+  }
+
+  @Test fun withoutAListOfGovernorsThereIsNothingToPick() {
+    profiles()
+    compose.onNodeWithText("CPU governor").assertIsNotEnabled()
   }
 
   @Test fun groupsPageTurnsOneGroupOff() {

@@ -96,6 +96,13 @@ internal fun ProfilesPanel(state: TuneUiState, profile: Profile, onSelect: (Prof
       value = if (settings.enabledCount == all) stringResource(R.string.tune_groups_all, all) else stringResource(R.string.tune_groups_some, settings.enabledCount, all),
     ) { onOpen(Route.Groups(profile.code)) }
     RowDivider()
+    val default = stringResource(R.string.tune_default_short)
+    ChoiceRow(
+      stringResource(R.string.tune_governor), listOf<String?>(null) + state.governors, settings.governor, { it ?: default },
+      { v -> set { it.copy(governor = v) } },
+      sheetNote = stringResource(R.string.tune_governor_note), enabled = enabled && (state.governors.isNotEmpty() || settings.governor != null),
+    )
+    RowDivider()
     LimitRow(R.string.tune_cpu_ceiling, settings.cpuCeiling, ProfileSettings.CEILING_OPTIONS, "%", enabled) { v -> set { it.copy(cpuCeiling = v) } }
     RowDivider()
     LimitRow(R.string.tune_gpu_ceiling, settings.gpuCeiling, ProfileSettings.CEILING_OPTIONS, "%", enabled) { v -> set { it.copy(gpuCeiling = v) } }

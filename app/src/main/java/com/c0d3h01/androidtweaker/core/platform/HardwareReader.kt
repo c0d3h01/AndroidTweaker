@@ -97,6 +97,16 @@ class HardwareReader @Inject constructor(
       )
     }
 
+  /** The CPU governors to choose from, or none when neither the app nor the shell can read them. */
+  suspend fun governors(): List<String> = withContext(Dispatchers.IO) {
+    val cores = "$CPU_ROOT/cpu[0-9]*"
+    val lines = expand(cores).mapNotNull { firstLine(File(it, GOVERNORS_FILE)) }.ifEmpty {
+      val shell = access.current()?.runner ?: return@withContext emptyList()
+      runCatching { KernelFiles.parse(shell.run(KernelFiles.script(listOf("$cores/$GOVERNORS_FILE")))).values }.getOrDefault(emptyList())
+    }
+    governorsFrom(lines)
+  }
+
   private fun kernelValues(shell: CommandRunner?): Map<String, String> {
     val values = linkedMapOf<String, String>()
     val ask = mutableListOf<Group>()
