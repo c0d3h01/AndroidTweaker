@@ -1,5 +1,8 @@
 package com.c0d3h01.androidtweaker.ui.components
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
@@ -19,7 +22,8 @@ import com.c0d3h01.androidtweaker.ui.theme.Motion
 
 /**
  * Text that rolls each changed character like an odometer: up when the value
- * grows, down when it shrinks. Unchanged characters stay still.
+ * grows, down when it shrinks. Unchanged characters stay still. Screen readers get
+ * the whole text, not its characters.
  */
 @Composable
 fun RollingText(
@@ -28,7 +32,7 @@ fun RollingText(
   modifier: Modifier = Modifier,
   color: Color = LocalContentColor.current,
 ) {
-  Row(modifier) {
+  Row(modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }) {
     text.forEachIndexed { index, char ->
       AnimatedContent(
         targetState = char,

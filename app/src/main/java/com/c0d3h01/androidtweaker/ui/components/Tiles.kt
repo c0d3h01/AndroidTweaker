@@ -1,5 +1,14 @@
 package com.c0d3h01.androidtweaker.ui.components
 
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -70,6 +79,39 @@ fun TileGrid(tiles: List<@Composable (Modifier) -> Unit>, modifier: Modifier = M
       Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         row.forEach { tile -> tile(Modifier.weight(1f).fillMaxHeight()) }
         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+      }
+    }
+  }
+}
+
+/** One number with its name. */
+data class Stat(val label: String, val value: String, val tint: Color? = null)
+
+private val CELL_PADDING = 16.dp
+
+/** Numbers side by side on one surface, in fewer columns when a value would not fit on its line. */
+@Composable
+fun StatGroup(stats: List<Stat>, columns: Int = 3, onClick: (() -> Unit)? = null) {
+  val measurer = rememberTextMeasurer()
+  val style = Readout.medium
+  val widest = with(LocalDensity.current) { stats.maxOf { measurer.measure(it.value, style, softWrap = false).size.width }.toDp() }
+  val line = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+  RowGroup(if (onClick == null) Modifier else Modifier.clip(MaterialTheme.shapes.large).clickable(role = Role.Button, onClick = onClick)) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+      val fitting = (columns downTo 2).firstOrNull { maxWidth / it - CELL_PADDING * 2 >= widest + 4.dp } ?: 1
+      Column {
+        stats.chunked(fitting).forEachIndexed { index, row ->
+          if (index > 0) RowDivider()
+          Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            row.forEachIndexed { cell, stat ->
+              if (cell > 0) VerticalDivider(color = line)
+              Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}.padding(horizontal = CELL_PADDING, vertical = 12.dp)) {
+                Text(stat.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                RollingText(stat.value, style, color = stat.tint ?: MaterialTheme.colorScheme.onSurface)
+              }
+            }
+          }
+        }
       }
     }
   }
