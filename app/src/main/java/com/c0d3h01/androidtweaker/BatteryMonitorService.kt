@@ -32,8 +32,7 @@ import com.c0d3h01.androidtweaker.core.shell.ShellAccess
 import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
 import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
 import com.c0d3h01.androidtweaker.domain.battery.analysis.OVERNIGHT_WINDOW_MS
-import com.c0d3h01.androidtweaker.domain.battery.analysis.estimateRemaining
-import com.c0d3h01.androidtweaker.domain.battery.analysis.estimateToFull
+import com.c0d3h01.androidtweaker.domain.battery.analysis.DrainRates
 import com.c0d3h01.androidtweaker.domain.battery.analysis.overnightDrain
 import com.c0d3h01.androidtweaker.domain.battery.analysis.summarySince
 import com.c0d3h01.androidtweaker.domain.battery.monitor.BatteryAlert
@@ -277,8 +276,8 @@ class BatteryMonitorService : Service() {
       last.first.plugged == reading.plugged && last.first.screenOn == reading.screenOn &&
       last.second == settings.iconStyle && elapsed - lastPublishedAt < (next ?: 60_000L)
     ) return
-    val remaining = if (reading.isPlugged) null else estimateRemaining(history.drainNow(now), reading)
-    val notification = notifier.monitor(reading, settings.icon, remaining, estimateToFull(reading))
+    val drain = if (reading.isPlugged) DrainRates() else history.drainNow(now)
+    val notification = notifier.monitor(reading, settings.icon, drain, sessions.current(reading))
     withContext(Dispatchers.Main.immediate) {
       if (launcher.status.value == MonitorStatus.RUNNING) {
         getSystemService(NotificationManager::class.java)?.notify(NotificationChannels.ID_MONITOR, notification)

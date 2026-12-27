@@ -53,4 +53,15 @@ class SessionTrackerTest {
     val session = tracker.onReading(reading(660_000, 40, BatteryStatus.DISCHARGING, Plugged.NONE), 660_000, 0).single()
     assertEquals(33, session.addedMah)
   }
+
+  @Test fun theOpenSessionCanBeShownBeforeItEnds() {
+    val tracker = SessionTracker()
+    val start = BatteryReading(0, 90, BatteryStatus.DISCHARGING, Plugged.NONE, -500, 4000, 30f, null, 5000, null, null, null, screenOn = true)
+    tracker.onReading(start, 0, 0, 0)
+    val now = start.copy(at = 600_000, level = 87)
+    assertEquals(emptyList<BatterySession>(), tracker.onReading(now, 600_000, 0, 600_000))
+    val open = tracker.current(now)!!
+    assertEquals(listOf(90, 87), listOf(open.startLevel, open.endLevel))
+    assertEquals(600_000L, open.screenOnMs)
+  }
 }

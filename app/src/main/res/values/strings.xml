@@ -177,6 +177,15 @@
     <string name="report_weekly_body">%1$d%% drained · %2$d charges</string>
     <string name="report_weekly_big">Added %1$s · screen on %2$s · deep sleep %3$s</string>
     <string name="monitor_pause">Pause</string>
+    <string name="monitor_charge_now">%1$s in the battery</string>
+    <string name="monitor_cycles">%1$d cycles</string>
+    <string name="monitor_drain_on">Drain %1$s%%/h screen on</string>
+    <string name="monitor_drain_off">%1$s%%/h screen off</string>
+    <string name="monitor_session">Last %1$s: %2$s</string>
+    <string name="monitor_added">%1$s added</string>
+    <string name="monitor_peak">peak %1$s</string>
+    <string name="monitor_screen_on">screen on %1$s</string>
+    <string name="monitor_deep_sleep">deep sleep %1$s</string>
     <string name="monitor_starting">Starting battery monitor…</string>
     <string name="monitor_chip_starting">Starting…</string>
     <string name="charge_restore_failed">Charging controls could not be restored</string>

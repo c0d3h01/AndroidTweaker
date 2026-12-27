@@ -59,6 +59,10 @@ class SessionTracker {
     }
     return completed
   }
+
+  /** The session that is still going on, as it would be saved if it ended with [reading]. */
+  fun current(reading: BatteryReading): BatterySession? =
+    reading.level?.let { (charge ?: discharge)?.finish(it, charging = charge != null, reading.at) }
 }
 
 /** Accumulates a charge or discharge session across monitor ticks. */

@@ -4,6 +4,7 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 
 ## [3.6.0] — 2026-12-26
 
+- The live battery notification shows time left, power and temperature while closed; newer Android versions hid them behind its progress bar. Open it for more: current, voltage, charge in the battery, cycles, drain with the screen on and off, and what happened since the monitor started or the charger changed. Values your phone hides are left out.
 - Usage access works on phones that grey out its switch as a restricted setting. With root or Shizuku connected, Grant turns it on directly. Without them, Battery → Usage explains how to unlock it and opens the right page.
 - Every screen is more compact and uses the same rows. Values open in a list from the bottom instead of rows of chips.
 - Features are grouped into eight pages, and the list shows what is on in each.

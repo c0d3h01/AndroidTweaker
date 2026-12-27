@@ -19,7 +19,10 @@ import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
 import com.c0d3h01.androidtweaker.domain.battery.BatterySession
 import com.c0d3h01.androidtweaker.domain.battery.BatterySummary
 import com.c0d3h01.androidtweaker.domain.battery.StatusIconStyle
+import com.c0d3h01.androidtweaker.domain.battery.analysis.DrainRates
 import com.c0d3h01.androidtweaker.domain.battery.analysis.OvernightDrain
+import com.c0d3h01.androidtweaker.domain.battery.analysis.estimateRemaining
+import com.c0d3h01.androidtweaker.domain.battery.analysis.estimateToFull
 import com.c0d3h01.androidtweaker.domain.battery.analysis.qualityTier
 import com.c0d3h01.androidtweaker.domain.battery.formatCurrent
 import com.c0d3h01.androidtweaker.domain.battery.formatDuration
@@ -34,6 +37,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.abs
 
 /** Renders monitor, alarm and report notifications; policies decide when. */
 @Singleton
@@ -140,24 +144,62 @@ class BatteryNotifier @Inject constructor(@param:ApplicationContext private val 
   fun starting(): Notification =
     monitorBuilder().setSmallIcon(R.drawable.ic_stat_battery).setContentTitle(s(R.string.monitor_starting)).build()
 
-  fun monitor(reading: BatteryReading, icon: StatusIconStyle, remainingMs: Long?, toFullMs: Long?): Notification {
+  /** Closed it shows one line; opened, everything that this phone reports. */
+  fun monitor(reading: BatteryReading, icon: StatusIconStyle, drain: DrainRates, session: BatterySession?): Notification {
     val level = reading.level
     val status = s(reading.statusLabel)
-    val line1 = listOfNotNull(reading.powerW?.let(::formatPower), formatVoltage(reading.voltageMv), formatTemp(reading.tempC))
-      .joinToString(" · ").ifBlank { s(R.string.status_reading) }
-    val line2 = when {
-      reading.isCharging -> toFullMs?.let { s(R.string.time_to_full, formatDuration(it)) } ?: s(R.string.measuring_charge)
+    val power = reading.powerW?.let(::formatPower)
+    val temp = reading.tempC?.let(::formatTemp)
+    val time = when {
+      reading.isFull -> s(R.string.status_full)
+      reading.isCharging -> estimateToFull(reading)?.let { s(R.string.time_to_full, formatDuration(it)) } ?: s(R.string.measuring_charge)
       reading.isPlugged -> s(R.string.plugged_not_charging)
-      else -> remainingMs?.let { s(R.string.time_left, formatDuration(it)) } ?: s(R.string.measuring_drain)
+      else -> estimateRemaining(drain, reading)?.let { s(R.string.time_left, formatDuration(it)) } ?: s(R.string.measuring_drain)
     }
+    val details = listOf(
+      time,
+      line(
+        power, reading.currentMa?.let(::formatCurrent), reading.voltageMv?.let(::formatVoltage), temp,
+        if (reading.isPlugged) s(reading.plugged.label) else null,
+      ),
+      line(
+        reading.chargeCounterUah?.let { s(R.string.monitor_charge_now, formatMah((it / 1000).toInt())) },
+        reading.cycles?.takeIf { it > 0 }?.let { s(R.string.monitor_cycles, it) },
+      ),
+      if (reading.isPlugged) "" else line(
+        drain.screenOn?.let { s(R.string.monitor_drain_on, rate(it)) },
+        drain.screenOff?.let { s(R.string.monitor_drain_off, rate(it)) },
+      ),
+      session?.let(::sessionLine).orEmpty(),
+    )
     return monitorBuilder()
       .setContentTitle(level?.let { "$it% · $status" } ?: status)
-      .setContentText("$line1 · $line2")
-      .setStyle(Notification.BigTextStyle().bigText("$line1\n$line2\n${formatCurrent(reading.currentMa)} · ${s(reading.plugged.label)}"))
-      .setProgress(100, level ?: 0, level == null)
+      .setContentText(line(time, power, temp))
+      .setStyle(Notification.BigTextStyle().bigText(details.filter(String::isNotEmpty).joinToString("\n")))
       .apply { if (icon == StatusIconStyle.OFF) setSmallIcon(R.drawable.ic_stat_battery) else setSmallIcon(statusIcon(icon, level, reading.tempC)) }
       .build()
   }
+
+  private fun sessionLine(session: BatterySession): String {
+    val change = "${if (session.levelDelta < 0) "−" else if (session.levelDelta > 0) "+" else ""}${abs(session.levelDelta)}%"
+    val parts = if (session.charging) {
+      listOf(
+        session.addedMah.takeIf { it > 0 }?.let { s(R.string.monitor_added, formatMah(it)) },
+        s(R.string.monitor_peak, listOfNotNull(session.peakPowerW.takeIf { it > 0f }?.let(::formatPower), session.peakTempC?.let(::formatTemp)).joinToString(", "))
+          .takeIf { session.peakPowerW > 0f || session.peakTempC != null },
+      )
+    } else {
+      listOf(
+        s(R.string.monitor_screen_on, formatDuration(session.screenOnMs)),
+        s(R.string.monitor_deep_sleep, formatDuration(session.deepSleepMs)),
+      )
+    }
+    return s(R.string.monitor_session, formatDuration(session.durationMs), line(change, *parts.toTypedArray()))
+  }
+
+  private fun line(vararg parts: String?) = parts.filterNotNull().joinToString(" · ")
+
+  private fun rate(perHour: Float) = String.format(Locale.US, "%.1f", perHour)
 
   /** White-on-transparent status bar glyph with the live percentage. */
   private fun statusIcon(style: StatusIconStyle, level: Int?, tempC: Float?): Icon {
