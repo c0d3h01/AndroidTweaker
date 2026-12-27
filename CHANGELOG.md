@@ -4,6 +4,11 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 
 ## [3.6.0] — 2026-12-26
 
+- Every screen is more compact and uses the same rows. Values open in a list from the bottom instead of rows of chips.
+- Features are grouped into eight pages, and the list shows what is on in each.
+- Heat settings are together on one page: throttling, the GPU lock, live temperatures, the heat guard and the temperature fuse.
+- The Auto tab is now called Smart switching and reads as a list of rules in the order they are checked.
+- Reapply switches moved from Home to Tweaks → Features → Maintenance, and Device details to Settings. Wallpaper colors are the first entry under Settings → Palette.
 - Applying a profile takes a fraction of a second instead of several. The engine that changes the settings is now a small program written in Rust instead of shell scripts.
 - Battery limits the GPU to about 70% of its speed, as described. Before, it held the GPU at its lowest speed, and Performance never raised the GPU's lowest speed.
 - Disk and network settings that were applied are no longer reported as failed. These wrong reports could also pause automatic tuning after a restart.
@@ -50,7 +55,7 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 - Double-tap to wake is a switch under Features → Display. Before, every profile turned it on.
 - New Gaming profile: holds the CPU, GPU, memory bus and storage at full speed and stops the vendor's heat limits, even when the phone gets hot. Applying another profile releases it.
 - Trim storage under Features → Maintenance tells the storage which space is free, which can keep it fast.
-- A switch under Features → Thermal can lock MediaTek GPUs at full speed while Gaming runs. It is off by default, because some phones then ignore heat and battery limits.
+- A switch under Features → Heat can lock MediaTek GPUs at full speed while Gaming runs. It is off by default, because some phones then ignore heat and battery limits.
 - Performance no longer moves all work to the big cores, keeps more files in memory and starts the app on screen on idle cores first.
 
 ## [3.5.2] — 2026-12-26
