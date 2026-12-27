@@ -105,6 +105,19 @@ class FeaturesTest : UiTest() {
     assertEquals(listOf<Route>(Route.Feature(MAINTENANCE.name)), opened)
   }
 
+  @Test fun lowMemoryWorksThroughShizuku() {
+    page(MAINTENANCE, Fixtures.tune.copy(mode = AccessMode.SHIZUKU))
+    compose.onNodeWithText("When memory runs low").performClick()
+    compose.onNodeWithText("Keep more apps open").performClick()
+    assertEquals("keep", tune.features.lowMemory)
+  }
+
+  /** Android 12L brought the controls for it. */
+  @Test @Config(sdk = [31]) fun lowMemoryIsHiddenBeforeAndroid12L() {
+    page(MAINTENANCE)
+    compose.onNodeWithText("When memory runs low").assertDoesNotExist()
+  }
+
   @Test @Config(sdk = [30]) fun miscTweaksStayBeforeAndroid12() {
     page(MAINTENANCE)
     compose.onNodeWithText("Run misc tweaks").assertExists()

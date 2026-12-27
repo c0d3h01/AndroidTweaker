@@ -29,6 +29,7 @@ sealed class EngineCommand(val args: String) {
   data object ScanOff : EngineCommand("scan off")
   data object WifiAwakeOff : EngineCommand("wifi-awake off")
   data object DoubleTapOff : EngineCommand("double-tap off")
+  data object LowMemoryDefault : EngineCommand("low-memory default")
   data object PhantomReset : EngineCommand("phantom-reset")
   data class SetResolution(val resolution: Resolution) : EngineCommand("resolution ${resolution.key}")
   data class PeakFps(val hz: Int) : EngineCommand("fps $hz")

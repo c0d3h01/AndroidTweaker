@@ -20,6 +20,7 @@ object FeatureTransitions {
       if (b.scanAlways && !a.scanAlways) add(EngineCommand.ScanOff)
       if (b.wifiSleep && !a.wifiSleep) add(EngineCommand.WifiAwakeOff)
       if (b.doubleTapWake && !a.doubleTapWake) add(EngineCommand.DoubleTapOff)
+      if (b.lowMemory.isNotEmpty() && a.lowMemory.isEmpty()) add(EngineCommand.LowMemoryDefault)
       if (b.phantomLimit != 0 && a.phantomLimit == 0) add(EngineCommand.PhantomReset)
       if (b.forceDoze && !a.forceDoze) add(EngineCommand.DozeUnforce)
       (b.dozeWhitelist - a.dozeWhitelist).sorted().takeIf { it.isNotEmpty() }?.let { add(EngineCommand.DozeUnlist(it)) }
@@ -43,6 +44,7 @@ object FeatureTransitions {
         EngineCommand.ScanOff -> left.copy(scanAlways = before.scanAlways)
         EngineCommand.WifiAwakeOff -> left.copy(wifiSleep = before.wifiSleep)
         EngineCommand.DoubleTapOff -> left.copy(doubleTapWake = before.doubleTapWake)
+        EngineCommand.LowMemoryDefault -> left.copy(lowMemory = before.lowMemory)
         EngineCommand.PhantomReset -> left.copy(phantomLimit = before.phantomLimit)
         EngineCommand.DozeUnforce -> left.copy(forceDoze = before.forceDoze)
         is EngineCommand.DozeUnlist -> left.copy(dozeWhitelist = left.dozeWhitelist + command.packages)

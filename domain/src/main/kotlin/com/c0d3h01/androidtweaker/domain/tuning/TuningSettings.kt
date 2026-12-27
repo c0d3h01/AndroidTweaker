@@ -35,6 +35,18 @@ enum class Resolution(val key: String) {
   }
 }
 
+/** When Android ends background apps to free memory. */
+enum class LowMemory(val key: String) {
+  DEFAULT(""),
+  KEEP("keep"),
+  FREE("free"),
+  ;
+
+  companion object {
+    fun fromKey(key: String?): LowMemory = entries.firstOrNull { it.key == key } ?: DEFAULT
+  }
+}
+
 /**
  * Global feature switches that are not tied to a profile. Mirrored into
  * `custom/features.conf`; zero/empty means "leave the device alone".
@@ -60,6 +72,7 @@ data class TuningSettings(
   val doubleTapWake: Boolean = false,
   /** Works while the Gaming profile runs, on MediaTek GPUs. */
   val gpuLock: Boolean = false,
+  val lowMemory: String = LowMemory.DEFAULT.key,
 ) {
   val resolutionPreset: Resolution get() = Resolution.fromKey(resolution)
 
@@ -78,6 +91,7 @@ data class TuningSettings(
       dozeWhitelist = dozeWhitelist.mapNotNull(::cleanPackage).toSet(),
       bloat = bloat.mapNotNull(::cleanPackage).toSet(),
       resolution = resolutionPreset.key,
+      lowMemory = LowMemory.fromKey(lowMemory).key,
     )
   }
 
@@ -98,6 +112,7 @@ data class TuningSettings(
       appendLine("FEATURE_DOZE_WHITELIST=\"${list(c.dozeWhitelist)}\"")
       appendLine("FEATURE_DISABLE_LOGS=${flag(c.disableLogs)}")
       appendLine("FEATURE_PHANTOM_LIMIT=${optional(c.phantomLimit)}")
+      appendLine("FEATURE_LOW_MEMORY=${c.lowMemory}")
       appendLine("FEATURE_WIFI_SLEEP=${flag(c.wifiSleep)}")
       appendLine("FEATURE_SCAN_ALWAYS=${flag(c.scanAlways)}")
       appendLine("FEATURE_DOUBLE_TAP=${flag(c.doubleTapWake)}")

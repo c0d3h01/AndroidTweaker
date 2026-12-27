@@ -95,6 +95,11 @@
     <string name="feat_maintenance">Maintenance</string>
     <string name="feat_logging">Reduce debug logging</string>
     <string name="feat_logging_desc">Smaller log buffers, less kernel and ART tracing</string>
+    <string name="feat_low_memory">When memory runs low</string>
+    <string name="feat_low_memory_desc">When Android closes background apps</string>
+    <string name="feat_low_memory_note">Keeping more apps means fewer reloads, but the phone may stutter when memory is full. Freeing memory sooner leaves more for a game. Not every phone supports this; Settings → Logs tells you.</string>
+    <string name="low_memory_keep">Keep more apps open</string>
+    <string name="low_memory_free">Free memory sooner</string>
     <string name="feat_phantom">Phantom process limit</string>
     <string name="feat_phantom_desc">How many child processes apps may fork in the background</string>
     <string name="feat_bloat_pick">Choose apps to remove</string>

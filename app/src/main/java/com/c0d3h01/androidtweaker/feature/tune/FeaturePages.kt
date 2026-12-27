@@ -1,5 +1,6 @@
 package com.c0d3h01.androidtweaker.feature.tune
 
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,6 +41,7 @@ import com.c0d3h01.androidtweaker.domain.device.hottest
 import com.c0d3h01.androidtweaker.domain.engine.ArtMode
 import com.c0d3h01.androidtweaker.domain.engine.CleanTarget
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
+import com.c0d3h01.androidtweaker.domain.tuning.LowMemory
 import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.ChargingSettings
 import com.c0d3h01.androidtweaker.domain.tuning.Resolution
@@ -374,6 +376,16 @@ private fun Maintenance(state: TuneUiState, model: TuneActions) {
       stringResource(R.string.feat_logging), f.disableLogs, { v -> model.updateFeatures { it.copy(disableLogs = v) } },
       description = listOfNotNull(stringResource(R.string.feat_logging_desc), rootNote).joinToString(". "), enabled = state.canUse(TuningFeature.LOGGING),
     )
+    // Android 12L brought the controls for it.
+    if (Build.VERSION.SDK_INT >= 32) {
+      RowDivider()
+      ChoiceRow(
+        stringResource(R.string.feat_low_memory), LowMemory.entries, LowMemory.fromKey(f.lowMemory), { resources.getString(it.label) },
+        { v -> model.updateFeatures { it.copy(lowMemory = v.key) } },
+        description = stringResource(R.string.feat_low_memory_desc), sheetNote = stringResource(R.string.feat_low_memory_note),
+        enabled = state.canUse(TuningFeature.MAINTENANCE),
+      )
+    }
     RowDivider()
     ChoiceRow(
       stringResource(R.string.feat_phantom), TuningSettings.PHANTOM_OPTIONS, f.phantomLimit,

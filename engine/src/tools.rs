@@ -68,26 +68,27 @@ impl Engine {
     }
 
     /// An Android setting, `null` when it isn't set, or nothing when it can't be read.
+    /// Tables of `settings` and namespaces of `device_config` work the same way.
     pub fn setting(&mut self, table: &str, key: &str) -> Option<String> {
         if self.trace.is_some() {
             return Some(self.settings.get(key).cloned().unwrap_or_else(|| "null".into()));
         }
         // Reading is harmless, so a dry run does it too.
         let result =
-            Command::new("cmd").args(["settings", "get", table, key]).stdin(Stdio::null()).output().ok()?;
+            Command::new("cmd").args([owner(table), "get", table, key]).stdin(Stdio::null()).output().ok()?;
         let text = String::from_utf8_lossy(&result.stdout).trim().to_string();
         (result.status.success() && !text.is_empty() && !text.contains(['|', '\n'])).then_some(text)
     }
 
     pub fn put_setting(&mut self, table: &str, key: &str, value: &str) {
-        self.start("cmd", &["settings", "put", table, key, value]);
+        self.start("cmd", &[owner(table), "put", table, key, value]);
         if self.trace.is_some() {
             self.settings.insert(key.into(), value.into());
         }
     }
 
     pub fn delete_setting(&mut self, table: &str, key: &str) {
-        self.start("cmd", &["settings", "delete", table, key]);
+        self.start("cmd", &[owner(table), "delete", table, key]);
         if self.trace.is_some() {
             self.settings.remove(key);
         }
@@ -133,6 +134,14 @@ impl Engine {
             return true;
         }
         false
+    }
+}
+
+/// The service that holds a table.
+fn owner(table: &str) -> &'static str {
+    match table {
+        "global" | "secure" | "system" => "settings",
+        _ => "device_config",
     }
 }
 

@@ -16,6 +16,7 @@ import com.c0d3h01.androidtweaker.domain.logs.LogSource
 import com.c0d3h01.androidtweaker.domain.settings.BarEffect
 import com.c0d3h01.androidtweaker.domain.settings.ThemeMode
 import com.c0d3h01.androidtweaker.domain.settings.ThemePalette
+import com.c0d3h01.androidtweaker.domain.tuning.LowMemory
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileGroup
 import com.c0d3h01.androidtweaker.domain.tuning.AutoReason
@@ -160,6 +161,13 @@ import com.c0d3h01.androidtweaker.domain.tuning.Resolution
     Resolution.DEFAULT -> R.string.resolution_native
     Resolution.LOW -> R.string.resolution_low
     Resolution.WIDE -> R.string.resolution_wide
+  }
+
+@get:StringRes val LowMemory.label: Int
+  get() = when (this) {
+    LowMemory.DEFAULT -> R.string.sum_default
+    LowMemory.KEEP -> R.string.low_memory_keep
+    LowMemory.FREE -> R.string.low_memory_free
   }
 
 @get:StringRes val CleanTarget.label: Int

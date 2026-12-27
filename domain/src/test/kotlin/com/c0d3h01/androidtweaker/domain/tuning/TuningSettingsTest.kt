@@ -45,6 +45,12 @@ class TuningSettingsTest {
   }
 
   @Test
+  fun lowMemoryIsWrittenOnlyWhenChosen() {
+    assertTrue(TuningSettings(lowMemory = "bogus").conf().contains("FEATURE_LOW_MEMORY=\n"))
+    assertTrue(TuningSettings(lowMemory = LowMemory.FREE.key).conf().contains("FEATURE_LOW_MEMORY=free\n"))
+  }
+
+  @Test
   fun aPackageCannotBeHeavyAndLight() {
     val clean =
       TuningSettings(

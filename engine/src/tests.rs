@@ -910,6 +910,61 @@ fn features_become_settings() {
     assert_eq!(calls_of("feature", &features), expected);
 }
 
+const LMKD_RC: &str = "on property:persist.device_config.lmkd_native.thrashing_limit=*
+on property:persist.device_config.lmkd_native.swap_free_low_percentage=*";
+
+#[test]
+fn low_memory_choices_start_from_the_phones_own_values() {
+    let mut phone = Phone::empty("lmkd");
+    phone.set("/system/etc/init/lmkd.rc", LMKD_RC);
+    phone.e.properties.insert("ro.lmk.thrashing_limit".into(), "60".into());
+    phone.e.settings.insert("swap_free_low_percentage".into(), "20".into());
+    let before = phone.e.settings.clone();
+    // Applied again and switched over, it must not build on its own numbers.
+    for (choice, thrashing, swap) in [("keep", "120", "10"), ("keep", "120", "10"), ("free", "30", "40")] {
+        phone.feature("FEATURE_LOW_MEMORY", choice);
+        phone.run("feature");
+        assert_eq!(phone.e.settings["thrashing_limit"], thrashing, "{choice}");
+        assert_eq!(phone.e.settings["swap_free_low_percentage"], swap, "{choice}");
+    }
+    assert!(phone.calls().contains(&"cmd device_config put lmkd_native thrashing_limit 30".to_string()));
+    assert_eq!(phone.run("low-memory default"), 0);
+    assert_eq!(phone.e.settings, before);
+    assert!(phone.calls().contains(&"cmd device_config delete lmkd_native thrashing_limit".to_string()));
+
+    // Nothing is held any more, so there is nothing to undo.
+    assert_eq!(phone.run("low-memory default"), 0);
+    assert_eq!(phone.calls(), [""; 0]);
+}
+
+#[test]
+fn a_low_memory_value_that_android_changed_since_stays() {
+    let mut phone = Phone::empty("lmkd-changed");
+    phone.set("/system/etc/init/lmkd.rc", LMKD_RC);
+    phone.feature("FEATURE_LOW_MEMORY", "free");
+    phone.run("feature");
+    phone.e.settings.insert("thrashing_limit".into(), "77".into());
+    phone.run("low-memory default");
+    let left: Vec<_> = phone.e.settings.iter().map(|(key, value)| format!("{key}={value}")).collect();
+    assert_eq!(left, ["thrashing_limit=77"]);
+}
+
+#[test]
+fn phones_without_these_low_memory_controls_are_left_alone() {
+    let old = Phone::empty("lmkd-old");
+    let levels = |property: &str| {
+        let mut phone = Phone::empty("lmkd-levels");
+        phone.set("/system/etc/init/lmkd.rc", LMKD_RC);
+        phone.e.properties.insert("ro.lmk.use_minfree_levels".into(), property.into());
+        phone
+    };
+    for mut phone in [old, levels("true"), levels("1")] {
+        phone.feature("FEATURE_LOW_MEMORY", "keep");
+        assert_eq!(phone.run("feature"), 0);
+        assert_eq!(phone.calls(), [""; 0]);
+    }
+}
+
 #[test]
 fn throttling_goes_off_and_comes_back() {
     let mut phone = Phone::empty("throttle");

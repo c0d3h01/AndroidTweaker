@@ -35,6 +35,7 @@ const USAGE: &str = "usage: tweaker <command>
   wifi-awake <on|off>         Wi-Fi awake while charging
   double-tap <on|off>         double tap to wake the screen
   gpu-lock off                let a MediaTek GPU choose its speed again
+  low-memory default          let Android decide again when to end apps
   phantom-reset               restore the stock phantom process limit
   bloat                       remove the selected bloatware for user 0
   bg-kill | power-save on|off | datasaver on|off
@@ -99,6 +100,7 @@ fn run(e: &mut Engine, args: &[&str]) -> i32 {
             profile::release_gpu(e);
             true
         }
+        ["low-memory", "default"] => actions::low_memory_default(e),
         ["phantom-reset"] => actions::phantom_reset(e),
         ["bloat"] => actions::remove_bloat(e),
         ["bg-kill"] => e.cmd(&["activity", "kill-all"]),

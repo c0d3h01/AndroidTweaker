@@ -1,5 +1,6 @@
 package com.c0d3h01.androidtweaker.domain.engine
 
+import com.c0d3h01.androidtweaker.domain.tuning.LowMemory
 import com.c0d3h01.androidtweaker.domain.tuning.Resolution
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
 import org.junit.Assert.assertEquals
@@ -44,8 +45,8 @@ class FeatureTransitionsTest {
   }
 
   @Test fun everySwitchThatStaysOnThePhoneIsUndone() {
-    val before = TuningSettings(throttleOff = true, gpuLock = true, disableLogs = true, scanAlways = true, wifiSleep = true, doubleTapWake = true)
-    val undo = listOf(EngineCommand.ThrottleRestore, EngineCommand.GpuUnlock, EngineCommand.LogsRestore, EngineCommand.ScanOff, EngineCommand.WifiAwakeOff, EngineCommand.DoubleTapOff)
+    val before = TuningSettings(throttleOff = true, gpuLock = true, disableLogs = true, scanAlways = true, wifiSleep = true, doubleTapWake = true, lowMemory = LowMemory.KEEP.key)
+    val undo = listOf(EngineCommand.ThrottleRestore, EngineCommand.GpuUnlock, EngineCommand.LogsRestore, EngineCommand.ScanOff, EngineCommand.WifiAwakeOff, EngineCommand.DoubleTapOff, EngineCommand.LowMemoryDefault)
     assertEquals(undo, FeatureTransitions.followUps(before, TuningSettings()))
     assertEquals(before, FeatureTransitions.outstanding(before, TuningSettings(), undo))
     assertTrue(FeatureTransitions.followUps(TuningSettings(), before).isEmpty())
@@ -53,7 +54,7 @@ class FeatureTransitionsTest {
 
   @Test fun undoCommandsNeverNeedRoot() {
     listOf(
-      EngineCommand.DozeNow, EngineCommand.PhantomReset, EngineCommand.DozeUnlist(listOf("a.b")),
+      EngineCommand.DozeNow, EngineCommand.LowMemoryDefault, EngineCommand.PhantomReset, EngineCommand.DozeUnlist(listOf("a.b")),
       EngineCommand.AppsStandard(listOf("a.b")), EngineCommand.SetResolution(Resolution.LOW), EngineCommand.PeakFps(60),
     ).forEach { assertTrue(it.args, !it.requiresRoot) }
   }
