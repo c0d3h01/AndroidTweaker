@@ -93,13 +93,6 @@ pub fn doze_unlist(e: &mut Engine, packages: &[&str]) -> bool {
     true
 }
 
-pub fn doze_restore(e: &mut Engine) -> bool {
-    e.delete_setting("global", "device_idle_constants");
-    e.start("dumpsys", &["deviceidle", "unforce"]);
-    e.log("doze: restored stock timings");
-    true
-}
-
 // Power
 
 pub fn set_saver(e: &mut Engine, on: bool) {
@@ -323,14 +316,6 @@ pub fn apps_standard(e: &mut Engine, packages: &[&str]) -> bool {
     if e.feature("FEATURE_HEAVY").is_empty() {
         e.delete_setting("system", "rt_pkg_black_list");
     }
-    true
-}
-
-pub fn apps_reset(e: &mut Engine) -> bool {
-    let packages = format!("{} {}", e.feature("FEATURE_HEAVY"), e.feature("FEATURE_LIGHT"));
-    game_mode(e, "standard", packages.split_whitespace());
-    e.delete_setting("system", "rt_pkg_black_list");
-    e.log("apps: per-app profiles reset");
     true
 }
 

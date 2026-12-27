@@ -103,7 +103,7 @@ class StateRecoveryTest {
     val smart = SmartSwitching(AutoProfileStore(auto), ProfileSelectionStore(selection), engine, access, UsageReader(context), ledger)
     val controller = TuningController(
       context, scope, engine, access, TuningStore(tuning), ProfileOverridesStore(Saved(ProfileOverrides())), AutoProfileStore(auto),
-      ProfileSelectionStore(selection), ActivityNotifier(context, AppSettingsStore(Saved(AppSettings()))),
+      ActivityNotifier(context, AppSettingsStore(Saved(AppSettings()))),
       MonitorLauncher(context, BatterySettingsStore(Saved(BatterySettings())), scope), ledger,
     )
     val screenOff = ScreenOffAutomation(context, engine, access, ledger)
