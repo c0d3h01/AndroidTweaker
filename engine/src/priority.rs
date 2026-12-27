@@ -7,12 +7,11 @@ use std::fs;
 
 use crate::engine::Engine;
 
-const RULES: [(&str, i32); 19] = [
+const RULES: [(&str, i32); 18] = [
     ("system_server", -5),
     ("com.miui.home", -5),
     ("launcher", -5),
     ("lawnchair", -5),
-    ("home", -5),
     ("watchapp", -5),
     ("trebuchet", -5),
     ("dialer", -1),
