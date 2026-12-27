@@ -38,21 +38,21 @@
     <string name="auto_enable_desc">Picks a profile from what your phone is doing, then returns to yours. Runs in the battery monitor.</string>
     <string name="auto_needs_profile">Apply a profile with root first. Smart switching returns to it when no rule matches.</string>
     <string name="auto_status_title">Now</string>
-    <string name="auto_status_value">%1$s · %2$s</string>
+    <string name="auto_status_value">Now %1$s, %2$s</string>
     <string name="auto_status_paused">Waiting for the battery monitor</string>
-    <string name="auto_reason_thermal">phone is hot</string>
-    <string name="auto_reason_low_battery">battery low</string>
-    <string name="auto_reason_app">app rule</string>
-    <string name="auto_reason_night">night hours</string>
-    <string name="auto_reason_charging">charging</string>
-    <string name="auto_reason_base">your profile</string>
-    <string name="auto_rules">Rules, highest priority first</string>
+    <string name="auto_reason_thermal">because the phone is hot</string>
+    <string name="auto_reason_low_battery">because the battery is low</string>
+    <string name="auto_reason_app">because of an app rule</string>
+    <string name="auto_reason_night">because of night hours</string>
+    <string name="auto_reason_charging">because it is charging</string>
+    <string name="auto_reason_base">your own</string>
+    <string name="auto_rules">Rules, first match wins</string>
     <string name="auto_thermal">Heat guard</string>
     <string name="auto_thermal_desc">Battery profile at this battery temperature, until it cools 3 °C</string>
     <string name="auto_low">Low battery</string>
     <string name="auto_low_desc">Battery profile at this level while unplugged, until it is 5 points higher</string>
     <string name="auto_apps">App rules</string>
-    <string name="auto_apps_desc">Profile, refresh rate and CPU limit for the app on screen</string>
+    <string name="auto_apps_desc">Profile, refresh rate, CPU limit</string>
     <string name="app_rules_body">Choose what an app gets while it is on screen. Your own settings return when you leave it.</string>
     <string name="app_rule_open">Show choices</string>
     <string name="app_rule_close">Hide choices</string>
@@ -65,12 +65,12 @@
     <string name="auto_night">Night hours</string>
     <string name="auto_night_desc">Battery profile overnight</string>
     <string name="auto_charging">While charging</string>
-    <string name="auto_charging_desc">Profile to use while plugged in</string>
+    <string name="auto_charging_desc">Any profile you choose</string>
     <string name="auto_keep">Keep mine</string>
     <string name="auto_usage_title">Usage access needed</string>
     <string name="auto_usage_body">App rules need to know which app is on screen. Android asks for Usage access; nothing leaves your phone.</string>
     <string name="auto_usage_grant">Grant</string>
-    <string name="auto_note">Thermal protection acts immediately. An app rule starts after four seconds in the foreground. Other changes wait at least ten seconds, and an active profile is normally held for at least thirty seconds.</string>
+    <string name="auto_note">Heat acts at once. An app rule starts after four seconds. Other rules wait 10 seconds and then hold for 30, so the profile doesn\'t flicker.</string>
 
     <string name="feat_charging">Charging</string>
     <string name="feat_charge_limit">Charge limit</string>
@@ -188,4 +188,9 @@
     <string name="heat_guard_desc">Switches to Battery when hot</string>
     <string name="heat_guard_needs_smart">Turn on Smart switching first</string>
     <string name="feat_reapply_desc">Applies every switch on these pages again</string>
+    <string name="auto_thermal_short">Battery profile when hot</string>
+    <string name="auto_low_short">Battery profile when unplugged</string>
+    <string name="auto_night_window">%1$d:%2$02d to %3$d:%4$02d</string>
+    <string name="auto_otherwise">Otherwise</string>
+    <string name="auto_otherwise_desc">Your own profile</string>
 </resources>

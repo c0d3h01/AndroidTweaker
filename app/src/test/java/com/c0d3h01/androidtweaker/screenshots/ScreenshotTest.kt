@@ -118,15 +118,15 @@ class ScreenshotTest {
 
   @Test fun batteryLight() = shoot("04-battery-light", dark = false, top = TopLevel.BATTERY) { BatteryContent(Fixtures.battery, {}, NoBattery) }
 
-  @Test fun tuneProfiles() = shoot("05-tune-profiles", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 0, NoTune) {} }
+  @Test fun tuneProfiles() = shoot("05-tune-profiles", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, 0, NoTune) {} }
 
   @Test fun tuneEdited() = shoot("05b-tune-edited", top = TopLevel.TUNE) {
     val applied = Fixtures.selection.copy(applied = com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings(cpuCeiling = 60))
-    TuneContent(Fixtures.tune.copy(selection = applied), emptyList(), 0, NoTune) {}
+    TuneContent(Fixtures.tune.copy(selection = applied), 0, NoTune) {}
   }
   @Test fun groups() = shoot("05c-tune-groups", top = TopLevel.TUNE) { com.c0d3h01.androidtweaker.feature.tune.GroupsContent(Profile.PERFORMANCE, Fixtures.tune, NoTune) {} }
 
-  @Test fun tuneFeatures() = shoot("06-tune-features", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 1, NoTune) {} }
+  @Test fun tuneFeatures() = shoot("06-tune-features", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, 1, NoTune) {} }
   /** One page per test run would restart Compose eight times, so the pages take turns. */
   @Test fun featurePages() {
     var category by mutableStateOf(com.c0d3h01.androidtweaker.feature.tune.FeatureCategory.CHARGING)
@@ -143,13 +143,9 @@ class ScreenshotTest {
       compose.onRoot().captureRoboImage("build/outputs/roborazzi/06-${it.name.lowercase()}.png")
     }
   }
-  @Test fun tuneAuto() = shoot("06b-tune-auto", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 2, NoTune) {} }
-  @Test fun appRules() = shoot("06c-app-rules") {
-    androidx.compose.material3.Surface {
-      androidx.compose.foundation.layout.Column {
-        com.c0d3h01.androidtweaker.feature.tune.AppRulesContent(Fixtures.tune.auto.apps, Fixtures.apps, { null }, { _, _ -> }, initiallyOpen = "com.game.one")
-      }
-    }
+  @Test fun tuneAuto() = shoot("06b-tune-auto", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, 2, NoTune) {} }
+  @Test fun appRules() = shoot("06c-app-rules", top = TopLevel.TUNE) {
+    com.c0d3h01.androidtweaker.feature.tune.AppRulesContent(Fixtures.tune.auto.apps, Fixtures.apps, { null }, { _, _ -> }, onBack = {}, initiallyOpen = "com.game.one")
   }
 
   @Test fun device() = shoot("07-device", top = TopLevel.HOME) { DeviceContent(Fixtures.device, {}) {} }
@@ -160,7 +156,7 @@ class ScreenshotTest {
   @Test @Config(qualifiers = "w320dp-h1600dp-xhdpi")
   fun smallPhoneTune() {
     RuntimeEnvironment.setFontScale(1.3f)
-    shoot("09-small-tune-features", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 1, NoTune) {} }
+    shoot("09-small-tune-features", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, 1, NoTune) {} }
   }
 
   @Test @Config(qualifiers = "w320dp-h1600dp-xhdpi")
@@ -227,7 +223,7 @@ class ScreenshotTest {
     compose.setContent { AppTheme(AppSettings()) { UserGuide { closed = true } } }
     compose.onNodeWithText("Next").performClick()
     compose.onNodeWithText("Choose a performance profile").assertIsDisplayed()
-    compose.onNodeWithText("Tweaks → Profiles, Features, or Auto").assertIsDisplayed()
+    compose.onNodeWithText("Tweaks → Profiles, Features, or Smart switching").assertIsDisplayed()
     compose.onRoot().captureRoboImage("build/outputs/roborazzi/docs/quick-guide.png")
     compose.onNodeWithText("Back").performClick()
     compose.onNodeWithText("Start with your phone").assertIsDisplayed()

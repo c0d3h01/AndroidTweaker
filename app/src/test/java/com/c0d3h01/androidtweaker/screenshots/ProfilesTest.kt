@@ -20,7 +20,7 @@ import org.robolectric.annotation.Config
 
 class ProfilesTest : UiTest() {
   private val tune = RecordingTune()
-  private fun profiles() = show { TuneContent(Fixtures.tune, emptyList(), 0, tune) {} }
+  private fun profiles() = show { TuneContent(Fixtures.tune, 0, tune) {} }
 
   @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
   fun profilesShareOneRowOnPhones() {

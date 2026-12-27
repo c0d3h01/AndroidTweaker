@@ -25,6 +25,7 @@ sealed interface Route {
   @Serializable data class Feature(val category: String) : Route
   /** What a profile changes, by its code. */
   @Serializable data class Groups(val code: Int) : Route
+  @Serializable data object AppRules : Route
   @Serializable data object Device : Route
   @Serializable data object Settings : Route
   @Serializable data object Monitor : Route

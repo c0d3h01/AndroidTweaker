@@ -77,9 +77,9 @@ class DocsScreenshotTest {
   @Test fun home() = shoot("home", TopLevel.HOME) { HomeContent(Fixtures.home, {}, home) }
   @Test fun homeLight() = shoot("home-light", TopLevel.HOME, dark = false) { HomeContent(Fixtures.home, {}, home) }
   @Test fun battery() = shoot("battery", TopLevel.BATTERY) { BatteryContent(Fixtures.battery, {}, battery) }
-  @Test fun profiles() = shoot("tune-profiles", TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 0, tune) {} }
-  @Test fun features() = shoot("tune-features", TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 1, tune) {} }
-  @Test fun auto() = shoot("tune-auto", TopLevel.TUNE) { TuneContent(Fixtures.tune, emptyList(), 2, tune) {} }
+  @Test fun profiles() = shoot("tune-profiles", TopLevel.TUNE) { TuneContent(Fixtures.tune, 0, tune) {} }
+  @Test fun features() = shoot("tune-features", TopLevel.TUNE) { TuneContent(Fixtures.tune, 1, tune) {} }
+  @Test fun auto() = shoot("tune-auto", TopLevel.TUNE) { TuneContent(Fixtures.tune, 2, tune) {} }
   @Test fun device() = shoot("device", TopLevel.HOME) { DeviceContent(Fixtures.device, {}) {} }
   @Test fun monitor() = shoot("live-monitor", null) { MonitorContent(Fixtures.device) {} }
 }

@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.R
 import dev.chrisbanes.haze.rememberHazeState
@@ -81,6 +82,7 @@ fun ScreenScaffold(
   onRefresh: (() -> Unit)? = null,
   listState: LazyListState = rememberLazyListState(),
   bottomAction: (@Composable () -> Unit)? = null,
+  spacing: Dp = 12.dp,
   content: LazyListScope.() -> Unit,
 ) {
   val haze = LocalBarBackdrop.current ?: rememberHazeState()
@@ -136,7 +138,7 @@ fun ScreenScaffold(
               top = padding.calculateTopPadding() + 12.dp,
               bottom = padding.calculateBottomPadding() + 24.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(spacing),
           ) {
             content()
           }

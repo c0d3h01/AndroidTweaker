@@ -7,10 +7,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -27,7 +24,6 @@ import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.app.AccessAction
 import com.c0d3h01.androidtweaker.app.LocalShowAccess
 import com.c0d3h01.androidtweaker.app.Route
-import com.c0d3h01.androidtweaker.core.platform.InstalledApp
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileStatus
@@ -45,16 +41,14 @@ import com.c0d3h01.androidtweaker.ui.text.label
 @Composable
 fun TuneScreen(initialTab: Int, onOpen: (Route) -> Unit, model: TuneViewModel = hiltViewModel()) {
   val state by model.state.collectAsStateWithLifecycle()
-  val apps by model.apps.collectAsStateWithLifecycle()
-  TuneContent(state, apps, initialTab, model, onOpen)
+  TuneContent(state, initialTab, model, onOpen)
 }
 
 @Composable
-fun TuneContent(state: TuneUiState, apps: List<InstalledApp>?, initialTab: Int, model: TuneActions, onOpen: (Route) -> Unit) {
+fun TuneContent(state: TuneUiState, initialTab: Int, model: TuneActions, onOpen: (Route) -> Unit) {
   var tab by rememberSaveable { mutableIntStateOf(initialTab.coerceIn(0, 2)) }
   var selected by rememberSaveable { mutableStateOf<Profile?>(null) }
   val profile = selected ?: state.selection.profile ?: Profile.BALANCED
-  var appRules by rememberSaveable { mutableStateOf(false) }
   val lists = List(3) { rememberLazyListState() }
 
   ScreenScaffold(
@@ -74,21 +68,9 @@ fun TuneContent(state: TuneUiState, apps: List<InstalledApp>?, initialTab: Int, 
         when (tab) {
           0 -> ProfilesPanel(state, profile, onSelect = { selected = it }, model = model, onOpen = onOpen)
           1 -> FeaturesPanel(state, onOpen)
-          else -> AutoPanel(state, onAppRules = { appRules = true; model.loadApps() }, model = model)
+          else -> AutoPanel(state, model, onOpen)
         }
       }
-    }
-  }
-
-  if (appRules) {
-    ModalBottomSheet(
-      onDismissRequest = { appRules = false },
-      sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
-    ) {
-      AppRulesContent(
-        rules = state.auto.apps, apps = apps, icon = model::icon,
-        onChange = { name, rule -> model.updateSmart { it.withApp(name, rule) } },
-      )
     }
   }
 }

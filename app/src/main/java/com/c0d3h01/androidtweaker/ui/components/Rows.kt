@@ -1,6 +1,7 @@
 package com.c0d3h01.androidtweaker.ui.components
 
 import com.c0d3h01.androidtweaker.ui.theme.LocalSignals
+import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -142,6 +143,13 @@ fun ActionRow(title: String, running: Boolean, enabled: Boolean = true, descript
   ) { if (running) BusyIndicator() }
 }
 
+/** Shows something that is set elsewhere. */
+@Composable
+fun ValueRow(title: String, value: String, description: String? = null) =
+  OptionRow(title, description, null, true, Modifier) {
+    Text(value, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+  }
+
 /** The one layout of every option: icon, title with a note, and what stands at its end. */
 @Composable
 private fun OptionRow(
@@ -189,6 +197,17 @@ fun RowGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
       .background(MaterialTheme.colorScheme.surfaceContainer)
       .animateContentSize(Motion.size),
   ) { content() }
+}
+
+/** The surface of [RowGroup] for the rows of a lazy list, which are drawn one by one. */
+@Composable
+fun Modifier.groupItem(index: Int, count: Int): Modifier {
+  val corner = MaterialTheme.shapes.large
+  val shape = corner.copy(
+    topStart = if (index == 0) corner.topStart else ZeroCornerSize, topEnd = if (index == 0) corner.topEnd else ZeroCornerSize,
+    bottomStart = if (index == count - 1) corner.bottomStart else ZeroCornerSize, bottomEnd = if (index == count - 1) corner.bottomEnd else ZeroCornerSize,
+  )
+  return fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)
 }
 
 /** A short state in its color. */
