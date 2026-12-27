@@ -140,14 +140,12 @@ class TweakEngine @Inject constructor(
       ledger.update { it.applied(tune, own, setsSaver = profileSettings?.has(ProfileGroup.SYSTEM) == true) }
       if (own) selection.update { it.copy(applied = profileSettings, appliedBoot = ledger.boot) }
     }
-    if (fromBoot && result.ok && result.report?.failed == 0) {
+    // This guards against an apply that crashes the phone. One that finished may run again.
+    if (fromBoot && result.ok) {
       selection.update { it.copy(bootApplyPending = false) }
     }
     if (profile != null && result.ok && !fromBoot && confirm) {
-      selection.update {
-        val confirmed = it.confirmed(profile, shell.mode)
-        confirmed.copy(bootApplyPending = it.bootApplyPending && result.report?.failed != 0)
-      }
+      selection.update { it.confirmed(profile, shell.mode) }
     }
     if (staged) files.record("${shell.mode.name} ${command.args} (exit ${result.exitCode})\n${result.output}")
     return result

@@ -88,10 +88,11 @@ class StateRecoveryTest {
 
   private val commands = mutableListOf<String>()
   private var exitCode = 0
+  private var output = ""
   private var connected = true
   private val runner = CommandRunner { script ->
     commands += script.substringAfter("libtweaker.so' ").substringBefore(" 2>&1").replace("'", "")
-    "${EngineScript.EXIT_MARKER}$exitCode"
+    "$output${EngineScript.EXIT_MARKER}$exitCode"
   }
 
   /** The singletons of one process. */
@@ -229,6 +230,28 @@ class StateRecoveryTest {
     engine.run(shell, EngineCommand.Apply(Profile.BALANCED))
     assertEquals(ProfileSettings(), selection.updateData { it }.applied)
     assertEquals(0, selection.updateData { it }.appliedBoot)
+  }
+
+  @Test
+  fun aBootApplyWithARefusedNodeRunsAgainNextBoot() = runBlocking<Unit> {
+    selection.updateData { it.copy(reapplyOnBoot = true) }
+    output = "summary: written=9 unchanged=0 missing=0 failed=1\n"
+    Process().engine.run(Shell(AccessMode.ROOT, runner), EngineCommand.Apply(Profile.BALANCED), fromBoot = true)
+    assertEquals(listOf("apply balanced"), taken())
+    assertTrue(selection.updateData { it }.canReapply(Profile.BALANCED.code))
+  }
+
+  @Test
+  fun aBootApplyThatNeverFinishedWaitsForTheUser() = runBlocking<Unit> {
+    selection.updateData { it.copy(reapplyOnBoot = true) }
+    val shell = Shell(AccessMode.ROOT, runner)
+    exitCode = 1
+    Process().engine.run(shell, EngineCommand.Apply(Profile.BALANCED), fromBoot = true)
+    assertEquals(false, selection.updateData { it }.canReapply(Profile.BALANCED.code))
+    exitCode = 0
+    output = "summary: written=9 unchanged=0 missing=0 failed=1\n"
+    Process().engine.run(shell, EngineCommand.Apply(Profile.BALANCED))
+    assertTrue(selection.updateData { it }.canReapply(Profile.BALANCED.code))
   }
 
   @Test
