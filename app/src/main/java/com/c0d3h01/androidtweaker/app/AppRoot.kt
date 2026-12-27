@@ -217,9 +217,9 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
 private fun NavBackStackEntry?.isOn(top: TopLevel): Boolean =
   this?.destination?.hierarchy?.any { destination ->
     destination.hasRoute(top.route::class) || when (top) {
-      TopLevel.HOME -> destination.hasRoute<Route.Device>() || destination.hasRoute<Route.Monitor>()
+      TopLevel.HOME -> destination.hasRoute<Route.Monitor>()
       TopLevel.BATTERY -> destination.hasRoute<Route.BatteryAlerts>()
-      TopLevel.SETTINGS -> destination.hasRoute<Route.Diagnostics>() || destination.hasRoute<Route.Logs>()
+      TopLevel.SETTINGS -> destination.hasRoute<Route.Device>() || destination.hasRoute<Route.Diagnostics>() || destination.hasRoute<Route.Logs>()
       TopLevel.TUNE -> destination.hasRoute<Route.Groups>() || destination.hasRoute<Route.Feature>() || destination.hasRoute<Route.AppRules>()
     }
   } == true

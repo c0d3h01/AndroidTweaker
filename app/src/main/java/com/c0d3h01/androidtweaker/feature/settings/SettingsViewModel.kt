@@ -50,6 +50,13 @@ data class SettingsUiState(
   val notificationsAllowed: Boolean = true,
 )
 
+interface SettingsActions {
+  fun update(change: (AppSettings) -> AppSettings)
+  fun openNotificationSettings()
+  fun openUrl(url: String)
+  fun openSponsors()
+}
+
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
   @param:ApplicationContext private val context: Context,
@@ -62,10 +69,10 @@ class SettingsViewModel @Inject constructor(
   private val hardware: HardwareReader,
   val updates: UpdateManager,
   @param:IoDispatcher private val io: CoroutineDispatcher,
-) : ViewModel() {
+) : ViewModel(), SettingsActions {
   val updateState: StateFlow<UpdateState> = updates.state
 
-  fun openSponsors() = openUrl(SPONSORS_URL)
+  override fun openSponsors() = openUrl(SPONSORS_URL)
 
   fun crashLog(): String? = CrashLog.read(context)
 
@@ -87,14 +94,14 @@ class SettingsViewModel @Inject constructor(
     viewModelScope.launch { access.refresh(details = true) }
   }
 
-  fun update(change: (AppSettings) -> AppSettings) {
+  override fun update(change: (AppSettings) -> AppSettings) {
     viewModelScope.launch { settings.update(change) }
   }
 
-  fun openNotificationSettings() = notifier.openChannelSettings()
+  override fun openNotificationSettings() = notifier.openChannelSettings()
 
-  fun openUrl(url: String) = runCatching {
-    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+  override fun openUrl(url: String) {
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
   }
 
   // Logs

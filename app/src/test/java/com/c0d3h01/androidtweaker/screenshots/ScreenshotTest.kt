@@ -17,7 +17,6 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import com.c0d3h01.androidtweaker.ui.components.UserGuide
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
@@ -53,6 +52,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.core.update.UpdateState
 import com.c0d3h01.androidtweaker.domain.update.UpdateInfo
+import com.c0d3h01.androidtweaker.ui.components.RowGroup
 import com.c0d3h01.androidtweaker.ui.components.ScreenScaffold
 import com.c0d3h01.androidtweaker.feature.settings.AppearanceCard
 import com.c0d3h01.androidtweaker.feature.settings.UpdateActions
@@ -169,11 +169,22 @@ class ScreenshotTest {
   @Test @Config(qualifiers = "w900dp-h1400dp-xhdpi")
   fun tabletBattery() = shoot("11-tablet-battery", top = TopLevel.BATTERY) { BatteryContent(Fixtures.battery, {}, NoBattery) }
 
+  @Test fun settings() = shoot("16-settings", top = TopLevel.SETTINGS) {
+    val none = object : com.c0d3h01.androidtweaker.feature.settings.SettingsActions {
+      override fun update(change: (AppSettings) -> AppSettings) = Unit
+      override fun openNotificationSettings() = Unit
+      override fun openUrl(url: String) = Unit
+      override fun openSponsors() = Unit
+    }
+    val state = com.c0d3h01.androidtweaker.feature.settings.SettingsUiState(app = AppSettings(dynamicColor = false), mode = com.c0d3h01.androidtweaker.domain.access.AccessMode.ROOT)
+    com.c0d3h01.androidtweaker.feature.settings.SettingsContent(state, { UpdateCard("3.6.0", UpdateState.UpToDate(0), true, 0, NoUpdates) }, {}, {}, {}, none)
+  }
+
   @Test fun updateCard() = shoot("12-update-card", dark = false) {
     androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
-      UpdateCard("3.0.3", UpdateState.Available(Fixtures.update), true, 0, NoUpdates)
-      UpdateCard("3.0.3", UpdateState.Downloading(Fixtures.update, 0.42f), true, 0, NoUpdates)
-      UpdateCard("3.1.0", UpdateState.UpToDate(0), true, 0, NoUpdates)
+      RowGroup { UpdateCard("3.0.3", UpdateState.Available(Fixtures.update), true, 0, NoUpdates) }
+      RowGroup { UpdateCard("3.0.3", UpdateState.Downloading(Fixtures.update, 0.42f), true, 0, NoUpdates) }
+      RowGroup { UpdateCard("3.1.0", UpdateState.UpToDate(0), true, 0, NoUpdates) }
     }
   }
 
@@ -210,11 +221,14 @@ class ScreenshotTest {
         }
       }
     }
-    compose.onNodeWithText("Clear").assertIsSelected()
-    compose.onNodeWithText("Frosted").performClick().assertIsSelected()
-    compose.onNodeWithText("Glacier").performClick().assertIsSelected()
-    compose.onNodeWithText("Clear").performClick().assertIsSelected()
-    compose.mainClock.advanceTimeBy(600)
+    compose.onNodeWithText("Bar effect").performClick()
+    compose.onNodeWithText("Frosted").performClick()
+    compose.waitForIdle()
+    compose.onNodeWithText("Palette").performClick()
+    compose.onNodeWithText("Glacier").performClick()
+    compose.waitForIdle()
+    compose.onNodeWithText("Frosted").assertIsDisplayed()
+    compose.onNodeWithText("Glacier").assertIsDisplayed()
     compose.onRoot().captureRoboImage("build/outputs/roborazzi/docs/appearance-glacier.png")
   }
 

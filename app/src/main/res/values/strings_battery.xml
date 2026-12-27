@@ -4,7 +4,7 @@
     <string name="battery_tab_health">Health</string>
     <string name="battery_tab_usage">Usage</string>
     <string name="battery_tab_history">History</string>
-    <string name="battery_alerts">Alerts &amp; monitor</string>
+    <string name="battery_alerts">Battery alerts</string>
     <string name="battery_more">More options</string>
     <string name="battery_export">Export battery data</string>
     <string name="battery_export_csv">Export CSV</string>
