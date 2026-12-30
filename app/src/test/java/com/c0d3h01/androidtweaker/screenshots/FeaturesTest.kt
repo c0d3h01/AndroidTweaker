@@ -18,7 +18,6 @@ import com.c0d3h01.androidtweaker.feature.tune.FeatureCategory.*
 import com.c0d3h01.androidtweaker.feature.tune.FeatureContent
 import com.c0d3h01.androidtweaker.feature.tune.TuneContent
 import com.c0d3h01.androidtweaker.feature.tune.TuneUiState
-import com.c0d3h01.androidtweaker.feature.tune.summary
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.robolectric.RuntimeEnvironment
