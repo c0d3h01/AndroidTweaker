@@ -1,15 +1,26 @@
 package com.c0d3h01.androidtweaker.domain.device
 
+import com.c0d3h01.androidtweaker.domain.measure.Native
+
 /**
- * Reads the first line of many small kernel files in one shell command. It uses only
- * what is built into the shell: a `cat` per file would start a process each time.
+ * Reads the first line of many small kernel files at once.
  */
 object KernelFiles {
-  /** [patterns] are paths that may contain shell wildcards. */
+  /**
+   * One shell command that prints them. [patterns] are paths that may contain shell wildcards.
+   * It uses only what is built into the shell: a `cat` per file would start a process each time.
+   */
   fun script(patterns: List<String>): String =
     "for f in ${patterns.joinToString(" ")}; do v=; { read -r v < \"\$f\"; } 2>/dev/null; [ -n \"\$v\" ] && echo \"\$f=\$v\"; done; true"
 
-  /** Path to value, in the order the shell listed them. */
+  /**
+   * The same for files the app may read itself, without a shell. The last part of a folder
+   * may hold `*` and `[0-9]`. Rust reads them, in `measure/src/nodes.rs`.
+   */
+  fun read(folders: List<String>, files: List<String>): Map<String, String> =
+    parse(String(Native.readNodes(folders.joinToString("\n").toByteArray(), files.joinToString("\n").toByteArray())))
+
+  /** Path to value, in the order the files were listed. */
   fun parse(output: String): Map<String, String> = output.lineSequence().mapNotNull { line ->
     val at = line.indexOf('=')
     if (at <= 0 || line[0] != '/') null else line.substring(0, at) to line.substring(at + 1).trim()

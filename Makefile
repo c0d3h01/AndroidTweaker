@@ -66,12 +66,13 @@ install: release ## Install release on connected device (adb)
 install-doctor: ## Explain why the built APK will not install over the phone's copy
 	@sh scripts/install-doctor.sh $(APK)
 
-lint-engine: ## Check the engine's formatting and code, and the repository scripts
-	cd engine && $(CARGO) fmt --check && $(CARGO) clippy --all-targets --locked -- -D warnings
+lint-engine: ## Check the Rust formatting and code, and the repository scripts
+	@for crate in engine measure; do (cd $$crate && $(CARGO) fmt --check && $(CARGO) clippy --all-targets --locked -- -D warnings) || exit 1; done
 	@for f in scripts/*.sh; do sh -n "$$f" || exit 1; done; bash -n engine/build.sh
 
-test-engine: lint-engine ## Test the engine on simulated device files
+test-engine: lint-engine ## Test the engine and the measure library on simulated device files
 	cd engine && $(CARGO) test --locked --quiet
+	cd measure && $(CARGO) test --locked --quiet
 
 check: test test-engine ## Quick JVM tests and engine tests
 

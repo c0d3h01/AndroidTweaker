@@ -1,6 +1,6 @@
 # Architecture
 
-AndroidTweaker has two layers. A Kotlin app decides *what* to change, and a bundled engine written in Rust is the only code that touches kernel nodes.
+AndroidTweaker has two layers. A Kotlin app decides *what* to change, and a bundled engine written in Rust is the only code that changes kernel nodes. A second Rust part, `measure`, runs inside the app and does its measuring.
 
 ```mermaid
 flowchart TD
@@ -9,15 +9,18 @@ flowchart TD
         feature["feature/*<br/>Compose screens and ViewModels"]
         core["core/*<br/>engine, shell, data, platform,<br/>automation, monitor, update"]
     end
-    domain[":domain (pure Kotlin/JVM)<br/>models, policies, analysis,<br/>conf and command text"]
+    domain[":domain (Kotlin/JVM, no Android)<br/>models, policies, analysis,<br/>conf and command text"]
     engine["engine/ (Rust, libtweaker.so)<br/>profiles, charging, actions"]
+    measure["measure/ (Rust, libmeasure.so)<br/>battery meter, kernel file reader"]
     device["sysfs, procfs, settings, cmd"]
     feature --> ui
     feature --> core
     feature --> domain
     core --> domain
     core -->|runs through a shell| engine
+    domain -->|calls through JNI| measure
     engine --> device
+    measure -->|only reads| device
 ```
 
 ## Modules
@@ -138,6 +141,21 @@ flowchart TD
 What each group does is in [TWEAKS.md](TWEAKS.md).
 
 `engine/build.sh` builds it for every ABI, and Gradle packages it as `libtweaker.so`. Android only unpacks files that are named like a library, and only to a folder where root and the ADB shell can run them. Configuration, log and records stay in app-private storage; for Shizuku, which can't read those, the configuration is copied to a temporary folder.
+
+## Measuring
+
+```text
+measure/src/
+├── meter.rs       units, signs, drain and capacity from raw battery values
+├── nodes.rs       first lines of many kernel files in one call
+└── jni.rs         the border to `Native` in :domain
+```
+
+`measure` is a library instead of a program because it keeps what it learned about the phone between two readings, and starting a process takes far longer than a reading. Android's own battery values only exist in Java, so `BatteryReader` still fetches them and hands them over.
+
+Each call crosses the border once, with plain numbers or bytes. What goes through long lists of Kotlin objects, such as the drain history, stays in Kotlin: copying the list for Rust takes as long as the whole calculation. A panic becomes a Java exception, so this crate must not be built with `panic = "abort"` like the engine.
+
+The tests in `:domain` build the library for the computer they run on.
 
 ## Compatibility rules
 

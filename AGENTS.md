@@ -5,6 +5,7 @@ AndroidTweaker is a Kotlin and Jetpack Compose Material 3 app that tunes Android
 - `:domain` (`domain/src/main/kotlin/`): pure Kotlin/JVM models, policies, parsers and engine command text. No Android imports.
 - `:app` (`app/src/main/java/com/c0d3h01/androidtweaker/`): `feature/` screens and ViewModels, `core/` infrastructure, `ui/` design system, `app/` navigation.
 - `engine/`: the Rust engine that runs on the phone. Gradle builds it into the APK as `libtweaker.so`.
+- `measure/`: the Rust library that the app loads for its own measuring (`libmeasure.so`). `:domain` calls it through `Native`.
 
 Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before adding a package or touching anything under its *Compatibility rules*. Coding rules, release steps and PR conventions are in [CONTRIBUTING.md](CONTRIBUTING.md); follow them.
 
