@@ -1,7 +1,6 @@
 package com.c0d3h01.androidtweaker.screenshots
 
 import android.app.Application
-import android.graphics.drawable.Drawable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -23,20 +22,15 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import com.c0d3h01.androidtweaker.app.AppNavigation
 import com.c0d3h01.androidtweaker.app.TopLevel
-import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
-import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
 import com.c0d3h01.androidtweaker.domain.settings.ThemeMode
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
-import com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings
-import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
-import com.c0d3h01.androidtweaker.feature.battery.BatteryActions
 import com.c0d3h01.androidtweaker.feature.battery.BatteryContent
 import com.c0d3h01.androidtweaker.feature.device.DeviceContent
 import com.c0d3h01.androidtweaker.feature.device.MonitorContent
-import com.c0d3h01.androidtweaker.feature.home.HomeActions
 import com.c0d3h01.androidtweaker.feature.home.HomeContent
-import com.c0d3h01.androidtweaker.feature.tune.TuneActions
+import com.c0d3h01.androidtweaker.feature.tune.AdvancedContent
+import com.c0d3h01.androidtweaker.feature.tune.SmartContent
 import com.c0d3h01.androidtweaker.feature.tune.TuneContent
 import com.c0d3h01.androidtweaker.ui.theme.AppTheme
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -53,10 +47,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.core.update.UpdateState
 import com.c0d3h01.androidtweaker.domain.update.UpdateInfo
-import com.c0d3h01.androidtweaker.ui.components.RowGroup
-import com.c0d3h01.androidtweaker.ui.components.ScreenScaffold
+import com.c0d3h01.androidtweaker.ui.components.Section
+import com.c0d3h01.androidtweaker.ui.components.Page
 import com.c0d3h01.androidtweaker.feature.settings.UpdateActions
-import com.c0d3h01.androidtweaker.feature.settings.UpdateCard
+import com.c0d3h01.androidtweaker.feature.settings.UpdateRow
 
 /**
  * Renders key screens with fixture state on the JVM. Images land in
@@ -68,38 +62,13 @@ import com.c0d3h01.androidtweaker.feature.settings.UpdateCard
 class ScreenshotTest {
   @get:Rule val compose = createComposeRule()
 
-  private object NoBattery : BatteryActions {
-    override fun refreshUsage() = Unit
-    override fun openUsageAccess() = Unit
-    override fun openAppInfo() = Unit
-    override fun setMonitoring(on: Boolean) = Unit
-    override fun update(change: (BatterySettings) -> BatterySettings) = Unit
-    override fun deleteHistory() = Unit
-    override fun exportCsv(title: String) = Unit
-    override fun exportBackup(title: String) = Unit
-  }
-
-  private object NoTune : TuneActions {
-    override fun apply(profile: Profile) = Unit
-    override fun run(command: EngineCommand) = Unit
-    override fun cancelCompile() = Unit
-    override fun updateProfile(profile: Profile, change: (ProfileSettings) -> ProfileSettings) = Unit
-    override fun updateFeatures(change: (TuningSettings) -> TuningSettings) = Unit
-    override fun setBootReapply(enabled: Boolean) = Unit
-    override fun updateSmart(change: (com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings) -> com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings) = Unit
-    override fun openUsageAccess() = Unit
-    override fun loadApps() = Unit
-    override fun icon(packageName: String): Drawable? = null
-  }
-
-  private object NoHome : HomeActions {
-    override fun apply(profile: Profile) = Unit
-    override fun run(command: EngineCommand) = Unit
-  }
+  private val quietBattery = QuietBattery()
+  private val tune = RecordingTune()
+  private val home = RecordingHome()
 
   private fun shoot(name: String, dark: Boolean = true, top: TopLevel? = null, content: @Composable () -> Unit) {
     compose.setContent {
-      AppTheme(AppSettings(theme = if (dark) ThemeMode.DARK else ThemeMode.LIGHT)) {
+      AppTheme(AppSettings(theme = if (dark) ThemeMode.DARK else ThemeMode.LIGHT), Profile.PERFORMANCE) {
         if (top == null) {
           Box(Modifier.fillMaxSize()) { content() }
         } else {
@@ -111,30 +80,31 @@ class ScreenshotTest {
     compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
   }
 
-  @Test fun home() = shoot("01-home-dark", top = TopLevel.HOME) { HomeContent(Fixtures.home, {}, NoHome) }
+  @Test fun home() = shoot("01-home-dark", top = TopLevel.HOME) { HomeContent(Fixtures.home, {}, home) }
 
-  @Test fun homeLight() = shoot("02-home-light", dark = false, top = TopLevel.HOME) { HomeContent(Fixtures.home, {}, NoHome) }
+  @Test fun homeLight() = shoot("02-home-light", dark = false, top = TopLevel.HOME) { HomeContent(Fixtures.home, {}, home) }
 
-  @Test fun battery() = shoot("03-battery-dark", top = TopLevel.BATTERY) { BatteryContent(Fixtures.battery, {}, NoBattery) }
+  @Test fun battery() = shoot("03-battery-dark", top = TopLevel.BATTERY) { BatteryContent(Fixtures.battery, {}, quietBattery) }
 
-  @Test fun batteryLight() = shoot("04-battery-light", dark = false, top = TopLevel.BATTERY) { BatteryContent(Fixtures.battery, {}, NoBattery) }
+  @Test fun batteryLight() = shoot("04-battery-light", dark = false, top = TopLevel.BATTERY) { BatteryContent(Fixtures.battery, {}, quietBattery) }
 
-  @Test fun tuneProfiles() = shoot("05-tune-profiles", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, 0, NoTune) {} }
+  @Test fun tweaks() = shoot("05-tweaks", top = TopLevel.TUNE) { TuneContent(Fixtures.tune) {} }
 
-  @Test fun tuneEdited() = shoot("05b-tune-edited", top = TopLevel.TUNE) {
+  @Test fun advanced() = shoot("05a-advanced", top = TopLevel.TUNE) { AdvancedContent(Fixtures.tune, tune, {}) {} }
+
+  @Test fun advancedEdited() = shoot("05b-advanced-edited", top = TopLevel.TUNE) {
     val applied = Fixtures.selection.copy(applied = com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings(cpuCeiling = 60))
-    TuneContent(Fixtures.tune.copy(selection = applied), 0, NoTune) {}
+    AdvancedContent(Fixtures.tune.copy(selection = applied), tune, {}) {}
   }
-  @Test fun groups() = shoot("05c-tune-groups", top = TopLevel.TUNE) { com.c0d3h01.androidtweaker.feature.tune.GroupsContent(Profile.PERFORMANCE, Fixtures.tune, NoTune) {} }
+  @Test fun groups() = shoot("05c-tune-groups", top = TopLevel.TUNE) { com.c0d3h01.androidtweaker.feature.tune.GroupsContent(Profile.PERFORMANCE, Fixtures.tune, tune) {} }
 
-  @Test fun tuneFeatures() = shoot("06-tune-features", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, 1, NoTune) {} }
   /** One page per test run would restart Compose eight times, so the pages take turns. */
   @Test fun featurePages() {
     var category by mutableStateOf(com.c0d3h01.androidtweaker.feature.tune.FeatureCategory.CHARGING)
     compose.setContent {
       AppTheme(AppSettings(theme = ThemeMode.DARK)) {
         AppNavigation(TopLevel.TUNE, onSelect = {}) {
-          androidx.compose.runtime.key(category) { com.c0d3h01.androidtweaker.feature.tune.FeatureContent(category, Fixtures.tune, Fixtures.apps, NoTune, {}, {}) }
+          androidx.compose.runtime.key(category) { com.c0d3h01.androidtweaker.feature.tune.FeatureContent(category, Fixtures.tune, Fixtures.apps, tune, {}, {}) }
         }
       }
     }
@@ -144,9 +114,12 @@ class ScreenshotTest {
       compose.onRoot().captureRoboImage("build/outputs/roborazzi/06-${it.name.lowercase()}.png")
     }
   }
-  @Test fun tuneAuto() = shoot("06b-tune-auto", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, 2, NoTune) {} }
+  @Test fun automatic() = shoot("06b-automatic", top = TopLevel.TUNE) { SmartContent(Fixtures.tune, tune, {}) {} }
   @Test fun appRules() = shoot("06c-app-rules", top = TopLevel.TUNE) {
-    com.c0d3h01.androidtweaker.feature.tune.AppRulesContent(Fixtures.tune.auto.apps, Fixtures.apps, { null }, { _, _ -> }, onBack = {}, initiallyOpen = "com.game.one")
+    com.c0d3h01.androidtweaker.feature.tune.AppRulesContent(Fixtures.tune.auto.apps, Fixtures.apps, { null }, {}) {}
+  }
+  @Test fun appRule() = shoot("06d-app-rule", top = TopLevel.TUNE) {
+    com.c0d3h01.androidtweaker.feature.tune.AppRuleContent("com.game.one", "Game One", Fixtures.tune.auto.apps["com.game.one"], { null }, {}) {}
   }
 
   @Test fun device() = shoot("07-device", top = TopLevel.HOME) { DeviceContent(Fixtures.device, {}) {} }
@@ -179,27 +152,27 @@ class ScreenshotTest {
   @Test @Config(qualifiers = "w320dp-h1600dp-xhdpi")
   fun smallPhoneTune() {
     RuntimeEnvironment.setFontScale(1.3f)
-    shoot("09-small-tune-features", top = TopLevel.TUNE) { TuneContent(Fixtures.tune, 1, NoTune) {} }
+    shoot("09-small-tweaks", top = TopLevel.TUNE) { TuneContent(Fixtures.tune) {} }
   }
 
   @Test @Config(qualifiers = "w320dp-h1600dp-xhdpi")
   fun smallPhoneHome() {
     RuntimeEnvironment.setFontScale(1.3f)
-    shoot("10-small-home", top = TopLevel.HOME) { HomeContent(Fixtures.home, {}, NoHome) }
+    shoot("10-small-home", top = TopLevel.HOME) { HomeContent(Fixtures.home, {}, home) }
   }
 
   /** The pages with the tightest layouts, on one kind of phone or theme. */
   private fun variants(name: String, dark: Boolean) {
     val heat = com.c0d3h01.androidtweaker.feature.tune.FeatureCategory.HEAT
     val pages = listOf<Pair<String, @Composable () -> Unit>>(
-      "home" to { HomeContent(Fixtures.home, {}, NoHome) },
-      "profiles" to { TuneContent(Fixtures.tune, 0, NoTune) {} },
-      "features" to { TuneContent(Fixtures.tune, 1, NoTune) {} },
-      "heat" to { com.c0d3h01.androidtweaker.feature.tune.FeatureContent(heat, Fixtures.tune, Fixtures.apps, NoTune, {}, {}) },
+      "home" to { HomeContent(Fixtures.home, {}, home) },
+      "advanced" to { AdvancedContent(Fixtures.tune, tune, {}) {} },
+      "tweaks" to { TuneContent(Fixtures.tune) {} },
+      "heat" to { com.c0d3h01.androidtweaker.feature.tune.FeatureContent(heat, Fixtures.tune, Fixtures.apps, tune, {}, {}) },
     )
     var page by mutableStateOf(pages.first())
     compose.setContent {
-      AppTheme(AppSettings(theme = if (dark) ThemeMode.DARK else ThemeMode.LIGHT)) {
+      AppTheme(AppSettings(theme = if (dark) ThemeMode.DARK else ThemeMode.LIGHT), Profile.PERFORMANCE) {
         AppNavigation(TopLevel.TUNE, onSelect = {}) { androidx.compose.runtime.key(page.first) { page.second() } }
       }
     }
@@ -223,7 +196,7 @@ class ScreenshotTest {
 
   // Tablet: navigation rail, four-column tiles, width-capped content.
   @Test @Config(qualifiers = "w900dp-h1400dp-xhdpi")
-  fun tabletBattery() = shoot("11-tablet-battery", top = TopLevel.BATTERY) { BatteryContent(Fixtures.battery, {}, NoBattery) }
+  fun tabletBattery() = shoot("11-tablet-battery", top = TopLevel.BATTERY) { BatteryContent(Fixtures.battery, {}, quietBattery) }
 
   @Test fun settings() = shoot("16-settings", top = TopLevel.SETTINGS) {
     val none = object : com.c0d3h01.androidtweaker.feature.settings.SettingsActions {
@@ -233,14 +206,14 @@ class ScreenshotTest {
       override fun openSponsors() = Unit
     }
     val state = com.c0d3h01.androidtweaker.feature.settings.SettingsUiState(app = AppSettings(), mode = com.c0d3h01.androidtweaker.domain.access.AccessMode.ROOT)
-    com.c0d3h01.androidtweaker.feature.settings.SettingsContent(state, { UpdateCard("3.6.0", UpdateState.UpToDate(0), true, 0, NoUpdates) }, {}, {}, {}, none)
+    com.c0d3h01.androidtweaker.feature.settings.SettingsContent(state, { UpdateRow("3.6.0", UpdateState.UpToDate(0), 0, NoUpdates) }, {}, {}, {}, {}, none)
   }
 
-  @Test fun updateCard() = shoot("12-update-card", dark = false) {
+  @Test fun updateRow() = shoot("12-update-row", dark = false) {
     androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
-      RowGroup { UpdateCard("3.0.3", UpdateState.Available(Fixtures.update), true, 0, NoUpdates) }
-      RowGroup { UpdateCard("3.0.3", UpdateState.Downloading(Fixtures.update, 0.42f), true, 0, NoUpdates) }
-      RowGroup { UpdateCard("3.1.0", UpdateState.UpToDate(0), true, 0, NoUpdates) }
+      Section { UpdateRow("3.0.3", UpdateState.Available(Fixtures.update), 0, NoUpdates) }
+      Section { UpdateRow("3.0.3", UpdateState.Downloading(Fixtures.update, 0.42f), 0, NoUpdates) }
+      Section { UpdateRow("3.1.0", UpdateState.UpToDate(0), 0, NoUpdates) }
     }
   }
 
@@ -251,7 +224,7 @@ class ScreenshotTest {
       var selection by remember { mutableStateOf(TopLevel.HOME) }
       AppTheme(AppSettings(theme = ThemeMode.DARK)) {
         AppNavigation(selection, onSelect = { selection = it }) {
-          ScreenScaffold(title = "Pinned header") {
+          Page(title = "Pinned header") {
             items(40) { index -> androidx.compose.material3.Text("Scroll content $index") }
           }
         }
@@ -276,7 +249,7 @@ class ScreenshotTest {
     var dark by mutableStateOf(false)
     compose.setContent {
       AppTheme(AppSettings(theme = if (dark) ThemeMode.DARK else ThemeMode.LIGHT), shown.second.runningProfile) {
-        AppNavigation(TopLevel.HOME, onSelect = {}) { androidx.compose.runtime.key(shown.first) { HomeContent(shown.second, {}, NoHome) } }
+        AppNavigation(TopLevel.HOME, onSelect = {}) { androidx.compose.runtime.key(shown.first) { HomeContent(shown.second, {}, home) } }
       }
     }
     listOf(false, true).forEach { night ->
@@ -293,25 +266,23 @@ class ScreenshotTest {
     selection = Fixtures.selection.copy(code = profile?.code ?: -1), smart = com.c0d3h01.androidtweaker.core.automation.SmartStatus(),
   )
 
-  @Test fun guideSupportsBackAndCompletion() {
+  @Test fun guideGoesThroughFourStepsAndCloses() {
     var closed = false
     compose.setContent { AppTheme(AppSettings()) { UserGuide { closed = true } } }
     compose.onNodeWithText("Next").performClick()
     compose.onNodeWithText("Choose a performance profile").assertIsDisplayed()
-    compose.onNodeWithText("Tweaks → Profiles, Features or Smart switching").assertIsDisplayed()
     compose.onRoot().captureRoboImage("build/outputs/roborazzi/docs/quick-guide.png")
-    compose.onNodeWithText("Back").performClick()
-    compose.onNodeWithText("Start with your phone").assertIsDisplayed()
-    repeat(3) { compose.onNodeWithText("Next").performClick() }
+    repeat(2) { compose.onNodeWithText("Next").performClick() }
     compose.onNodeWithText("Done").performClick()
     compose.runOnIdle { assertTrue(closed) }
   }
 
   @Test fun monitorExplainsItsMeasurements() {
     compose.setContent { AppTheme(AppSettings()) { MonitorContent(Fixtures.device) {} } }
-    compose.onNodeWithContentDescription("About CPU usage").performClick()
-    compose.onNodeWithText("OK").performClick()
-    compose.onNodeWithContentDescription("About CPU usage").assertIsDisplayed()
+    compose.onNodeWithText("About").performClick()
+    compose.onNodeWithText("About CPU usage").assertIsDisplayed()
+    compose.onNodeWithContentDescription("Close").performClick()
+    compose.onNodeWithText("About CPU usage").assertDoesNotExist()
   }
 
   private object NoUpdates : UpdateActions {

@@ -117,11 +117,13 @@ private fun tabColor(active: Boolean) = animateColorAsState(if (active) LocalPai
 
 @Composable
 private fun Tab(tab: TopLevel, active: Boolean, onSelect: (TopLevel) -> Unit, modifier: Modifier, content: @Composable (Boolean, String, @Composable () -> Unit) -> Unit) {
+  val dock = LocalDock.current
   val haptic = rememberHaptic()
   val interaction = rememberInteraction()
   Box(
     modifier.selectable(active, interaction, indication = null, role = Role.Tab) {
       if (!active) haptic(HapticFeedbackType.SegmentTick)
+      if (active) dock.toTop++
       onSelect(tab)
     },
     contentAlignment = Alignment.Center,

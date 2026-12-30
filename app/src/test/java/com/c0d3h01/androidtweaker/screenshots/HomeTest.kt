@@ -24,22 +24,18 @@ import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.tuning.AutoReason
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileStatus
-import com.c0d3h01.androidtweaker.feature.home.HomeActions
 import com.c0d3h01.androidtweaker.feature.home.HomeContent
 import com.c0d3h01.androidtweaker.feature.home.HomeUiState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 class HomeTest : UiTest() {
   private val opened = mutableListOf<Route>()
-  private val applied = mutableListOf<Profile>()
-  private val commands = mutableListOf<EngineCommand>()
-  private val actions = object : HomeActions {
-    override fun apply(profile: Profile) { applied += profile }
-    override fun run(command: EngineCommand) { commands += command }
-  }
+  private val actions = RecordingHome()
 
   private val quiet = Fixtures.home.copy(smart = SmartStatus())
   private fun home(state: HomeUiState = quiet) = show { HomeContent(state, { opened += it }, actions) }
@@ -54,19 +50,19 @@ class HomeTest : UiTest() {
     ))
     profile("Gaming").assertIsSelected()
     profile("Battery").assertIsNotSelected()
-    compose.onNodeWithText("Set by Smart switching, because of an app rule").assertIsDisplayed()
+    compose.onNodeWithText("Set by Automatic, because of an app rule").assertIsDisplayed()
   }
 
   @Test fun yourOwnProfileNeedsNoReason() {
     home(quiet.copy(smart = SmartStatus(active = true, profile = Profile.PERFORMANCE, reason = AutoReason.BASE)))
     profile("Performance").assertIsSelected()
-    compose.onNodeWithText("Set by Smart switching", substring = true).assertDoesNotExist()
+    compose.onNodeWithText("Set by Automatic", substring = true).assertDoesNotExist()
   }
 
   @Test fun aRestartLeavesNoProfileSelected() {
     home(quiet.copy(profileStatus = ProfileStatus.CLEARED))
     listOf("Battery", "Balanced", "Performance", "Gaming").forEach { profile(it).assertIsNotSelected() }
-    compose.onNodeWithText("The restart cleared your profile.", substring = true).assertIsDisplayed()
+    compose.onNodeWithText("The restart cleared your mode.", substring = true).assertIsDisplayed()
   }
 
   @Test fun aRuleThatRunsBeatsNotesAboutYourOwnProfile() {
@@ -80,14 +76,14 @@ class HomeTest : UiTest() {
     listOf(ProfileStatus.CLEARED, ProfileStatus.EDITED).forEach {
       status = it
       profile("Gaming").assertIsSelected()
-      compose.onNodeWithText("Set by Smart switching, because of an app rule").assertIsDisplayed()
+      compose.onNodeWithText("Set by Automatic, because of an app rule").assertIsDisplayed()
     }
   }
 
   @Test fun aRuleForYourClearedProfileDidNotBringItBack() {
     home(quiet.copy(profileStatus = ProfileStatus.CLEARED, smart = SmartStatus(active = true, profile = Profile.PERFORMANCE, reason = AutoReason.APP)))
     profile("Performance").assertIsNotSelected()
-    compose.onNodeWithText("The restart cleared your profile.", substring = true).assertIsDisplayed()
+    compose.onNodeWithText("The restart cleared your mode.", substring = true).assertIsDisplayed()
   }
 
   @Test fun aNewChoiceShowsBeforeSmartSwitchingNoticesIt() {
@@ -98,26 +94,28 @@ class HomeTest : UiTest() {
   @Test fun aTapAppliesAProfile() {
     home()
     profile("Balanced").performClick()
-    assertEquals(listOf(Profile.BALANCED), applied)
+    assertEquals(listOf(Profile.BALANCED), actions.applied)
   }
 
   @Test fun aSwipeOnTheFlowerAppliesTheNextProfile() {
     home(quiet.copy(selection = Fixtures.selection.copy(code = Profile.BATTERY.code)))
     compose.onRoot().performTouchInput { swipe(Offset(centerX + 300f, 900f), Offset(centerX - 200f, 900f), 400) }
-    assertEquals(listOf(Profile.BALANCED), applied)
+    assertEquals(listOf(Profile.BALANCED), actions.applied)
   }
 
-  @Test fun theSentenceOpensWhatItNames() {
+  @Test fun theSentenceChangesTheLimitAndOpensHeat() {
     home(quiet.copy(chargeLimit = 80))
     compose.onNodeWithText("80%").performClick()
+    compose.onNodeWithText("90%").performClick()
+    assertEquals(listOf(90), actions.limits)
     compose.onNodeWithText("cool").performClick()
-    assertEquals(listOf(Route.Feature("CHARGING"), Route.Monitor), opened)
+    assertEquals(listOf<Route>(Route.Feature("HEAT")), opened)
   }
 
   @Test fun withoutAccessHomeOffersToConnect() {
     home(quiet.copy(mode = AccessMode.NONE, snapshot = null, reading = null))
     compose.onNodeWithText("Connect").assertIsDisplayed()
-    compose.onNodeWithContentDescription("Charging has").assertDoesNotExist()
+    compose.onNodeWithContentDescription("Charging stops at").assertDoesNotExist()
     compose.onNodeWithText("cool").assertDoesNotExist()
   }
 
@@ -129,12 +127,24 @@ class HomeTest : UiTest() {
   @Test fun freeUpMemoryKeepsItsCommand() {
     home()
     compose.onNodeWithText("Free up memory").performClick()
-    assertEquals(listOf<EngineCommand>(EngineCommand.Clean(CleanTarget.RAM)), commands)
+    assertEquals(listOf<EngineCommand>(EngineCommand.Clean(CleanTarget.RAM)), actions.commands)
   }
 
   @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi") fun homeFitsOnePhoneScreen() {
     home()
     assertTrue(bounds(text("Free up memory")).bottom <= 800.dp)
     assertEquals(top("Battery"), top("Gaming"))
+  }
+
+  @Test @Config(qualifiers = "w320dp-h1600dp-xhdpi") fun largeTextNeverCutsAMode() {
+    RuntimeEnvironment.setFontScale(2f)
+    home(quiet.copy(selection = Fixtures.selection.copy(code = -1)))
+    listOf("Battery", "Balanced", "Performance", "Gaming").map(::layoutOf).forEach {
+      assertEquals(1, it.lineCount)
+      // hasVisualOverflow compares with the width on offer, not with what the name needs.
+      assertTrue(it.size.width >= it.multiParagraph.maxIntrinsicWidth)
+      assertFalse(it.didOverflowHeight)
+    }
+    assertTrue(top("Performance") > top("Battery"))
   }
 }

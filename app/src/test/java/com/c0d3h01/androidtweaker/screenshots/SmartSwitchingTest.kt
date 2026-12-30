@@ -1,18 +1,16 @@
 package com.c0d3h01.androidtweaker.screenshots
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.c0d3h01.androidtweaker.app.Route
 import com.c0d3h01.androidtweaker.core.automation.SmartStatus
 import com.c0d3h01.androidtweaker.domain.tuning.AppRule
 import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
-import com.c0d3h01.androidtweaker.domain.tuning.AutoReason
-import com.c0d3h01.androidtweaker.domain.tuning.Profile
+import com.c0d3h01.androidtweaker.feature.tune.AppRuleContent
 import com.c0d3h01.androidtweaker.feature.tune.AppRulesContent
-import com.c0d3h01.androidtweaker.feature.tune.TuneContent
+import com.c0d3h01.androidtweaker.feature.tune.SmartContent
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -22,23 +20,21 @@ class SmartSwitchingTest : UiTest() {
 
   private fun rules(auto: AutoProfileSettings = Fixtures.tune.auto, smart: SmartStatus = Fixtures.tune.smart) {
     tune.smart = auto
-    show { TuneContent(Fixtures.tune.copy(auto = auto, smart = smart), 2, tune) { opened += it } }
+    show { SmartContent(Fixtures.tune.copy(auto = auto, smart = smart), tune, {}) { opened += it } }
   }
 
   @Test fun rulesStandInTheOrderTheyWin() {
     rules()
-    val tops = listOf("Heat guard", "Low battery", "App rules", "Night hours", "While charging", "Otherwise").map(::top)
+    val tops = listOf("Above", "Below", "have their own mode.", "From", "While charging, use", "Otherwise, keep Performance.")
+      .map { bounds(compose.onNodeWithContentDescription(it)).top }
     assertEquals(tops.sorted(), tops)
+    assertEquals(tops.distinct(), tops)
   }
 
-  @Test fun itSaysWhatRunsAndWhy() {
+  @Test fun theSwitchTurnsItOff() {
     rules()
-    compose.onNodeWithText("Now Performance, because of an app rule").assertIsDisplayed()
-  }
-
-  @Test fun itSaysWhenNoRuleMatches() {
-    rules(smart = SmartStatus(active = true, profile = Profile.BALANCED, reason = AutoReason.BASE))
-    compose.onNodeWithText("Now Balanced, your own").assertIsDisplayed()
+    compose.onNodeWithText("Switch modes for me").performClick()
+    assertEquals(Fixtures.tune.auto.copy(enabled = false), tune.smart)
   }
 
   @Test fun aCustomNightWindowSurvives() {
@@ -47,16 +43,16 @@ class SmartSwitchingTest : UiTest() {
   }
 
   @Test fun turningNightOffKeepsTheOtherRules() {
-    val before = Fixtures.tune.auto.copy(night = true)
+    val before = Fixtures.tune.auto.copy(night = true, nightStart = 23 * 60, nightEnd = 7 * 60)
     rules(before)
-    compose.onNodeWithText("Night hours").performClick()
-    compose.onNode(hasText("Off") and isSelectable()).performClick()
+    compose.onNodeWithText("11 to 7").performClick()
+    compose.onNodeWithText("No hours").performClick()
     assertEquals(before.copy(night = false), tune.smart)
   }
 
   @Test fun appRulesOpenAsAPage() {
     rules()
-    compose.onNodeWithText("App rules").performClick()
+    compose.onNodeWithText("3 apps").performClick()
     assertEquals(listOf<Route>(Route.AppRules), opened)
   }
 
@@ -65,12 +61,18 @@ class SmartSwitchingTest : UiTest() {
     compose.onNodeWithText("Grant").assertIsDisplayed()
   }
 
-  @Test fun anAppRuleIsSavedAtOnce() {
-    val saved = mutableMapOf<String, AppRule>()
-    show { AppRulesContent(emptyMap(), Fixtures.apps, { null }, { name, rule -> saved[name] = rule }, onBack = {}) }
+  @Test fun everyAppHasAPageOfItsOwn() {
+    val names = mutableListOf<String>()
+    show { AppRulesContent(emptyMap(), Fixtures.apps, { null }, { names += it }) {} }
     compose.onNodeWithText("Camera").performClick()
+    assertEquals(listOf("com.camera"), names)
+  }
+
+  @Test fun anAppRuleIsSavedAtOnce() {
+    val saved = mutableListOf<AppRule>()
+    show { AppRuleContent("com.camera", "Camera", null, { null }, { saved += it }) {} }
     compose.onNodeWithText("Refresh rate").performClick()
-    compose.onNode(hasText("60 Hz") and isSelectable()).performClick()
-    assertEquals(mapOf("com.camera" to AppRule(refreshHz = 60)), saved)
+    compose.onNodeWithText("60 Hz").performClick()
+    assertEquals(listOf(AppRule(refreshHz = 60)), saved)
   }
 }

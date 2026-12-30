@@ -23,7 +23,7 @@ class NavigationTest : UiTest() {
     nav = rememberNavController()
     NavHost(nav, Route.Home) {
       composable<Route.Home> { Text("home") }
-      composable<Route.Tune> { Text("tab ${it.toRoute<Route.Tune>().tab}") }
+      composable<Route.Tune> { Text("tweaks") }
       composable<Route.Feature> { Text("page ${it.toRoute<Route.Feature>().category}") }
       composable<Route.Battery> { Text("battery") }
       composable<Route.Device> { Text("device") }
@@ -34,16 +34,8 @@ class NavigationTest : UiTest() {
   private fun go(step: NavHostController.() -> Unit) = compose.runOnIdle { nav.step() }
   private fun shows(text: String) = compose.onNodeWithText(text).assertIsDisplayed()
 
-  @Test fun editOpensProfilesAfterLeavingOnFeatures() {
-    go { openTopLevel(Route.Tune(1)) }
-    go { selectTopLevel(TopLevel.HOME) }
-    shows("home")
-    go { openTopLevelOrDetail(Route.Tune(0)) }
-    shows("tab 0")
-  }
-
   @Test fun theBarBringsBackWhereTheUserLeftOff() {
-    go { openTopLevel(Route.Tune(1)) }
+    go { openTopLevel(Route.Tune) }
     go { openTopLevelOrDetail(Route.Feature("HEAT")) }
     go { selectTopLevel(TopLevel.BATTERY) }
     go { selectTopLevel(TopLevel.TUNE) }
@@ -54,7 +46,7 @@ class NavigationTest : UiTest() {
     go { selectTopLevel(TopLevel.TUNE) }
     go { openTopLevelOrDetail(Route.Feature("HEAT")) }
     go { selectTopLevel(TopLevel.TUNE) }
-    shows("tab -1")
+    shows("tweaks")
   }
 
   /** Heat links to the Live monitor, which belongs to Home. */
@@ -63,7 +55,7 @@ class NavigationTest : UiTest() {
     go { openTopLevelOrDetail(Route.Feature("HEAT")) }
     go { openTopLevelOrDetail(Route.Monitor) }
     go { selectTopLevel(TopLevel.TUNE) }
-    shows("tab -1")
+    shows("tweaks")
   }
 
   @Test fun homeKeepsWhatIsOpenInTweaks() {

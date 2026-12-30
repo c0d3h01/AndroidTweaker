@@ -91,6 +91,8 @@ class Dock {
   var height by mutableStateOf(0.dp)
   /** The tabs lose their labels while the user reads down a page. */
   var small by mutableStateOf(false)
+  /** Counts the taps on the tab that is open already. They bring its page back to the top. */
+  var toTop by mutableStateOf(0)
 }
 
 internal val LocalDock = staticCompositionLocalOf { Dock() }
@@ -122,6 +124,13 @@ fun Page(
     snapshotFlow { listState.firstVisibleItemIndex * 4000f + listState.firstVisibleItemScrollOffset }.collect { at ->
       if (at <= far) tabs.small = false else if (at > before + step) tabs.small = true else if (at < before - step) tabs.small = false
       if (kotlin.math.abs(at - before) > step || at <= far) before = at
+    }
+  }
+  var topped by remember(tabs) { mutableStateOf(tabs.toTop) }
+  LaunchedEffect(tabs.toTop) {
+    if (tabs.toTop != topped) {
+      topped = tabs.toTop
+      listState.animateScrollToItem(0)
     }
   }
   // A title is large already. More than a little growth would break its words.
