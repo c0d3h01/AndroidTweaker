@@ -8,6 +8,7 @@ import com.c0d3h01.androidtweaker.core.common.IoDispatcher
 import com.c0d3h01.androidtweaker.core.data.history.BatteryHistoryRepository
 import com.c0d3h01.androidtweaker.core.data.store.ProfileOverridesStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileSelectionStore
+import com.c0d3h01.androidtweaker.core.data.store.TuningStore
 import com.c0d3h01.androidtweaker.core.engine.DeviceLedger
 import com.c0d3h01.androidtweaker.core.engine.EngineActivity
 import com.c0d3h01.androidtweaker.core.engine.TuningController
@@ -19,8 +20,9 @@ import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
 import com.c0d3h01.androidtweaker.domain.battery.analysis.estimateRemaining
 import com.c0d3h01.androidtweaker.domain.battery.analysis.estimateToFull
 import com.c0d3h01.androidtweaker.domain.device.TelemetrySnapshot
+import com.c0d3h01.androidtweaker.domain.device.Warmth
+import com.c0d3h01.androidtweaker.domain.device.hottest
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
-import com.c0d3h01.androidtweaker.domain.tuning.AutoReason
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSelection
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileStatus
@@ -45,14 +47,20 @@ data class HomeUiState(
   val engine: EngineActivity = EngineActivity(),
   val update: com.c0d3h01.androidtweaker.domain.update.UpdateInfo? = null,
   val smart: SmartStatus = SmartStatus(),
+  /** 0: charging does not stop. */
+  val chargeLimit: Int = 0,
 ) {
   /** The profile of a rule that runs instead of the user's own. */
   val ruleProfile: Profile?
-    get() = smart.profile?.takeIf { smart.active && smart.reason != AutoReason.BASE && it != selection.profile }
+    get() = smart.ruleOver(selection.profile)
 
   /** What is on the phone now. */
   val runningProfile: Profile?
     get() = ruleProfile ?: selection.profile.takeIf { profileStatus != ProfileStatus.CLEARED }
+
+  /** Null when no sensor answers. */
+  val warmth: Warmth?
+    get() = Warmth.of(reading?.tempC, snapshot?.thermal?.hottest("CPU"))
 }
 
 @HiltViewModel
@@ -63,6 +71,7 @@ class HomeViewModel @Inject constructor(
   access: ShellAccess,
   selection: ProfileSelectionStore,
   overrides: ProfileOverridesStore,
+  tuning: TuningStore,
   ledger: DeviceLedger,
   private val controller: TuningController,
   smart: SmartSwitching,
@@ -99,6 +108,8 @@ class HomeViewModel @Inject constructor(
     )
   }.combine(smart.status) { s, status -> s.copy(smart = status) }.combine(updates.state) { s, u ->
     s.copy(update = (u as? com.c0d3h01.androidtweaker.core.update.UpdateState.Available)?.info)
+  }.combine(tuning.data) { s, features ->
+    s.copy(chargeLimit = features.charging.chargeLimit)
   }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
   override fun apply(profile: Profile) {

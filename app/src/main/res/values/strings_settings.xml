@@ -4,15 +4,6 @@
     <string name="settings_access_none">Tap to connect root or Shizuku</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_theme">Theme</string>
-    <string name="settings_palette">Palette</string>
-    <string name="palette_lime">Lime</string>
-    <string name="palette_glacier">Glacier</string>
-    <string name="palette_ember">Ember</string>
-    <string name="settings_bar_effect">Bar effect</string>
-    <string name="settings_bar_effect_desc">Applies to the header and floating navigation.</string>
-    <string name="bar_solid">Solid</string>
-    <string name="bar_frosted">Frosted</string>
-    <string name="bar_clear">Clear</string>
     <string name="settings_black">Pure black</string>
     <string name="settings_black_desc">True black surfaces in dark theme for OLED panels</string>
     <string name="settings_haptics">Haptic feedback</string>
@@ -49,6 +40,5 @@
     <string name="diag_model">Model</string>
     <string name="diag_thermal_zones">Thermal zones</string>
     <string name="settings_help">Help</string>
-    <string name="palette_wallpaper">Wallpaper</string>
     <string name="logs_show">Show</string>
 </resources>

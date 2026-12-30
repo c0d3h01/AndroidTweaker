@@ -2,22 +2,24 @@ package com.c0d3h01.androidtweaker.app
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarItem
-import androidx.compose.material3.ShortNavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailItem
@@ -32,27 +34,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.R
-import com.c0d3h01.androidtweaker.ui.components.BarEdge
-import com.c0d3h01.androidtweaker.ui.components.LocalBarBackdrop
 import com.c0d3h01.androidtweaker.ui.components.LocalDockClearance
-import com.c0d3h01.androidtweaker.ui.components.glassBar
+import com.c0d3h01.androidtweaker.ui.components.SeedIcon
+import com.c0d3h01.androidtweaker.ui.components.pressScale
 import com.c0d3h01.androidtweaker.ui.components.rememberHaptic
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.rememberHazeState
+import com.c0d3h01.androidtweaker.ui.components.rememberInteraction
 
 /**
- * Adaptive navigation: a short navigation bar on phones, drawn as glass over the
- * content; a navigation rail from 600 dp, with labels beside the icons from 840 dp.
+ * Adaptive navigation: tabs at the bottom on phones, where the content fades out behind
+ * them; a navigation rail from 600 dp, with labels beside the icons from 840 dp.
  */
 @Composable
 internal fun AppNavigation(
@@ -78,7 +80,6 @@ private fun BarLayout(
 ) {
   val density = LocalDensity.current
   val keyboard = WindowInsets.ime.getBottom(density)
-  val haze = rememberHazeState()
   var barHeight by remember { mutableIntStateOf(0) }
   val clearance = with(density) {
     when {
@@ -88,46 +89,54 @@ private fun BarLayout(
     }
   }
   Box(Modifier.fillMaxSize()) {
-    CompositionLocalProvider(LocalDockClearance provides clearance, LocalBarBackdrop provides haze) {
+    CompositionLocalProvider(LocalDockClearance provides clearance) {
       content()
     }
     Box(Modifier.align(Alignment.BottomCenter).padding(bottom = clearance + 12.dp, start = 12.dp, end = 12.dp)) {
       overlay()
     }
     if (keyboard == 0) {
-      NavigationBar(selection, onSelect, haze, Modifier.align(Alignment.BottomCenter).onSizeChanged { barHeight = it.height })
+      SeedTabs(selection, onSelect, Modifier.align(Alignment.BottomCenter).onSizeChanged { barHeight = it.height })
     }
   }
 }
 
 @Composable
-private fun NavigationBar(selection: TopLevel?, onSelect: (TopLevel) -> Unit, haze: HazeState, modifier: Modifier) {
+private fun SeedTabs(selection: TopLevel?, onSelect: (TopLevel) -> Unit, modifier: Modifier) {
   val haptic = rememberHaptic()
-  Box(modifier.fillMaxWidth().glassBar(haze, RectangleShape, edge = BarEdge.TOP)) {
-    ShortNavigationBar(containerColor = Color.Transparent) {
-      TopLevel.entries.forEach { destination ->
-        val active = selection == destination
-        ShortNavigationBarItem(
-          selected = active,
-          colors = ShortNavigationBarItemDefaults.colors(
-            selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColorTopIconPosition = MaterialTheme.colorScheme.primary, selectedIndicatorColor = Color.Transparent,
-          ),
-          onClick = {
+  val surface = MaterialTheme.colorScheme.surface
+  Row(
+    modifier.fillMaxWidth()
+      .drawWithCache {
+        val fade = Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface), endY = FADE.toPx())
+        onDrawBehind { drawRect(fade) }
+      }
+      .padding(top = FADE - 4.dp).navigationBarsPadding().padding(horizontal = 12.dp).padding(bottom = 6.dp).selectableGroup(),
+  ) {
+    TopLevel.entries.forEach { destination ->
+      val active = selection == destination
+      val interaction = rememberInteraction()
+      Column(
+        Modifier.weight(1f).pressScale(interaction, 0.88f)
+          .selectable(active, interaction, indication = null, role = Role.Tab) {
             if (!active) haptic(HapticFeedbackType.SegmentTick)
             onSelect(destination)
-          },
-          icon = { Icon(if (active) destination.selectedIcon else destination.icon, null) },
-          label = {
-            Text(
-              stringResource(destination.label), maxLines = 1, overflow = TextOverflow.Ellipsis,
-              style = if (active) MaterialTheme.typography.labelMediumEmphasized else MaterialTheme.typography.labelMedium,
-            )
-          },
+          }
+          .heightIn(min = 60.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+      ) {
+        SeedIcon(destination.seeds, active)
+        Text(
+          stringResource(destination.label), maxLines = 1, overflow = TextOverflow.Ellipsis,
+          style = if (active) MaterialTheme.typography.labelMediumEmphasized else MaterialTheme.typography.labelMedium,
+          color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
     }
   }
 }
+
+private val FADE = 26.dp
 
 @Composable
 private fun RailLayout(
@@ -138,7 +147,6 @@ private fun RailLayout(
   content: @Composable () -> Unit,
 ) {
   val haptic = rememberHaptic()
-  val haze = rememberHazeState()
   val state = rememberWideNavigationRailState(if (expanded) WideNavigationRailValue.Expanded else WideNavigationRailValue.Collapsed)
   Row(Modifier.fillMaxSize()) {
     WideNavigationRail(
@@ -158,7 +166,7 @@ private fun RailLayout(
             if (!active) haptic(HapticFeedbackType.SegmentTick)
             onSelect(destination)
           },
-          icon = { Icon(if (active) destination.selectedIcon else destination.icon, null) },
+          icon = { SeedIcon(destination.seeds, active) },
           label = { Text(stringResource(destination.label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
           railExpanded = expanded,
           colors = WideNavigationRailItemDefaults.colors(
@@ -168,7 +176,7 @@ private fun RailLayout(
       }
     }
     Box(Modifier.weight(1f).fillMaxHeight()) {
-      CompositionLocalProvider(LocalBarBackdrop provides haze) { content() }
+      content()
       Box(Modifier.align(Alignment.BottomCenter).padding(12.dp)) { overlay() }
     }
   }

@@ -4,9 +4,10 @@
   /* Source of docs/screenshots/banner.png. To render it again, from the repository root:
      chrome --headless=new --allow-file-access-from-files --window-size=1280,560 --force-device-scale-factor=2 \
        --default-background-color=00000000 --screenshot="$PWD/docs/screenshots/banner.png" "file://$PWD/docs/banner.html" */
-  @font-face { font-family: Inter; src: url(../app/src/main/res/font/inter.ttf); font-weight: 100 900; }
+  @font-face { font-family: Figtree; src: url(../app/src/main/res/font/figtree_medium.ttf); font-weight: 500; }
+  @font-face { font-family: Figtree; src: url(../app/src/main/res/font/figtree_bold.ttf); font-weight: 700; }
   * { box-sizing: border-box; margin: 0; }
-  body { width: 1280px; height: 560px; font-family: Inter; color: #f4f5f2; background: transparent; }
+  body { width: 1280px; height: 560px; font-family: Figtree; color: #f4f5f2; background: transparent; }
   main { position: relative; width: 1280px; height: 560px; overflow: hidden; border-radius: 28px;
     background: radial-gradient(620px 520px at 78% 60%, #2c4317, transparent), #0f1512; }
   section { position: absolute; left: 72px; top: 0; height: 100%; width: 560px;

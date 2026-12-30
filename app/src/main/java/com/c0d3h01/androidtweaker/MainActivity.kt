@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     val splash = installSplashScreen()
-    splash.setKeepOnScreenCondition { model.settings.value == null }
+    splash.setKeepOnScreenCondition { model.look.value == null }
     splash.setOnExitAnimationListener(::animateSplashExit)
     enableEdgeToEdge(
       statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
@@ -38,11 +38,11 @@ class MainActivity : ComponentActivity() {
     super.onCreate(savedInstanceState)
     if (savedInstanceState == null) DeepLink.from(intent)?.let(deepLinks::trySend)
     // Created here, so that the settings load while the window is being set up.
-    val saved = model.settings
+    val saved = model.look
     setContent {
       // The splash screen covers this: building the screens with the wrong theme first costs time.
-      val settings = saved.collectAsStateWithLifecycle().value ?: return@setContent
-      AppTheme(settings) {
+      val (settings, profile) = saved.collectAsStateWithLifecycle().value ?: return@setContent
+      AppTheme(settings, profile) {
         AppRoot(model, deepLinks.receiveAsFlow())
         if (!settings.onboarded) UserGuide(onClose = model::finishGuide)
       }

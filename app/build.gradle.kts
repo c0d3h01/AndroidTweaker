@@ -159,7 +159,6 @@ dependencies {
   implementation(libs.compose.animation)
   implementation(libs.compose.material3)
   implementation(libs.compose.material3.navigation.suite)
-  implementation(libs.haze)
   implementation(libs.compose.material.icons)
 
   implementation(libs.hilt.android)
