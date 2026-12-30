@@ -34,7 +34,7 @@ data class Garden(val plots: List<Plot>, val height: Double) {
     }.minBy { it.height }
 
     /** On a narrow screen two circles can still overlap at the top. The later one then makes room downwards. */
-    private fun settle(plots: List<Plot>) = repeat(STEPS) {
+    private fun settle(plots: List<Plot>): Unit = repeat(STEPS) {
       var clear = true
       for (i in plots.indices) for (j in i + 1 until plots.size) {
         val (upper, lower) = if (plots[i].y <= plots[j].y) plots[i] to plots[j] else plots[j] to plots[i]
