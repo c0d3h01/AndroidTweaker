@@ -3,7 +3,7 @@
     <string name="tune_apply">Apply %1$s</string>
     <string name="tune_apply_changes">Apply changes</string>
     <string name="tune_status_edited_note">You changed this mode. Apply it again to use the new settings.</string>
-    <string name="tune_status_cleared_note">The restart cleared your mode. Apply it again, or turn on Keep after restart in Tweaks.</string>
+    <string name="tune_status_cleared_note">The restart cleared your mode. Apply it again, or turn on Keep after restart in Advanced.</string>
     <string name="tune_banner_none">No shell connected</string>
     <string name="tune_banner_none_body">Connect root for everything, or Shizuku for non-root features.</string>
     <string name="tune_banner_shizuku">Shizuku (ADB) connected</string>

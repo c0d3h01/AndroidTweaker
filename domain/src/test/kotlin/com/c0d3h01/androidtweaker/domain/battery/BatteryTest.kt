@@ -75,7 +75,7 @@ class BatteryTest {
   fun unitsStayWithTheirNumbers() {
     assertEquals("37.0\u00A0°C", formatTemp(37f))
     assertEquals("1.5\u00A0W", formatPower(1.5f))
-    assertEquals("4200\u00A0mAh", formatMah(4200))
+    assertEquals("4,200\u00A0mAh", formatMah(4200))
     assertEquals("+1200\u00A0mA", formatCurrent(1200))
     assertEquals("4.20\u00A0V", formatVoltage(4200))
     assertEquals("5h\u00A000m", formatDuration(5 * 3_600_000L))

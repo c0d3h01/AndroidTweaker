@@ -1,31 +1,27 @@
 package com.c0d3h01.androidtweaker.screenshots
 
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.c0d3h01.androidtweaker.domain.battery.BatteryStatus
 import com.c0d3h01.androidtweaker.domain.battery.Plugged
-import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
-import com.c0d3h01.androidtweaker.feature.battery.BatteryActions
 import com.c0d3h01.androidtweaker.feature.battery.BatteryContent
 import com.c0d3h01.androidtweaker.feature.battery.BatteryUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 class BatteryTest : UiTest() {
   private var deleted = false
   private var appInfo = 0
-  private val actions = object : BatteryActions {
-    override fun refreshUsage() = Unit
-    override fun openUsageAccess() = Unit
+  private val actions = object : QuietBattery() {
     override fun openAppInfo() { appInfo++ }
-    override fun setMonitoring(on: Boolean) = Unit
-    override fun update(change: (BatterySettings) -> BatterySettings) = Unit
     override fun deleteHistory() { deleted = true }
-    override fun exportCsv(title: String) = Unit
-    override fun exportBackup(title: String) = Unit
   }
 
   private fun battery(state: BatteryUiState = Fixtures.battery, usage: Boolean = false) = show { BatteryContent(state, {}, actions, usage) }
@@ -33,12 +29,12 @@ class BatteryTest : UiTest() {
 
   @Test fun liveHoldsLevelNumbersAndMonitor() {
     battery()
-    listOf("76%", "1.6\u00A0W", "-412\u00A0mA", "7.8%/h", "0.9%/h", "Background monitor").forEach { compose.onNodeWithText(it).assertExists(it) }
+    listOf("76%", "1.6\u00A0W", "-412\u00A0mA", "7.8\u00A0%/h", "0.9\u00A0%/h", "Background monitor").forEach { compose.onNodeWithText(it).assertExists(it) }
   }
 
   @Test fun aFirstEstimateIsMarked() {
     battery(Fixtures.battery.copy(drainOnRough = true))
-    listOf("≈7.8%/h", "0.9%/h").forEach { compose.onNodeWithText(it).assertExists(it) }
+    listOf("≈7.8\u00A0%/h", "0.9\u00A0%/h").forEach { compose.onNodeWithText(it).assertExists(it) }
     compose.onNodeWithText("first estimate", substring = true).assertExists()
   }
 
@@ -46,7 +42,7 @@ class BatteryTest : UiTest() {
     battery()
     tab("Health")
     compose.onNodeWithText("Background monitor").assertDoesNotExist()
-    compose.onNodeWithText("Full capacity").assertExists()
+    compose.onNodeWithText("Full charge now").assertExists()
   }
 
   @Test fun withoutHistoryTheLevelStillShows() {
@@ -62,8 +58,7 @@ class BatteryTest : UiTest() {
 
   @Test fun homeLinksStraightToUsage() {
     battery(usage = true)
-    compose.onNodeWithText("Usage access needed").assertExists()
-    compose.onNodeWithText("Grant").assertExists()
+    compose.onNodeWithText("Allow usage access").assertExists()
   }
 
   @Test fun aGreyedOutSwitchIsExplained() {
@@ -72,18 +67,26 @@ class BatteryTest : UiTest() {
     assertEquals(1, appInfo)
   }
 
-  @Test @org.robolectric.annotation.Config(sdk = [32]) fun olderAndroidNeverGreysItOut() {
+  @Test @Config(sdk = [32]) fun olderAndroidNeverGreysItOut() {
     battery(usage = true)
-    compose.onNodeWithText("Usage access needed").assertExists()
+    compose.onNodeWithText("Allow usage access").assertExists()
     compose.onNodeWithText("Switch greyed out?").assertDoesNotExist()
   }
 
   @Test fun historyIsDeletedOnlyAfterAQuestion() {
     battery()
     tab("History")
-    compose.onNodeWithText("Delete history").performClick()
+    compose.onNodeWithText("Delete history…").performClick()
     assertTrue(!deleted)
-    compose.onNodeWithText("Clear").performClick()
+    compose.onNodeWithText("Delete history").performClick()
     assertTrue(deleted)
+  }
+
+  @Test @Config(qualifiers = "w320dp-h1600dp-xhdpi") fun largeTextHidesNoTab() {
+    RuntimeEnvironment.setFontScale(2f)
+    battery()
+    val last = compose.onNode(hasText("History") and isSelectable())
+    last.performScrollTo().performClick()
+    last.assertIsSelected()
   }
 }

@@ -6,8 +6,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.c0d3h01.androidtweaker.app.Route
@@ -18,7 +16,7 @@ import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
 import com.c0d3h01.androidtweaker.feature.tune.FeatureCategory
 import com.c0d3h01.androidtweaker.feature.tune.FeatureCategory.*
 import com.c0d3h01.androidtweaker.feature.tune.FeatureContent
-import com.c0d3h01.androidtweaker.feature.tune.FeaturesPanel
+import com.c0d3h01.androidtweaker.feature.tune.TuneContent
 import com.c0d3h01.androidtweaker.feature.tune.TuneUiState
 import com.c0d3h01.androidtweaker.feature.tune.summary
 import org.junit.Assert.assertEquals
@@ -36,57 +34,59 @@ class FeaturesTest : UiTest() {
 
   @Test fun summariesSayWhatIsOn() {
     val f = Fixtures.tune.features
-    assertEquals("Limit 80%, fuse 45 °C", CHARGING.summary(f, res))
-    assertEquals("Throttling on", HEAT.summary(f, res))
-    assertEquals("Throttling off, GPU lock on", HEAT.summary(f.copy(throttleOff = true, gpuLock = true), res))
-    assertEquals("Force doze, battery saver", STANDBY.summary(f, res))
-    assertEquals("120 Hz, native resolution", DISPLAY.summary(f, res))
-    assertEquals("Android default", NETWORK.summary(f, res))
-    assertEquals("2 in game mode", APP_MODES.summary(f, res))
-    assertEquals("3 selected", REMOVE_APPS.summary(f, res))
+    assertEquals("Stops at 80%", CHARGING.summary(f, res))
+    assertEquals("Protected", HEAT.summary(f, res))
+    assertEquals("Protection off", HEAT.summary(f.copy(throttleOff = true), res))
+    assertEquals("2 on", STANDBY.summary(f, res))
+    assertEquals("120 Hz", DISPLAY.summary(f, res))
+    assertEquals("Standard", NETWORK.summary(f, res))
+    assertEquals("2 apps", APP_MODES.summary(f, res))
+    assertEquals("3 picked", REMOVE_APPS.summary(f, res))
   }
 
   @Test fun summariesWithNothingOn() {
     val f = TuningSettings()
-    assertEquals("Off", CHARGING.summary(f, res))
+    assertEquals("No limit", CHARGING.summary(f, res))
     assertEquals("Off", STANDBY.summary(f, res))
-    assertEquals("Native resolution", DISPLAY.summary(f, res))
-    assertEquals("Off", APP_MODES.summary(f, res))
-    assertEquals("None selected", REMOVE_APPS.summary(f, res))
+    assertEquals("Standard", DISPLAY.summary(f, res))
+    assertEquals("0 apps", APP_MODES.summary(f, res))
+    assertEquals("None", REMOVE_APPS.summary(f, res))
   }
 
   @Test fun aBypassAloneIsShown() =
-    assertEquals("Bypass on", CHARGING.summary(TuningSettings(charging = ChargingSettings(chargeBypass = true)), res))
+    assertEquals("Resting", CHARGING.summary(TuningSettings(charging = ChargingSettings(chargeBypass = true)), res))
 
   @Test fun withoutRootThePageSaysWhyAndNothingChanges() {
     page(CHARGING, Fixtures.tune.copy(mode = AccessMode.NONE))
     compose.onNodeWithText("Connect").assertIsDisplayed()
-    compose.onNodeWithText("Charge limit").assertIsNotEnabled()
-    compose.onNodeWithText("Charging bypass").assertIsNotEnabled()
+    compose.onNodeWithText("80%").assertIsNotEnabled()
+    compose.onNodeWithText("rest the battery").assertIsNotEnabled()
   }
 
   @Test fun gpuLockWarnsBeforeAndAfter() {
     var state by mutableStateOf(Fixtures.tune)
     show { FeatureContent(HEAT, state, null, tune, {}, {}) }
     compose.onNodeWithText("A low battery may shut the phone down.", substring = true).assertExists()
-    compose.onNodeWithText("GPU lock is on.", substring = true).assertDoesNotExist()
+    compose.onNodeWithText("GPU lock is on").assertDoesNotExist()
     state = state.copy(features = state.features.copy(gpuLock = true))
-    compose.onNodeWithText("GPU lock is on.", substring = true).assertExists()
+    compose.onNodeWithText("GPU lock is on").assertExists()
   }
 
   @Test fun heatGuardOnTheHeatPageEditsSmartSwitching() {
     page(HEAT)
-    compose.onNodeWithText("Heat guard").performClick()
-    compose.onNode(hasText("45 °C") and androidx.compose.ui.test.isSelectable()).performClick()
+    compose.onNodeWithText("42 °C").performClick()
+    // The menu covers the page, where charging pauses at the same number.
+    compose.onNodeWithText("45 °C").performClick()
     assertEquals(45, tune.smart.thermalLimit)
   }
 
   @Test fun heatGuardNeedsSmartSwitching() {
     page(HEAT, Fixtures.tune.copy(auto = Fixtures.tune.auto.copy(enabled = false)))
-    compose.onNodeWithText("Heat guard").assertIsNotEnabled().assertTextContains("Turn on Smart switching first")
+    compose.onNodeWithText("42 °C").assertIsNotEnabled()
+    compose.onNodeWithText("Turn on Automatic", substring = true).assertExists()
   }
 
-  @Test fun reapplySwitchesMovedToMaintenance() {
+  @Test fun reapplySwitchesIsInCleanUp() {
     page(MAINTENANCE)
     compose.onNodeWithText("Reapply switches").performClick()
     assertEquals(listOf<EngineCommand>(EngineCommand.Feature), tune.commands)
@@ -96,12 +96,12 @@ class FeaturesTest : UiTest() {
   @Test @Config(sdk = [30])
   fun perAppModesAreHiddenBeforeAndroid12() {
     var features by mutableStateOf(TuningSettings())
-    show { androidx.compose.foundation.layout.Column { FeaturesPanel(Fixtures.tune.copy(features = features)) { opened += it } } }
+    show { TuneContent(Fixtures.tune.copy(features = features)) { opened += it } }
     compose.onNodeWithText("App modes").assertDoesNotExist()
     // Apps chosen before the update must stay reachable.
     features = TuningSettings(heavyApps = setOf("com.game"))
     compose.onNodeWithText("App modes").assertExists()
-    compose.onNodeWithText("Maintenance").performClick()
+    compose.onNodeWithText("Clean up").performClick()
     assertEquals(listOf<Route>(Route.Feature(MAINTENANCE.name)), opened)
   }
 
@@ -132,8 +132,8 @@ class FeaturesTest : UiTest() {
       }
     }
     compose.onNodeWithText("Choose apps to remove").performClick()
-    compose.onNodeWithText("Save").assertExists()
+    compose.onNodeWithText("Save, 3 selected").assertExists()
     restoring.emulateSavedInstanceStateRestore()
-    compose.onNodeWithText("Save").assertDoesNotExist()
+    compose.onNodeWithText("Save, 3 selected").assertDoesNotExist()
   }
 }

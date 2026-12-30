@@ -29,7 +29,7 @@
     <string name="monitor_missing">Reading unavailable. Retrying…</string>
     <string name="monitor_captured">Sampled at %1$s</string>
     <string name="monitor_cpu_usage">CPU usage</string>
-    <string name="monitor_cpu_help">CPU usage comes from changes in Android’s processor time counters. The bars below show each core’s current clock speed as a fraction of its maximum. Some phones restrict access to these readings.</string>
+    <string name="monitor_cpu_help">CPU usage comes from changes in Android’s processor time counters. The circles show each core’s current clock speed as a fraction of its maximum. Some phones restrict access to these readings.</string>
     <string name="help_limits">CPU and GPU ceilings cap the top speed of the processor and graphics chip. Swappiness changes how readily Android moves memory pages into swap. Read-ahead controls how much storage data Android fetches in advance. Leave these at their profile defaults unless you have a specific workload to test.</string>
     <string name="guide_access_title">Shell access</string>
     <string name="guide_access_detail">Battery and device readings work without a shell where Android exposes them. Shizuku can change supported system settings. Kernel profiles require root.</string>
