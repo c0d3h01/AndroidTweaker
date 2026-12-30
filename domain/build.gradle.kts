@@ -25,7 +25,11 @@ val measure = rootProject.layout.projectDirectory.dir("measure")
 val buildMeasure = tasks.register<Exec>("buildMeasure") {
   workingDir(measure)
   // Android Studio starts without the shell's PATH.
-  commandLine("bash", "-c", "PATH=\$PATH:\$HOME/.cargo/bin cargo build --release --locked")
+  // Through rustup, because plain cargo can start installing Android targets while :app:buildEngine does.
+  commandLine(
+    "bash", "-c",
+    "PATH=\$PATH:\$HOME/.cargo/bin; if command -v rustup >/dev/null; then rustup run stable cargo build --release --locked; else cargo build --release --locked; fi",
+  )
 }
 tasks.test {
   dependsOn(buildMeasure)
