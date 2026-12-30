@@ -112,7 +112,7 @@
     <string name="preset_recommended">Recommended</string>
     <string name="preset_none">None</string>
     <string name="resolution_native">full</string>
-    <string name="resolution_low">75%</string>
+    <string name="resolution_low" formatted="false">75%</string>
     <string name="resolution_wide">16:9</string>
     <string name="clean_ram">Free RAM</string>
     <string name="clean_cache">Clear cache</string>
@@ -127,7 +127,7 @@
     <string name="theme_dark">Dark</string>
     <string name="icon_off">App icon</string>
     <string name="icon_percent">Percent</string>
-    <string name="icon_percent_temp">% + temp</string>
+    <string name="icon_percent_temp" formatted="false">% + temp</string>
     <string name="icon_ring">Ring</string>
 
     <!-- Notifications -->

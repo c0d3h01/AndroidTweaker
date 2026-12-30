@@ -10,7 +10,7 @@
     <string name="art_start">Start compilation</string>
     <string name="tune_boot_paused">Your mode was not turned on after an incomplete restart. Apply it once to resume.</string>
     <string name="tune_sustained">Set sustained performance preset</string>
-    <string name="tune_sustained_note">CPU controls only, with an 80% ceiling.</string>
+    <string name="tune_sustained_note" formatted="false">CPU controls only, with an 80% ceiling.</string>
     <string name="tune_apply_coverage">%1$d written, %2$d unchanged, %3$d failed</string>
     <string name="monitor_comparison">Workload comparison</string>
     <string name="monitor_comparison_note">Run the same workload before and after applying tweaks. Each capture averages ten samples. Battery draw requires unplugged readings.</string>

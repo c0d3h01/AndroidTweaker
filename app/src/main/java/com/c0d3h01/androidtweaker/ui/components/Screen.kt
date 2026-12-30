@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -65,10 +66,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -81,6 +83,7 @@ import com.c0d3h01.androidtweaker.ui.theme.LocalReduceMotion
 import com.c0d3h01.androidtweaker.ui.theme.Motion
 import com.c0d3h01.androidtweaker.ui.theme.Type
 import com.c0d3h01.androidtweaker.ui.theme.motionOrSnap
+import com.c0d3h01.androidtweaker.ui.theme.upTo
 
 internal val PAGE_WIDTH = 640.dp
 private val BAR = 54.dp
@@ -133,8 +136,6 @@ fun Page(
       listState.animateScrollToItem(0)
     }
   }
-  // A title is large already. More than a little growth would break its words.
-  val limit = minOf(1f, 1.2f / density.fontScale)
   Box(modifier.fillMaxSize().background(paint.page).windowInsetsPadding(cutout), contentAlignment = Alignment.TopCenter) {
     LazyColumn(
       Modifier.widthIn(max = PAGE_WIDTH).fillMaxSize(), listState,
@@ -148,21 +149,23 @@ fun Page(
           Modifier.fillMaxWidth().padding(bottom = if (onBack == null) 10.dp else 18.dp).heightIn(min = if (onBack == null) 44.dp else if (glyph != null) 58.dp else 0.dp),
           verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-          Text(title, Modifier.weight(1f).padding(end = if (onBack == null) 88.dp else 0.dp).semantics { heading() }, style = Type.pageTitle.copy(fontSize = Type.pageTitle.fontSize * limit, lineHeight = Type.pageTitle.lineHeight * limit))
+          Text(title, Modifier.weight(1f).padding(end = if (onBack == null) 88.dp else 0.dp).semantics { heading() }, style = Type.pageTitle.upTo(1.05f))
           if (glyph != null) Glyph(glyph, glyphOn, 58.dp)
         }
       }
       content()
     }
-    Bar(title, stuck, top, onBack, actions)
+    val gone by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+    Bar(title, stuck, gone, top, onBack, actions)
     if (dock != null) {
       Box(Modifier.align(Alignment.BottomCenter).padding(bottom = tabs.height + 12.dp).widthIn(max = PAGE_WIDTH - 40.dp).padding(horizontal = 20.dp)) { dock() }
     }
   }
 }
 
+/** The slim bar. It names the page to screen readers once the large title is [gone]. */
 @Composable
-private fun Bar(title: String, stuck: Boolean, top: Dp, onBack: (() -> Unit)?, actions: @Composable RowScope.() -> Unit) {
+private fun Bar(title: String, stuck: Boolean, gone: Boolean, top: Dp, onBack: (() -> Unit)?, actions: @Composable RowScope.() -> Unit) {
   val paint = LocalPaint.current
   val shown by animateFloatAsState(if (stuck) 1f else 0f, motionOrSnap(Motion.fade(280)), label = "bar")
   Box(Modifier.fillMaxWidth()) {
@@ -173,7 +176,12 @@ private fun Bar(title: String, stuck: Boolean, top: Dp, onBack: (() -> Unit)?, a
         Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 92.dp).graphicsLayer {
           alpha = shown
           translationY = (1 - shown) * 8.dp.toPx()
-        }.clearAndSetSemantics {},
+        }.clearAndSetSemantics {
+          if (gone) {
+            text = AnnotatedString(title)
+            heading()
+          }
+        },
         style = Type.strong, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
       )
       if (onBack != null) RoundButton(Icons.Left, stringResource(R.string.action_back), Modifier.align(Alignment.CenterStart), onClick = onBack)

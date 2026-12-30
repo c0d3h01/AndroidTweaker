@@ -157,8 +157,8 @@
     <string name="say_any_heat">any heat</string>
     <string name="say_plugged_in">While plugged in,</string>
     <string name="say_rest">rest the battery</string>
-    <string name="charging_foot">Each seed is one percent. Pull the round marker in or out to move the limit. Charging starts again 2% below it. Resting runs the phone straight from the charger.</string>
-    <string name="charging_foot_locked">Each seed is one percent. Charging starts again 2% below the limit. Resting runs the phone straight from the charger.</string>
+    <string name="charging_foot" formatted="false">Each seed is one percent. Pull the round marker in or out to move the limit. Charging starts again 2% below it. Resting runs the phone straight from the charger.</string>
+    <string name="charging_foot_locked" formatted="false">Each seed is one percent. Charging starts again 2% below the limit. Resting runs the phone straight from the charger.</string>
     <string name="say_battery_mode_above">Use Battery mode above</string>
     <string name="say_pause_charging_above">Pause charging above</string>
     <string name="heat_risky">Risky</string>

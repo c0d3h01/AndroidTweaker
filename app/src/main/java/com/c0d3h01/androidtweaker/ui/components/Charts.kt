@@ -46,6 +46,7 @@ import com.c0d3h01.androidtweaker.ui.theme.Motion
 import com.c0d3h01.androidtweaker.ui.theme.Type
 import com.c0d3h01.androidtweaker.ui.theme.motionOrSnap
 import com.c0d3h01.androidtweaker.ui.theme.petal
+import com.c0d3h01.androidtweaker.ui.theme.upTo
 
 /** One column of a chart. [share] is null where nothing was measured. */
 data class ChartColumn(val share: Float?, val label: String, val bright: Boolean = false)
@@ -142,21 +143,26 @@ fun SeedStrip(from: Int, to: Int, modifier: Modifier = Modifier) {
 @Composable
 fun Orbs(items: List<Triple<String, Float?, String>>, modifier: Modifier = Modifier) {
   val paint = LocalPaint.current
-  Row(modifier.fillMaxWidth().padding(bottom = 26.dp), Arrangement.Center, Alignment.CenterVertically) {
-    items.forEachIndexed { i, (name, celsius, value) ->
-      val side by animateFloatAsState((90 + ((celsius ?: 28f) - 28) * 2.1f).coerceIn(84f, 150f), motionOrSnap(Motion.settle(60f)), label = "orb")
-      val hot = (celsius ?: 0f) >= 55
-      val fill = if (hot) lerp(paint.page, paint.bad, 0.16f) else paint.tint
-      Column(
-        Modifier.layout { measurable, constraints ->
-          val placed = measurable.measure(constraints)
-          val overlap = if (i == 0) 0 else 10.dp.roundToPx()
-          layout(placed.width - overlap, placed.height) { placed.placeRelative(-overlap, 0) }
-        }.size(side.dp).drawBehind { drawCircle(fill, blendMode = if (paint.dark) BlendMode.Screen else BlendMode.Multiply) },
-        Arrangement.Center, Alignment.CenterHorizontally,
-      ) {
-        Text(value, style = Type.figure, color = if (hot) paint.bad else paint.ink)
-        Text(name, style = Type.label.copy(fontSize = Type.label.fontSize * 0.96f), color = paint.ink2)
+  val sides = items.map { (_, celsius) -> (90 + ((celsius ?: 28f) - 28) * 2.1f).coerceIn(84f, 150f) }
+  BoxWithConstraints(modifier.fillMaxWidth().padding(bottom = 26.dp), Alignment.Center) {
+    // On a narrow screen every circle gives a little.
+    val fit = minOf(1f, maxWidth.value / (sides.sum() - 10 * (sides.size - 1)))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      items.forEachIndexed { i, (name, celsius, value) ->
+        val side by animateFloatAsState(sides[i] * fit, motionOrSnap(Motion.settle(60f)), label = "orb")
+        val hot = (celsius ?: 0f) >= 55
+        val fill = if (hot) lerp(paint.page, paint.bad, 0.16f) else paint.tint
+        Column(
+          Modifier.layout { measurable, constraints ->
+            val placed = measurable.measure(constraints)
+            val overlap = if (i == 0) 0 else 10.dp.roundToPx()
+            layout(placed.width - overlap, placed.height) { placed.placeRelative(-overlap, 0) }
+          }.size(side.dp).drawBehind { drawCircle(fill, blendMode = if (paint.dark) BlendMode.Screen else BlendMode.Multiply) },
+          Arrangement.Center, Alignment.CenterHorizontally,
+        ) {
+          Text(value, style = Type.figure.upTo(1.25f), color = if (hot) paint.bad else paint.ink)
+          Text(name, style = Type.label.copy(fontSize = Type.label.fontSize * 0.96f).upTo(1.25f), color = paint.ink2)
+        }
       }
     }
   }

@@ -63,7 +63,7 @@
     <string name="alerts_charging_desc">After each charge: speed, energy and quality</string>
     <string name="alerts_overnight_desc">Mornings: how much the battery dropped overnight</string>
     <string name="alerts_weekly_desc">Mondays: drain, charges and screen time</string>
-    <string name="alerts_anomaly_desc">When screen-off drain exceeds 8%/h</string>
+    <string name="alerts_anomaly_desc" formatted="false">When screen-off drain exceeds 8%/h</string>
     <string name="alerts_footer">Alarms and reports need the background monitor and notification permission.</string>
     <string name="battery_level_range">%1$d to %2$d%%</string>
     <string name="battery_usage_restricted">Switch greyed out?</string>

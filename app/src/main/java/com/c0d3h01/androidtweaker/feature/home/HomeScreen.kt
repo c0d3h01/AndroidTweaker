@@ -1,6 +1,5 @@
 package com.c0d3h01.androidtweaker.feature.home
 
-import com.c0d3h01.androidtweaker.ui.components.justDone
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -50,17 +49,19 @@ import com.c0d3h01.androidtweaker.ui.components.LevelHeader
 import com.c0d3h01.androidtweaker.ui.components.Note
 import com.c0d3h01.androidtweaker.ui.components.Page
 import com.c0d3h01.androidtweaker.ui.components.Sentence
+import com.c0d3h01.androidtweaker.ui.components.justDone
 import com.c0d3h01.androidtweaker.ui.components.pressScale
 import com.c0d3h01.androidtweaker.ui.components.rememberHaptic
 import com.c0d3h01.androidtweaker.ui.components.rememberInteraction
+import com.c0d3h01.androidtweaker.ui.components.rowOut
 import com.c0d3h01.androidtweaker.ui.text.description
 import com.c0d3h01.androidtweaker.ui.text.label
 import com.c0d3h01.androidtweaker.ui.text.statusLabel
-import com.c0d3h01.androidtweaker.ui.components.rowOut
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Motion
 import com.c0d3h01.androidtweaker.ui.theme.Type
 import com.c0d3h01.androidtweaker.ui.theme.motionOrSnap
+import com.c0d3h01.androidtweaker.ui.theme.upTo
 
 @Composable
 fun HomeScreen(onOpen: (Route) -> Unit, model: HomeViewModel = hiltViewModel()) {
@@ -97,7 +98,7 @@ fun HomeContent(state: HomeUiState, onOpen: (Route) -> Unit, model: HomeActions)
     }
     item(key = "profile") {
       Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 14.dp).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(stringResource(shown?.label ?: R.string.home_no_profile), style = Type.name, color = LocalPaint.current.mode.text, textAlign = TextAlign.Center)
+        Text(stringResource(shown?.label ?: R.string.home_no_profile), style = Type.name.upTo(1.6f), color = LocalPaint.current.mode.text, textAlign = TextAlign.Center)
         Text(profileNote(state, shown), style = Type.value, color = LocalPaint.current.ink2, textAlign = TextAlign.Center)
       }
     }
@@ -143,7 +144,7 @@ private fun ProfileFlowers(selected: Profile?, onSelect: (Profile) -> Unit) {
   val names = Profile.entries.associateWith { stringResource(it.label) }
   val widest = with(LocalDensity.current) { names.values.maxOf { measurer.measure(it, style, softWrap = false).size.width }.toDp() }
   BoxWithConstraints(Modifier.rowOut().fillMaxWidth().padding(bottom = 22.dp)) {
-    val perRow = if (maxWidth / 4 >= widest + 2.dp) 4 else 2
+    val perRow = listOf(4, 2).firstOrNull { maxWidth / it >= widest + 2.dp } ?: 1
     Column(Modifier.selectableGroup()) {
       Profile.entries.chunked(perRow).forEach { row ->
         Row(Modifier.fillMaxWidth()) {

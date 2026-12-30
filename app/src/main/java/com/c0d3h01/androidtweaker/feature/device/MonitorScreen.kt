@@ -1,6 +1,5 @@
 package com.c0d3h01.androidtweaker.feature.device
 
-import com.c0d3h01.androidtweaker.ui.components.Pad
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -23,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -39,10 +39,12 @@ import com.c0d3h01.androidtweaker.ui.components.ActionRow
 import com.c0d3h01.androidtweaker.ui.components.ChartColumn
 import com.c0d3h01.androidtweaker.ui.components.DotMeter
 import com.c0d3h01.androidtweaker.ui.components.EmptyState
+import com.c0d3h01.androidtweaker.ui.components.Ends
 import com.c0d3h01.androidtweaker.ui.components.HelpSheet
 import com.c0d3h01.androidtweaker.ui.components.Icons
 import com.c0d3h01.androidtweaker.ui.components.InfoRow
 import com.c0d3h01.androidtweaker.ui.components.MeterRow
+import com.c0d3h01.androidtweaker.ui.components.Pad
 import com.c0d3h01.androidtweaker.ui.components.Page
 import com.c0d3h01.androidtweaker.ui.components.Pill
 import com.c0d3h01.androidtweaker.ui.components.Section
@@ -179,10 +181,10 @@ private fun span(from: String, to: String): String =
 
 /** The main reading of a part, and a second one at the end of the line. */
 @Composable
-private fun PartHead(title: String, value: String?) = Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-  Text(title, Modifier.weight(1f), style = Type.strong)
-  if (value != null) Text(value, style = Type.value.copy(fontSize = 15.sp), color = LocalPaint.current.ink2)
-}
+private fun PartHead(title: String, value: String?) = Ends(
+  Modifier.fillMaxWidth().padding(bottom = 14.dp), start = { Text(title, style = Type.strong) },
+  end = { if (value != null) Text(value, style = Type.value.copy(fontSize = 15.sp), color = LocalPaint.current.ink2, textAlign = TextAlign.End) },
+)
 
 @Composable
 internal fun heatColor(temp: Float): Color = with(LocalPaint.current) { if (temp >= 55f) bad else if (temp >= 42f) warn else mode.fill }

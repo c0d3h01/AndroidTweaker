@@ -51,6 +51,7 @@ import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Motion
 import com.c0d3h01.androidtweaker.ui.theme.Type
 import com.c0d3h01.androidtweaker.ui.theme.motionOrSnap
+import com.c0d3h01.androidtweaker.ui.theme.upTo
 
 private val FADE = 26.dp
 
@@ -90,7 +91,7 @@ private fun BottomTabs(selection: TopLevel?, onSelect: (TopLevel) -> Unit, small
           icon()
           Text(
             label, Modifier.alpha((open * 2 - 1).coerceIn(0f, 1f)).height(21.dp * open).padding(top = 4.dp * open),
-            style = if (active) Type.tab.copy(fontWeight = FontWeight.ExtraBold) else Type.tab, color = tabColor(active), maxLines = 1, softWrap = false, overflow = TextOverflow.Visible,
+            style = (if (active) Type.tab.copy(fontWeight = FontWeight.ExtraBold) else Type.tab).upTo(1.25f), color = tabColor(active), maxLines = 1, softWrap = false, overflow = TextOverflow.Visible,
           )
         }
       }

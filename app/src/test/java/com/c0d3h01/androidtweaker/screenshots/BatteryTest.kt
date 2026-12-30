@@ -79,6 +79,8 @@ class BatteryTest : UiTest() {
     compose.onNodeWithText("Delete history…").performClick()
     assertTrue(!deleted)
     compose.onNodeWithText("Delete history").performClick()
+    // The question leaves first.
+    compose.waitForIdle()
     assertTrue(deleted)
   }
 
