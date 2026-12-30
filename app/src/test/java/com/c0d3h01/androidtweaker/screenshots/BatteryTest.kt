@@ -36,6 +36,12 @@ class BatteryTest : UiTest() {
     listOf("76%", "1.6\u00A0W", "-412\u00A0mA", "7.8%/h", "0.9%/h", "Background monitor").forEach { compose.onNodeWithText(it).assertExists(it) }
   }
 
+  @Test fun aFirstEstimateIsMarked() {
+    battery(Fixtures.battery.copy(drainOnRough = true))
+    listOf("≈7.8%/h", "0.9%/h").forEach { compose.onNodeWithText(it).assertExists(it) }
+    compose.onNodeWithText("first estimate", substring = true).assertExists()
+  }
+
   @Test fun otherTabsStartWithTheirOwnContent() {
     battery()
     tab("Health")

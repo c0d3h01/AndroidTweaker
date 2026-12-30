@@ -72,6 +72,8 @@ sequenceDiagram
 
 Feature switches are filtered against what the connected backend allows before they're saved, then sent to the engine after a 350 ms debounce. Root-only commands are refused for Shizuku both in Kotlin and by the engine.
 
+**Battery readings.** Every `BatteryReader.read()` hands the raw values to one shared `BatteryMeter` in `:domain`. It learns the phone's current unit (µA or mA) and sign, then measures drain twice: from the average current within seconds, and from the charge counter within minutes. `DrainRates.refinedBy` picks the best of those and the level history, and marks first estimates as rough. The result can't be more exact than the phone's own fuel gauge.
+
 **Background.** `BatteryMonitorService` wakes on battery and screen broadcasts and on settings changes. Each tick runs these steps in order:
 
 1. Read the battery and record sessions and history.

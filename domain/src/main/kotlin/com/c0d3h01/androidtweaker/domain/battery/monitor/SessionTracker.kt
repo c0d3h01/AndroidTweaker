@@ -4,7 +4,6 @@ import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
 import com.c0d3h01.androidtweaker.domain.battery.BatterySession
 import com.c0d3h01.androidtweaker.domain.battery.BatteryStatus
 import com.c0d3h01.androidtweaker.domain.battery.analysis.chargeQuality
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** In-memory charge/discharge transitions. Clock values are supplied by the caller. */
@@ -96,7 +95,7 @@ private class SessionBuilder(
     if (lastScreenOn) screenOnMs += dt else screenOffMs += dt
     lastScreenOn = next.screenOn
     if (charging && chargingNow) {
-      val ma = abs(next.currentMa ?: lastCurrentMa ?: 0)
+      val ma = next.currentMa ?: lastCurrentMa ?: 0
       if (ma > 0) addedMah += ma * powerDt / 3_600_000f
     }
     lastCounter = next.chargeCounterUah

@@ -1,24 +1,6 @@
 package com.c0d3h01.androidtweaker.domain.battery
 
 import kotlin.math.abs
-import kotlin.math.roundToInt
-
-/** Framework current is microamps; [Int.MIN_VALUE] means "unsupported". */
-fun batteryCurrentMa(microamps: Int?): Int? =
-  microamps?.takeUnless { it == Int.MIN_VALUE }?.let { (it / 1000.0).roundToInt() }
-
-/** All sources use microamps; zero instantaneous values must not hide a usable fallback. */
-fun resolveBatteryCurrentMa(
-  frameworkNow: Int?,
-  sysfsNow: List<Long>,
-  frameworkAverage: Int?,
-  allowZero: Boolean,
-): Int? {
-  val candidates = listOfNotNull(batteryCurrentMa(frameworkNow)) +
-    sysfsNow.filter { it in -100_000_000L..100_000_000L }.map { (it / 1000.0).roundToInt() } +
-    listOfNotNull(batteryCurrentMa(frameworkAverage))
-  return candidates.firstOrNull { it != 0 } ?: if (allowZero) candidates.firstOrNull() else null
-}
 
 fun batteryPowerWatts(currentMa: Int?, voltageMv: Int?): Float? {
   val current = currentMa ?: return null

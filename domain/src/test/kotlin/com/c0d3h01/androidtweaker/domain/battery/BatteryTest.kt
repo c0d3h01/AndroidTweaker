@@ -13,15 +13,6 @@ import org.junit.Test
 
 class BatteryTest {
   @Test
-  fun currentUsesMicroampsAtEveryMagnitude() {
-    assertEquals(-4, batteryCurrentMa(-4_000))
-    assertEquals(1_250, batteryCurrentMa(1_250_000))
-    assertEquals(0, batteryCurrentMa(0))
-    assertNull(batteryCurrentMa(Int.MIN_VALUE))
-    assertNull(batteryCurrentMa(null))
-  }
-
-  @Test
   fun gentleChargeScoresHigh() {
     val score = chargeQuality(startLevel = 30, endLevel = 60, peakTempC = 30f, peakPowerW = 10f)
     assertTrue("gentle charge should be >= 90, was $score", score >= 90)

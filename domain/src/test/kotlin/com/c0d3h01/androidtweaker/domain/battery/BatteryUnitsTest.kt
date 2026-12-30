@@ -12,30 +12,11 @@ import org.junit.Test
 
 
 class BatteryUnitsTest {
-  @Test fun zeroFrameworkCurrentDoesNotHideReadableDischargeCurrent() {
-    assertEquals(-650, resolveBatteryCurrentMa(0, listOf(0, -650_000), -500_000, allowZero = false))
-  }
-
-  @Test fun unavailableInstantaneousCurrentFallsBackToAverage() {
-    assertEquals(-500, resolveBatteryCurrentMa(Int.MIN_VALUE, emptyList(), -500_000, allowZero = false))
-  }
-
-  @Test fun instantaneousReadingWinsAndUnitsAreNotGuessed() {
-    assertEquals(-4, resolveBatteryCurrentMa(-4_000, listOf(-600_000), -500_000, allowZero = false))
-  }
-
-  @Test fun dischargingWithoutSensorsIsUnavailableRatherThanZeroWatts() {
-    assertNull(resolveBatteryCurrentMa(0, listOf(0), 0, allowZero = false))
+  @Test fun missingValuesGiveNoPower() {
     assertNull(batteryPowerWatts(null, 4000))
     assertNull(batteryPowerWatts(-500, 0))
     assertEquals(2f, batteryPowerWatts(-500, 4000)!!, 0.001f)
   }
-
-  @Test fun idlePluggedBatteryCanReportARealZero() {
-    assertEquals(0, resolveBatteryCurrentMa(0, emptyList(), null, allowZero = true))
-    assertNull(resolveBatteryCurrentMa(null, emptyList(), null, allowZero = true))
-  }
-
 
   @Test fun zeroVoltageDoesNotHideTheSecondSupply() {
     assertEquals(4000, resolveBatteryVoltageMv(0, listOf(0, 4_000_000)))

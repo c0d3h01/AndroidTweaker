@@ -54,6 +54,9 @@ data class BatteryUiState(
   val toFullMs: Long? = null,
   val drainOn: Float? = null,
   val drainOff: Float? = null,
+  /** First estimates that still settle. */
+  val drainOnRough: Boolean = false,
+  val drainOffRough: Boolean = false,
   val apps: List<AppUsage> = emptyList(),
   val usageAccess: Boolean = false,
 )
@@ -73,9 +76,10 @@ class BatteryViewModel @Inject constructor(
 ) : ViewModel(), BatteryActions {
   /** Polls only while the screen collects (WhileSubscribed), so leaving the tab stops reads. */
   private val live = flow {
+    var reads = 0
     while (true) {
       emit(runCatching { reader.read() }.getOrNull())
-      delay(2_000)
+      delay(BatteryReader.pauseAfter(++reads, 2_000))
     }
   }.flowOn(io)
 
@@ -89,18 +93,23 @@ class BatteryViewModel @Inject constructor(
   }.flowOn(Dispatchers.Default)
 
   val state: StateFlow<BatteryUiState> = combine(live, settings.data, monitor.status, past) { reading, settings, status, past ->
+    val drain = past.drain.refinedBy(reading?.live)
     BatteryUiState(
       reading = reading,
       settings = settings,
       monitor = status,
       samples = past.samples,
       sessions = past.sessions,
-      health = reading?.let { estimateHealth(past.sessions, it.designMah, it.fullMah, it.cycles) },
+      health = reading?.let {
+        estimateHealth(past.sessions, it.designMah, it.fullMah, it.cycles, it.live?.takeIf { live -> live.capacityForHealth }?.capacityMah)
+      },
       screen = past.screen,
       remainingMs = reading?.let { estimateRemaining(past.drain, it) },
       toFullMs = reading?.let(::estimateToFull),
-      drainOn = past.drain.screenOn,
-      drainOff = past.drain.screenOff,
+      drainOn = drain.screenOn,
+      drainOff = drain.screenOff,
+      drainOnRough = drain.screenOnRough,
+      drainOffRough = drain.screenOffRough,
     )
   }.combine(apps) { s, a -> s.copy(apps = a) }
     .combine(access) { s, a -> s.copy(usageAccess = a) }

@@ -9,6 +9,7 @@ import com.c0d3h01.androidtweaker.domain.battery.BatteryStatus
 import com.c0d3h01.androidtweaker.domain.battery.Plugged
 import com.c0d3h01.androidtweaker.domain.battery.StatusIconStyle
 import com.c0d3h01.androidtweaker.domain.battery.analysis.DrainRates
+import com.c0d3h01.androidtweaker.domain.battery.meter.LiveMeasure
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,6 +49,13 @@ class BatteryNotifierTest {
       ),
       lines(shown),
     )
+  }
+
+  @Test fun aFirstEstimateShowsAtOnceAndIsMarked() {
+    val fresh = reading(charging = false).copy(live = LiveMeasure(averageMa = -500, nowPerHour = 10f))
+    val shown = lines(notifier.monitor(fresh, StatusIconStyle.OFF, DrainRates(), null))
+    assertEquals("About 7h 36m left", shown.first())
+    assertEquals("Drain ≈10.0%/h screen on", shown.last())
   }
 
   @Test fun openedOnTheChargerItShowsTheCharge() {

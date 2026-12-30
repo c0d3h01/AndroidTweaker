@@ -26,12 +26,16 @@ data class HealthEstimate(
     }
 }
 
-/** Confidence and capacity from charge sessions; phone-reported capacity wins when plausible. */
+/**
+ * Confidence and capacity from charge sessions; phone-reported capacity wins when plausible.
+ * [counterFullMah] is what the charge in the battery now says, for a first answer without waiting for charges.
+ */
 fun estimateHealth(
   sessions: List<BatterySession>,
   designMah: Int?,
   phoneFullMah: Int?,
   cycles: Int?,
+  counterFullMah: Int? = null,
 ): HealthEstimate {
   val usable = sessions.filter {
     it.charging && it.levelDelta >= 15 && it.addedMah > 0 && it.durationMs >= 5 * 60_000
@@ -48,10 +52,20 @@ fun estimateHealth(
       cycles = cycles,
     )
   }
+  val measured = if (design == null) emptyList() else usable.mapNotNull { it.capacityMah }.filter { it.toFloat() / design in 0.4f..1.3f }
+  if (counterFullMah != null && measured.size < 2) {
+    return HealthEstimate(
+      capacityMah = counterFullMah,
+      designMah = design,
+      percent = design?.let { (counterFullMah * 100f / it).roundToInt().coerceIn(0, 130) },
+      confidence = HealthConfidence.APPROXIMATE,
+      sessionsUsed = measured.size,
+      cycles = cycles,
+    )
+  }
   if (usable.isEmpty() || design == null) {
     return HealthEstimate(null, design, null, HealthConfidence.LEARNING, usable.size, cycles)
   }
-  val measured = usable.mapNotNull { it.capacityMah }.filter { it.toFloat() / design in 0.4f..1.3f }
   if (measured.isEmpty()) return HealthEstimate(null, design, null, HealthConfidence.LEARNING, 0, cycles)
   val sorted = measured.sorted()
   val median = sorted[sorted.size / 2]

@@ -21,12 +21,13 @@
     <string name="battery_chart_empty_body">Turn on the background monitor; charts fill in over the next hour.</string>
     <string name="battery_drain_screen_on">Drain, screen on</string>
     <string name="battery_drain_screen_off">Drain, screen off</string>
+    <string name="battery_drain_rough">≈ is a first estimate. It settles after a few minutes of use.</string>
     <string name="battery_capacity_now">Full capacity</string>
     <string name="battery_capacity_design">Design capacity</string>
     <string name="battery_cycles">Charge cycles</string>
     <string name="battery_sessions_used">Charges measured</string>
     <string name="battery_kernel_health">Kernel status</string>
-    <string name="battery_health_note">Health uses the phone-reported capacity when plausible, otherwise charge sessions of 15% or more. Confidence grows with each charge.</string>
+    <string name="battery_health_note">Health uses the phone-reported capacity when plausible, otherwise the charge in the battery now or charge sessions of 15% or more. Confidence grows with each charge.</string>
     <string name="battery_charge_quality">Charge quality</string>
     <string name="battery_quality_note" formatted="false">Gentle charges stop near 80%, stay cool and avoid extreme power.</string>
     <string name="battery_screen_week">Screen and sleep this week</string>
