@@ -1,24 +1,18 @@
 package com.c0d3h01.androidtweaker.feature.settings
 
-import com.c0d3h01.androidtweaker.ui.components.NavRow
-import com.c0d3h01.androidtweaker.ui.components.ActionRow
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.R
@@ -33,10 +28,17 @@ import com.c0d3h01.androidtweaker.core.common.TimeText
 import com.c0d3h01.androidtweaker.core.update.UpdateError
 import com.c0d3h01.androidtweaker.core.update.UpdateState
 import com.c0d3h01.androidtweaker.domain.update.UpdateInfo
-import com.c0d3h01.androidtweaker.ui.components.RowDivider
-import com.c0d3h01.androidtweaker.ui.components.SwitchRow
-import com.c0d3h01.androidtweaker.ui.components.VSpace
-import androidx.compose.ui.platform.LocalContext
+import com.c0d3h01.androidtweaker.ui.components.DotMeter
+import com.c0d3h01.androidtweaker.ui.components.Icons
+import com.c0d3h01.androidtweaker.ui.components.Lead
+import com.c0d3h01.androidtweaker.ui.components.NavRow
+import com.c0d3h01.androidtweaker.ui.components.PetalButton
+import com.c0d3h01.androidtweaker.ui.components.RoundButton
+import com.c0d3h01.androidtweaker.ui.components.Sheet
+import com.c0d3h01.androidtweaker.ui.components.Weight
+import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
+import com.c0d3h01.androidtweaker.ui.theme.Motion
+import com.c0d3h01.androidtweaker.ui.theme.Type
 
 interface UpdateActions {
   fun check()
@@ -48,108 +50,82 @@ interface UpdateActions {
   fun setAutoCheck(enabled: Boolean)
 }
 
-/** The rows of the whole update flow, for a RowGroup. With nothing to install it is one row that checks. */
+/** The whole update in one row: it checks, opens the notes, shows the download and installs. */
 @Composable
-fun UpdateCard(
-  current: String,
-  state: UpdateState,
-  autoCheck: Boolean,
-  lastChecked: Long,
-  actions: UpdateActions,
-) {
+fun UpdateRow(current: String, state: UpdateState, lastChecked: Long, actions: UpdateActions) {
   val context = LocalContext.current
   var notes by remember { mutableStateOf<UpdateInfo?>(null) }
-  AnimatedContent(state, contentKey = { it::class }, label = "update") { s ->
+  AnimatedContent(state, transitionSpec = { fadeIn(Motion.fade()) togetherWith fadeOut(Motion.fade(120)) }, contentKey = { it::class }, label = "update") { s ->
     val version = stringResource(R.string.update_version, current)
-    val checked = if (lastChecked > 0) stringResource(R.string.update_last_checked, TimeText.dateClock(context, lastChecked)) else null
-    val info = when (s) {
-      is UpdateState.Available -> s.info
-      is UpdateState.Downloading -> s.info
-      is UpdateState.Ready -> s.info
-      is UpdateState.Installing -> s.info
-      is UpdateState.NeedsPermission -> s.info
-      is UpdateState.Failed -> s.info
-      else -> null
-    }
-    when {
-      s is UpdateState.Checking -> ActionRow(version, running = true, description = stringResource(R.string.update_checking)) {}
-      info == null && s !is UpdateState.Failed -> NavRow(
-        version, description = listOfNotNull(if (s is UpdateState.UpToDate) stringResource(R.string.update_up_to_date) else null, checked).joinToString(". ").ifEmpty { null },
-        value = stringResource(R.string.update_check), onClick = actions::check,
+    @Composable
+    fun row(title: String, description: String?, action: String?, busy: Boolean = false, onClick: () -> Unit = {}) =
+      NavRow(title, description = description, value = action, accent = true, icon = Icons.Down, arrow = false, busy = busy, onClick = onClick)
+    when (s) {
+      is UpdateState.Checking -> row(version, stringResource(R.string.update_checking), null, busy = true)
+      is UpdateState.Available -> row(
+        stringResource(R.string.update_available, s.info.version.toString()), stringResource(R.string.update_installed, current), stringResource(R.string.update_view),
+      ) { notes = s.info }
+      is UpdateState.Downloading -> Downloading(s.progress, actions::cancel)
+      is UpdateState.Ready -> row(
+        stringResource(R.string.update_ready, s.info.version.toString()), stringResource(R.string.update_ready_body), stringResource(R.string.update_install), onClick = actions::install,
       )
-      else -> Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Text(
-          if (s is UpdateState.Failed) stringResource(R.string.update_failed) else stringResource(R.string.update_available, info?.version.toString()),
-          style = MaterialTheme.typography.titleMedium,
+      is UpdateState.NeedsPermission -> row(
+        stringResource(R.string.update_ready, s.info.version.toString()), stringResource(R.string.update_needs_permission), stringResource(R.string.update_install), onClick = actions::install,
+      )
+      is UpdateState.Installing -> row(stringResource(R.string.update_ready, s.info.version.toString()), stringResource(R.string.update_installing), null, busy = true)
+      is UpdateState.Failed -> {
+        val info = s.info
+        val foreign = s.error == UpdateError.SIGNATURE || s.error == UpdateError.BUILD
+        row(
+          stringResource(R.string.update_failed),
+          stringResource(
+            when (s.error) {
+              UpdateError.NETWORK -> R.string.update_error_network
+              UpdateError.CHECKSUM -> R.string.update_error_checksum
+              UpdateError.SIGNATURE -> R.string.update_error_signature
+              UpdateError.BUILD -> R.string.update_error_build
+              UpdateError.INSTALL -> R.string.update_error_install
+            },
+          ),
+          stringResource(if (info == null) R.string.update_check else if (foreign) R.string.update_open else R.string.update_retry),
+        ) { if (info == null) actions.check() else if (foreign) actions.openPage(info.pageUrl) else actions.download(info) }
+      }
+      else -> {
+        val checked = if (lastChecked > 0) stringResource(R.string.update_last_checked, TimeText.dateClock(context, lastChecked)) else null
+        row(
+          version, if (s is UpdateState.UpToDate) stringResource(R.string.update_up_to_date) else checked,
+          stringResource(R.string.update_check), onClick = actions::check,
         )
-        Text(
-          when (s) {
-            is UpdateState.Failed -> stringResource(
-              when (s.error) {
-                UpdateError.NETWORK -> R.string.update_error_network
-                UpdateError.CHECKSUM -> R.string.update_error_checksum
-                UpdateError.SIGNATURE -> R.string.update_error_signature
-                UpdateError.BUILD -> R.string.update_error_build
-                UpdateError.INSTALL -> R.string.update_error_install
-              },
-            )
-            is UpdateState.NeedsPermission -> stringResource(R.string.update_needs_permission)
-            else -> stringResource(R.string.update_installed, current)
-          },
-          style = MaterialTheme.typography.bodySmall,
-          color = if (s is UpdateState.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        VSpace(8.dp)
-        when (s) {
-          is UpdateState.Downloading -> {
-            LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth(), trackColor = MaterialTheme.colorScheme.surfaceContainerHighest)
-            VSpace(8.dp)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-              Text(stringResource(R.string.update_downloading, (s.progress * 100).toInt()), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-              TextButton(onClick = actions::cancel) { Text(stringResource(R.string.action_cancel)) }
-            }
-          }
-          is UpdateState.Installing -> LinearProgressIndicator(Modifier.fillMaxWidth())
-          else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            when {
-              s is UpdateState.Ready || s is UpdateState.NeedsPermission -> Button(onClick = actions::install) { Text(stringResource(R.string.update_install)) }
-              s is UpdateState.Failed && (s.error == UpdateError.SIGNATURE || s.error == UpdateError.BUILD) && info != null ->
-                Button(onClick = { actions.openPage(info.pageUrl) }) { Text(stringResource(R.string.update_open_page)) }
-              info != null -> Button(onClick = { actions.download(info) }) { Text(stringResource(R.string.update_download, sizeText(info.apk.size))) }
-              else -> FilledTonalButton(onClick = actions::check) { Text(stringResource(R.string.update_check)) }
-            }
-            if (info != null) TextButton(onClick = { notes = info }) { Text(stringResource(R.string.update_whats_new)) }
-          }
-        }
       }
     }
   }
-  RowDivider()
-  SwitchRow(stringResource(R.string.update_auto), autoCheck, actions::setAutoCheck, description = stringResource(R.string.update_auto_desc))
+  notes?.let { info -> Notes(info, current, actions) { notes = null } }
+}
 
-  notes?.let { info ->
-    ModalBottomSheet(onDismissRequest = { notes = null }) {
-      Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
-        Text(info.title, style = MaterialTheme.typography.headlineSmall)
-        info.publishedAt?.take(10)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        VSpace(12.dp)
-        Text(
-          info.notes.ifBlank { stringResource(R.string.update_no_notes) },
-          style = MaterialTheme.typography.bodyMedium,
-          modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
-        )
-        VSpace(16.dp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          // Later on, the card itself has the next step.
-          if (state is UpdateState.Available) {
-            Button(onClick = { notes = null; actions.download(info) }) { Text(stringResource(R.string.update_download, sizeText(info.apk.size))) }
-            TextButton(onClick = { notes = null; actions.skip(info) }) { Text(stringResource(R.string.update_skip)) }
-          }
-          TextButton(onClick = { actions.openPage(info.pageUrl) }) { Text(stringResource(R.string.update_on_github)) }
-        }
-      }
-    }
+@Composable
+private fun Downloading(progress: Float, onCancel: () -> Unit) = Row(
+  Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 10.dp),
+  verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+) {
+  Icon(Icons.Down, null, Modifier.size(22.dp), tint = LocalPaint.current.mode.text)
+  Column(Modifier.weight(1f)) {
+    Text(stringResource(R.string.update_downloading, (progress * 100).toInt()), Modifier.padding(bottom = 8.dp), style = Type.row)
+    DotMeter(progress)
   }
+  RoundButton(Icons.Close, stringResource(R.string.action_cancel), onClick = onCancel)
+}
+
+@Composable
+private fun Notes(info: UpdateInfo, current: String, actions: UpdateActions, onDismiss: () -> Unit) = Sheet(
+  info.title, onDismiss,
+  foot = {
+    PetalButton(stringResource(R.string.update_download, sizeText(info.apk.size))) { close { actions.download(info) } }
+    PetalButton(stringResource(R.string.update_skip), weight = Weight.QUIET) { close { actions.skip(info) } }
+  },
+) {
+  Lead(listOfNotNull(stringResource(R.string.update_installed, current), info.publishedAt?.take(10)).joinToString(". "))
+  Text(info.notes.ifBlank { stringResource(R.string.update_no_notes) }, style = Type.body)
+  NavRow(stringResource(R.string.update_on_github), Modifier.padding(top = 10.dp)) { actions.openPage(info.pageUrl) }
 }
 
 private fun sizeText(bytes: Long): String = if (bytes <= 0) "" else String.format(java.util.Locale.US, "%.1f MB", bytes / 1_048_576.0)

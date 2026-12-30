@@ -167,6 +167,7 @@ class TuningController @Inject constructor(
       it.copy(running = command, artProgress = if (command is EngineCommand.CompileArt) null else it.artProgress)
     }
     commandJob = scope.launch {
+      var ended: EngineResult? = null
       val result = try {
         // A tap is consent: ask for root here if nothing suitable is connected.
         val shell = access.obtain(requireRoot = command.requiresRoot)
@@ -177,11 +178,11 @@ class TuningController @Inject constructor(
         }
         engine.run(shell, command, onArtProgress = { progress ->
           mutableState.update { it.copy(artProgress = progress) }
-        })
+        }).also { ended = it }
       } finally {
-        mutableState.update { it.copy(running = null) }
+        // In one step, so that nobody sees the command gone and still the result of the one before.
+        mutableState.update { it.copy(running = null, lastResult = ended ?: it.lastResult, lastCommand = if (ended == null) it.lastCommand else command) }
       }
-      mutableState.update { it.copy(lastResult = result, lastCommand = command) }
       when (command) {
         is EngineCommand.Apply -> if (result.ok) {
           activity.profileApplied(command.profile)

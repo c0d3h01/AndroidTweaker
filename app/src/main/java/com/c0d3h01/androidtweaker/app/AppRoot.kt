@@ -1,23 +1,5 @@
 package com.c0d3h01.androidtweaker.app
 
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -29,42 +11,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.coroutines.delay
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.toRoute
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.core.common.DeepLink
 import com.c0d3h01.androidtweaker.core.engine.TuningEvent
+import com.c0d3h01.androidtweaker.domain.engine.CleanTarget
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.engine.EngineResult
-import com.c0d3h01.androidtweaker.feature.battery.BatteryAlertsScreen
-import com.c0d3h01.androidtweaker.feature.battery.BatteryScreen
-import com.c0d3h01.androidtweaker.feature.device.DeviceScreen
-import com.c0d3h01.androidtweaker.feature.device.MonitorScreen
-import com.c0d3h01.androidtweaker.feature.home.HomeScreen
-import com.c0d3h01.androidtweaker.feature.settings.DiagnosticsScreen
-import com.c0d3h01.androidtweaker.feature.settings.LogsScreen
-import com.c0d3h01.androidtweaker.feature.settings.SettingsScreen
-import com.c0d3h01.androidtweaker.domain.tuning.Profile
-import com.c0d3h01.androidtweaker.feature.tune.AppRulesScreen
-import com.c0d3h01.androidtweaker.feature.tune.FeatureCategory
-import com.c0d3h01.androidtweaker.feature.tune.FeatureScreen
-import com.c0d3h01.androidtweaker.feature.tune.GroupsScreen
-import com.c0d3h01.androidtweaker.feature.tune.TuneScreen
+import com.c0d3h01.androidtweaker.ui.components.Ask
+import com.c0d3h01.androidtweaker.ui.components.LocalStage
+import com.c0d3h01.androidtweaker.ui.components.Message
+import com.c0d3h01.androidtweaker.ui.components.PetalButton
+import com.c0d3h01.androidtweaker.ui.components.Weight
 import com.c0d3h01.androidtweaker.ui.text.label
-import com.c0d3h01.androidtweaker.ui.theme.Motion
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 
 /** Opens the shell access sheet from any screen. */
@@ -76,7 +47,7 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
   val backStack by nav.currentBackStackEntryAsState()
   val mode by model.mode.collectAsStateWithLifecycle()
   val connecting by model.connecting.collectAsStateWithLifecycle()
-  val snackbar = remember { SnackbarHostState() }
+  val stage = LocalStage.current
   var showAccess by rememberSaveable { mutableStateOf(false) }
   var failure by remember { mutableStateOf<Pair<String, EngineResult>?>(null) }
   val resources = LocalResources.current
@@ -96,7 +67,8 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
   }
   LaunchedEffect(Unit) {
     model.events.collect { event ->
-      val message = when (event) {
+      val good = event is TuningEvent.Applied && (event.report?.failed ?: 0) == 0 || event is TuningEvent.CommandDone && event.result.ok
+      val text = when (event) {
         is TuningEvent.Applied -> {
           val name = resources.getString(event.profile.label)
           val r = event.report
@@ -108,11 +80,12 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
         }
         is TuningEvent.ApplyFailed -> {
           failure = resources.getString(R.string.event_apply_failed_title, resources.getString(event.profile.label)) to event.result
-          null
+          return@collect
         }
         is TuningEvent.CommandDone -> when {
           !event.result.ok && event.command == EngineCommand.Apps -> resources.getString(R.string.event_apps_unsupported)
           !event.result.ok -> resources.getString(R.string.event_command_failed, event.result.exitCode)
+          event.command == EngineCommand.Clean(CleanTarget.RAM) -> resources.getString(R.string.event_memory_freed)
           else -> resources.getString(R.string.event_command_done)
         }
         TuningEvent.FeaturesFailed -> resources.getString(R.string.event_features_failed)
@@ -125,11 +98,8 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
           },
         )
       }
-      if (message != null) {
-        val action = if (event is TuningEvent.Refused && event.reason == TuningEvent.Reason.NO_SHELL) resources.getString(R.string.access_connect) else null
-        if (snackbar.showSnackbar(message, actionLabel = action, withDismissAction = action != null,
-          duration = if (action == null) SnackbarDuration.Short else SnackbarDuration.Long) == SnackbarResult.ActionPerformed) showAccess = true
-      }
+      val connect = event is TuningEvent.Refused && event.reason == TuningEvent.Reason.NO_SHELL
+      stage.say(Message(text, good, if (connect) resources.getString(R.string.access_connect) else null) { showAccess = true })
     }
   }
 
@@ -142,44 +112,12 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
         AccessEvent.ShizukuDenied -> resources.getString(R.string.access_shizuku_denied)
       }
       if (event == AccessEvent.RootGranted || event == AccessEvent.ShizukuGranted) showAccess = false
-      snackbar.showSnackbar(message)
+      stage.say(Message(message, good = event == AccessEvent.RootGranted || event == AccessEvent.ShizukuGranted))
     }
   }
 
   CompositionLocalProvider(LocalShowAccess provides { showAccess = true }) {
-    AppNavigation(
-      selection = TopLevel.entries.firstOrNull { backStack.isOn(it) },
-      onSelect = nav::selectTopLevel,
-      overlay = { SnackbarHost(snackbar) },
-    ) {
-      NavHost(
-        navController = nav,
-        startDestination = Route.Home,
-        enterTransition = { if (isTopLevelSwitch()) fadeThroughIn() else slideIn() },
-        exitTransition = { if (isTopLevelSwitch()) fadeThroughOut() else slideOut() },
-        popEnterTransition = { if (isTopLevelSwitch()) fadeThroughIn() else slideIn(back = true) },
-        popExitTransition = { if (isTopLevelSwitch()) fadeThroughOut() else slideOut(back = true) },
-      ) {
-        composable<Route.Home> { HomeScreen(onOpen = nav::openTopLevelOrDetail) }
-        composable<Route.Battery> { entry ->
-          BatteryScreen(onOpenAlerts = { nav.navigate(Route.BatteryAlerts) }, showUsage = entry.toRoute<Route.Battery>().showUsage)
-        }
-        composable<Route.Tune> { entry -> TuneScreen(initialTab = entry.toRoute<Route.Tune>().tab, onOpen = nav::openTopLevelOrDetail) }
-        composable<Route.Groups> { entry ->
-          GroupsScreen(Profile.fromCode(entry.toRoute<Route.Groups>().code) ?: Profile.BALANCED, onBack = nav::popBackStack)
-        }
-        composable<Route.Feature> { entry ->
-          FeatureScreen(FeatureCategory.valueOf(entry.toRoute<Route.Feature>().category), onBack = nav::popBackStack, onOpen = nav::openTopLevelOrDetail)
-        }
-        composable<Route.AppRules> { AppRulesScreen(onBack = nav::popBackStack) }
-        composable<Route.Device> { DeviceScreen(onBack = nav::popBackStack, onOpenMonitor = { nav.navigate(Route.Monitor) }) }
-        composable<Route.Settings> { SettingsScreen(onOpen = nav::openTopLevelOrDetail) }
-        composable<Route.Monitor> { MonitorScreen(onBack = nav::popBackStack) }
-        composable<Route.Logs> { LogsScreen(onBack = nav::popBackStack) }
-        composable<Route.Diagnostics> { DiagnosticsScreen(onBack = nav::popBackStack) }
-        composable<Route.BatteryAlerts> { BatteryAlertsScreen(onBack = nav::popBackStack) }
-      }
-    }
+    AppNavigation(TopLevel.entries.firstOrNull { backStack.isOn(it) }, nav::selectTopLevel) { Pages(nav) }
   }
 
   if (showAccess) {
@@ -196,23 +134,11 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
   }
 
   failure?.let { (title, result) ->
-    AlertDialog(
-      onDismissRequest = { failure = null },
-      title = { Text(title) },
-      text = {
-        Text(
-          result.output.trim().takeLast(600).ifBlank { stringResource(R.string.event_apply_failed_body, result.exitCode) },
-          style = MaterialTheme.typography.bodySmall,
-        )
-      },
-      confirmButton = { TextButton(onClick = { failure = null }) { Text(stringResource(R.string.action_ok)) } },
-      dismissButton = {
-        TextButton(onClick = {
-          failure = null
-          nav.navigate(Route.Logs)
-        }) { Text(stringResource(R.string.action_view_log)) }
-      },
-    )
+    val reason = result.output.trim().takeLast(600).ifBlank { stringResource(R.string.event_apply_failed_body, result.exitCode) }
+    Ask(title, reason, { failure = null }) { close ->
+      PetalButton(stringResource(R.string.action_view_log), weight = Weight.QUIET, height = 50.dp) { close { nav.navigate(Route.Logs) { launchSingleTop = true } } }
+      PetalButton(stringResource(R.string.action_ok), weight = Weight.QUIET, height = 50.dp) { close {} }
+    }
   }
 }
 
@@ -221,41 +147,17 @@ private fun NavBackStackEntry?.isOn(top: TopLevel): Boolean =
     destination.hasRoute(top.route::class) || when (top) {
       TopLevel.HOME -> destination.hasRoute<Route.Monitor>()
       TopLevel.BATTERY -> destination.hasRoute<Route.BatteryAlerts>()
-      TopLevel.SETTINGS -> destination.hasRoute<Route.Device>() || destination.hasRoute<Route.Diagnostics>() || destination.hasRoute<Route.Logs>()
-      TopLevel.TUNE -> destination.hasRoute<Route.Groups>() || destination.hasRoute<Route.Feature>() || destination.hasRoute<Route.AppRules>()
+      TopLevel.SETTINGS -> destination.hasRoute<Route.Device>() || destination.hasRoute<Route.Diagnostics>() || destination.hasRoute<Route.Logs>() || destination.hasRoute<Route.Pattern>()
+      TopLevel.TUNE -> destination.hasRoute<Route.Groups>() || destination.hasRoute<Route.Feature>() || destination.hasRoute<Route.AppRules>() ||
+        destination.hasRoute<Route.AppRule>() || destination.hasRoute<Route.Smart>() || destination.hasRoute<Route.Advanced>()
     }
   } == true
-
-private val topLevelClasses = TopLevel.entries.map { it.route::class }
-
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTopLevelSwitch(): Boolean =
-  topLevelClasses.any { initialState.destination.hasRoute(it) } && topLevelClasses.any { targetState.destination.hasRoute(it) }
-
-// Top-level switches fade through with a slight scale (effects spring for opacity,
-// slow spatial spring for the scale). Detail screens slide on the shared axis with a
-// critically damped spring so the page edge never overshoots past the screen.
-private val pageOffset = spring(dampingRatio = 1f, stiffness = 300f, visibilityThreshold = androidx.compose.ui.unit.IntOffset(1, 1))
-
-private fun fadeThroughIn(): EnterTransition =
-  fadeIn(Motion.effectsSlow()) + scaleIn(Motion.spatialSlow(), initialScale = 0.94f)
-
-private fun fadeThroughOut(): ExitTransition = fadeOut(Motion.effectsFast())
-
-private fun slideIn(back: Boolean = false): EnterTransition =
-  slideInHorizontally(pageOffset) { w -> if (back) -w / 4 else w } + fadeIn(Motion.effects())
-
-private fun slideOut(back: Boolean = false): ExitTransition =
-  slideOutHorizontally(pageOffset) { w -> if (back) w else -w / 4 } + fadeOut(Motion.effectsFast())
 
 fun NavHostController.openTopLevel(route: Route) {
   navigate(route) {
     popUpTo(graph.findStartDestination().id) { saveState = true }
     launchSingleTop = true
-    restoreState = when (route) {
-      is Route.Tune -> route.tab < 0
-      is Route.Battery -> !route.showUsage
-      else -> true
-    }
+    restoreState = route !is Route.Battery || !route.showUsage
   }
 }
 

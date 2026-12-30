@@ -4,16 +4,14 @@
     <string name="home_doze_now">Doze now</string>
     <string name="home_reapply_features">Reapply switches</string>
     <string name="home_device_details">Device details</string>
-    <string name="home_smart">Set by Smart switching, %1$s</string>
+    <string name="home_smart">Set by Automatic, %1$s</string>
     <string name="home_connect_title">Connect your phone</string>
     <string name="home_connect_body">AndroidTweaker needs access before it can change anything.</string>
-    <string name="home_no_profile">No profile yet</string>
+    <string name="home_no_profile">No mode yet</string>
     <string name="home_pick_profile">Pick one to start</string>
     <string name="home_switching">Switching…</string>
     <!-- "Charging stops at [80%] and the phone is [cool]". The words in brackets are buttons. -->
     <string name="home_say_stops">Charging stops at</string>
-    <string name="home_say_charging">Charging has</string>
-    <string name="home_say_no_limit">no limit</string>
     <string name="home_say_and_phone">and the phone is</string>
     <string name="home_say_phone">The phone is</string>
     <string name="warmth_cool">cool</string>

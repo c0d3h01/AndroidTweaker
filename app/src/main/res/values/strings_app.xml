@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="access_title">Shell access</string>
-    <string name="access_body">Root is only requested when you connect or tap something that needs it. Once granted, AndroidTweaker reconnects automatically. Monitoring works without either.</string>
-    <string name="access_current">Current</string>
+    <string name="access_body">Monitoring works without a shell. Changing the phone needs one of these. AndroidTweaker asks only when you tap something that needs it, and reconnects by itself later.</string>
     <string name="access_root_title">Root</string>
     <string name="access_root_body">Magisk, KernelSU or APatch. Unlocks profiles, charging control and every tweak.</string>
     <string name="access_connect_root">Connect root</string>
@@ -19,9 +18,9 @@
     <string name="access_shizuku_granted">Shizuku connected</string>
     <string name="access_shizuku_denied">Shizuku permission denied</string>
 
-    <string name="event_applied">%1$s applied</string>
-    <string name="event_applied_report">%1$s applied · %2$d changed, %3$d already set</string>
-    <string name="event_applied_partial">%1$s applied · %2$d changed, %3$d refused by the kernel</string>
+    <string name="event_applied">%1$s is on</string>
+    <string name="event_applied_report">%1$s is on. %2$d changed, %3$d already set</string>
+    <string name="event_applied_partial">%1$s is on. %2$d changed, %3$d refused by the kernel</string>
     <string name="event_apply_failed_title">Couldn\'t apply %1$s</string>
     <string name="event_apply_failed_body">The engine exited with code %1$d. The log has the details.</string>
     <string name="event_command_done">Done</string>
@@ -32,5 +31,6 @@
     <string name="event_root_required">This needs root</string>
     <string name="event_primary_user">Only the device owner can remove apps</string>
     <string name="event_busy">Another action is still running</string>
-    <string name="engine_running">Working…</string>
+    <string name="engine_running">Applying</string>
+    <string name="event_memory_freed">Memory freed</string>
 </resources>

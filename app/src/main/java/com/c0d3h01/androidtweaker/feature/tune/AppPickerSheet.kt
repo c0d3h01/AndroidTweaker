@@ -1,52 +1,44 @@
 package com.c0d3h01.androidtweaker.feature.tune
 
-import com.c0d3h01.androidtweaker.ui.components.BusyIndicator
-import com.c0d3h01.androidtweaker.ui.components.SearchField
 import android.graphics.drawable.Drawable
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Android
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.drawable.toBitmap
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.core.platform.InstalledApp
-import com.c0d3h01.androidtweaker.ui.components.Caption
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.c0d3h01.androidtweaker.ui.components.AppIcon
+import com.c0d3h01.androidtweaker.ui.components.CheckRow
+import com.c0d3h01.androidtweaker.ui.components.EmptyState
+import com.c0d3h01.androidtweaker.ui.components.Icons
+import com.c0d3h01.androidtweaker.ui.components.Lead
+import com.c0d3h01.androidtweaker.ui.components.PetalButton
+import com.c0d3h01.androidtweaker.ui.components.SearchField
+import com.c0d3h01.androidtweaker.ui.components.Sheet
+import com.c0d3h01.androidtweaker.ui.components.Spinner
+import com.c0d3h01.androidtweaker.ui.components.SwitchRow
+import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
+import com.c0d3h01.androidtweaker.ui.theme.Type
 
 enum class PickerKind(val title: Int, val body: Int, val systemByDefault: Boolean) {
   HEAVY(R.string.picker_heavy, R.string.picker_heavy_body, false),
@@ -68,57 +60,45 @@ fun AppPickerSheet(
   var query by rememberSaveable { mutableStateOf("") }
   var system by rememberSaveable { mutableStateOf(kind.systemByDefault) }
   var picked by remember { mutableStateOf(initial) }
-  ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-      Text(stringResource(kind.title), style = MaterialTheme.typography.titleLarge)
-      Caption(stringResource(kind.body))
-      SearchField(query, Modifier.padding(top = 12.dp)) { query = it }
-      Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        FilterChip(selected = system, onClick = { system = !system }, label = { Text(stringResource(R.string.picker_show_system)) })
-        Text(stringResource(R.string.picker_selected, picked.size), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-      }
-    }
+  Sheet(
+    stringResource(kind.title), onDismiss, scrolls = false,
+    foot = { PetalButton(stringResource(R.string.picker_save, picked.size), enabled = apps != null) { close { onSave(picked) } } },
+  ) {
+    Lead(stringResource(kind.body), bottom = 12.dp)
+    SearchField(query, stringResource(R.string.search_apps)) { query = it }
     if (apps == null) {
-      Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) { BusyIndicator(size = 40.dp) }
+      Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) { Spinner(size = 36.dp) }
     } else {
-      val filtered = remember(apps, query, system, picked) {
-        apps.filter { (system || !it.system || it.packageName in picked) && (query.isBlank() || it.label.contains(query, true) || it.packageName.contains(query, true)) }
+      val shown = remember(apps, query, system) {
+        apps.filter { (system || !it.system || it.packageName in initial) && (query.isBlank() || it.label.contains(query, true) || it.packageName.contains(query, true)) }
       }
-      LazyColumn(Modifier.fillMaxWidth().height(420.dp)) {
-        items(filtered, key = { it.packageName }) { app ->
-          val checked = app.packageName in picked
-          Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Checkbox) {
-              picked = if (checked) picked - app.packageName else picked + app.packageName
-            }.padding(horizontal = 20.dp, vertical = 8.dp).animateItem(),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            AppIcon(app.packageName, icon)
-            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-              Text(app.label, style = MaterialTheme.typography.titleSmall, maxLines = 1)
-              Text(app.packageName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            }
-            Checkbox(checked = checked, onCheckedChange = null)
-          }
+      LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp)) {
+        item(key = "system") { SwitchRow(stringResource(R.string.picker_show_system), system, { system = it }, Modifier.padding(bottom = 30.dp)) }
+        if (shown.isEmpty()) item(key = "none") { EmptyState(Icons.Search, stringResource(R.string.search_none), stringResource(R.string.search_none_body)) }
+        items(shown, key = { it.packageName }) { app ->
+          CheckRow(
+            app.label, app.packageName in picked, { on -> picked = if (on) picked + app.packageName else picked - app.packageName },
+            description = app.packageName, lead = { AppIcon(app.packageName, app.label, icon) },
+          )
         }
       }
     }
-    Button(
-      onClick = { onSave(picked) },
-      modifier = Modifier.fillMaxWidth().padding(20.dp).navigationBarsPadding(),
-    ) { Text(stringResource(R.string.action_save)) }
   }
 }
 
+/** An app with its icon, and what [trailing] does with it. */
 @Composable
-internal fun AppIcon(packageName: String, load: (String) -> Drawable?) {
-  val bitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, packageName) {
-    value = withContext(Dispatchers.IO) { runCatching { load(packageName)?.toBitmap(96, 96)?.asImageBitmap() }.getOrNull() }
-  }
-  val current = bitmap
-  if (current != null) {
-    Image(current, null, Modifier.size(40.dp).clip(MaterialTheme.shapes.small))
-  } else {
-    Icon(Icons.Rounded.Android, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-  }
+internal fun AppRow(packageName: String, label: String, icon: (String) -> Drawable?, description: String?, trailing: @Composable () -> Unit) = AppFrame(packageName, label, icon, trailing) {
+  Text(label, style = Type.row, maxLines = 1, overflow = TextOverflow.Ellipsis)
+  if (description != null) Text(description, Modifier.padding(top = 1.dp), style = Type.second, color = LocalPaint.current.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
+@Composable
+internal fun AppFrame(packageName: String, label: String, icon: (String) -> Drawable?, trailing: @Composable () -> Unit, content: @Composable ColumnScope.() -> Unit) = Row(
+  Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 10.dp).semantics(mergeDescendants = true) {},
+  verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+) {
+  AppIcon(packageName, label, icon)
+  Column(Modifier.weight(1f), content = content)
+  trailing()
 }

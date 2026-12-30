@@ -154,7 +154,7 @@ class SettingsViewModel @Inject constructor(
     val snap = snapshot.value
     val text = buildString {
       appendLine("AndroidTweaker diagnostics · ${TimeText.dateTime(context)}")
-      appendLine("Engine ${TweakEngine.ENGINE_VERSION}")
+      appendLine("Engine ${TweakEngine.ENGINE_VERSION} at $enginePath")
       snap?.device?.let { d ->
         appendLine("Device: ${d.manufacturer} ${d.model} · ${d.soc}")
         appendLine("Android ${d.android} (API ${d.sdk}) · ${d.abi} · patch ${d.securityPatch}")

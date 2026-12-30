@@ -15,7 +15,6 @@
     <string name="device_abi">ABI</string>
     <string name="device_kernel">Kernel</string>
     <string name="device_cores">CPU cores</string>
-    <string name="device_gpu">GPU</string>
     <string name="device_display">Display</string>
     <string name="device_zram">zRAM</string>
     <string name="state_on">On</string>
@@ -35,10 +34,9 @@
     <string name="net_bluetooth">Bluetooth</string>
     <string name="net_connected">Connected</string>
     <string name="monitor_live">Live</string>
-    <string name="monitor_cpu">Fastest core</string>
-    <string name="monitor_cores_online">%1$d of %2$d</string>
+    <string name="monitor_cores_online">%1$d of %2$d cores online</string>
     <string name="monitor_cpu_hidden">CPU nodes are hidden on this device. Connect root to read them.</string>
-    <string name="monitor_load_note">Core bars show clock speed relative to each core’s maximum.</string>
+    <string name="monitor_load_note">Bigger circles are cores running faster.</string>
     <string name="monitor_gpu">GPU</string>
     <string name="monitor_range">Range</string>
     <string name="monitor_governor">Governor</string>
@@ -47,10 +45,16 @@
     <string name="monitor_thermal_hidden_body">SELinux blocks thermal zones for apps here. A shell backend can read them.</string>
     <string name="monitor_swap">Swap used</string>
     <string name="monitor_cpu_title">CPU</string>
-    <string name="monitor_cores">Cores online</string>
     <plurals name="monitor_core_count">
         <item quantity="one">%1$d core</item>
         <item quantity="other">%1$d cores</item>
     </plurals>
-    <string name="monitor_gpu_load">Load</string>
+    <string name="device_of">of %1$s</string>
+    <string name="monitor_in_use">%1$s in use</string>
+    <string name="monitor_clusters">Clusters</string>
+    <string name="monitor_span">%1$s to %2$s</string>
+    <string name="monitor_load">%1$s load</string>
+    <string name="monitor_clock">Clock</string>
+    <string name="monitor_memory_used">%1$s of %2$s used</string>
+    <string name="monitor_swap_of">%1$s of %2$s</string>
 </resources>

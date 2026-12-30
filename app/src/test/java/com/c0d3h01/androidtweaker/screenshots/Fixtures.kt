@@ -99,8 +99,6 @@ object Fixtures {
     system = SystemStatus(false, 1, 120f, "1344×2992", NetworkInfo(NetworkState.VALIDATED, NetworkTransport.WI_FI, false)),
     mode = AccessMode.ROOT,
     cpuLoad = cpuLoad,
-    hottest = (0 until 40).map { 44f + 3f * sin(it / 6.0).toFloat() },
-    clusterHistory = snapshot.cpu.clusters.associate { c -> c.key to (0 until 40).map { (c.maxKHz ?: 1L) * (0.45f + 0.35f * sin(it / 3.5 + c.cores.size).toFloat()) } },
     loading = false,
   )
 
