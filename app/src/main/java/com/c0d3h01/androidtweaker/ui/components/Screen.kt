@@ -102,7 +102,7 @@ fun ScreenScaffold(
       ) {
         if (title != null) Column(Modifier.widthIn(max = CONTENT_MAX_WIDTH).fillMaxWidth()) {
           Row(
-            Modifier.fillMaxWidth().heightIn(min = if (onBack == null) 64.dp else 52.dp).padding(start = if (onBack == null) 16.dp else 4.dp, end = 8.dp),
+            Modifier.fillMaxWidth().heightIn(min = if (onBack == null) 58.dp else 52.dp).padding(start = if (onBack == null) 16.dp else 4.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
           ) {
             if (onBack != null) {
