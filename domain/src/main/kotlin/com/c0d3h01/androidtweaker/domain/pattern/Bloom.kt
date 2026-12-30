@@ -65,7 +65,7 @@ data class BloomTrait(
 }
 
 /** A tiny random generator that gives the same numbers on every phone and in the design prototype. */
-private class Mulberry32(private var state: Int) {
+internal class Mulberry32(private var state: Int) {
   fun next(): Double {
     state += 0x6D2B79F5
     var t = (state xor (state ushr 15)) * (1 or state)
@@ -97,9 +97,9 @@ data class BloomFrame(
 
 enum class SeedPart { HEART, PETAL, OFF }
 
-/** One seed around the center: [halfLength] along [angle] and [halfWidth] across it. [opening] goes from 0, a dot, to 1, a petal. */
+/** Seed [index] around the center: [halfLength] along [angle] and [halfWidth] across it. [opening] goes from 0, a dot, to 1, a petal. */
 fun interface SeedSink {
-  fun seed(x: Float, y: Float, angle: Float, halfLength: Float, halfWidth: Float, opening: Float, part: SeedPart)
+  fun seed(index: Int, x: Float, y: Float, angle: Float, halfLength: Float, halfWidth: Float, opening: Float, part: SeedPart)
 }
 
 /** Places every seed in a square of [side], from the outermost to the first, so that the heart is on top. */
@@ -131,7 +131,7 @@ fun BloomFrame.layOut(side: Float, sink: SeedSink) {
     }
     val stretch = (if (shape.length > 0f) shape.length + trait.length else trait.length * 0.25f) * on
     sink.seed(
-      x, y, angle + trait.direction * shape.twist, size * (1 + stretch), size * (1 - 0.06f * min(2f, stretch)), min(1f, stretch),
+      i, x, y, angle + trait.direction * shape.twist, size * (1 + stretch), size * (1 - 0.06f * min(2f, stretch)), min(1f, stretch),
       if (on <= 0.02f) SeedPart.OFF else if (i < heart) SeedPart.HEART else SeedPart.PETAL,
     )
   }
