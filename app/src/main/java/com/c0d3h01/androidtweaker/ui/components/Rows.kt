@@ -28,16 +28,19 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Motion
 import com.c0d3h01.androidtweaker.ui.theme.Type
 import com.c0d3h01.androidtweaker.ui.theme.petal
+import com.c0d3h01.androidtweaker.ui.theme.upTo
 
 /** Rows that belong together, under an optional heading. */
 @Composable
@@ -48,7 +51,7 @@ fun Section(
   Column(modifier.fillMaxWidth().padding(bottom = 30.dp)) {
     if (title != null) {
       Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f).semantics { heading() }, style = Type.section)
+        Text(title, Modifier.weight(1f).semantics { heading() }, style = Type.section.upTo(1.5f))
         trailing?.invoke()
         if (action != null) WordButton(action, Modifier.besideHeading(10.dp), onClick = onAction)
       }
@@ -86,14 +89,16 @@ fun Sub(text: String, modifier: Modifier = Modifier) = Text(
 
 /**
  * The first gets the room that the second leaves, and the second at most [most] of the line, so a long
- * value never pushes its name away.
+ * value never pushes its name away. With large text it may take more, so that no word is cut in two.
  */
 @Composable
-private fun Ends(modifier: Modifier, most: Float = 0.56f, start: @Composable () -> Unit, end: @Composable () -> Unit) =
+internal fun Ends(modifier: Modifier, most: Float = 0.56f, start: @Composable () -> Unit, end: @Composable () -> Unit) =
   Layout({ Box { start() }; Box { end() } }, modifier) { (a, b), constraints ->
     val loose = constraints.copy(minWidth = 0, minHeight = 0)
     val gap = 14.dp.roundToPx()
-    val second = b.measure(loose.copy(maxWidth = ((constraints.maxWidth - gap) * most).toInt().coerceAtLeast(0)))
+    val room = (constraints.maxWidth - gap).coerceAtLeast(0)
+    val word = minOf(b.minIntrinsicWidth(Constraints.Infinity), room - a.minIntrinsicWidth(Constraints.Infinity))
+    val second = b.measure(loose.copy(maxWidth = maxOf((room * most).toInt(), word)))
     val first = a.measure(loose.copy(maxWidth = (constraints.maxWidth - second.width - gap).coerceAtLeast(0)))
     val height = maxOf(first.height, second.height, constraints.minHeight)
     layout(constraints.maxWidth, height) {
@@ -216,7 +221,7 @@ fun <T> ChoiceRow(
   ) {
     Ends(
       Modifier.weight(1f), start = { RowText(title, description) },
-      end = { PetalWord(label(selected), Modifier.then(picker.anchor(enabled)), Type.strong, 40.dp, 13.dp, petal(20.dp, 6.dp)) },
+      end = { PetalWord(label(selected), Modifier.then(picker.anchor(enabled)), Type.strong.upTo(1.6f), 40.dp, 13.dp, petal(20.dp, 6.dp)) },
     )
   }
 }
@@ -260,19 +265,22 @@ fun StatGrid(stats: List<Stat>, columns: Int = 3, modifier: Modifier = Modifier)
 
 /** A name, its share as dots, and the number. */
 @Composable
-fun MeterRow(label: String, share: Float?, value: String, modifier: Modifier = Modifier, color: Color = LocalPaint.current.mode.fill, labelWidth: Dp = 72.dp, from: Float = 0f, valueWidth: Dp = 64.dp) =
+fun MeterRow(label: String, share: Float?, value: String, modifier: Modifier = Modifier, color: Color = LocalPaint.current.mode.fill, labelWidth: Dp = 72.dp, from: Float = 0f, valueWidth: Dp = 64.dp) {
+  // The words around the dots widen with the font, up to where the dots still say something.
+  val wider = LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
   Row(modifier.fillMaxWidth().heightIn(min = 36.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-    Text(label, Modifier.width(labelWidth), style = Type.value)
+    Text(label, Modifier.width(labelWidth * wider), style = Type.value.upTo(1.4f))
     DotMeter(share, Modifier.weight(1f), color, from)
-    Text(value, Modifier.width(valueWidth), style = Type.value, color = LocalPaint.current.ink2, textAlign = TextAlign.End)
+    Text(value, Modifier.width(valueWidth * wider), style = Type.value.upTo(1.4f), color = LocalPaint.current.ink2, textAlign = TextAlign.End)
   }
+}
 
 /** The title and the main number of a chart. */
 @Composable
-fun ChartHead(title: String, value: String?) = Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-  Text(title, Modifier.weight(1f).semantics { heading() }, style = Type.section)
-  if (value != null) Text(value, style = Type.value, color = LocalPaint.current.ink2)
-}
+fun ChartHead(title: String, value: String?) = Ends(
+  Modifier.fillMaxWidth().padding(bottom = 14.dp), start = { Text(title, Modifier.semantics { heading() }, style = Type.section.upTo(1.5f)) },
+  end = { if (value != null) Text(value, style = Type.value, color = LocalPaint.current.ink2, textAlign = TextAlign.End) },
+)
 
 /** Shows rows that depend on another one: they grow out of it. */
 @Composable

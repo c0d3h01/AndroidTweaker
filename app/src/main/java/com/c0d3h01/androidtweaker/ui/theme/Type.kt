@@ -1,11 +1,14 @@
 package com.c0d3h01.androidtweaker.ui.theme
 
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.material3.Typography
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -60,3 +63,11 @@ object Type {
 }
 
 internal val AppTypography = Typography(bodyLarge = Type.body, bodyMedium = Type.value, labelLarge = Type.action)
+
+/** The style, growing with the font size of the system only up to [scale]. For large words that would break, and labels with little room. */
+@Composable
+@ReadOnlyComposable
+internal fun TextStyle.upTo(scale: Float): TextStyle {
+  val limit = minOf(1f, scale / LocalDensity.current.fontScale)
+  return if (limit == 1f) this else copy(fontSize = fontSize * limit, lineHeight = lineHeight * limit)
+}

@@ -43,7 +43,7 @@ class BatteryNotifierTest {
       listOf(
         "About 8h 00m left",
         "2.0 W · -500 mA · 4.00 V · 31.2 °C",
-        "3800 mAh in the battery · 212 cycles",
+        "3,800 mAh in the battery · 212 cycles",
         "Drain 9.5%/h screen on · 0.6%/h screen off",
         "Last 3h 10m: −14% · screen on 1h 40m · deep sleep 50m",
       ),
@@ -61,7 +61,7 @@ class BatteryNotifierTest {
   @Test fun openedOnTheChargerItShowsTheCharge() {
     val shown = notifier.monitor(reading(charging = true), StatusIconStyle.OFF, DrainRates(9.5f, 0.6f), session(charging = true))
     assertEquals("9.6 W · +2400 mA · 4.00 V · 31.2 °C · AC charger", lines(shown)[1])
-    assertEquals("Last 3h 10m: +36% · 1800 mAh added · peak 27.0 W, 38.0 °C", lines(shown).last())
+    assertEquals("Last 3h 10m: +36% · 1,800 mAh added · peak 27.0 W, 38.0 °C", lines(shown).last())
   }
 
   @Test fun anUnchangedLevelHasNoSign() {
