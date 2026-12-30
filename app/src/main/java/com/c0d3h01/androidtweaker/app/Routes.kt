@@ -11,15 +11,18 @@ import kotlinx.serialization.Serializable
 sealed interface Route {
   @Serializable data object Home : Route
   @Serializable data class Battery(val showUsage: Boolean = false) : Route
-  /** -1: the tab the user left. */
-  @Serializable data class Tune(val tab: Int = -1) : Route
+  @Serializable data object Tune : Route
+  @Serializable data object Smart : Route
+  @Serializable data object Advanced : Route
   /** One page of features, by the name of its FeatureCategory. */
   @Serializable data class Feature(val category: String) : Route
   /** What a profile changes, by its code. */
   @Serializable data class Groups(val code: Int) : Route
   @Serializable data object AppRules : Route
+  @Serializable data class AppRule(val packageName: String) : Route
   @Serializable data object Device : Route
   @Serializable data object Settings : Route
+  @Serializable data object Pattern : Route
   @Serializable data object Monitor : Route
   @Serializable data object Logs : Route
   @Serializable data object Diagnostics : Route
@@ -28,7 +31,7 @@ sealed interface Route {
 
 enum class TopLevel(val route: Route, @param:StringRes val label: Int, val seeds: List<Seed>) {
   HOME(Route.Home, R.string.nav_home, SeedIcons.flower),
-  TUNE(Route.Tune(), R.string.nav_tune, SeedIcons.sliders),
+  TUNE(Route.Tune, R.string.nav_tune, SeedIcons.sliders),
   BATTERY(Route.Battery(), R.string.nav_battery, SeedIcons.level),
   SETTINGS(Route.Settings, R.string.nav_settings, SeedIcons.ring),
 }
@@ -40,7 +43,7 @@ fun DeepLink.route(): Route = when (this) {
   DeepLink.DEVICE -> Route.Device
   DeepLink.SETTINGS -> Route.Settings
   DeepLink.PERFORMANCE, DeepLink.HARDWARE -> Route.Monitor
-  DeepLink.TWEAKS -> Route.Tune()
+  DeepLink.TWEAKS -> Route.Tune
   DeepLink.LOGS -> Route.Logs
   DeepLink.TOOLS -> Route.Diagnostics
 }

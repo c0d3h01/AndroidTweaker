@@ -1,21 +1,14 @@
 package com.c0d3h01.androidtweaker.feature.tune
 
-import android.graphics.drawable.Drawable
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import android.graphics.drawable.Drawable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,9 +19,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,121 +31,106 @@ import com.c0d3h01.androidtweaker.domain.tuning.AppRule
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
+import com.c0d3h01.androidtweaker.ui.components.AppIcon
 import com.c0d3h01.androidtweaker.ui.components.ActionRow
-import com.c0d3h01.androidtweaker.ui.components.BusyIndicator
-import com.c0d3h01.androidtweaker.ui.components.Caption
 import com.c0d3h01.androidtweaker.ui.components.ChoiceRow
-import com.c0d3h01.androidtweaker.ui.components.RowDivider
-import com.c0d3h01.androidtweaker.ui.components.ScreenScaffold
+import com.c0d3h01.androidtweaker.ui.components.EmptyState
+import com.c0d3h01.androidtweaker.ui.components.Foot
+import com.c0d3h01.androidtweaker.ui.components.Icons
+import com.c0d3h01.androidtweaker.ui.components.NavRow
+import com.c0d3h01.androidtweaker.ui.components.Page
 import com.c0d3h01.androidtweaker.ui.components.SearchField
-import com.c0d3h01.androidtweaker.ui.components.groupItem
+import com.c0d3h01.androidtweaker.ui.components.Section
+import com.c0d3h01.androidtweaker.ui.components.Spinner
 import com.c0d3h01.androidtweaker.ui.text.label
+import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
+import com.c0d3h01.androidtweaker.ui.theme.Type
 
 @Composable
-fun AppRulesScreen(onBack: () -> Unit, model: TuneViewModel = hiltViewModel()) {
+fun AppRulesScreen(onBack: () -> Unit, onOpen: (String) -> Unit, model: TuneViewModel = hiltViewModel()) {
   val state by model.state.collectAsStateWithLifecycle()
   val apps by model.apps.collectAsStateWithLifecycle()
   LaunchedEffect(model) { model.loadApps() }
-  AppRulesContent(state.auto.apps, apps, model::icon, onChange = { name, rule -> model.updateSmart { it.withApp(name, rule) } }, onBack = onBack)
+  AppRulesContent(state.auto.apps, apps, model::icon, onOpen, onBack)
 }
 
-/** Every app with its rule. A tap opens the choices; each one is saved at once. */
+/** Every app: first those with a rule, then the rest. */
 @Composable
-internal fun AppRulesContent(
-  rules: Map<String, AppRule>,
-  apps: List<InstalledApp>?,
-  icon: (String) -> Drawable?,
-  onChange: (String, AppRule) -> Unit,
-  onBack: () -> Unit,
-  initiallyOpen: String? = null,
-) {
+internal fun AppRulesContent(rules: Map<String, AppRule>, apps: List<InstalledApp>?, icon: (String) -> Drawable?, onOpen: (String) -> Unit, onBack: () -> Unit) {
   var query by rememberSaveable { mutableStateOf("") }
-  var open by rememberSaveable { mutableStateOf(initiallyOpen) }
-  // The order is fixed while the page is open, so a row never jumps away under the finger.
-  val ruledFirst = remember(apps) { rules.keys }
-  val shown = remember(apps, query) {
+  val shown = remember(apps, query, rules.keys) {
     val known = apps.orEmpty()
-    val gone = (ruledFirst - known.map { it.packageName }.toSet()).map { InstalledApp(it, it, system = false) }
-    (known + gone)
-      .filter { app ->
-        if (query.isBlank()) !app.system || app.packageName in ruledFirst
-        else app.label.contains(query, true) || app.packageName.contains(query, true)
-      }
-      .sortedBy { it.packageName !in ruledFirst }
-  }
-  ScreenScaffold(stringResource(R.string.auto_apps), onBack = onBack, spacing = 0.dp) {
-    item(key = "search") {
-      Column(Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SearchField(query) { query = it }
-        Caption(stringResource(R.string.app_rules_body))
-      }
+    val gone = (rules.keys - known.map { it.packageName }.toSet()).map { InstalledApp(it, it, system = false) }
+    (known + gone).filter { app ->
+      if (query.isBlank()) !app.system || app.packageName in rules
+      else app.label.contains(query, true) || app.packageName.contains(query, true)
     }
+  }
+  val (ruled, others) = shown.partition { it.packageName in rules }
+  Page(stringResource(R.string.auto_apps), onBack = onBack) {
+    item(key = "search") { SearchField(query, stringResource(R.string.search_apps)) { query = it } }
     if (apps == null) {
-      item(key = "loading") { Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) { BusyIndicator(size = 56.dp) } }
+      item(key = "loading") { Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) { Spinner(size = 36.dp) } }
     } else {
-      itemsIndexed(shown, key = { _, app -> app.packageName }) { index, app ->
-        val name = app.packageName
-        Column(Modifier.groupItem(index, shown.size)) {
-          if (index > 0) RowDivider()
-          AppRuleRow(
-            app, rules[name], expanded = open == name, icon = icon,
-            onToggle = { open = if (open == name) null else name },
-            onChange = { onChange(name, it) },
-          )
-        }
+      if (ruled.isNotEmpty()) {
+        heading("ruled", R.string.app_rules_with)
+        rows(ruled, rules, icon, onOpen)
+        item(key = "foot") { Foot(stringResource(R.string.app_rules_foot), Modifier.padding(bottom = 30.dp)) }
       }
+      if (others.isNotEmpty()) {
+        heading("others", R.string.app_rules_all)
+        rows(others, rules, icon, onOpen)
+      }
+      if (shown.isEmpty()) item(key = "none") { EmptyState(Icons.Search, stringResource(R.string.search_none), stringResource(R.string.search_none_body)) }
     }
   }
 }
 
+private fun LazyListScope.heading(key: String, title: Int) = item(key = key) {
+  Text(stringResource(title), Modifier.padding(bottom = 8.dp).semantics { heading() }, style = Type.section)
+}
+
+private fun LazyListScope.rows(apps: List<InstalledApp>, rules: Map<String, AppRule>, icon: (String) -> Drawable?, onOpen: (String) -> Unit) =
+  items(apps, key = { it.packageName }) { app ->
+    val rule = rules[app.packageName]?.let { summary(it) }
+    NavRow(app.label, description = rule ?: app.packageName, colored = rule != null, lead = { AppIcon(app.packageName, app.label, icon) }) { onOpen(app.packageName) }
+  }
+
 @Composable
-private fun AppRuleRow(
-  app: InstalledApp,
-  rule: AppRule?,
-  expanded: Boolean,
-  icon: (String) -> Drawable?,
-  onToggle: () -> Unit,
-  onChange: (AppRule) -> Unit,
-) {
-  val resources = LocalResources.current
+fun AppRuleScreen(packageName: String, onBack: () -> Unit, model: TuneViewModel = hiltViewModel()) {
+  val state by model.state.collectAsStateWithLifecycle()
+  val apps by model.apps.collectAsStateWithLifecycle()
+  LaunchedEffect(model) { model.loadApps() }
+  val label = apps?.firstOrNull { it.packageName == packageName }?.label ?: packageName
+  AppRuleContent(packageName, label, state.auto.apps[packageName], model::icon, { rule -> model.updateSmart { it.withApp(packageName, rule) } }, onBack)
+}
+
+/** What one app gets. Each choice is saved at once. */
+@Composable
+internal fun AppRuleContent(packageName: String, label: String, rule: AppRule?, icon: (String) -> Drawable?, onChange: (AppRule) -> Unit, onBack: () -> Unit) {
   val current = rule ?: AppRule()
-  Column(Modifier.fillMaxWidth()) {
-    Row(
-      Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onToggle).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      AppIcon(app.packageName, icon)
-      Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-        Text(app.label, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-        Text(
-          summary(current) ?: app.packageName,
-          style = MaterialTheme.typography.bodySmall, maxLines = 1,
-          color = if (rule != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+  val keep = stringResource(R.string.auto_keep)
+  Page(label, onBack = onBack) {
+    item(key = "app") {
+      Row(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 18.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        AppIcon(packageName, label, icon)
+        Text(packageName, style = Type.row)
+      }
+      Section(foot = stringResource(R.string.app_rule_foot, label)) {
+        ChoiceRow(
+          stringResource(R.string.app_rule_profile), listOf<Profile?>(null) + Profile.entries, current.profile,
+          { it?.let { profile -> stringResource(profile.label) } ?: keep }, { onChange(current.copy(profileCode = it?.code ?: -1)) },
+        )
+        ChoiceRow(
+          stringResource(R.string.app_rule_refresh), TuningSettings.FPS_OPTIONS, current.refreshHz,
+          { if (it == 0) keep else stringResource(R.string.app_rule_hz, it) }, { onChange(current.copy(refreshHz = it)) },
+        )
+        ChoiceRow(
+          stringResource(R.string.tune_cpu_ceiling), listOf<Int?>(null) + ProfileSettings.CEILING_OPTIONS, current.cpuCeiling,
+          { it?.let { percent -> "$percent%" } ?: stringResource(R.string.tune_profile_default) }, { onChange(current.copy(cpuCeiling = it)) },
         )
       }
-      Icon(
-        if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-        stringResource(if (expanded) R.string.app_rule_close else R.string.app_rule_open),
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-    }
-    if (expanded) {
-      RowDivider()
-      ChoiceRow(
-        stringResource(R.string.app_rule_profile), listOf<Profile?>(null) + Profile.entries, current.profile,
-        { resources.getString(it?.label ?: R.string.auto_keep) }, { onChange(current.copy(profileCode = it?.code ?: -1)) },
-      )
-      ChoiceRow(
-        stringResource(R.string.app_rule_refresh), TuningSettings.FPS_OPTIONS, current.refreshHz,
-        { if (it == 0) resources.getString(R.string.auto_keep) else resources.getString(R.string.app_rule_hz, it) },
-        { onChange(current.copy(refreshHz = it)) },
-      )
-      ChoiceRow(
-        stringResource(R.string.tune_cpu_ceiling), listOf<Int?>(null) + ProfileSettings.CEILING_OPTIONS, current.cpuCeiling,
-        { it?.let { percent -> "$percent%" } ?: resources.getString(R.string.tune_profile_default) },
-        { onChange(current.copy(cpuCeiling = it)) }, sheetNote = stringResource(R.string.app_rule_cpu_desc),
-      )
-      if (rule != null) ActionRow(stringResource(R.string.app_rule_remove), running = false) { onChange(AppRule()) }
+      if (rule != null) ActionRow(stringResource(R.string.app_rule_remove), danger = true) { onChange(AppRule()) }
     }
   }
 }

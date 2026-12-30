@@ -12,12 +12,8 @@
     <string name="action_refresh">Refresh</string>
     <string name="action_share">Share</string>
     <string name="action_cancel">Cancel</string>
-    <string name="action_save">Save</string>
     <string name="action_ok">OK</string>
     <string name="action_view_log">View log</string>
-    <string name="action_search">Search</string>
-    <string name="action_clear">Clear</string>
-    <string name="action_grant">Grant</string>
     <string name="unknown">—</string>
     <string name="off">Off</string>
 
@@ -28,7 +24,7 @@
     <string name="profile_gaming">Gaming</string>
     <string name="profile_battery_desc">Lasts longest</string>
     <string name="profile_balanced_desc">Everyday speed</string>
-    <string name="profile_performance_desc">Fast starts, and it can still rest</string>
+    <string name="profile_performance_desc">Faster, uses more battery</string>
     <string name="profile_gaming_desc">Full speed, even when hot</string>
 
     <!-- Access -->
@@ -115,7 +111,7 @@
     <string name="preset_all">All</string>
     <string name="preset_recommended">Recommended</string>
     <string name="preset_none">None</string>
-    <string name="resolution_native">Native</string>
+    <string name="resolution_native">full</string>
     <string name="resolution_low">75%</string>
     <string name="resolution_wide">16:9</string>
     <string name="clean_ram">Free RAM</string>
@@ -126,7 +122,7 @@
     <string name="log_tweaks">Tweaks</string>
     <string name="log_kernel">Kernel</string>
     <string name="log_system">System</string>
-    <string name="theme_system">System</string>
+    <string name="theme_system">Like the phone</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="icon_off">App icon</string>
@@ -136,7 +132,7 @@
 
     <!-- Notifications -->
     <string name="channel_activity_name">Activity updates</string>
-    <string name="channel_activity_desc">Profile changes. No sounds or pop-ups.</string>
+    <string name="channel_activity_desc">Mode changes, without sounds</string>
     <string name="channel_monitor_name">Live battery monitor</string>
     <string name="channel_monitor_desc">Live battery level, power, temperature and time estimates. Silent.</string>
     <string name="channel_alarms_name">Battery alarms</string>
@@ -206,6 +202,10 @@
     <string name="widget_battery_desc">Battery level, state, temperature and live power.</string>
     <string name="widget_desc">Battery %1$s, %2$s, %3$s, %4$s</string>
     <string name="widget_desc_unavailable">Battery reading unavailable</string>
-    <string name="row_open">Show details</string>
-    <string name="row_close">Hide details</string>
+    <string name="action_close">Close</string>
+    <string name="on">On</string>
+    <string name="about">About</string>
+    <string name="search_apps">Search apps</string>
+    <string name="search_none">No app found</string>
+    <string name="search_none_body">Try another name.</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.c0d3h01.androidtweaker.app
 
-import androidx.compose.foundation.Image
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,176 +9,121 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.material3.WideNavigationRail
-import androidx.compose.material3.WideNavigationRailItem
-import androidx.compose.material3.WideNavigationRailItemDefaults
-import androidx.compose.material3.WideNavigationRailValue
-import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.c0d3h01.androidtweaker.R
-import com.c0d3h01.androidtweaker.ui.components.LocalDockClearance
+import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.sp
+import com.c0d3h01.androidtweaker.ui.components.Dock
+import com.c0d3h01.androidtweaker.ui.components.LocalDock
 import com.c0d3h01.androidtweaker.ui.components.SeedIcon
 import com.c0d3h01.androidtweaker.ui.components.pressScale
 import com.c0d3h01.androidtweaker.ui.components.rememberHaptic
 import com.c0d3h01.androidtweaker.ui.components.rememberInteraction
-
-/**
- * Adaptive navigation: tabs at the bottom on phones, where the content fades out behind
- * them; a navigation rail from 600 dp, with labels beside the icons from 840 dp.
- */
-@Composable
-internal fun AppNavigation(
-  selection: TopLevel?,
-  onSelect: (TopLevel) -> Unit,
-  overlay: @Composable () -> Unit = {},
-  content: @Composable () -> Unit,
-) {
-  BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-    when {
-      maxWidth >= 600.dp -> RailLayout(selection, onSelect, expanded = maxWidth >= 840.dp, overlay, content)
-      else -> BarLayout(selection, onSelect, overlay, content)
-    }
-  }
-}
-
-@Composable
-private fun BarLayout(
-  selection: TopLevel?,
-  onSelect: (TopLevel) -> Unit,
-  overlay: @Composable () -> Unit,
-  content: @Composable () -> Unit,
-) {
-  val density = LocalDensity.current
-  val keyboard = WindowInsets.ime.getBottom(density)
-  var barHeight by remember { mutableIntStateOf(0) }
-  val clearance = with(density) {
-    when {
-      keyboard > 0 -> keyboard.toDp()
-      barHeight > 0 -> barHeight.toDp()
-      else -> 64.dp + WindowInsets.navigationBars.getBottom(this).toDp()
-    }
-  }
-  Box(Modifier.fillMaxSize()) {
-    CompositionLocalProvider(LocalDockClearance provides clearance) {
-      content()
-    }
-    Box(Modifier.align(Alignment.BottomCenter).padding(bottom = clearance + 12.dp, start = 12.dp, end = 12.dp)) {
-      overlay()
-    }
-    if (keyboard == 0) {
-      SeedTabs(selection, onSelect, Modifier.align(Alignment.BottomCenter).onSizeChanged { barHeight = it.height })
-    }
-  }
-}
-
-@Composable
-private fun SeedTabs(selection: TopLevel?, onSelect: (TopLevel) -> Unit, modifier: Modifier) {
-  val haptic = rememberHaptic()
-  val surface = MaterialTheme.colorScheme.surface
-  Row(
-    modifier.fillMaxWidth()
-      .drawWithCache {
-        val fade = Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface), endY = FADE.toPx())
-        onDrawBehind { drawRect(fade) }
-      }
-      .padding(top = FADE - 4.dp).navigationBarsPadding().padding(horizontal = 12.dp).padding(bottom = 6.dp).selectableGroup(),
-  ) {
-    TopLevel.entries.forEach { destination ->
-      val active = selection == destination
-      val interaction = rememberInteraction()
-      Column(
-        Modifier.weight(1f).pressScale(interaction, 0.88f)
-          .selectable(active, interaction, indication = null, role = Role.Tab) {
-            if (!active) haptic(HapticFeedbackType.SegmentTick)
-            onSelect(destination)
-          }
-          .heightIn(min = 60.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
-      ) {
-        SeedIcon(destination.seeds, active)
-        Text(
-          stringResource(destination.label), maxLines = 1, overflow = TextOverflow.Ellipsis,
-          style = if (active) MaterialTheme.typography.labelMediumEmphasized else MaterialTheme.typography.labelMedium,
-          color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
-    }
-  }
-}
+import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
+import com.c0d3h01.androidtweaker.ui.theme.Motion
+import com.c0d3h01.androidtweaker.ui.theme.Type
+import com.c0d3h01.androidtweaker.ui.theme.motionOrSnap
 
 private val FADE = 26.dp
 
+/** The tabs: at the bottom on phones, where the page fades out behind them, and at the side from 600 dp. */
 @Composable
-private fun RailLayout(
-  selection: TopLevel?,
-  onSelect: (TopLevel) -> Unit,
-  expanded: Boolean,
-  overlay: @Composable () -> Unit,
-  content: @Composable () -> Unit,
-) {
-  val haptic = rememberHaptic()
-  val state = rememberWideNavigationRailState(if (expanded) WideNavigationRailValue.Expanded else WideNavigationRailValue.Collapsed)
-  Row(Modifier.fillMaxSize()) {
-    WideNavigationRail(
-      state = state,
-      header = {
-        Image(
-          painterResource(R.drawable.ic_launcher_foreground), null,
-          Modifier.padding(start = 20.dp, top = 8.dp, bottom = 16.dp).size(48.dp),
-        )
-      },
-    ) {
-      TopLevel.entries.forEach { destination ->
-        val active = selection == destination
-        WideNavigationRailItem(
-          selected = active,
-          onClick = {
-            if (!active) haptic(HapticFeedbackType.SegmentTick)
-            onSelect(destination)
-          },
-          icon = { SeedIcon(destination.seeds, active) },
-          label = { Text(stringResource(destination.label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-          railExpanded = expanded,
-          colors = WideNavigationRailItemDefaults.colors(
-            selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColorTopIconPosition = MaterialTheme.colorScheme.primary, selectedTextColorStartIconPosition = MaterialTheme.colorScheme.primary, selectedIndicatorColor = Color.Transparent,
-          ),
-        )
+internal fun AppNavigation(selection: TopLevel?, onSelect: (TopLevel) -> Unit, content: @Composable () -> Unit) {
+  val dock = remember { Dock() }
+  val system = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+  val keyboard = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
+  CompositionLocalProvider(LocalDock provides dock) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(LocalPaint.current.page)) {
+      val side = maxWidth >= 600.dp
+      dock.height = if (keyboard > 0.dp) keyboard else if (side) system + 12.dp else 76.dp + max(12.dp, system)
+      if (side) {
+        Row(Modifier.fillMaxSize()) {
+          SideTabs(selection, onSelect)
+          Box(Modifier.weight(1f).fillMaxHeight()) { content() }
+        }
+      } else {
+        content()
+        if (keyboard == 0.dp) BottomTabs(selection, onSelect, dock.small, max(12.dp, system), Modifier.align(Alignment.BottomCenter))
       }
     }
-    Box(Modifier.weight(1f).fillMaxHeight()) {
-      content()
-      Box(Modifier.align(Alignment.BottomCenter).padding(12.dp)) { overlay() }
+  }
+}
+
+@Composable
+private fun BottomTabs(selection: TopLevel?, onSelect: (TopLevel) -> Unit, small: Boolean, bottom: Dp, modifier: Modifier) {
+  val paint = LocalPaint.current
+  val density = androidx.compose.ui.platform.LocalDensity.current
+  val open by animateFloatAsState(if (small) 0f else 1f, motionOrSnap(Motion.fade(400)), label = "tabsOpen")
+  val fade = with(density) { Brush.verticalGradient(listOf(paint.page.copy(alpha = 0f), paint.page), endY = FADE.toPx()) }
+  Row(modifier.fillMaxWidth().background(fade).padding(top = 22.dp, start = 12.dp, end = 12.dp, bottom = bottom).selectableGroup()) {
+    TopLevel.entries.forEach { tab ->
+      Tab(tab, tab == selection, onSelect, Modifier.weight(1f)) { active, label, icon ->
+        Column(Modifier.height(46.dp + 16.dp * open), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+          icon()
+          Text(
+            label, Modifier.alpha((open * 2 - 1).coerceIn(0f, 1f)).height(21.dp * open).padding(top = 4.dp * open),
+            style = if (active) Type.tab.copy(fontWeight = FontWeight.ExtraBold) else Type.tab, color = tabColor(active), maxLines = 1, softWrap = false, overflow = TextOverflow.Visible,
+          )
+        }
+      }
     }
   }
+}
+
+@Composable
+private fun SideTabs(selection: TopLevel?, onSelect: (TopLevel) -> Unit) = Column(
+  Modifier.width(200.dp).fillMaxHeight().verticalScroll(rememberScrollState()).systemBarsPadding().padding(horizontal = 14.dp, vertical = 20.dp).selectableGroup(),
+) {
+  TopLevel.entries.forEach { tab ->
+    Tab(tab, tab == selection, onSelect, Modifier.fillMaxWidth()) { active, label, icon ->
+      Row(Modifier.fillMaxWidth().height(62.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        icon()
+        Text(label, style = Type.tab.copy(fontSize = 18.sp, fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold), color = tabColor(active), maxLines = 1)
+      }
+    }
+  }
+}
+
+@Composable
+private fun tabColor(active: Boolean) = animateColorAsState(if (active) LocalPaint.current.ink else LocalPaint.current.ink2, Motion.fade(300), label = "tab").value
+
+@Composable
+private fun Tab(tab: TopLevel, active: Boolean, onSelect: (TopLevel) -> Unit, modifier: Modifier, content: @Composable (Boolean, String, @Composable () -> Unit) -> Unit) {
+  val haptic = rememberHaptic()
+  val interaction = rememberInteraction()
+  Box(
+    modifier.selectable(active, interaction, indication = null, role = Role.Tab) {
+      if (!active) haptic(HapticFeedbackType.SegmentTick)
+      onSelect(tab)
+    },
+    contentAlignment = Alignment.Center,
+  ) { content(active, stringResource(tab.label)) { Box(Modifier.pressScale(interaction, 0.8f)) { SeedIcon(tab.seeds, active) } } }
 }

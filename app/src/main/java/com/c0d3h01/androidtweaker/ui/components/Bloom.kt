@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
@@ -11,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
@@ -18,7 +20,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,22 +39,29 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.domain.pattern.BloomFrame
+import com.c0d3h01.androidtweaker.domain.pattern.BloomShape
 import com.c0d3h01.androidtweaker.domain.pattern.BloomTrait
 import com.c0d3h01.androidtweaker.domain.pattern.FIT
 import com.c0d3h01.androidtweaker.domain.pattern.SeedPart
 import com.c0d3h01.androidtweaker.domain.pattern.bloom
 import com.c0d3h01.androidtweaker.domain.pattern.layOut
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
+import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.LocalReduceMotion
-import com.c0d3h01.androidtweaker.ui.theme.LocalSeeds
+import com.c0d3h01.androidtweaker.ui.theme.LocalTrait
 import com.c0d3h01.androidtweaker.ui.theme.Motion
+import com.c0d3h01.androidtweaker.ui.theme.Type
 import com.c0d3h01.androidtweaker.ui.theme.motionOrSnap
 import com.c0d3h01.androidtweaker.ui.theme.petal
 import kotlin.math.PI
@@ -65,19 +73,25 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlinx.coroutines.launch
 
-private val trait = BloomTrait.of(BloomTrait.DEFAULT_SEED)
-
-/** The small, still pattern of a [profile]. Gray unless it is [active]. Screen readers skip it. */
+/** A small, still pattern. Gray without a [color]. Screen readers skip it. */
 @Composable
-fun Bloom(profile: Profile, active: Boolean, modifier: Modifier = Modifier, count: Int = 55) {
-  val seeds = LocalSeeds.current
-  val petals by animateColorAsState(if (active) seeds.of(profile).fill else seeds.resting, Motion.effectsSlow(), label = "bloomPetals")
-  val heart by animateColorAsState(if (active) seeds.heart else seeds.resting, Motion.effectsSlow(), label = "bloomHeart")
+fun Bloom(shape: BloomShape, color: Color?, modifier: Modifier = Modifier, count: Int = 55, lit: Float = 100f, trait: BloomTrait = LocalTrait.current) {
+  val paint = LocalPaint.current
+  val petals by animateColorAsState(color ?: paint.resting, Motion.fade(500), label = "bloomPetals")
+  val heart by animateColorAsState(if (color != null) paint.heart else paint.resting, Motion.fade(500), label = "bloomHeart")
   val path = remember { Path() }
   Canvas(modifier.aspectRatio(1f).clearAndSetSemantics {}) {
-    drawBloom(BloomFrame(profile.bloom, trait, 100f, count), path, petals, heart, seeds.off)
+    drawBloom(BloomFrame(shape, trait, lit, count), path, paint.off) { _, part -> if (part == SeedPart.HEART) heart else petals }
   }
 }
+
+/** The same trait on every phone, so that a page keeps the pattern that people know it by. */
+private val glyphTrait = BloomTrait.of(3)
+
+/** The pattern of one page, in the color of the profile that runs while the page changes something. */
+@Composable
+fun Glyph(shape: BloomShape, on: Boolean, size: Dp, modifier: Modifier = Modifier) =
+  Bloom(shape, LocalPaint.current.mode.fill.takeIf { on }, modifier.size(size), 34, trait = glyphTrait)
 
 /** How long the seeds move after the flower opens or is touched. Without an end they would drain the battery they show. */
 private const val AWAKE_SECONDS = 14f
@@ -94,12 +108,17 @@ private class Life {
 /**
  * The battery as a flower: 100 seeds, one for each percent. The [profile] decides the pattern, and a
  * swipe to the side goes to the next one, which [onSelect] gets. Seeds lean away from a finger, and
- * new ones come out of the center while [charging]. The caller says all of it in words too, so
- * screen readers skip it.
+ * new ones come out of the center while [charging]. With [onLimit] the marker of the charge limit
+ * can be pulled in and out; 0 is no limit. [colors] paints seeds by their number instead.
+ * The caller says all of it in words too, so screen readers skip it.
  */
 @Composable
-fun BatteryFlower(level: Int?, profile: Profile?, charging: Boolean, chargeLimit: Int, onSelect: (Profile) -> Unit, modifier: Modifier = Modifier) {
-  val seeds = LocalSeeds.current
+fun BatteryFlower(
+  level: Int?, profile: Profile?, modifier: Modifier = Modifier, charging: Boolean = false, chargeLimit: Int = 0,
+  onSelect: ((Profile) -> Unit)? = null, onLimit: ((Int) -> Unit)? = null, colors: ((Int) -> Color)? = null,
+) {
+  val seeds = LocalPaint.current
+  val trait = LocalTrait.current
   val still = LocalReduceMotion.current
   val haptic = rememberHaptic()
   val scope = rememberCoroutineScope()
@@ -114,13 +133,13 @@ fun BatteryFlower(level: Int?, profile: Profile?, charging: Boolean, chargeLimit
   LaunchedEffect(Unit) { opened = true }
   val lit by animateFloatAsState(if (opened) (level ?: 0).toFloat() else 0f, settle, label = "flowerLit")
   val open by animateFloatAsState(if (opened) 1f else 0.5f, settle, label = "flowerOpen")
-  val color by animateFloatAsState(if (profile == null) 0f else 1f, motionOrSnap(Motion.effectsSlow()), label = "flowerColor")
+  val color by animateFloatAsState(if (profile == null) 0f else 1f, motionOrSnap(Motion.fade(500)), label = "flowerColor")
 
   val life = remember { Life() }
   var touches by remember { mutableIntStateOf(0) }
   var touching by remember { mutableStateOf(false) }
   var finger by remember { mutableStateOf(Offset.Zero) }
-  val touch by animateFloatAsState(if (touching) 1f else 0f, motionOrSnap(spring(dampingRatio = 1f, stiffness = 220f)), label = "flowerTouch")
+  val touch by animateFloatAsState(if (touching) 1f else 0f, motionOrSnap(spring(dampingRatio = if (touching) 0.8f else 0.6f, stiffness = if (touching) 200f else 60f)), label = "flowerTouch")
   LaunchedEffect(charging, touches, still) {
     if (still) return@LaunchedEffect
     var last = 0L
@@ -144,8 +163,12 @@ fun BatteryFlower(level: Int?, profile: Profile?, charging: Boolean, chargeLimit
     }
   }
 
-  val limit = if (charging && chargeLimit in 1..99) chargeLimit else 0
-  val limitDot = MaterialTheme.colorScheme.onSurface
+  var pulled by remember { mutableStateOf<Float?>(null) }
+  LaunchedEffect(chargeLimit) { pulled = null }
+  val wanted = pulled ?: if (chargeLimit == 0) 100f else chargeLimit.toFloat()
+  val ringed = onLimit != null || (charging && chargeLimit in 1..99)
+  val limit by animateFloatAsState(wanted, if (pulled == null) settle else snap(), label = "flowerLimit")
+  val limited by rememberUpdatedState(onLimit)
   val path = remember { Path() }
   BoxWithConstraints(modifier.aspectRatio(1f).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
     val side = maxWidth
@@ -164,7 +187,7 @@ fun BatteryFlower(level: Int?, profile: Profile?, charging: Boolean, chargeLimit
             touching = false
           }
         }
-        .draggable(
+        .then(if (onSelect == null) Modifier else Modifier.draggable(
           rememberDraggableState { delta ->
             val before = place.value.roundToInt()
             val next = (place.value - delta / sidePx * 1.4f).coerceIn(0f, Profile.entries.lastIndex.toFloat())
@@ -177,53 +200,71 @@ fun BatteryFlower(level: Int?, profile: Profile?, charging: Boolean, chargeLimit
             val moved = place.value - target
             val steps = (abs(moved) + 0.17f).roundToInt()
             val chosen = Profile.entries[target.roundToInt() + if (moved < 0f) -steps else steps]
-            if (steps > 0) select(chosen)
+            if (steps > 0) select?.invoke(chosen)
             scope.launch { place.animateTo(target, settle) }
           },
-        ),
+        )),
     ) {
       val shape = shapeAt(place.value).let { it.copy(size = it.size * open) }
       val at = place.value.toInt().coerceIn(0, Profile.entries.lastIndex - 1)
       val fill = lerp(seeds.of(Profile.entries[at]).fill, seeds.of(Profile.entries[at + 1]).fill, place.value - at)
+      val petals = lerp(seeds.resting, fill, color)
+      val heart = lerp(seeds.resting, seeds.heart, color)
       drawBloom(
         BloomFrame(
-          shape, trait, lit, limit = if (limit == 0) 100f else limit.toFloat(), time = life.time, breath = life.breath, growth = life.growth, turn = life.turn,
+          shape, trait, lit, limit = if (ringed) limit else 100f, time = life.time, breath = life.breath, growth = life.growth, turn = life.turn,
           touchX = finger.x - size.width / 2, touchY = finger.y - size.height / 2, touch = touch,
         ),
-        path, lerp(seeds.resting, fill, color), lerp(seeds.resting, seeds.heart, color), seeds.off,
-      )
-      if (limit > 0) {
+        path, seeds.off,
+      ) { index, part -> colors?.invoke(index) ?: if (part == SeedPart.HEART) heart else petals }
+      if (ringed) {
         val ring = size.minDimension / 2 * FIT * sqrt(limit / 100f) + 3.dp.toPx()
-        val dots = (2 * PI * ring / 8.dp.toPx()).toInt()
+        val dots = (2 * PI * ring / 7.dp.toPx()).toInt()
         repeat(dots) { i ->
           val angle = i * 2 * PI.toFloat() / dots
-          drawCircle(limitDot, 1.3.dp.toPx(), center + Offset(ring * cos(angle), ring * sin(angle)))
+          drawCircle(seeds.ink, 1.3.dp.toPx(), center + Offset(ring * cos(angle), ring * sin(angle)))
         }
       }
     }
-    if (limit > 0) {
-      val ring = side / 2 * FIT * sqrt(limit / 100f) + 3.dp
+    if (ringed) {
+      val held by animateFloatAsState(if (pulled != null) 1.18f else 1f, motionOrSnap(Motion.pop()), label = "marker")
       Box(
-        Modifier.offset(ring * cos(-0.85f), ring * sin(-0.85f)).size(50.dp).clip(petal(25.dp, 7.dp)).background(MaterialTheme.colorScheme.onSurface),
+        Modifier.offset { (side / 2 * FIT * sqrt(limit / 100f) + 3.dp).roundToPx().let { IntOffset((it * cos(MARKER)).roundToInt(), (it * sin(MARKER)).roundToInt()) } }
+          .graphicsLayer { scaleX = held; scaleY = held }.size(54.dp).clip(petal(27.dp, 8.dp)).background(seeds.ink)
+          .then(if (onLimit == null) Modifier else Modifier.pointerInput(sidePx) {
+            var start = 0f
+            detectDragGestures(
+              onDragStart = { start = limit; pulled = limit },
+              onDragEnd = { pulled?.let { limited?.invoke(if (it.roundToInt() >= 100) 0 else it.roundToInt()) } },
+              onDragCancel = { pulled = null },
+            ) { change, by ->
+              change.consume()
+              // Out from the center along the line of the marker. The area says the percent, so its root is the distance.
+              val radius = sidePx / 2 * FIT
+              start = ((sqrt(start / 100f) * radius + by.x * cos(MARKER) + by.y * sin(MARKER)) / radius).coerceIn(0.68f, 1f).let { it * it * 100 }
+              val next = ((start / 5).roundToInt() * 5f).coerceIn(50f, 100f)
+              if (next != pulled) haptic(HapticFeedbackType.SegmentTick)
+              pulled = next
+            }
+          }),
         contentAlignment = Alignment.Center,
-      ) { Text("$limit", style = MaterialTheme.typography.titleMediumEmphasized, color = MaterialTheme.colorScheme.surface) }
+      ) { Text("${wanted.roundToInt()}", style = Type.strong.copy(fontWeight = FontWeight.ExtraBold), color = seeds.page) }
     }
   }
 }
+
+/** The direction from the center to the marker of the limit, in radians. */
+private const val MARKER = -0.85f
 
 private fun shapeAt(place: Float) = place.toInt().coerceIn(0, Profile.entries.lastIndex - 1).let { at ->
   Profile.entries[at].bloom.toward(Profile.entries[at + 1].bloom, place - at)
 }
 
 /** Draws [frame] with one path per seed: small convex shapes are what the GPU draws fastest. */
-private fun DrawScope.drawBloom(frame: BloomFrame, path: Path, petals: Color, heart: Color, off: Color) {
+private fun DrawScope.drawBloom(frame: BloomFrame, path: Path, off: Color, paint: (index: Int, part: SeedPart) -> Color) {
   translate(size.width / 2, size.height / 2) {
-    frame.layOut(size.minDimension) { x, y, angle, halfLength, halfWidth, opening, part ->
-      val color = when (part) {
-        SeedPart.HEART -> heart
-        SeedPart.PETAL -> petals
-        SeedPart.OFF -> off
-      }
+    frame.layOut(size.minDimension) { index, x, y, angle, halfLength, halfWidth, opening, part ->
+      val color = if (part == SeedPart.OFF) off else paint(index, part)
       if (opening < 0.01f) drawCircle(color, max(halfLength, halfWidth), Offset(x, y)) else {
         path.petal(x, y, angle, halfLength, halfWidth, opening)
         drawPath(path, color)

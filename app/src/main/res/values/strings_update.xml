@@ -8,23 +8,21 @@
     <string name="update_check">Check</string>
     <string name="update_download">Download %1$s</string>
     <string name="update_downloading">Downloading, %1$d%%</string>
-    <string name="update_install">Install update</string>
-    <string name="update_whats_new">What\'s new</string>
+    <string name="update_install">Install</string>
     <string name="update_skip">Skip this version</string>
     <string name="update_on_github">View on GitHub</string>
-    <string name="update_open_page">Open release page</string>
     <string name="update_no_notes">No release notes.</string>
-    <string name="update_needs_permission">Allow AndroidTweaker to install apps, then tap Install update again.</string>
+    <string name="update_needs_permission">Allow AndroidTweaker to install apps, then tap Install again.</string>
     <string name="update_error_network">Couldn\'t reach GitHub. Check your connection and try again.</string>
     <string name="update_error_checksum">The download could not be verified and was deleted. Try again.</string>
     <string name="update_error_signature">This build is signed with a different key than the one installed, so Android can\'t update in place. Install it from the release page.</string>
     <string name="update_error_build">This APK cannot update the installed build. Check the release page.</string>
     <string name="update_error_install">Android refused the install. Free some space and try again.</string>
-    <string name="update_auto">Check automatically</string>
-    <string name="update_auto_desc">Checks for a new stable release once a day. You confirm every install.</string>
-    <string name="home_update_title">AndroidTweaker %1$s is ready</string>
-    <string name="home_update_body">See what\'s new and update from Settings.</string>
-    <string name="home_update_action">Update</string>
+    <string name="update_auto">Check for updates automatically</string>
+    <string name="update_auto_desc">Once a day. You confirm every install.</string>
+    <string name="home_update_title">Version %1$s is ready</string>
+    <string name="home_update_body">See what\'s new.</string>
+    <string name="home_update_action">View</string>
 
     <string name="settings_support_title">Sponsor on GitHub</string>
     <string name="settings_support_body">AndroidTweaker is free and open source. Sponsorship keeps updates and device support coming.</string>
@@ -32,4 +30,10 @@
     <string name="diag_crash_clear">Clear</string>
     <string name="update_version">Version %1$s</string>
     <string name="update_last_checked">Checked %1$s</string>
+    <string name="update_view">View</string>
+    <string name="update_ready">Version %1$s is ready</string>
+    <string name="update_ready_body">Verified. Android asks you to confirm.</string>
+    <string name="update_installing">Installing…</string>
+    <string name="update_open">Open page</string>
+    <string name="update_retry">Try again</string>
 </resources>
