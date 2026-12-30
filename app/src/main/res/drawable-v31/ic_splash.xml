@@ -2,9 +2,6 @@
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@drawable/ic_launcher_foreground">
     <target
-        android:name="splash_arc"
-        android:animation="@animator/splash_arc" />
-    <target
-        android:name="splash_needle"
-        android:animation="@animator/splash_needle" />
+        android:name="splash_flower"
+        android:animation="@animator/splash_flower" />
 </animated-vector>
