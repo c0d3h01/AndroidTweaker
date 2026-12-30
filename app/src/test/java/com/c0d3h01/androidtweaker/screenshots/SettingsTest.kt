@@ -9,7 +9,7 @@ import androidx.compose.ui.test.performClick
 import com.c0d3h01.androidtweaker.app.Route
 import com.c0d3h01.androidtweaker.core.update.UpdateState
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
-import com.c0d3h01.androidtweaker.domain.settings.ThemePalette
+import com.c0d3h01.androidtweaker.domain.settings.ThemeMode
 import com.c0d3h01.androidtweaker.domain.update.UpdateInfo
 import com.c0d3h01.androidtweaker.feature.settings.SettingsActions
 import com.c0d3h01.androidtweaker.feature.settings.SettingsContent
@@ -25,7 +25,7 @@ class SettingsTest : UiTest() {
   private var guides = 0
   private var sponsors = 0
   private val opened = mutableListOf<Route>()
-  private var app by mutableStateOf(AppSettings(dynamicColor = true))
+  private var app by mutableStateOf(AppSettings())
 
   private val updates = object : UpdateActions {
     override fun check() { checks++ }
@@ -71,14 +71,10 @@ class SettingsTest : UiTest() {
     assertEquals(1 to 1, guides to sponsors)
   }
 
-  @Test fun pickingAPaletteTurnsWallpaperColorsOff() {
+  @Test fun pickingAThemeSavesIt() {
     settings()
-    compose.onNodeWithText("Palette").performClick()
-    compose.onNodeWithText("Ember").performClick()
-    assertEquals(ThemePalette.EMBER to false, app.palette to app.dynamicColor)
-    compose.waitForIdle()
-    compose.onNodeWithText("Palette").performClick()
-    compose.onNodeWithText("Wallpaper").performClick()
-    assertEquals(true, app.dynamicColor)
+    compose.onNodeWithText("Theme").performClick()
+    compose.onNodeWithText("Dark").performClick()
+    assertEquals(ThemeMode.DARK, app.theme)
   }
 }

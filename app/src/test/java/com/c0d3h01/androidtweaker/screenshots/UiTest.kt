@@ -31,7 +31,7 @@ abstract class UiTest {
   @get:Rule val compose = createComposeRule()
 
   protected fun show(content: @Composable () -> Unit) = compose.setContent {
-    AppTheme(AppSettings(theme = ThemeMode.DARK, dynamicColor = false)) { androidx.compose.material3.Surface { content() } }
+    AppTheme(AppSettings(theme = ThemeMode.DARK)) { androidx.compose.material3.Surface { content() } }
   }
 
   protected fun text(value: String) = compose.onNodeWithText(value, useUnmergedTree = true)

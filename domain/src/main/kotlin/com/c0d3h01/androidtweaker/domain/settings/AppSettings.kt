@@ -4,17 +4,10 @@ import kotlinx.serialization.Serializable
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
-@Serializable
-enum class ThemePalette { LIME, GLACIER, EMBER }
-
-@Serializable
-enum class BarEffect { SOLID, FROSTED, CLEAR }
-
 /** App-level presentation and notification preferences. */
 @Serializable
 data class AppSettings(
   val theme: ThemeMode = ThemeMode.SYSTEM,
-  val dynamicColor: Boolean = true,
   val pureBlack: Boolean = false,
   val activityNotifications: Boolean = true,
   val haptics: Boolean = true,
@@ -30,6 +23,4 @@ data class AppSettings(
   val notifiedVersion: String? = null,
   /** The newest version found so far, so that a restart of the app still offers it. */
   val availableVersion: String? = null,
-  val palette: ThemePalette = ThemePalette.LIME,
-  val barEffect: BarEffect = BarEffect.CLEAR,
 )

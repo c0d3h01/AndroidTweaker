@@ -67,7 +67,7 @@ class DocsScreenshotTest {
 
   private fun shoot(name: String, top: TopLevel?, dark: Boolean = true, content: @Composable () -> Unit) {
     compose.setContent {
-      AppTheme(AppSettings(theme = if (dark) ThemeMode.DARK else ThemeMode.LIGHT, dynamicColor = false)) {
+      AppTheme(AppSettings(theme = if (dark) ThemeMode.DARK else ThemeMode.LIGHT)) {
         if (top == null) content() else AppNavigation(top, onSelect = {}) { content() }
       }
     }
