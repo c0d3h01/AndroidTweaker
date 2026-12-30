@@ -100,7 +100,7 @@ class HardwareReader @Inject constructor(
   /** The CPU governors to choose from, or none when neither the app nor the shell can read them. */
   suspend fun governors(): List<String> = withContext(Dispatchers.IO) {
     val cores = "$CPU_ROOT/cpu[0-9]*"
-    val lines = expand(cores).mapNotNull { firstLine(File(it, GOVERNORS_FILE)) }.ifEmpty {
+    val lines = KernelFiles.read(listOf(cores), listOf(GOVERNORS_FILE)).values.ifEmpty {
       val shell = access.current()?.runner ?: return@withContext emptyList()
       runCatching { KernelFiles.parse(shell.run(KernelFiles.script(listOf("$cores/$GOVERNORS_FILE")))).values }.getOrDefault(emptyList())
     }
@@ -115,7 +115,7 @@ class HardwareReader @Inject constructor(
         ask += group
         continue
       }
-      val read = readDirectly(group)
+      val read = KernelFiles.read(dirsOf(group), group.files)
       if (shell == null || group.isUseful(read)) values += read
       else {
         hidden += group
@@ -130,24 +130,6 @@ class HardwareReader @Inject constructor(
   }
 
   private fun dirsOf(group: Group): List<String> = gpuDir?.takeIf { group == Group.GPU }?.let(::listOf) ?: group.dirs
-
-  private fun readDirectly(group: Group): Map<String, String> {
-    val values = linkedMapOf<String, String>()
-    for (dir in dirsOf(group).flatMap(::expand)) {
-      for (name in group.files) firstLine(File(dir, name))?.let { values["$dir/$name"] = it }
-    }
-    return values
-  }
-
-  /** The folders that match the wildcards in the last part of [pattern]. */
-  private fun expand(pattern: String): List<String> {
-    if ('*' !in pattern) return listOf(pattern)
-    val name = Regex(pattern.substringAfterLast('/').replace("*", ".*"))
-    return File(pattern.substringBeforeLast('/')).list().orEmpty().filter(name::matches).sorted().map { "${pattern.substringBeforeLast('/')}/$it" }
-  }
-
-  private fun firstLine(file: File): String? =
-    runCatching { file.bufferedReader().use { it.readLine() }?.trim()?.ifBlank { null } }.getOrNull()
 
   private fun gpu(values: Map<String, String>): GpuInfo? {
     val dirs = gpuDir?.let(::listOf) ?: values.keys.filterNot { it.startsWith(CPU_ROOT) || it.startsWith(THERMAL_ROOT) || it == CPU_TICKS }

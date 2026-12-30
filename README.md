@@ -146,6 +146,7 @@ make debug    # build the debug APK
 | [`app/`](app) | Android app: Compose screens, services, storage |
 | [`domain/`](domain) | Pure Kotlin rules, models and parsers, tested without Android |
 | [`engine/`](engine) | Rust engine that runs on the phone |
+| [`measure/`](measure) | Rust library the app loads for its own measuring |
 | [`docs/`](docs) | [Architecture](docs/ARCHITECTURE.md) and [tweaks explained](docs/TWEAKS.md) |
 
 Start with [Contributing](CONTRIBUTING.md). See also [Security](SECURITY.md) and [Notices](THIRD_PARTY_NOTICES.md).

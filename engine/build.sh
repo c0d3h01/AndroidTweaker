@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Builds the engine for Android as <out>/<abi>/libtweaker.so. It is a program, but
-# Android only unpacks files from an APK that are named like a library.
+# Builds the Rust code for Android as <out>/<abi>/libtweaker.so and libmeasure.so. The first
+# is the engine: a program, but Android only unpacks files from an APK that are named like a
+# library. The second is a real library, from ../measure, which the app loads.
 # Usage: engine/build.sh <out> [abi...]
 set -euo pipefail
 
@@ -43,6 +44,8 @@ for abi; do
     # Only installs what is missing.
     [[ ${cargo[0]} != rustup ]] || rustup --quiet target add --toolchain stable "$target"
     "${cargo[@]}" build --release --locked --target "$target"
+    (cd ../measure && "${cargo[@]}" build --release --locked --target "$target")
     mkdir -p "$out/$abi"
     cp "target/$target/release/tweaker" "$out/$abi/libtweaker.so"
+    cp "../measure/target/$target/release/libmeasure.so" "$out/$abi/"
 done
