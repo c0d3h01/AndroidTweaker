@@ -1,5 +1,6 @@
 package com.c0d3h01.androidtweaker.domain.settings
 
+import com.c0d3h01.androidtweaker.domain.pattern.BloomTrait
 import kotlinx.serialization.Serializable
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -9,6 +10,8 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 data class AppSettings(
   val theme: ThemeMode = ThemeMode.SYSTEM,
   val pureBlack: Boolean = false,
+  /** The number that the phone's own pattern grows from. */
+  val patternSeed: Int = BloomTrait.DEFAULT_SEED,
   val activityNotifications: Boolean = true,
   val haptics: Boolean = true,
   val onboarded: Boolean = false,

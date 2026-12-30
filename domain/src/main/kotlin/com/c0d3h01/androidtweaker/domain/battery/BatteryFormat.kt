@@ -16,7 +16,7 @@ fun formatDuration(ms: Long?): String {
   }
 }
 
-fun formatMah(mah: Int?): String = mah?.let { "$it${NBSP}mAh" } ?: "—"
+fun formatMah(mah: Int?): String = mah?.let { String.format(Locale.US, "%,d${NBSP}mAh", it) } ?: "—"
 
 fun formatPowerValue(w: Float?): String = w?.let {
   val precision = when {

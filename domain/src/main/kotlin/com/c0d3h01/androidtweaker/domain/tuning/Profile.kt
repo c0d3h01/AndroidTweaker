@@ -59,7 +59,7 @@ enum class ProfileGroup(val key: String, val section: ProfileSection) {
   KERNEL("kernel", ProfileSection.CORE),
   SCHED("sched", ProfileSection.CORE),
   STUNE("stune", ProfileSection.CORE),
-  IO("io", ProfileSection.CORE),
+  IO("io", ProfileSection.MEMORY),
   VM("vm", ProfileSection.MEMORY),
   FS("fs", ProfileSection.MEMORY),
   KSM("ksm", ProfileSection.MEMORY),
