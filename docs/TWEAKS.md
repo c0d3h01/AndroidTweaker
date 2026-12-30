@@ -23,7 +23,7 @@ Targets are percentages, snapped to a step each cluster's frequency table really
 
 ### CPU governor
 
-The governor decides how fast the CPU changes speed within those limits. **Tweaks → Profiles → CPU governor** lists the ones your kernel offers, and each profile has its own choice:
+The governor decides how fast the CPU changes speed within those limits. **Tweaks → Advanced → CPU governor** lists the ones your kernel offers, and each profile has its own choice:
 
 - **Default** keeps a vendor's own governor, such as `walt` or `sched_pixel`. Otherwise it uses `schedutil`, or `interactive` on older kernels.
 - **`performance`** holds the highest speed the profile allows and heats the phone. **`powersave`** holds the lowest and makes it slow.
@@ -42,9 +42,9 @@ Gaming starts from Performance and holds full speed for as long as it is applied
 - **Memory.** No page merging, and no tidying in advance, both of which take CPU time during a game. Old kernels with their own low-memory killer close background apps earlier.
 - **Heat.** The vendor's thermal services stop. They are what slows a phone down when it feels warm.
 
-The kernel's own thermal zones stay on, because they also shut an overheating phone down. **Features → Heat → Disable throttling** turns those off too. Some chips and vendor firmware also limit speed on their own, and no app can change that.
+The kernel's own thermal zones stay on, because they also shut an overheating phone down. **Tweaks → Heat → Disable throttling** turns those off too. Some chips and vendor firmware also limit speed on their own, and no app can change that.
 
-Expect heat and a fast battery drain, also with the screen off. A phone that reaches its hardware limit can end up slower than with Performance. Switch back after playing, or let an [app rule](#smart-switching) apply Gaming only while the game is open. If you turned on the heat guard, it still switches to Battery. Your CPU and GPU limits still count. Applying another profile releases the held speeds and restarts the thermal services, even if that profile has those groups off.
+Expect heat and a fast battery drain, also with the screen off. A phone that reaches its hardware limit can end up slower than with Performance. Switch back after playing, or let an [app rule](#automatic) apply Gaming only while the game is open. If you turned on the heat guard, it still switches to Battery. Your CPU and GPU limits still count. Applying another profile releases the held speeds and restarts the thermal services, even if that profile has those groups off.
 
 ## Engine groups
 
@@ -84,18 +84,18 @@ These run independently of profiles. Turning one off undoes it.
 | Heat → Disable throttling | Turns off the vendor thermal service | Root |
 | Lock MediaTek GPU in Gaming | Fixes the GPU at its top speed while Gaming runs. Older drivers then ignore their heat and battery power limits | Root |
 | Standby | Force idle on screen off, kill background apps, auto Battery and Data Saver, idle whitelist | Shizuku or root |
-| Maintenance | Free RAM, clear cache, trim storage (root); clear logs, ART compilation, less debug logging, phantom-process limit | Shizuku or root |
+| Clean up | Free RAM, clear cache, trim storage (root); clear logs, ART compilation, less debug logging, phantom-process limit | Shizuku or root |
 | When memory runs low | Tells `lmkd`, the service that ends background apps, to act later or sooner. Doubles or halves your phone's own limits; stays after a restart until you turn it off | Shizuku or root, Android 12L+ |
 | Remove apps | Removes apps for the main user, and restores them | Shizuku or root |
 | Display | Resolution (native, 75%, 16:9), a fixed refresh rate and double-tap to wake | Shizuku or root |
 | Network | Wi-Fi awake while charging, always-on scanning | Shizuku or root |
 | App modes | Game performance mode for heavy apps, battery mode for light ones. Works only for apps that Android lists as supporting it | Shizuku or root, Android 12+ |
 
-Charging rules are enforced by the background monitor. Pausing it releases any hold and restores the nodes it changed. **Features → Charging** shows when charging is held, and when a phone has no charging control the app can use. It tries the standard controls first, then those of single vendors. A vendor control that something else already changed, such as Android's own charge limit on a Pixel, is left alone.
+Charging rules are enforced by the background monitor. Pausing it releases any hold and restores the nodes it changed. **Tweaks → Charging** shows when charging is held, and when a phone has no charging control the app can use. It tries the standard controls first, then those of single vendors. A vendor control that something else already changed, such as Android's own charge limit on a Pixel, is left alone.
 
-## Smart switching
+## Automatic
 
-The Smart switching tab changes the profile from what the phone is doing, then returns to yours. The first rule that matches wins:
+**Tweaks → Automatic** changes the profile from what the phone is doing, then returns to yours. The first rule that matches wins:
 
 ```mermaid
 flowchart TD
