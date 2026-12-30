@@ -25,7 +25,7 @@ flowchart TD
 
 ## Modules
 
-- **`:domain`**: everything that doesn't need Android. Models, battery health and drain maths, alert and Smart switching policies, update policy, `features.conf` and profile conf generation, `EngineCommand` text, telemetry parsers and legacy 2.x decoders. Tests run on the plain JVM.
+- **`:domain`**: everything that doesn't need Android. Models, battery health and drain maths, alert and Automatic (`SmartSwitching`) policies, update policy, `features.conf` and profile conf generation, `EngineCommand` text, telemetry parsers and legacy 2.x decoders. Tests run on the plain JVM.
 - **`:app`**: Android adapters, persistence, dependency injection (Hilt), services and the UI.
 
 `:domain` can't import Android, so the compiler keeps policies testable.
@@ -34,16 +34,16 @@ flowchart TD
 
 | Package | Owns |
 | --- | --- |
-| `app` | Navigation bar on phones, rail from 600 dp, routes, access sheet |
+| `app` | Tabs at the bottom on phones and at the side from 600 dp, routes, page transitions, access sheet |
 | `feature/*` | Home, Battery, Tweaks, Device and Settings screens with their ViewModels |
 | `core/shell` | `ShellAccess` picks root (`RootShell`) or Shizuku (`ShizukuShell`) |
 | `core/engine` | `TuningController` gates every change; `TweakEngine` runs the engine; `DeviceLedger` saves what still has to be undone |
 | `core/data` | Typed JSON DataStores and the Room battery history database |
 | `core/platform` | Battery, hardware, system status, usage and app readers |
-| `core/automation` | Charging holds, screen-off automation and Smart switching |
+| `core/automation` | Charging holds, screen-off automation and `SmartSwitching`, which the app calls Automatic |
 | `core/monitor`, `core/notify` | The foreground battery monitor and its notifications |
 | `core/update` | Daily stable-release check, download, SHA-256 and signer check, install |
-| `ui/` | Theme, shared components and enum-to-string mapping |
+| `ui/` | Theme, shared components and enum-to-string mapping. `Page` frames every screen, `Stage` holds sheets, menus, questions and messages, and `Bloom` draws the seed patterns that `:domain` lays out |
 
 ## How a tweak is applied
 
@@ -86,7 +86,7 @@ Feature switches are filtered against what the connected backend allows before t
 
 With app rules, `SmartSwitching` also runs alone every four seconds while the screen is on, to look at the app on screen.
 
-If the automation steps fail, they pause for a minute; the monitor itself goes on. Smart switching applies profiles without confirming them, so the profile you picked stays the one restored at boot.
+If the automation steps fail, they pause for a minute; the monitor itself goes on. Automatic applies profiles without confirming them, so the profile you picked stays the one restored at boot.
 
 **Boot.** `BootReceiver` restarts the monitor and hands the profile to `TweakApplyService`. A flag guards against a profile that crashes the phone: it is saved before the apply and cleared only after it worked.
 

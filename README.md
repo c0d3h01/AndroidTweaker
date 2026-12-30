@@ -22,17 +22,18 @@ Android 8.0+ · phones, tablets and foldables · open source, no ads, no trackin
 - **Alerts.** Alarms for full, low, a target level, hot and cold, plus charge and weekly reports.
 - **Profiles** (root). Battery, Balanced, Performance or Gaming, fitted to your phone's CPU and reapplied after a restart. Adjust each one: CPU governor, CPU and GPU limits, swappiness and more.
 - **Charging care** (root). Charge limit, charging bypass and a temperature fuse.
-- **Smart switching** (root). Changes the profile by app, battery level, temperature, time or charging.
+- **Automatic** (root). Changes the profile by app, battery level, temperature, time or charging.
 - **More controls** (Shizuku or root). Doze, display, network, game modes, app removal, cleanup, and how early Android closes background apps.
 
 <details>
 <summary><b>More screenshots</b></summary>
 
 <p align="center">
-  <img src="docs/screenshots/tune-profiles.png" alt="Profiles: speed ranges, CPU governor and limits of the Performance profile" width="200" />
-  <img src="docs/screenshots/tune-features.png" alt="Features: eight pages, each with a summary of what is on" width="200" />
+  <img src="docs/screenshots/tweaks.png" alt="Tweaks: a circle for each page, in color when it is on" width="200" />
+  <img src="docs/screenshots/automatic.png" alt="Automatic: the rules that change the mode, as sentences" width="200" />
+  <img src="docs/screenshots/charging.png" alt="Charging: the battery as a flower of 100 seeds, with a marker for the limit" width="200" />
   <img src="docs/screenshots/battery.png" alt="Battery: live level, power, temperature, current and voltage" width="200" />
-  <img src="docs/screenshots/live-monitor.png" alt="Live monitor: CPU speed, usage and history" width="200" />
+  <img src="docs/screenshots/live-monitor.png" alt="Live monitor: core speeds, usage and clusters" width="200" />
 </p>
 
 </details>
@@ -44,7 +45,7 @@ Android 8.0+ · phones, tablets and foldables · open source, no ads, no trackin
 | Live battery stats, health, alarms, history, widget and Quick Settings tile | ✓ | ✓ | ✓ |
 | Device overview and live CPU, GPU, thermal and memory monitor | ✓ | ✓ | ✓ |
 | Doze, network, display, app modes, app removal, cleanup, background app limits | | ✓ | ✓ |
-| Battery, Balanced, Performance and Gaming profiles, CPU governor, Smart switching, reapply on boot | | | ✓ |
+| Battery, Balanced, Performance and Gaming profiles, CPU governor, Automatic, reapply on boot | | | ✓ |
 | Charge limit, charging bypass, temperature fuse, thermal control | | | ✓ |
 
 [Tweaks explained](docs/TWEAKS.md) covers what each tweak changes and its trade-off. In the app, **Settings → Quick guide** walks through the screens.
@@ -53,7 +54,7 @@ Android 8.0+ · phones, tablets and foldables · open source, no ads, no trackin
 
 1. Download the APK from the [latest release](https://github.com/c0d3h01/AndroidTweaker/releases/latest) and open it.
 2. Allow your browser or file manager to install apps when Android asks.
-3. Optional: connect **root** (Magisk, KernelSU, APatch) or **[Shizuku](https://shizuku.rikka.app/)** from the access pill on Home.
+3. Optional: connect **root** (Magisk, KernelSU, APatch) or **[Shizuku](https://shizuku.rikka.app/)** from Home, or later under **Settings → Shell access**.
 
 The app checks for new stable releases once a day, verifies each download and asks before installing. To check a download yourself, keep the APK and its `.sha256` file together and run `sha256sum -c *.apk.sha256`.
 
@@ -105,12 +106,12 @@ flowchart LR
     monitor --> alerts["Alarms"]
     monitor --> show["Notification and widget"]
     monitor --> charge["Charge limit, bypass,<br/>temperature fuse"]
-    monitor --> smart["Smart switching"]
+    monitor --> smart["Automatic"]
     charge -->|root| engine["Rust engine"]
     smart -->|root| engine
 ```
 
-More detail: [architecture](docs/ARCHITECTURE.md) · [Smart switching rules](docs/TWEAKS.md#smart-switching) · [how updates are verified](SECURITY.md#how-updates-are-verified).
+More detail: [architecture](docs/ARCHITECTURE.md) · [Automatic rules](docs/TWEAKS.md#automatic) · [how updates are verified](SECURITY.md#how-updates-are-verified).
 
 ## Privacy
 

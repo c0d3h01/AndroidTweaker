@@ -2,6 +2,14 @@
 
 All notable changes to AndroidTweaker. Versions follow [semantic versioning](https://semver.org).
 
+## [Unreleased]
+
+- A new look, drawn from one pattern of 100 seeds. On Home, each seed is one percent of your battery, and each mode has its own flower and color.
+- Tweaks are circles that take the color of your mode while they are on. Their pages read as sentences: tap a word to change it.
+- Smart switching is now called Automatic, and Maintenance is called Clean up. The detailed settings of a mode are under Tweaks → Advanced.
+- Settings → Your pattern grows a pattern of your own from a number.
+- Pages open as a flower from the spot you touch and follow the back gesture. Animations stop when Android's Remove animations is on.
+
 ## [3.6.0] — 2026-12-28
 
 Includes the fixes of 3.5.2, which had no release of its own.
