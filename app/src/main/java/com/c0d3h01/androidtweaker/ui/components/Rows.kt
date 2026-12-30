@@ -221,7 +221,7 @@ fun <T> ChoiceRow(
   ) {
     Ends(
       Modifier.weight(1f), start = { RowText(title, description) },
-      end = { PetalWord(label(selected), Modifier.then(picker.anchor(enabled)), Type.strong.upTo(1.6f), 40.dp, 13.dp, petal(20.dp, 6.dp)) },
+      end = { PetalWord(label(selected), Modifier.then(picker.anchor(enabled)), Type.strong.upTo(1.4f), 40.dp, 13.dp, petal(20.dp, 6.dp)) },
     )
   }
 }
