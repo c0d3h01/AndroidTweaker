@@ -57,9 +57,9 @@ One file holds one page or one kind of component. Look here first, and put new c
 | Tweaks: the circles | `feature/tune/TuneScreen.kt` |
 | Tweaks: one page | `feature/tune/`: `ChargingPage`, `HeatPage`, `PhonePages` (standby, display, network), `AppPages` (app modes, remove apps), `CleanupPage`. `FeaturePages` frames them and holds the rows they share |
 | Automatic, app rules, advanced | `feature/tune/`: `SmartScreen`, `AppRulesScreen`, `AdvancedScreen` |
-| Overlay and widget settings | `feature/live/`: `LiveScreen` (the page), `LiveStyles` (choosing a design), `LivePreviews` (example pictures) |
-| How the overlay and widgets look | `ui/live/`: `LiveBoard` (layout and drawing), `BoardPaint` (colors), `BatteryBoard` |
-| Ready-made designs | `LivePreset` in `:domain` |
+| Overlay and widget settings | `feature/live/`: `LiveScreen` (the page and the overlay), `WidgetsTab` (widgets in groups), `WidgetScreen` (one widget), `LiveOptions` (what both share), `LiveStyles` and `LivePreviews` (pictures to choose from) |
+| How the overlay and widgets look | `ui/live/`: `LiveBoard` (layout and drawing), `BoardPaint` (colors) |
+| Ready-made designs | `LivePreset` and `WidgetGroup` in `:domain` |
 | Battery, device, scripts, settings | `feature/` folder of the same name |
 | Page frame, top bar, space at the end | `ui/components/Screen.kt` |
 | Rows, headings, numbers and meters | `ui/components/`: `Rows`, `Section`, `Stats` |
@@ -113,7 +113,7 @@ With app rules, `SmartSwitching` also runs alone every four seconds while the sc
 
 If the automation steps fail, they pause for a minute; the monitor itself goes on. Automatic applies profiles without confirming them, so the profile you picked stays the one restored at boot.
 
-**Live values.** While the overlay or live widgets are on and the screen is on, `LiveService` collects `LiveSource`, which keeps one engine process running: `watch` prints a line of values per interval. It runs through root or Shizuku, or as the app itself, and then leaves out what Android hides from apps. FPS comes from the counters SurfaceFlinger keeps per app; the engine skips the window called `TweakerOverlay`, so the overlay doesn't count itself. `LiveBoard` lays out the values and draws them for the overlay, the widgets (as pictures) and the preview in the app. Each widget keeps a look of its own in `LiveSettings.widgets`, by the number Android gave it; `LivePreset` holds the ready-made ones.
+**Live values.** While the overlay or live widgets are on and the screen is on, `LiveService` collects `LiveSource`, which keeps one engine process running: `watch` prints a line of values per interval. It runs through root or Shizuku, or as the app itself, and then leaves out what Android hides from apps. FPS comes from the counters SurfaceFlinger keeps per app; the engine skips the window called `TweakerOverlay`, so the overlay doesn't count itself. `LiveBoard` lays out the values and draws them for the overlay, the widgets (as pictures) and the preview in the app. It shows fewer values in a small place instead of tiny ones, and a single ring where nothing else fits. `WidgetPainter` draws a picture for each size and, from Android 12, for light and dark, and keeps them under the memory limit for widgets. Each widget keeps a look of its own in `LiveSettings.widgets`, by the number Android gave it; `LivePreset` holds the ready-made ones.
 
 **Boot.** `BootReceiver` restarts the monitor and the overlay and hands the profile to `TweakApplyService`. A flag guards against a profile that crashes the phone: it is saved before the apply and cleared only after it worked.
 
@@ -189,7 +189,7 @@ flowchart TD
 
 What each group does is in [TWEAKS.md](TWEAKS.md).
 
-`engine/build.sh` builds it for every ABI, and Gradle packages it as `libtweaker.so`. Android only unpacks files that are named like a library, and only to a folder where root and the ADB shell can run them. Configuration, log and records stay in app-private storage; for Shizuku, which can't read those, the configuration is copied to a temporary folder.
+`engine/build.sh` builds it for every ABI with all that its phones must support, and Gradle packages it as `libtweaker.so`. `make release` makes one APK for all ABIs, which is committed, and one for each, which `make publish` adds after checking that they hold the same app. All have the same `versionCode`, so a phone can switch between them. Only the universal one may be named `androidtweaker-…`: older copies of the app take any APK with that name. Android only unpacks files that are named like a library, and only to a folder where root and the ADB shell can run them. Configuration, log and records stay in app-private storage; for Shizuku, which can't read those, the configuration is copied to a temporary folder.
 
 ## Measuring
 
