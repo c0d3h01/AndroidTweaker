@@ -294,6 +294,30 @@ import com.c0d3h01.androidtweaker.domain.tuning.Resolution
     LivePreset.PAPER -> R.string.live_preset_paper
     LivePreset.VIOLET -> R.string.live_preset_violet
     LivePreset.CLEAR -> R.string.live_preset_clear
+    LivePreset.SUNSET -> R.string.live_preset_sunset
+    LivePreset.OCEAN -> R.string.live_preset_ocean
+    LivePreset.FOREST -> R.string.live_preset_forest
+    LivePreset.ROSE -> R.string.live_preset_rose
+    LivePreset.LAVENDER -> R.string.live_preset_lavender
+    LivePreset.MIDNIGHT -> R.string.live_preset_midnight
+    LivePreset.NEON -> R.string.live_preset_neon
+    LivePreset.MOSS -> R.string.live_preset_moss
+    LivePreset.COPPER -> R.string.live_preset_copper
+    LivePreset.CHERRY -> R.string.live_preset_cherry
+    LivePreset.SKY -> R.string.live_preset_sky
+    LivePreset.MONO -> R.string.live_preset_mono
+    LivePreset.INK -> R.string.live_preset_ink
+    LivePreset.PULSE -> R.string.live_preset_pulse
+    LivePreset.WHISPER -> R.string.live_preset_whisper
+    LivePreset.TRAVEL -> R.string.live_preset_travel
+    LivePreset.CHARGE -> R.string.live_preset_charge
+    LivePreset.SIGNAL -> R.string.live_preset_signal
+    LivePreset.MEMORY -> R.string.live_preset_memory
+    LivePreset.ENGINE -> R.string.live_preset_engine
+    LivePreset.GRAPHICS -> R.string.live_preset_graphics
+    LivePreset.FROST -> R.string.live_preset_frost
+    LivePreset.SMOKE -> R.string.live_preset_smoke
+    LivePreset.BLOCK -> R.string.live_preset_block
   }
 
 @get:StringRes val LiveColor.label: Int

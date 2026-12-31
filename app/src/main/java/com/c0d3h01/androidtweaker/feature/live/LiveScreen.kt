@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -188,11 +189,23 @@ private fun placedNames(placed: Map<Int, Boolean>): Map<Int?, String> {
 
 /** Finished looks, each drawn as the widget that it makes. */
 @Composable
-private fun Presets(look: LiveLook, samples: List<LiveSample>, change: (LiveLook) -> Unit) = Section(stringResource(R.string.live_presets), foot = stringResource(R.string.live_presets_foot)) {
+private fun Presets(look: LiveLook, samples: List<LiveSample>, change: (LiveLook) -> Unit) {
   val boards = rememberBoards()
-  val shown = samples.lastOrNull()?.let { listOf(it) }.orEmpty()
+  // One moment is enough: so many pictures don't have to be drawn again every second.
+  val shown = remember(samples.isEmpty()) { samples.takeLast(1) }
+  var all by rememberSaveable { mutableStateOf(false) }
+  Section(
+    stringResource(R.string.live_presets), foot = stringResource(R.string.live_presets_foot),
+    action = if (all) stringResource(R.string.live_presets_fewer) else stringResource(R.string.live_presets_all, LivePreset.entries.size), onAction = { all = !all },
+  ) { PresetGrid(if (all) LivePreset.entries else LivePreset.entries.take(FIRST_PRESETS), look, boards, shown, change) }
+}
+
+private const val FIRST_PRESETS = 12
+
+@Composable
+private fun PresetGrid(presets: List<LivePreset>, look: LiveLook, boards: Boards, shown: List<LiveSample>, change: (LiveLook) -> Unit) {
   Column(Modifier.rowOut().padding(top = 6.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    LivePreset.entries.chunked(2).forEach { row ->
+    presets.chunked(2).forEach { row ->
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         row.forEach { preset ->
           Tile(stringResource(preset.label), preset.look == look, Modifier.weight(1f), { change(preset.look) }) {
