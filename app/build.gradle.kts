@@ -11,7 +11,7 @@ plugins {
 }
 
 val localProps = Properties().apply {
-  rootProject.file("app/release.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
+  rootProject.file("signing/release.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
   rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
 }
 val releaseKey = localProps.getProperty("KEYSTORE_FILE")?.let { rootProject.file(it) }
@@ -46,6 +46,7 @@ android {
 
   buildTypes {
     // Android updates an app only when the key stays the same, so every build uses the project key.
+    // It is not in the repository: without it, debug and preview use the debug key of this computer.
     debug {
       signingConfig = signingConfigs.findByName("release") ?: signingConfig
     }
@@ -61,6 +62,7 @@ android {
     create("preview") {
       initWith(getByName("release"))
       applicationIdSuffix = ".preview"
+      signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
       manifestPlaceholders["appLabel"] = "Tweaker Preview"
     }
   }
@@ -186,7 +188,7 @@ dependencies {
 val hasReleaseKey = releaseKey != null
 tasks.register<Copy>("stageReleaseApk") {
   // Configured only when requested, so this fails fast without a signing key.
-  check(hasReleaseKey) { "Configure release signing in local.properties before staging an APK." }
+  check(hasReleaseKey) { "Add signing/release.properties or configure release signing in local.properties before staging an APK." }
   dependsOn("assembleRelease")
   from(layout.buildDirectory.file("outputs/apk/release/app-release.apk"))
   into(layout.projectDirectory.dir("release"))

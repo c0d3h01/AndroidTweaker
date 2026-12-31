@@ -25,10 +25,8 @@ captures/
 *.hprof
 *.jks
 *.keystore
-# Shared dev signing key + release APK are intentionally committed
-# so any developer can build an installable release. Guard this repo:
-# anyone with read access can ship updates as this app.
-!app/release.keystore
+# Signing keys and their passwords. Never commit them.
+/signing/
 !app/release/androidtweaker.apk
 .kotlin
 .ruff_cache

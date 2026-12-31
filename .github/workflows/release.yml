@@ -75,6 +75,20 @@ jobs:
         if: steps.version.outputs.skip == 'false'
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0"'
 
+      - name: Add the signing key
+        if: steps.version.outputs.skip == 'false'
+        env:
+          SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
+          SIGNING_PROPERTIES: ${{ secrets.SIGNING_PROPERTIES }}
+        run: |
+          if [ -z "$SIGNING_KEYSTORE" ] || [ -z "$SIGNING_PROPERTIES" ]; then
+            echo "::error::Set the Actions secrets SIGNING_KEYSTORE and SIGNING_PROPERTIES. See CONTRIBUTING.md."
+            exit 1
+          fi
+          mkdir signing
+          printf %s "$SIGNING_KEYSTORE" | base64 -d > signing/release.keystore
+          printf '%s\n' "$SIGNING_PROPERTIES" > signing/release.properties
+
       - name: Build signed APK
         if: steps.version.outputs.skip == 'false'
         run: ./gradlew :app:assembleRelease

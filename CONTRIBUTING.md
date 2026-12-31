@@ -68,7 +68,7 @@ flowchart TD
 
 Installed copies read the GitHub Releases API, offer only the newest stable release with a higher version and build number, verify the SHA-256, package and signer, and install after the user confirms.
 
-To sign with your own key, set `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` in the ignored root `local.properties`. If Android says "App not installed", run `make install-doctor` with the phone on ADB: it names the cause (a different key or a downgrade).
+Releases are signed with the key in the ignored `signing/` folder; GitHub gets it from the Actions secrets `SIGNING_KEYSTORE` (the keystore in Base64) and `SIGNING_PROPERTIES` (the text of `signing/release.properties`). Without it, debug and preview builds use your own debug key. To sign with your own key, set `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` in the ignored root `local.properties`. If Android says "App not installed", run `make install-doctor` with the phone on ADB: it names the cause (a different key or a downgrade).
 
 ## Reports
 

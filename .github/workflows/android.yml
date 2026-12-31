@@ -91,6 +91,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Install Android SDK packages
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0"'
+      # Pull requests from forks don't get the key; their APK can't update another preview.
+      - name: Add the signing key
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
+          SIGNING_PROPERTIES: ${{ secrets.SIGNING_PROPERTIES }}
+        run: |
+          if [ -z "$SIGNING_KEYSTORE" ] || [ -z "$SIGNING_PROPERTIES" ]; then
+            echo "::warning::No signing key, so this APK can't update another preview."
+            exit 0
+          fi
+          mkdir signing
+          printf %s "$SIGNING_KEYSTORE" | base64 -d > signing/release.keystore
+          printf '%s\n' "$SIGNING_PROPERTIES" > signing/release.properties
       - name: Build the preview APK
         run: ./gradlew :app:assemblePreview
       - uses: actions/upload-artifact@v4
