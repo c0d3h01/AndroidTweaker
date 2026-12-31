@@ -50,6 +50,7 @@ abstract class UiTest {
 class RecordingTune(var profile: ProfileSettings = ProfileSettings(), var features: TuningSettings = TuningSettings(), var smart: AutoProfileSettings = AutoProfileSettings()) : TuneActions {
   val applied = mutableListOf<Profile>()
   val commands = mutableListOf<EngineCommand>()
+  var modesAsked = 0
   override fun apply(profile: Profile) { applied += profile }
   override fun run(command: EngineCommand) { commands += command }
   override fun cancelCompile() = Unit
@@ -59,6 +60,7 @@ class RecordingTune(var profile: ProfileSettings = ProfileSettings(), var featur
   override fun updateSmart(change: (AutoProfileSettings) -> AutoProfileSettings) { smart = change(smart) }
   override fun openUsageAccess() = Unit
   override fun loadApps() = Unit
+  override fun loadAppModes() { modesAsked++ }
   override fun icon(packageName: String): android.graphics.drawable.Drawable? = null
 }
 

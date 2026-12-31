@@ -26,6 +26,7 @@ import com.c0d3h01.androidtweaker.core.shell.ShellAccess
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
 import com.c0d3h01.androidtweaker.domain.device.ThermalZone
+import com.c0d3h01.androidtweaker.domain.engine.AppMode
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
@@ -71,6 +72,8 @@ data class TuneUiState(
   val scripts: Int = 0,
   /** Whether live values are on the screen. */
   val overlay: Boolean = false,
+  /** What Android says about the apps under App modes, by package. Read only while that page shows it. */
+  val appModes: Map<String, AppMode> = emptyMap(),
 ) {
   fun statusOf(profile: Profile): ProfileStatus = selection.statusOf(profile, overrides[profile], boot)
 }
@@ -80,8 +83,8 @@ class TuneViewModel @Inject constructor(
   private val access: ShellAccess,
   private val selectionStore: ProfileSelectionStore,
   overridesStore: ProfileOverridesStore,
-  tuningStore: TuningStore,
   private val controller: TuningController,
+  private val tuning: TuningStore,
   private val catalog: AppCatalog,
   autoStore: AutoProfileStore,
   private val smart: SmartSwitching,
@@ -94,8 +97,10 @@ class TuneViewModel @Inject constructor(
   live: LiveSettingsStore,
   @param:IoDispatcher private val io: CoroutineDispatcher,
 ) : ViewModel(), TuneActions {
+  private val appModes = MutableStateFlow<Map<String, AppMode>>(emptyMap())
+
   private val base = combine(
-    access.mode, selectionStore.data, overridesStore.data, tuningStore.data, controller.state,
+    access.mode, selectionStore.data, overridesStore.data, tuning.data, controller.state,
   ) { mode, selection, overrides, features, engine -> TuneUiState(mode, selection, overrides, features, engine, boot = ledger.boot) }
 
   val state: StateFlow<TuneUiState> = combine(
@@ -103,6 +108,7 @@ class TuneViewModel @Inject constructor(
   ) { s, auto, status, charge, governors -> s.copy(auto = auto, smart = status, charging = charge, governors = governors) }
     .combine(library.shelf) { s, shelf -> s.copy(scripts = shelf?.foreign ?: 0) }
     .combine(live.data) { s, live -> s.copy(overlay = live.overlay) }
+    .combine(appModes) { s, modes -> s.copy(appModes = modes) }
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TuneUiState(mode = access.mode.value))
 
   init {
@@ -169,6 +175,13 @@ class TuneViewModel @Inject constructor(
     viewModelScope.launch { mutableApps.value = catalog.installed() }
   }
 
+  override fun loadAppModes() {
+    viewModelScope.launch {
+      val result = controller.appModes()
+      appModes.value = if (result?.ok == true) AppMode.parse(result.output, tuning.current()) else emptyMap()
+    }
+  }
+
   override fun icon(packageName: String): Drawable? = catalog.icon(packageName)
 }
 
@@ -182,5 +195,6 @@ interface TuneActions {
   fun updateSmart(change: (AutoProfileSettings) -> AutoProfileSettings)
   fun openUsageAccess()
   fun loadApps()
+  fun loadAppModes()
   fun icon(packageName: String): Drawable?
 }

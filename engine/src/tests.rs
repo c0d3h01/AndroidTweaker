@@ -1086,6 +1086,66 @@ fn double_tap_returns_to_the_users_own() {
 }
 
 #[test]
+fn a_refused_mode_is_logged_with_androids_reason() {
+    let mut phone = Phone::empty("refused-mode");
+    phone.feature("FEATURE_HEAVY", "g.one g.two");
+    let reason = "Game mode: performance not supported by g.one\n";
+    phone.e.answers.insert("cmd game mode performance g.one".into(), (false, reason.into()));
+    assert_eq!(phone.run("apps"), 1);
+    let log = phone.e.take_log();
+    assert!(log.contains(&format!("apps: g.one not in performance mode: {reason}")), "{log}");
+    assert!(log.contains("apps: g.two -> performance"), "{log}");
+}
+
+#[test]
+fn a_lower_resolution_counts_only_when_the_phone_keeps_it() {
+    // The battery mode is the game's own, and doesn't count.
+    let configs = |scale: &str| {
+        let modes = format!("3=[Game Mode:3,Scaling:0.7,Fps:], 4=[Game Mode:4,Scaling:{scale},Fps:]");
+        (true, format!("[Name:g.one Modes: {{{modes}}}]"))
+    };
+    for (scale, code, last) in [("0.7", 0, "list-configs g.one"), ("-1.0", 1, "mode standard g.one")] {
+        let mut phone = Phone::empty(&format!("scaled{scale}"));
+        phone.feature("FEATURE_HEAVY", "g.one");
+        phone.feature("FEATURE_SCALED", "g.one");
+        phone.e.answers.insert("cmd game list-configs g.one".into(), configs(scale));
+        assert_eq!(phone.run("apps"), code, "{scale}");
+        let calls = phone.calls();
+        assert_eq!(calls[0], "cmd game set --downscale 0.7 g.one");
+        assert_eq!(calls.last().unwrap(), &format!("cmd game {last}"));
+    }
+}
+
+#[test]
+fn the_full_resolution_comes_back_with_the_chosen_mode() {
+    let calls =
+        calls_of("apps-unscale g.one l.one x.one", &[("FEATURE_HEAVY", "g.one"), ("FEATURE_LIGHT", "l.one")]);
+    let expected = [
+        "set --downscale disable g.one",
+        "mode standard g.one",
+        "mode performance g.one",
+        "set --downscale disable l.one",
+        "mode standard l.one",
+        "mode battery l.one",
+        "set --downscale disable x.one",
+        "mode standard x.one",
+    ];
+    assert_eq!(calls, expected.map(|call| format!("cmd game {call}")));
+}
+
+#[test]
+fn app_modes_ask_android_and_older_versions_too() {
+    let mut phone = Phone::empty("app-modes");
+    phone.feature("FEATURE_HEAVY", "g.new g.old");
+    let listed = "g.new current mode: standard, available game modes: [standard,custom]";
+    phone.e.answers.insert("cmd game list-modes g.new".into(), (true, format!("{listed}\n")));
+    phone.e.answers.insert("cmd game list-modes g.old".into(), (false, "Unknown command: list-modes".into()));
+    phone.run("app-modes");
+    assert_eq!(phone.e.take_output(), format!("mode g.new {listed}\nmode g.old current mode: performance\n"));
+    assert_eq!(phone.e.take_log(), "");
+}
+
+#[test]
 fn an_unused_app_list_is_cleaned_up() {
     let mut phone = Phone::empty("old-list");
     phone.feature("FEATURE_HEAVY", "g.one");

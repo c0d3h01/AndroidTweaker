@@ -42,6 +42,8 @@ pub struct Engine {
     pub properties: HashMap<String, String>,
     /// In tests: Android's settings.
     pub settings: HashMap<String, String>,
+    /// In tests: what a command line answers. Every other one succeeds without a word.
+    pub answers: HashMap<String, (bool, String)>,
 }
 
 #[derive(Default, Debug, PartialEq)]

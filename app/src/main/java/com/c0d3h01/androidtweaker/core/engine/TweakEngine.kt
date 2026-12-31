@@ -178,7 +178,7 @@ class TweakEngine @Inject constructor(
     if (profile != null && result.ok && !fromBoot && confirm) {
       selection.update { it.confirmed(profile, shell.mode) }
     }
-    if (shell.mode == AccessMode.SHIZUKU) files.record("${shell.mode.name} ${command.args} (exit ${result.exitCode})\n${result.output}")
+    if (shell.mode == AccessMode.SHIZUKU && !command.isRoutine) files.record("${shell.mode.name} ${command.args} (exit ${result.exitCode})\n${result.output}")
     return result
   }
 
@@ -200,7 +200,7 @@ class TweakEngine @Inject constructor(
       if (profile != null) appendLine(EngineScript.writeStagedFile("custom/${profile.commandKey}.conf", profileConf.orEmpty()))
       command.script?.let(files::script)?.takeIf { it.isFile }?.let { appendLine(EngineScript.writeStagedFile("custom/scripts/${it.name}", it.readText())) }
       appendLine("cd \"\$MODDIR\" || exit 1")
-      append(EngineScript.invoke(files.program.path, ".", command.args, stamp))
+      append(EngineScript.invoke(files.program.path, ".", command.args, stamp, header = !command.isRoutine))
     }
 
   /** Engine work can legitimately take minutes; a timeout also ends the root session. */
@@ -214,7 +214,7 @@ class TweakEngine @Inject constructor(
 
   companion object {
     /** Bump when the engine changes. Settings and diagnostics show it. */
-    const val ENGINE_VERSION = "30"
+    const val ENGINE_VERSION = "31"
 
     /** The engine ends a script after a minute, and one that the user watches after ten. */
     private const val SCRIPT_LIMIT = 65_000L

@@ -8,9 +8,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.c0d3h01.androidtweaker.app.Route
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
+import com.c0d3h01.androidtweaker.domain.engine.AppMode
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
+import com.c0d3h01.androidtweaker.domain.engine.ModeState
 import com.c0d3h01.androidtweaker.domain.tuning.ChargingSettings
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
 import com.c0d3h01.androidtweaker.feature.tune.FeatureCategory
@@ -102,6 +105,36 @@ class FeaturesTest : UiTest() {
     compose.onNodeWithText("App modes").assertExists()
     compose.onNodeWithText("Clean up").performClick()
     assertEquals(listOf<Route>(Route.Feature(MAINTENANCE.name)), opened)
+  }
+
+  @Test fun aGameWithoutPerformanceModeOffersALowerResolution() {
+    val modes = mapOf(
+      "com.game.one" to AppMode(ModeState.UNSUPPORTED, canLower = true),
+      "com.game.two" to AppMode(ModeState.NOT_A_GAME),
+    )
+    page(APP_MODES, Fixtures.tune.copy(appModes = modes))
+    compose.onNodeWithText("This app has no performance mode").assertExists()
+    compose.onNodeWithText("Android doesn't count this app as a game, so it has no modes").assertExists()
+    // Only the game that can have it.
+    compose.onNodeWithText("Lower resolution for more speed").performScrollTo().performClick()
+    assertEquals(setOf("com.game.one"), tune.features.scaledApps)
+    compose.onNodeWithText("Gaming mode while a game is open").performScrollTo().performClick()
+    assertEquals(listOf<Route>(Route.AppRules), opened)
+  }
+
+  @Test fun theModesAreAskedForOnceTheChosenAppsAreRead() {
+    var state by mutableStateOf(TuneUiState(mode = AccessMode.ROOT))
+    show { FeatureContent(APP_MODES, state, Fixtures.apps, tune, {}, {}) }
+    compose.waitForIdle()
+    assertEquals(0, tune.modesAsked)
+    state = Fixtures.tune
+    compose.waitForIdle()
+    assertEquals(1, tune.modesAsked)
+  }
+
+  @Test fun gamingWhileAGameIsOpenNeedsRoot() {
+    page(APP_MODES, Fixtures.tune.copy(mode = AccessMode.SHIZUKU))
+    compose.onNodeWithText("Gaming mode while a game is open").assertDoesNotExist()
   }
 
   @Test fun lowMemoryWorksThroughShizuku() {

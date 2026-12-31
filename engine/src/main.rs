@@ -33,7 +33,9 @@ const USAGE: &str = "usage: tweaker <command>
   throttle <on|off>           thermal throttling
   clean <ram|cache|logs|trim>      one-shot maintenance
   apps                        per-app game-mode profiles
+  app-modes                   what Android says about the chosen apps
   apps-standard <pkg>...      return packages to the standard game mode
+  apps-unscale <pkg>...       return packages to the full resolution
   logs-restore                undo less debug logging
   scan <on|off>               Wi-Fi and Bluetooth scanning
   wifi-awake <on|off>         Wi-Fi awake while charging
@@ -125,6 +127,8 @@ fn run(e: &mut Engine, args: &[&str]) -> i32 {
         },
         ["apps"] => actions::apps(e),
         ["apps-standard", ref packages @ ..] => actions::apps_standard(e, packages),
+        ["apps-unscale", ref packages @ ..] => actions::apps_unscale(e, packages),
+        ["app-modes"] => actions::app_modes(e),
         ["logs-restore"] => actions::logs_restore(e),
         ["scan", state @ ("on" | "off")] => actions::scan_always(e, state == "on"),
         ["wifi-awake", state @ ("on" | "off")] => actions::wifi_awake(e, state == "on"),

@@ -1,6 +1,7 @@
 package com.c0d3h01.androidtweaker.feature.tune
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -9,10 +10,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.core.platform.InstalledApp
+import com.c0d3h01.androidtweaker.domain.engine.AppMode
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
+import com.c0d3h01.androidtweaker.domain.engine.ModeState
 import com.c0d3h01.androidtweaker.domain.tuning.TuningFeature
 import com.c0d3h01.androidtweaker.ui.components.Ask
 import com.c0d3h01.androidtweaker.ui.components.Icons
@@ -20,17 +26,64 @@ import com.c0d3h01.androidtweaker.ui.components.NavRow
 import com.c0d3h01.androidtweaker.ui.components.PetalButton
 import com.c0d3h01.androidtweaker.ui.components.RoundButton
 import com.c0d3h01.androidtweaker.ui.components.Section
+import com.c0d3h01.androidtweaker.ui.components.SwitchRow
 import com.c0d3h01.androidtweaker.ui.components.Weight
 import com.c0d3h01.androidtweaker.ui.text.label
+import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
+import com.c0d3h01.androidtweaker.ui.theme.Type
 
 @Composable
-internal fun AppModes(state: TuneUiState, model: TuneActions, onPick: (PickerKind) -> Unit) {
+internal fun AppModes(state: TuneUiState, apps: List<InstalledApp>?, model: TuneActions, onPick: (PickerKind) -> Unit, onRules: () -> Unit) {
   val enabled = state.canUse(TuningFeature.PACKAGES)
+  val chosen = state.features.heavyApps + state.features.lightApps
+  LaunchedEffect(chosen.isEmpty()) { if (chosen.isNotEmpty()) model.loadApps() }
+  // Again once the chosen apps are read, and after every change that reached the phone.
+  LaunchedEffect(chosen.isEmpty(), state.mode, state.engine.pushes, state.engine.lastResult) { if (chosen.isNotEmpty()) model.loadAppModes() }
   Section {
     AppsRow(PickerKind.HEAVY, state.features, stringResource(R.string.feat_heavy_desc), enabled, onPick)
     AppsRow(PickerKind.LIGHT, state.features, stringResource(R.string.feat_light_desc), enabled, onPick)
   }
-  Section { CommandRow(stringResource(R.string.feat_apps_apply), EngineCommand.Apps, state, model) }
+  if (chosen.isNotEmpty()) {
+    Section(stringResource(R.string.app_modes_now), foot = if (state.appModes.values.any { it.canLower }) stringResource(R.string.app_modes_lower_foot) else null) {
+      val names = remember(apps) { apps.orEmpty().associate { it.packageName to it.label } }
+      chosen.sortedBy { names[it] ?: it }.forEach { name -> ModeRows(name, names[name] ?: name, state, model, enabled) }
+    }
+  }
+  Section {
+    CommandRow(stringResource(R.string.feat_apps_apply), EngineCommand.Apps, state, model)
+    if (state.mode.isRoot) NavRow(stringResource(R.string.app_modes_rules), description = stringResource(R.string.app_modes_rules_desc), onClick = onRules)
+  }
+}
+
+/** One app, what it got, and a lower resolution when the game has no performance mode. */
+@Composable
+private fun ModeRows(name: String, label: String, state: TuneUiState, model: TuneActions, enabled: Boolean) {
+  val mode = state.appModes[name]
+  val scaled = name in state.features.scaledApps
+  AppFrame(name, label, model::icon, {}) {
+    Text(label, style = Type.row, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    if (mode != null) Text(mode.says(name in state.features.lightApps), Modifier.padding(top = 1.dp), style = Type.second, color = LocalPaint.current.ink2)
+  }
+  if (scaled || mode?.canLower == true) {
+    val title = stringResource(R.string.app_modes_lower)
+    SwitchRow(
+      title, scaled, { on -> model.updateFeatures { it.copy(scaledApps = if (on) it.scaledApps + name else it.scaledApps - name) } },
+      // Every game has this switch, so a screen reader also says whose it is.
+      Modifier.semantics { contentDescription = "$label, $title" }, enabled = enabled,
+    )
+  }
+}
+
+@Composable
+private fun AppMode.says(light: Boolean): String = when (state) {
+  ModeState.ON -> stringResource(if (light) R.string.app_mode_battery else R.string.app_mode_performance)
+  ModeState.LOWERED -> stringResource(R.string.app_mode_lowered)
+  ModeState.NOT_LOWERED -> stringResource(R.string.app_mode_not_lowered)
+  ModeState.UNSUPPORTED -> stringResource(if (light) R.string.app_mode_no_battery else R.string.app_mode_no_performance)
+  ModeState.NOT_A_GAME -> stringResource(R.string.app_mode_no_game)
+  ModeState.NOT_INSTALLED -> stringResource(R.string.app_mode_missing)
+  ModeState.OFF -> stringResource(R.string.app_mode_off)
+  ModeState.UNKNOWN -> answer
 }
 
 @Composable

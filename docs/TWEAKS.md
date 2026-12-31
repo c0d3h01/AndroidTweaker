@@ -89,7 +89,7 @@ These run independently of profiles. Turning one off undoes it.
 | Remove apps | Removes apps for the main user, and restores them | Shizuku or root |
 | Display | Resolution (native, 75%, 16:9), a fixed refresh rate and double-tap to wake | Shizuku or root |
 | Network | Wi-Fi awake while charging, always-on scanning | Shizuku or root |
-| App modes | Game performance mode for heavy apps, battery mode for light ones. Works only for apps that Android lists as supporting it | Shizuku or root, Android 12+ |
+| App modes | Game performance mode for heavy apps, battery mode for light ones. Works only for apps that Android lists as supporting it; the page shows what each app got. Games without a performance mode can run at 70% of the resolution instead (Android 14+, and some phones ignore it) | Shizuku or root, Android 12+ |
 
 Charging rules are enforced by the background monitor. Pausing it releases any hold and restores the nodes it changed. **Tweaks → Charging** shows when charging is held, and when a phone has no charging control the app can use. It tries the standard controls first, then those of single vendors. A vendor control that something else already changed, such as Android's own charge limit on a Pixel, is left alone.
 

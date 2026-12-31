@@ -63,7 +63,7 @@ fun FeatureContent(
           FeatureCategory.STANDBY -> Standby(state, model, ::pick)
           FeatureCategory.DISPLAY -> Display(state, model)
           FeatureCategory.NETWORK -> Network(state, model)
-          FeatureCategory.APP_MODES -> AppModes(state, model, ::pick)
+          FeatureCategory.APP_MODES -> AppModes(state, apps, model, ::pick) { onOpen(Route.AppRules) }
           FeatureCategory.REMOVE_APPS -> RemoveApps(state, apps, model, ::pick)
           FeatureCategory.MAINTENANCE -> Maintenance(state, model)
         }

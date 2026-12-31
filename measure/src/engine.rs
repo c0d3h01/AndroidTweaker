@@ -2,7 +2,7 @@
 //!
 //! A command is its text here, such as `doze unforce`. Kotlin has a type for each.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -73,6 +73,58 @@ pub struct RootInfo {
     su_path: Option<String>,
 }
 
+/// What a chosen app got from Android.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum ModeState {
+    On,
+    Lowered,
+    /// The phone accepts a lower resolution and keeps the full one.
+    NotLowered,
+    Unsupported,
+    NotAGame,
+    NotInstalled,
+    Off,
+    /// Anything else, in Android's words.
+    Unknown,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppMode {
+    state: ModeState,
+    /// It has no performance mode, and Android lets it run with a lower resolution.
+    can_lower: bool,
+    answer: String,
+}
+
+/// Reads the `mode <package> <answer>` lines of the engine's `app-modes`.
+pub fn app_modes(output: &str, tuning: &Tuning) -> BTreeMap<String, AppMode> {
+    let lines = output.lines().filter_map(|line| line.strip_prefix("mode ")?.split_once(' '));
+    lines.map(|(name, answer)| (name.to_string(), app_mode(name, answer, tuning))).collect()
+}
+
+fn app_mode(name: &str, answer: &str, tuning: &Tuning) -> AppMode {
+    let wanted = if tuning.light_apps.contains(name) { "battery" } else { "performance" };
+    let scaled = tuning.scaled_apps.contains(name);
+    let current = answer.split_once("current mode: ").map(|(_, rest)| rest.split(',').next().unwrap_or(rest));
+    let offers = answer.split_once("modes: [").and_then(|(_, rest)| rest.split(']').next());
+    let offered = |mode: &str| offers.is_some_and(|list| list.split(',').any(|name| name.trim() == mode));
+    let state = match current {
+        Some("custom") if scaled => ModeState::Lowered,
+        Some(_) if scaled => ModeState::NotLowered,
+        Some(mode) if mode == wanted => ModeState::On,
+        Some(_) if offered(wanted) => ModeState::Off,
+        Some(_) => ModeState::Unsupported,
+        None if answer.contains("not supported by") => ModeState::Unsupported,
+        None if answer.contains("not of game type") => ModeState::NotAGame,
+        None if answer.contains("is not found") => ModeState::NotInstalled,
+        None => ModeState::Unknown,
+    };
+    let can_lower = wanted == "performance" && offered("custom") && !offered(wanted);
+    AppMode { state, can_lower, answer: answer.to_string() }
+}
+
 /// Reads the output of the probe script that ran in the root shell.
 pub fn root_info(output: &str) -> RootInfo {
     let field = |name: &str| {
@@ -120,6 +172,7 @@ pub fn follow_ups(before: Tuning, after: Tuning) -> Vec<String> {
         }
     };
     without("doze unlist", &b.doze_whitelist - &a.doze_whitelist);
+    without("apps-unscale", &b.scaled_apps - &a.scaled_apps);
     without("apps-standard", &(&b.heavy_apps | &b.light_apps) - &(&a.heavy_apps | &a.light_apps));
     commands
 }
@@ -142,6 +195,14 @@ pub fn outstanding(before: &Tuning, after: Tuning, failed: &[String]) -> Option<
             ("phantom-reset", _) => left.phantom_limit = before.phantom_limit,
             ("doze", "unforce") => left.force_doze = before.force_doze,
             ("doze", list) => left.doze_whitelist.extend(list.split(' ').skip(1).map(str::to_string)),
+            ("apps-unscale", list) => {
+                // Only heavy apps can be scaled, so without this the list would be emptied again.
+                for name in list.split(' ') {
+                    left.light_apps.remove(name);
+                    left.heavy_apps.insert(name.to_string());
+                    left.scaled_apps.insert(name.to_string());
+                }
+            }
             ("apps-standard", list) => left.heavy_apps.extend(list.split(' ').map(str::to_string)),
             _ => {}
         }
