@@ -1,5 +1,7 @@
 package com.c0d3h01.androidtweaker.domain.device
 
+import kotlinx.serialization.Serializable
+
 /** Pure models for the live instrument screens. */
 data class DeviceInfo(
   val manufacturer: String?,
@@ -12,6 +14,7 @@ data class DeviceInfo(
   val securityPatch: String? = null,
 )
 
+@Serializable
 data class CoreSample(
   val index: Int,
   val online: Boolean,
@@ -29,6 +32,7 @@ data class CoreSample(
     }
 }
 
+@Serializable
 data class CpuCluster(
   val label: String,
   val cores: List<CoreSample>,
@@ -50,6 +54,7 @@ data class CpuInfo(val cores: List<CoreSample>) {
   val averageLoad: Float? get() = cores.filter { it.online }.mapNotNull { it.load }.takeIf { it.isNotEmpty() }?.average()?.toFloat()
 }
 
+@Serializable
 data class GpuInfo(
   val path: String?,
   val model: String?,
@@ -61,6 +66,7 @@ data class GpuInfo(
   val tempC: Float?,
 )
 
+@Serializable
 data class ThermalZone(val name: String, val tempC: Float)
 
 /** The hottest zone of a [chip]. Many phones have several, such as "CPU 0" and "CPU 1". */

@@ -1,8 +1,10 @@
 package com.c0d3h01.androidtweaker.domain.engine
 
+import com.c0d3h01.androidtweaker.domain.measure.asked
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.Resolution
 import com.c0d3h01.androidtweaker.domain.tuning.Tune
+import kotlinx.serialization.Serializable
 
 /** Every engine invocation the app makes, typed instead of free-form strings. */
 sealed class EngineCommand(val args: String) {
@@ -74,6 +76,24 @@ sealed class EngineCommand(val args: String) {
   val requiresPrimaryUser: Boolean get() = this is Bloat || this is Restore
 
   override fun toString(): String = args
+
+  companion object {
+    /** The commands without a value that Rust asks for by their text. A function, because the objects need this class first. */
+    private fun plain() = listOf(
+      DozeForce, DozeUnforce, BackgroundKill, PowerSave(true), PowerSave(false), DataSaver(true), DataSaver(false), ThrottleRestore,
+      GpuUnlock, LogsRestore, ScanOff, WifiAwakeOff, DoubleTapOff, LowMemoryDefault, PhantomReset,
+    )
+
+    /** The command with this text. */
+    internal fun of(args: String): EngineCommand {
+      fun after(name: String) = args.removePrefix(name).takeIf { it != args }
+      after("resolution ")?.let { return SetResolution(Resolution.fromKey(it)) }
+      after("fps ")?.let { return PeakFps(it.toInt()) }
+      after("doze unlist ")?.let { return DozeUnlist(it.split(' ')) }
+      after("apps-standard ")?.let { return AppsStandard(it.split(' ')) }
+      return plain().first { it.args == args }
+    }
+  }
 }
 
 enum class ArtMode(val filter: String) {
@@ -99,17 +119,14 @@ enum class CleanTarget(val key: String, val requiresRoot: Boolean) {
  * What an apply measured on the device, from the engine's closing
  * `summary: written=N unchanged=N missing=N failed=N` line.
  */
+@Serializable
 data class ApplyReport(val written: Int, val unchanged: Int, val missing: Int, val failed: Int) {
   /** Nodes this device exposes for the selected groups. */
   val supported: Int get() = written + unchanged + failed
 
   companion object {
-    private val LINE = Regex("""summary: written=(\d+) unchanged=(\d+) missing=(\d+) failed=(\d+)""")
-
     /** The last summary in [output] (a profile apply prints one), or null for engines before 10. */
-    fun parse(output: String): ApplyReport? = LINE.findAll(output).lastOrNull()?.destructured?.let { (w, u, m, f) ->
-      ApplyReport(w.toInt(), u.toInt(), m.toInt(), f.toInt())
-    }
+    fun parse(output: String): ApplyReport? = output.asked("applyReport")
   }
 }
 

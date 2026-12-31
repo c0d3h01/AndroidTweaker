@@ -1,5 +1,8 @@
 package com.c0d3h01.androidtweaker.domain.access
 
+import com.c0d3h01.androidtweaker.domain.measure.asked
+import kotlinx.serialization.Serializable
+
 /**
  * The privileged backend currently available. Persisted by [name], so entries
  * must never be renamed.
@@ -29,6 +32,7 @@ enum class AccessMode(
 }
 
 /** Root manager details shown in settings and diagnostics. */
+@Serializable
 data class RootInfo(
   val granted: Boolean,
   val manager: String? = null,
@@ -39,17 +43,7 @@ data class RootInfo(
 ) {
   companion object {
     /** Parses the output of the probe script run in the root shell. */
-    fun parseProbe(output: String): RootInfo {
-      val lines = output.lines().map(String::trim)
-      val manager = lines.filter { it.isNotEmpty() && !it.startsWith("selinux=") && !it.startsWith("su=") }
-      return RootInfo(
-        granted = true,
-        manager = manager.firstOrNull(),
-        managerVersion = manager.getOrNull(1),
-        selinux = lines.firstOrNull { it.startsWith("selinux=") }?.removePrefix("selinux=")?.ifBlank { null },
-        suPath = lines.firstOrNull { it.startsWith("su=") }?.removePrefix("su=")?.ifBlank { null },
-      )
-    }
+    fun parseProbe(output: String): RootInfo = output.asked("rootInfo")
 
     val PROBE_SCRIPT: String =
       """

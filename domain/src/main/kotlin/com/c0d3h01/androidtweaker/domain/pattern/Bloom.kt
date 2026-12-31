@@ -1,5 +1,6 @@
 package com.c0d3h01.androidtweaker.domain.pattern
 
+import com.c0d3h01.androidtweaker.domain.measure.asked
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import kotlin.math.PI
 import kotlin.math.cos
@@ -8,6 +9,7 @@ import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlinx.serialization.Serializable
 
 /**
  * The app's one pattern. Each seed turns by the same [angle] (degrees) and steps out by the square
@@ -35,6 +37,7 @@ val Profile.bloom: BloomShape
   }
 
 /** What makes one phone's pattern its own. The same seed number always gives the same trait. */
+@Serializable
 data class BloomTrait(
   val direction: Int,
   val rotation: Float,
@@ -47,30 +50,8 @@ data class BloomTrait(
 ) {
   companion object {
     const val DEFAULT_SEED = 2026
-    private val HEARTS = intArrayOf(5, 8, 13, 21)
 
-    fun of(seed: Int): BloomTrait {
-      val random = Mulberry32(seed * 7919)
-      return BloomTrait(
-        direction = if (random.next() < 0.5) -1 else 1,
-        rotation = (random.next() * PI * 2).toFloat(),
-        heart = HEARTS[(random.next() * 4).toInt()],
-        fatness = (0.9 + random.next() * 0.2).toFloat(),
-        wobble = (random.next() * 0.2).toFloat(),
-        wobbleRate = 2 + (random.next() * 5).toInt(),
-        length = (random.next() * 0.45).toFloat(),
-      )
-    }
-  }
-}
-
-/** A tiny random generator that gives the same numbers on every phone and in the design prototype. */
-internal class Mulberry32(private var state: Int) {
-  fun next(): Double {
-    state += 0x6D2B79F5
-    var t = (state xor (state ushr 15)) * (1 or state)
-    t = (t + (t xor (t ushr 7)) * (61 or t)) xor t
-    return (t xor (t ushr 14)).toUInt().toDouble() / 4294967296.0
+    fun of(seed: Int): BloomTrait = seed.asked("trait")
   }
 }
 

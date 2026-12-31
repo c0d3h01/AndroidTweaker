@@ -7,19 +7,27 @@ import com.c0d3h01.androidtweaker.domain.battery.monitor.*
 import com.c0d3h01.androidtweaker.domain.device.*
 import com.c0d3h01.androidtweaker.domain.engine.*
 import com.c0d3h01.androidtweaker.domain.tuning.*
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.*
 import org.junit.Test
 
 
 class BatteryCodecTest {
+  private fun backup(
+    settings: BatterySettings = BatterySettings(), samples: List<BatterySample> = emptyList(), sessions: List<BatterySession> = emptyList(),
+  ) = Json.parseToJsonElement(BatteryCodec.backup(settings, samples, sessions, created = 0)).jsonObject
+
+  private fun JsonObject.part(name: String) = getValue(name).toString()
+
   @Test fun legacySettingsKeepDefaultsAndIgnoreUnknownKeys() {
     val settings = BatteryCodec.decodeSettings("""{"monitorEnabled":true,"levelAlarm":90,"future":123}""")
     assertTrue(settings.monitorEnabled)
     assertEquals(90, settings.levelAlarm)
     assertEquals(15, settings.lowLevel)
     assertTrue(settings.notifyHighTemp)
-    val encoded = BatteryCodec.encodeSettings(settings).toString()
-    assertEquals(settings, BatteryCodec.decodeSettings(encoded))
+    assertEquals(settings, BatteryCodec.decodeSettings(backup(settings).part("settings")))
   }
 
   @Test fun invalidSettingsFallBackWithoutCrashing() {
@@ -39,7 +47,7 @@ class BatteryCodecTest {
     assertNull(samples.first().currentMa)
     assertNull(samples.first().voltageMv)
     assertEquals(-100, samples.last().currentMa)
-    assertEquals(samples, BatteryCodec.decodeSamples(BatteryCodec.encodeSamples(samples).toString()))
+    assertEquals(samples, BatteryCodec.decodeSamples(backup(samples = samples).part("samples")))
   }
 
   @Test fun legacySessionsPreserveFieldsAndUnknownChargerFallsBack() {
@@ -52,7 +60,7 @@ class BatteryCodecTest {
     assertEquals(Plugged.NONE, sessions.last().charger)
     assertNull(sessions.last().capacityMah)
     assertNull(sessions.last().peakTempC)
-    assertEquals(sessions, BatteryCodec.decodeSessions(BatteryCodec.encodeSessions(sessions).toString()))
+    assertEquals(sessions, BatteryCodec.decodeSessions(backup(sessions = sessions).part("sessions")))
   }
 }
 

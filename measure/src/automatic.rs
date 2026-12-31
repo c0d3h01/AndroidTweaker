@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::settings::{clean_package, zero_or, Profile, CEILING, FPS};
+use crate::settings::{clean_package, within, zero_or, Profile, CEILING, FPS};
 
 /// Minimum time between switches that can wait.
 const DWELL_MS: i64 = 30_000;
@@ -26,9 +26,9 @@ const DAY_MINUTES: i32 = 24 * 60;
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Tune {
-    profile: Profile,
-    refresh_hz: i32,
-    cpu_ceiling: Option<i32>,
+    pub profile: Profile,
+    pub refresh_hz: i32,
+    pub cpu_ceiling: Option<i32>,
 }
 
 impl From<Profile> for Tune {
@@ -57,7 +57,7 @@ impl Rule {
         Rule {
             profile_code: known(self.profile_code),
             refresh_hz: zero_or(self.refresh_hz, FPS),
-            cpu_ceiling: self.cpu_ceiling.map(|percent| percent.clamp(*CEILING.start(), *CEILING.end())),
+            cpu_ceiling: self.cpu_ceiling.map(|percent| within(percent, CEILING)),
         }
     }
 }

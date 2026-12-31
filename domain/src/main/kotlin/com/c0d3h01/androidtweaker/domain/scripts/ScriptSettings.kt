@@ -1,5 +1,6 @@
 package com.c0d3h01.androidtweaker.domain.scripts
 
+import com.c0d3h01.androidtweaker.domain.measure.asked
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import kotlinx.serialization.Serializable
 
@@ -46,10 +47,14 @@ data class ScriptSettings(
 
   private fun change(id: String, change: (ScriptChoice) -> ScriptChoice) = copy(choices = choices + (id to change(this[id])))
 
-  fun at(moment: ScriptMoment): List<String> = choices.filterValues { moment.key in it.runs }.keys.filter(ID::matches).sorted()
+  fun at(moment: ScriptMoment): List<String> = At(choices, moment.key).asked("scriptsAt")
 
   /** `SCRIPTS_<moment>="id id"` lines for the engine, beside the feature switches. */
-  fun conf(): String = ScriptMoment.entries.joinToString("") { "SCRIPTS_${it.key.uppercase()}=\"${at(it).joinToString(" ")}\"\n" }
+  fun conf(): String = Conf(choices, ScriptMoment.entries.map { it.key }).asked("scriptsConf")
 }
 
-private val ID = Regex("[a-z0-9][a-z0-9-]{0,63}")
+@Serializable
+private data class At(val choices: Map<String, ScriptChoice>, val moment: String)
+
+@Serializable
+private data class Conf(val choices: Map<String, ScriptChoice>, val moments: List<String>)

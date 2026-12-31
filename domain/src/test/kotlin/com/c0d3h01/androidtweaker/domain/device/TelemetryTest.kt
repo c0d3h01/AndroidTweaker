@@ -69,7 +69,7 @@ class TelemetryTest {
 
   @Test
   fun meminfoParsesKilobytesToBytes() {
-    val pair =
+    val memory =
       parseMeminfo(
         """
         MemTotal:       8000000 kB
@@ -77,25 +77,16 @@ class TelemetryTest {
         MemAvailable:   3000000 kB
         """.trimIndent(),
       )
-    assertEquals(8_000_000L * 1024, pair?.first)
-    assertEquals(3_000_000L * 1024, pair?.second)
-  }
-
-  @Test
-  fun thermalNamesAreReadable() {
-    assertEquals("CPU 0", friendlyThermalName("cpu-0-0-usr"))
-    assertEquals("SoC", friendlyThermalName("soc-thermal"))
-    assertEquals("GPU", friendlyThermalName("gpu-thermal"))
-    assertEquals("Skin", friendlyThermalName("skin-therm"))
-    assertEquals("Battery", friendlyThermalName("battery"))
+    assertEquals(8_000_000L * 1024, memory?.totalBytes)
+    assertEquals(3_000_000L * 1024, memory?.availableBytes)
   }
 
   @Test
   fun logClassificationUsesSeverityWords() {
-    assertEquals(LogLevel.ERROR, classifyLogLine("EXT4-fs: failed to mount"))
-    assertEquals(LogLevel.WARN, classifyLogLine("CPU7 throttle event tripped at 78C"))
-    assertEquals(LogLevel.OK, classifyLogLine("su request granted to pid 4821"))
-    assertEquals(LogLevel.INFO, classifyLogLine("Cluster0 entered C3-deep sleep"))
+    assertEquals(LogLevel.ERROR, LogQuery.rate(listOf("EXT4-fs: failed to mount")).single().level)
+    assertEquals(LogLevel.WARN, LogQuery.rate(listOf("CPU7 throttle event tripped at 78C")).single().level)
+    assertEquals(LogLevel.OK, LogQuery.rate(listOf("su request granted to pid 4821")).single().level)
+    assertEquals(LogLevel.INFO, LogQuery.rate(listOf("Cluster0 entered C3-deep sleep")).single().level)
   }
 
 
@@ -123,12 +114,6 @@ class TelemetryTest {
     assertNull(parseCpuTicks("permission denied"))
   }
 
-  @Test fun sensorPercentPreservesDecimalAndRejectsInvalidReadings() {
-    assertEquals(43, parseSensorPercent("42.8 %"))
-    assertNull(parseSensorPercent("101%"))
-    assertNull(parseSensorPercent("-5%"))
-    assertNull(parseSensorPercent("20 50"))
-  }
   @Test fun batterySensorUsesTenthsEvenBelowRoomTemperature() {
     assertEquals(15.0f, batteryTempFromTenths(150)!!, 0f)
     assertEquals(-2.4f, batteryTempFromTenths(-24)!!, 0f)

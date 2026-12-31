@@ -1,6 +1,7 @@
 package com.c0d3h01.androidtweaker.domain.tuning
 
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
+import com.c0d3h01.androidtweaker.domain.measure.asked
 import kotlinx.serialization.Serializable
 
 /** Software charge holds; disabled until the user opts in. */
@@ -11,11 +12,6 @@ data class ChargingSettings(
   val tempFuse: Int = 0,
 ) {
   val active: Boolean get() = chargeLimit > 0 || chargeBypass || tempFuse > 0
-
-  fun sanitized(): ChargingSettings = copy(
-    chargeLimit = if (chargeLimit == 0) 0 else chargeLimit.coerceIn(50..100),
-    tempFuse = if (tempFuse == 0) 0 else tempFuse.coerceIn(35..60),
-  )
 
   companion object {
     val LIMIT_OPTIONS = listOf(0, 60, 70, 80, 90, 100)
@@ -79,59 +75,15 @@ data class TuningSettings(
   /** Whether any screen transition automation is enabled. */
   val screenAutomation: Boolean get() = forceDoze || killBackground || autoPowerSave || autoDataSaver
 
-  fun sanitized(): TuningSettings {
-    val validLight = lightApps.mapNotNull(::cleanPackage).toSet()
-    return copy(
-      charging = charging.sanitized(),
-      phantomLimit = if (phantomLimit == 0) 0 else phantomLimit.coerceIn(PHANTOM_RANGE),
-      peakFps = if (peakFps == 0) 0 else peakFps.coerceIn(FPS_RANGE),
-      // A package cannot be heavy and light at once; light wins the tie.
-      heavyApps = heavyApps.mapNotNull(::cleanPackage).toSet() - validLight,
-      lightApps = validLight,
-      dozeWhitelist = dozeWhitelist.mapNotNull(::cleanPackage).toSet(),
-      bloat = bloat.mapNotNull(::cleanPackage).toSet(),
-      resolution = resolutionPreset.key,
-      lowMemory = LowMemory.fromKey(lowMemory).key,
-    )
-  }
+  /** Keeps to what is allowed. The rules are in Rust, in `measure/src/settings.rs`. */
+  fun sanitized(): TuningSettings = asked("cleanTuning")
 
   /** `KEY=value` lines that the engine reads before any command. */
-  fun conf(): String {
-    val c = sanitized()
-    fun flag(value: Boolean) = if (value) "1" else "0"
-    fun list(values: Set<String>) = values.sorted().joinToString(" ")
-    fun optional(value: Int) = if (value == 0) "" else value.toString()
-    return buildString {
-      appendLine("# AndroidTweaker — generated feature switches. Rewritten on every change.")
-      appendLine("FEATURE_CHARGE_LIMIT=${optional(c.charging.chargeLimit)}")
-      appendLine("FEATURE_CHARGE_BYPASS=${flag(c.charging.chargeBypass)}")
-      appendLine("FEATURE_TEMP_FUSE=${optional(c.charging.tempFuse)}")
-      appendLine("FEATURE_THROTTLE_OFF=${flag(c.throttleOff)}")
-      appendLine("FEATURE_GPU_LOCK=${flag(c.gpuLock)}")
-      appendLine("FEATURE_FORCE_DOZE=${flag(c.forceDoze)}")
-      appendLine("FEATURE_DOZE_WHITELIST=\"${list(c.dozeWhitelist)}\"")
-      appendLine("FEATURE_DISABLE_LOGS=${flag(c.disableLogs)}")
-      appendLine("FEATURE_PHANTOM_LIMIT=${optional(c.phantomLimit)}")
-      appendLine("FEATURE_LOW_MEMORY=${c.lowMemory}")
-      appendLine("FEATURE_WIFI_SLEEP=${flag(c.wifiSleep)}")
-      appendLine("FEATURE_SCAN_ALWAYS=${flag(c.scanAlways)}")
-      appendLine("FEATURE_DOUBLE_TAP=${flag(c.doubleTapWake)}")
-      appendLine("FEATURE_HEAVY=\"${list(c.heavyApps)}\"")
-      appendLine("FEATURE_LIGHT=\"${list(c.lightApps)}\"")
-      appendLine("FEATURE_BLOAT=\"${list(c.bloat)}\"")
-      appendLine("RESOLUTION=${c.resolution}")
-      appendLine("PEAK_FPS=${c.peakFps}")
-    }
-  }
+  fun conf(): String = asked("tuningConf")
 
   companion object {
-    val PHANTOM_RANGE = 4..64
-    val FPS_RANGE = 30..240
     val PHANTOM_OPTIONS = listOf(0, 8, 16, 32, 64)
     val FPS_OPTIONS = listOf(0, 60, 90, 120)
-    private val PACKAGE = Regex("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")
-
-    fun cleanPackage(value: String): String? = value.trim().takeIf { PACKAGE.matches(it) }
 
     /** Reads the 2.x `feature_switches` preference layout. */
     @Suppress("UNCHECKED_CAST")
@@ -169,16 +121,11 @@ enum class TuningFeature(val needsRoot: Boolean = false) {
   fun available(mode: AccessMode): Boolean = if (needsRoot) mode.isRoot else mode.hasShell
 }
 
+@Serializable
+private data class Request(val current: TuningSettings, val requested: TuningSettings, val shell: Boolean, val root: Boolean)
+
 object TuningAccess {
   /** Drops changes the current backend could not enforce, so a stale UI cannot persist them. */
-  fun allowedChanges(current: TuningSettings, requested: TuningSettings, mode: AccessMode): TuningSettings {
-    if (!mode.hasShell) return current
-    val clean = requested.sanitized()
-    return if (mode.isRoot) clean else clean.copy(
-      charging = current.charging,
-      throttleOff = current.throttleOff,
-      gpuLock = current.gpuLock,
-      disableLogs = current.disableLogs,
-    )
-  }
+  fun allowedChanges(current: TuningSettings, requested: TuningSettings, mode: AccessMode): TuningSettings =
+    Request(current, requested, mode.hasShell, mode.isRoot).asked("allowedTuning")
 }

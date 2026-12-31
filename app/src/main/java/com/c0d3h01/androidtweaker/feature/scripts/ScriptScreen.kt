@@ -34,8 +34,7 @@ import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.app.Route
 import com.c0d3h01.androidtweaker.core.scripts.ScriptOrigin
 import com.c0d3h01.androidtweaker.core.scripts.ScriptRun
-import com.c0d3h01.androidtweaker.domain.logs.LogLine
-import com.c0d3h01.androidtweaker.domain.logs.classifyLogLine
+import com.c0d3h01.androidtweaker.domain.logs.LogQuery
 import com.c0d3h01.androidtweaker.domain.scripts.ScriptMoment
 import com.c0d3h01.androidtweaker.domain.scripts.ScriptReview
 import com.c0d3h01.androidtweaker.domain.scripts.ScriptText
@@ -167,7 +166,7 @@ private fun LazyListScope.output(run: ScriptRun) {
   item(key = "output") {
     Section(stringResource(R.string.script_output)) {
       if (run.lines.isEmpty() && !run.running) Foot(stringResource(R.string.script_output_none))
-      SelectionContainer { Column { run.lines.takeLast(MOST_LINES).forEach { LogText(LogLine(it, classifyLogLine(it))) } } }
+      SelectionContainer { Column { remember(run.lines) { LogQuery.rate(run.lines.takeLast(MOST_LINES)) }.forEach { LogText(it) } } }
       run.exitCode?.let { code ->
         Text(
           ended(run, code), Modifier.padding(top = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
