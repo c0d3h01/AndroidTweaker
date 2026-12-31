@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<set xmlns:android="http://schemas.android.com/apk/res/android">
+    <objectAnimator
+        android:propertyName="rotation"
+        android:valueFrom="-100"
+        android:valueTo="0"
+        android:valueType="floatType"
+        android:duration="@integer/splash_sweep_duration"
+        android:interpolator="@android:interpolator/fast_out_slow_in" />
+    <objectAnimator
+        android:propertyName="scaleX"
+        android:valueFrom="0.4"
+        android:valueTo="1"
+        android:valueType="floatType"
+        android:duration="@integer/splash_sweep_duration"
+        android:interpolator="@android:interpolator/fast_out_slow_in" />
+    <objectAnimator
+        android:propertyName="scaleY"
+        android:valueFrom="0.4"
+        android:valueTo="1"
+        android:valueType="floatType"
+        android:duration="@integer/splash_sweep_duration"
+        android:interpolator="@android:interpolator/fast_out_slow_in" />
+</set>

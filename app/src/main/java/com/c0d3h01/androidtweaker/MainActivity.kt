@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
       return
     }
 
-    // Let the needle finish its sweep as the splash fades over the ready app.
+    // Let the flower finish opening as the splash fades over the ready app.
     val elapsed = System.currentTimeMillis() - splash.iconAnimationStartMillis
     val delay = (splash.iconAnimationDurationMillis - elapsed - 120L).coerceIn(0L, 200L)
     val duration = 180L
