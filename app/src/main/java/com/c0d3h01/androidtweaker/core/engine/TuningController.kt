@@ -3,16 +3,18 @@ package com.c0d3h01.androidtweaker.core.engine
 import android.content.Context
 import android.os.UserManager
 import com.c0d3h01.androidtweaker.core.common.ApplicationScope
+import com.c0d3h01.androidtweaker.core.data.store.AutoProfileStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileOverridesStore
 import com.c0d3h01.androidtweaker.core.data.store.TuningStore
 import com.c0d3h01.androidtweaker.core.monitor.MonitorLauncher
 import com.c0d3h01.androidtweaker.core.notify.ActivityNotifier
 import com.c0d3h01.androidtweaker.core.shell.ShellAccess
-import com.c0d3h01.androidtweaker.core.data.store.AutoProfileStore
 import com.c0d3h01.androidtweaker.domain.engine.ApplyReport
+import com.c0d3h01.androidtweaker.domain.engine.ArtProgress
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
-import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
 import com.c0d3h01.androidtweaker.domain.engine.EngineResult
+import com.c0d3h01.androidtweaker.domain.engine.FeatureTransitions
+import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.TuningAccess
@@ -34,14 +36,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import com.c0d3h01.androidtweaker.domain.engine.FeatureTransitions
 
 /** What is running right now; drives progress UI across every screen. */
 data class EngineActivity(
   val running: EngineCommand? = null,
   val lastResult: EngineResult? = null,
   val lastCommand: EngineCommand? = null,
-  val artProgress: com.c0d3h01.androidtweaker.domain.engine.ArtProgress? = null,
+  val artProgress: ArtProgress? = null,
 ) {
   val busy: Boolean get() = running != null
   val pendingProfile: Profile? get() = (running as? EngineCommand.Apply)?.profile

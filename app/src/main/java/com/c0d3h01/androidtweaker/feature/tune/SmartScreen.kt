@@ -32,7 +32,6 @@ import com.c0d3h01.androidtweaker.ui.components.PAGE_END
 import com.c0d3h01.androidtweaker.ui.components.Page
 import com.c0d3h01.androidtweaker.ui.components.Sentence
 import com.c0d3h01.androidtweaker.ui.components.SentenceScope
-import com.c0d3h01.androidtweaker.ui.components.Sub
 import com.c0d3h01.androidtweaker.ui.text.label
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Motion

@@ -85,7 +85,6 @@
     <string name="live_edit_live">Live widget %1$d</string>
     <string name="live_edit_battery">Battery flower %1$d</string>
     <string name="live_edit_foot">Every widget has its own design. You can also hold a widget and choose its settings.</string>
-    <string name="live_add">Add to the home screen</string>
     <string name="live_add_live">Add live values</string>
     <string name="live_add_battery">Add the battery flower</string>
     <string name="live_add_foot">Hold a widget to resize it. What it shows grows with it.</string>

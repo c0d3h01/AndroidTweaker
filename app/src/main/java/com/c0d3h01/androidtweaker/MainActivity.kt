@@ -2,6 +2,7 @@ package com.c0d3h01.androidtweaker
 
 import android.animation.ValueAnimator
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
@@ -37,8 +38,8 @@ class MainActivity : ComponentActivity() {
     splash.setKeepOnScreenCondition { model.look.value == null }
     splash.setOnExitAnimationListener(::animateSplashExit)
     enableEdgeToEdge(
-      statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
-      navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+      statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
+      navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
     )
     super.onCreate(savedInstanceState)
     if (savedInstanceState == null) DeepLink.from(intent)?.let(deepLinks::trySend)

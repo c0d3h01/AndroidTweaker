@@ -1,11 +1,13 @@
 package com.c0d3h01.androidtweaker.feature.tune
 
+import android.graphics.drawable.Drawable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.c0d3h01.androidtweaker.core.automation.ChargingAutomation
 import com.c0d3h01.androidtweaker.core.automation.ChargingStatus
 import com.c0d3h01.androidtweaker.core.automation.SmartStatus
 import com.c0d3h01.androidtweaker.core.automation.SmartSwitching
+import com.c0d3h01.androidtweaker.core.common.IoDispatcher
 import com.c0d3h01.androidtweaker.core.data.store.AutoProfileStore
 import com.c0d3h01.androidtweaker.core.data.store.LiveSettingsStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileOverridesStore
@@ -15,11 +17,15 @@ import com.c0d3h01.androidtweaker.core.engine.DeviceLedger
 import com.c0d3h01.androidtweaker.core.engine.EngineActivity
 import com.c0d3h01.androidtweaker.core.engine.TuningController
 import com.c0d3h01.androidtweaker.core.platform.AppCatalog
+import com.c0d3h01.androidtweaker.core.platform.BatteryReader
+import com.c0d3h01.androidtweaker.core.platform.HardwareReader
 import com.c0d3h01.androidtweaker.core.platform.InstalledApp
 import com.c0d3h01.androidtweaker.core.platform.UsageReader
 import com.c0d3h01.androidtweaker.core.scripts.ScriptLibrary
 import com.c0d3h01.androidtweaker.core.shell.ShellAccess
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
+import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
+import com.c0d3h01.androidtweaker.domain.device.ThermalZone
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
@@ -28,26 +34,21 @@ import com.c0d3h01.androidtweaker.domain.tuning.ProfileSelection
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileStatus
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
-import com.c0d3h01.androidtweaker.core.common.IoDispatcher
-import com.c0d3h01.androidtweaker.core.platform.BatteryReader
-import com.c0d3h01.androidtweaker.core.platform.HardwareReader
-import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
-import com.c0d3h01.androidtweaker.domain.device.ThermalZone
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -76,7 +77,6 @@ data class TuneUiState(
 
 @HiltViewModel
 class TuneViewModel @Inject constructor(
-  @param:dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
   private val access: ShellAccess,
   private val selectionStore: ProfileSelectionStore,
   overridesStore: ProfileOverridesStore,
@@ -169,7 +169,7 @@ class TuneViewModel @Inject constructor(
     viewModelScope.launch { mutableApps.value = catalog.installed() }
   }
 
-  override fun icon(packageName: String): android.graphics.drawable.Drawable? = catalog.icon(packageName)
+  override fun icon(packageName: String): Drawable? = catalog.icon(packageName)
 }
 
 interface TuneActions {
@@ -182,5 +182,5 @@ interface TuneActions {
   fun updateSmart(change: (AutoProfileSettings) -> AutoProfileSettings)
   fun openUsageAccess()
   fun loadApps()
-  fun icon(packageName: String): android.graphics.drawable.Drawable?
+  fun icon(packageName: String): Drawable?
 }

@@ -1,11 +1,8 @@
 package com.c0d3h01.androidtweaker.ui.theme
 
-import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import kotlin.math.PI
 import kotlin.math.cos
@@ -29,6 +26,3 @@ fun Path.flower(center: Offset, radius: Float, lobes: Int, depth: Float, turn: F
   }
   close()
 }
-
-/** The eight petals of a switch that is on, and of a checked box. */
-val FlowerShape: Shape = GenericShape { size: Size, _ -> flower(Offset(size.width / 2, size.height / 2), size.minDimension / 2, 8, 0.135f) }

@@ -15,6 +15,8 @@ import com.c0d3h01.androidtweaker.core.engine.TuningController
 import com.c0d3h01.androidtweaker.core.platform.BatteryReader
 import com.c0d3h01.androidtweaker.core.platform.HardwareReader
 import com.c0d3h01.androidtweaker.core.shell.ShellAccess
+import com.c0d3h01.androidtweaker.core.update.UpdateManager
+import com.c0d3h01.androidtweaker.core.update.UpdateState
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
 import com.c0d3h01.androidtweaker.domain.battery.analysis.estimateRemaining
@@ -26,6 +28,7 @@ import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSelection
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileStatus
+import com.c0d3h01.androidtweaker.domain.update.UpdateInfo
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -45,7 +48,7 @@ data class HomeUiState(
   val selection: ProfileSelection = ProfileSelection(),
   val profileStatus: ProfileStatus = ProfileStatus.ACTIVE,
   val engine: EngineActivity = EngineActivity(),
-  val update: com.c0d3h01.androidtweaker.domain.update.UpdateInfo? = null,
+  val update: UpdateInfo? = null,
   val smart: SmartStatus = SmartStatus(),
   /** 0: charging does not stop. */
   val chargeLimit: Int = 0,
@@ -75,7 +78,7 @@ class HomeViewModel @Inject constructor(
   ledger: DeviceLedger,
   private val controller: TuningController,
   smart: SmartSwitching,
-  updates: com.c0d3h01.androidtweaker.core.update.UpdateManager,
+  updates: UpdateManager,
   @IoDispatcher io: CoroutineDispatcher,
 ) : ViewModel(), HomeActions {
   private val live = flow<Pair<BatteryReading?, TelemetrySnapshot?>> {
@@ -107,7 +110,7 @@ class HomeViewModel @Inject constructor(
       engine = engine,
     )
   }.combine(smart.status) { s, status -> s.copy(smart = status) }.combine(updates.state) { s, u ->
-    s.copy(update = (u as? com.c0d3h01.androidtweaker.core.update.UpdateState.Available)?.info)
+    s.copy(update = (u as? UpdateState.Available)?.info)
   }.combine(tuning.data) { s, features ->
     s.copy(chargeLimit = features.charging.chargeLimit)
   }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())

@@ -1,12 +1,14 @@
 package com.c0d3h01.androidtweaker.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -49,7 +51,7 @@ fun PetalButton(
   val interaction = rememberInteraction()
   val down by interaction.collectIsPressedAsState()
   val soft = height / 2
-  val corners by androidx.compose.animation.core.animateDpAsState(if (down) 8.dp else soft, Motion.fade(220), label = "petal")
+  val corners by animateDpAsState(if (down) 8.dp else soft, Motion.fade(220), label = "petal")
   val color = when (weight) {
     Weight.MAIN -> paint.mode.text
     Weight.QUIET -> paint.tint
@@ -104,7 +106,7 @@ fun Note(title: String, text: String?, modifier: Modifier = Modifier, icon: Imag
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
   ) {
     Icon(icon, null, Modifier.size(22.dp).align(Alignment.Top), tint = paint.mode.text)
-    androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+    Column(Modifier.weight(1f)) {
       Text(title, style = Type.strong)
       if (text != null) Text(text, Modifier.padding(top = 1.dp), style = Type.value.copy(fontSize = Type.label.fontSize * 1.07f), color = paint.ink2)
     }

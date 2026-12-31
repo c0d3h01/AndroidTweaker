@@ -11,6 +11,7 @@ import com.c0d3h01.androidtweaker.core.engine.TuningController
 import com.c0d3h01.androidtweaker.core.engine.TuningEvent
 import com.c0d3h01.androidtweaker.core.monitor.MonitorLauncher
 import com.c0d3h01.androidtweaker.core.shell.ShellAccess
+import com.c0d3h01.androidtweaker.core.update.UpdateManager
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.access.RootInfo
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
@@ -19,10 +20,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -38,7 +39,7 @@ class AppViewModel @Inject constructor(
   private val access: ShellAccess,
   private val tuning: TuningController,
   private val monitor: MonitorLauncher,
-  private val updates: com.c0d3h01.androidtweaker.core.update.UpdateManager,
+  private val updates: UpdateManager,
   selection: ProfileSelectionStore,
   smart: SmartSwitching,
   ledger: DeviceLedger,

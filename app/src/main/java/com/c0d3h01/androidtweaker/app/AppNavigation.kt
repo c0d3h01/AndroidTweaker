@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -83,7 +84,7 @@ internal fun AppNavigation(selection: TopLevel?, onSelect: (TopLevel) -> Unit, c
 @Composable
 private fun BottomTabs(selection: TopLevel?, onSelect: (TopLevel) -> Unit, small: Boolean, bottom: Dp, modifier: Modifier) {
   val paint = LocalPaint.current
-  val density = androidx.compose.ui.platform.LocalDensity.current
+  val density = LocalDensity.current
   val open by animateFloatAsState(if (small) 0f else 1f, motionOrSnap(Motion.fade(400)), label = "tabsOpen")
   val fade = with(density) { Brush.verticalGradient(listOf(paint.page.copy(alpha = 0f), paint.page), endY = FADE.toPx()) }
   Row(modifier.fillMaxWidth().background(fade).padding(top = 22.dp, start = 12.dp, end = 12.dp, bottom = bottom).selectableGroup()) {

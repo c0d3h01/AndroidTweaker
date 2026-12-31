@@ -49,9 +49,6 @@ data class CpuInfo(val cores: List<CoreSample>) {
   val clusters: List<CpuCluster> = clusterCores(cores)
   val peakKHz: Long? get() = cores.asSequence().filter { it.online }.mapNotNull { it.curKHz }.maxOrNull()
   val onlineCount: Int get() = cores.count { it.online }
-
-  /** Mean per-core clock position, a cheap proxy for load without /proc/stat access. */
-  val averageLoad: Float? get() = cores.filter { it.online }.mapNotNull { it.load }.takeIf { it.isNotEmpty() }?.average()?.toFloat()
 }
 
 @Serializable

@@ -5,6 +5,7 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -85,6 +86,7 @@ import com.c0d3h01.androidtweaker.ui.theme.Motion
 import com.c0d3h01.androidtweaker.ui.theme.Type
 import com.c0d3h01.androidtweaker.ui.theme.motionOrSnap
 import com.c0d3h01.androidtweaker.ui.theme.upTo
+import kotlin.math.abs
 
 internal val PAGE_WIDTH = 640.dp
 private val BAR = 54.dp
@@ -135,7 +137,7 @@ fun Page(
     tabs.small = false
     snapshotFlow { listState.firstVisibleItemIndex * 4000f + listState.firstVisibleItemScrollOffset }.collect { at ->
       if (at <= far) tabs.small = false else if (at > before + step) tabs.small = true else if (at < before - step) tabs.small = false
-      if (kotlin.math.abs(at - before) > step || at <= far) before = at
+      if (abs(at - before) > step || at <= far) before = at
     }
   }
   var topped by remember(tabs) { mutableStateOf(tabs.toTop) }
@@ -236,8 +238,8 @@ fun PageTabs(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
   var before by remember { mutableStateOf(target) }
   val right = target >= before
   LaunchedEffect(target) { before = target }
-  val start by animateDpAsState(target, if (still) androidx.compose.animation.core.snap() else if (right) late else quick, label = "tabStart")
-  val end by animateDpAsState(target, if (still) androidx.compose.animation.core.snap() else if (right) quick else late, label = "tabEnd")
+  val start by animateDpAsState(target, if (still) snap() else if (right) late else quick, label = "tabStart")
+  val end by animateDpAsState(target, if (still) snap() else if (right) quick else late, label = "tabEnd")
   Box(Modifier.padding(bottom = 20.dp).height(46.dp).horizontalScroll(rememberScrollState())) {
     if (places.isNotEmpty()) {
       Canvas(Modifier.matchParentSize()) {
@@ -271,7 +273,7 @@ fun TabContent(selected: Int, content: @Composable ColumnScope.(Int) -> Unit) {
   AnimatedContent(
     selected,
     transitionSpec = {
-      if (still) return@AnimatedContent fadeIn(androidx.compose.animation.core.snap()) togetherWith fadeOut(androidx.compose.animation.core.snap())
+      if (still) return@AnimatedContent fadeIn(snap()) togetherWith fadeOut(snap())
       val to = if (targetState > initialState) slide else -slide
       (fadeIn(Motion.fade(260)) + slideInHorizontally(Motion.fade(260)) { to }) togetherWith
         (fadeOut(Motion.fade(120)) + slideOutHorizontally(Motion.fade(260)) { -to }) using SizeTransform(clip = false)
