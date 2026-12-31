@@ -80,6 +80,8 @@ class LiveSource @Inject constructor(
         Log.w("LiveSource", "The live reader ended", failure)
       }
       if (SystemClock.elapsedRealtime() - started < ROUND_MS / 2) delay(RETRY_MS)
+      // Notices when root or Shizuku is gone, and then this starts again without it.
+      runCatching { access.restore() }.onFailure { if (it is CancellationException) throw it }
     }
   }
 

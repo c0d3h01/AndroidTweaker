@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import com.c0d3h01.androidtweaker.core.common.ApplicationScope
 import com.c0d3h01.androidtweaker.core.data.store.LiveSettingsStore
 import com.c0d3h01.androidtweaker.core.live.LiveSource
@@ -13,6 +14,7 @@ import com.c0d3h01.androidtweaker.core.live.WidgetPainter
 import com.c0d3h01.androidtweaker.core.platform.BatteryReader
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -61,6 +63,9 @@ class LiveWidgetProvider : LookKeeper() {
     painter.live(source.once())
   }
 
+  /** The last one is gone. Nothing has to read the phone all the time for it any more. */
+  override fun onDisabled(context: Context) = finishing(scope) { settings.update { it.copy(widgetSeconds = 0) } }
+
   override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
     // Resizing sends many of these, and the values are still good.
     if (source.latest.value == null) read() else finishing(scope) { painter.live(source.latest.value, fresh = false) }
@@ -79,6 +84,11 @@ private fun BroadcastReceiver.finishing(scope: CoroutineScope, work: suspend () 
   scope.launch {
     try {
       withTimeoutOrNull(8_000) { work() }
+    } catch (cancelled: CancellationException) {
+      throw cancelled
+    } catch (failure: Exception) {
+      // Such as a full disk. A widget that stays as it was is no reason to close the app.
+      Log.w("Widgets", "Unable to update a widget", failure)
     } finally {
       // Null when Android didn't deliver this itself, as in tests.
       pending?.finish()

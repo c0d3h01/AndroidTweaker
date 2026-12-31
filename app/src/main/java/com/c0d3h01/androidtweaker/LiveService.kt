@@ -93,7 +93,8 @@ class LiveService : Service() {
       onMoved = { x, y -> scope.launch { store.update { it.copy(x = x, y = y) } } },
       onOpen = { runCatching { startActivity(DeepLink.LIVE.intent(this).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
     ).also { overlay = it }
-    val settings = combine(store.data, starts) { now, _ -> now.sanitized().let { if (controller.mayDraw()) it else it.copy(overlay = false) } }.distinctUntilChanged()
+    // Every start counts, also one that changes nothing: a late one has to be stopped again.
+    val settings = combine(store.data, starts) { now, _ -> now.sanitized().let { if (controller.mayDraw()) it else it.copy(overlay = false) } }
     scope.launch {
       combine(settings, selection.data) { now, chosen -> now to chosen.profile }.collect { (now, profile) ->
         // Stays alive if a newer start is on its way.

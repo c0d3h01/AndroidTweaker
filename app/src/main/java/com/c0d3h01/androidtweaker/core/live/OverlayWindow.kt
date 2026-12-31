@@ -93,6 +93,7 @@ class OverlayWindow(private val context: Context, private val onMoved: (x: Int, 
   fun hide() {
     view?.let { runCatching { windows.removeViewImmediate(it) } }
     view = null
+    dragging = false
   }
 
   private fun place(board: Board) {
