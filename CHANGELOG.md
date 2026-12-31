@@ -8,7 +8,7 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 - Tweaks are circles that take the color of your mode while they are on. Their pages read as sentences: tap a word to change it.
 - Smart switching is now called Automatic, and Maintenance is called Clean up. The detailed settings of a mode are under Tweaks → Advanced.
 - Settings → Your pattern grows a pattern of your own from a number.
-- Pages open as a flower from the spot you touch and follow the back gesture. Animations stop when Android's Remove animations is on.
+- Pages open as a flower from the spot you touch and close into it, with the app's back button and with Android's. Animations stop when Android's Remove animations is on.
 
 ## [3.6.0] — 2026-12-28
 
