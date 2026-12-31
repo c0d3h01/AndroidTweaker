@@ -50,6 +50,8 @@ data class ScriptSettings(
 
   /** `SCRIPTS_<moment>="id id"` lines for the engine, beside the feature switches. */
   fun conf(): String = ScriptMoment.entries.joinToString("") { "SCRIPTS_${it.key.uppercase()}=\"${at(it).joinToString(" ")}\"\n" }
-}
 
-private val ID = Regex("[a-z0-9][a-z0-9-]{0,63}")
+  private companion object {
+    val ID = Regex("[a-z0-9][a-z0-9-]{0,63}")
+  }
+}

@@ -6,6 +6,7 @@ import android.content.Intent
 import com.c0d3h01.androidtweaker.core.common.ApplicationScope
 import com.c0d3h01.androidtweaker.core.data.store.ProfileSelectionStore
 import com.c0d3h01.androidtweaker.core.monitor.MonitorLauncher
+import com.c0d3h01.androidtweaker.core.scripts.StartScripts
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -13,12 +14,14 @@ import kotlinx.coroutines.launch
 
 /**
  * Restarts monitoring after a restart of the phone or an update of the app, both of
- * which end it. After a restart it also reapplies the profile, when authorized.
+ * which end it. After a restart it also reapplies the profile, when authorized, and runs
+ * the scripts that the user wants at the start.
  */
 @AndroidEntryPoint
 class BootReceiver : BroadcastReceiver() {
   @Inject lateinit var launcher: MonitorLauncher
   @Inject lateinit var selection: ProfileSelectionStore
+  @Inject lateinit var scripts: StartScripts
   @Inject @ApplicationScope lateinit var scope: CoroutineScope
 
   override fun onReceive(context: Context, intent: Intent) {
@@ -29,12 +32,13 @@ class BootReceiver : BroadcastReceiver() {
       try {
         launcher.startIfEnabled()
         val current = selection.current()
-        if (booted && current.canReapply(current.code)) {
+        val reapply = current.canReapply(current.code)
+        if (booted && (reapply || scripts.due())) {
           runCatching {
             context.startForegroundService(
               Intent(context, TweakApplyService::class.java)
                 .setAction(TweakApplyService.ACTION_BOOT)
-                .putExtra(TweakApplyService.EXTRA_CODE, current.code),
+                .putExtra(TweakApplyService.EXTRA_CODE, if (reapply) current.code else -1),
             )
           }
         }

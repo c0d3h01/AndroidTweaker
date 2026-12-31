@@ -62,6 +62,9 @@ android {
     }
   }
 
+  // The app shows the tweak scripts that are built into the engine.
+  sourceSets.getByName("main").assets.srcDir("../engine/scripts")
+
   packaging.jniLibs {
     // The engine is a program: Android must unpack it to run it.
     useLegacyPackaging = true

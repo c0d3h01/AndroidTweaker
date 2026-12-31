@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scripts_title">Scripts</string>
+    <string name="scripts_intro">Every tweak of this app is a plain shell script. Read them, change them, or add your own.</string>
+    <string name="scripts_own">Yours</string>
+    <string name="scripts_own_none">Nothing yet. Write a script here, or import one from a file. Programs built for Android work too.</string>
+    <string name="scripts_new">New script</string>
+    <string name="scripts_import">Import a file</string>
+    <string name="scripts_mode">Part of the modes</string>
+    <string name="scripts_mode_foot">A mode runs these when their group is on in Advanced.</string>
+    <string name="scripts_clean">Clean up</string>
+    <string name="scripts_tools">Your programs</string>
+    <string name="scripts_tools_foot">Your scripts call them by name. This needs root.</string>
+    <string name="scripts_edited">Edited</string>
+    <string name="scripts_running">Running</string>
+    <plurals name="scripts_yours">
+        <item quantity="one">%1$d yours</item>
+        <item quantity="other">%1$d yours</item>
+    </plurals>
+    <string name="scripts_read_and_edit">Read and edit</string>
+
+    <string name="scripts_paused">Start scripts are paused</string>
+    <string name="scripts_paused_body">The phone restarted while they ran, so one of them may crash it. Check them before you turn them on again.</string>
+    <string name="scripts_paused_resume">Turn on</string>
+
+    <string name="script_new_title">New script</string>
+    <string name="script_new_name">Name</string>
+    <string name="script_new_about">What it does</string>
+    <string name="script_new_create">Create</string>
+    <string name="script_default_about">Describe what it does</string>
+
+    <string name="script_imported">Imported. Nothing has run yet.</string>
+    <string name="script_import_program">%1$s added. Scripts can call it now.</string>
+    <string name="script_import_misfit">%1$s was added, but it is made for another processor and may not start.</string>
+    <string name="script_import_unreadable">The file could not be read</string>
+    <string name="script_import_not_script">This is neither a script nor a program</string>
+    <string name="script_import_too_large">The file is too large</string>
+    <string name="script_import_bad_name">Rename the file first. Only letters, digits, dots, dashes and underscores work.</string>
+    <string name="script_import_name_taken">You have a program with this name. Remove it first.</string>
+
+    <string name="tool_body">%1$s, %2$s. Write its name in a script to use it.</string>
+    <string name="tool_make_script">Make a script for it</string>
+    <string name="tool_script_about">Runs %1$s</string>
+    <string name="tool_remove">Remove</string>
+
+    <string name="script_run">Run</string>
+    <string name="script_run_again">Run again</string>
+    <string name="script_stop">Stop</string>
+    <string name="script_stopping">Stopping</string>
+    <string name="script_mode_note">Runs with your mode</string>
+    <string name="script_mode_note_body">Changes take effect the next time a mode is applied.</string>
+    <string name="script_output">Output</string>
+    <string name="script_output_none">It said nothing.</string>
+    <string name="script_done">Finished</string>
+    <string name="script_done_report">Finished. %1$d changed, %2$d already set</string>
+    <string name="script_failed">Ended with code %1$d</string>
+    <string name="script_stopped">Stopped</string>
+    <string name="script_timed_out">Stopped after ten minutes</string>
+    <string name="script_undo">Undo its changes</string>
+    <string name="script_undo_desc">Puts back kernel values and settings that the app saw it change. Other changes stay.</string>
+
+    <string name="script_when">Runs by itself</string>
+    <string name="script_when_start">When the phone starts</string>
+    <string name="script_when_mode">With %1$s</string>
+    <string name="script_when_foot">After the tweaks of the mode, also when Automatic changes it. This needs root.</string>
+
+    <string name="script_finds">What it touches</string>
+    <string name="script_line">Line %1$d</string>
+    <string name="script_files">Kernel files</string>
+    <plurals name="script_files_more">
+        <item quantity="one">and %1$d more</item>
+        <item quantity="other">and %1$d more</item>
+    </plurals>
+    <string name="script_finds_none">The app found nothing risky by its words. It can\'t see what a script hides.</string>
+    <string name="script_mistake">It has a mistake</string>
+    <string name="script_mistake_body">%1$s. None of it runs until this is fixed.</string>
+    <string name="script_program">Runs with %1$s</string>
+    <string name="risk_partitions">Writes to storage partitions</string>
+    <string name="risk_partitions_body">This can make the phone unusable.</string>
+    <string name="risk_system">Changes the system</string>
+    <string name="risk_system_body">A mistake here can keep the phone from starting.</string>
+    <string name="risk_deletes">Deletes files</string>
+    <string name="risk_deletes_body">Undo can\'t bring them back.</string>
+    <string name="risk_security">Changes Android\'s protection</string>
+    <string name="risk_security_body">Other apps may get more access than you want.</string>
+    <string name="risk_heat">Changes heat protection</string>
+    <string name="risk_heat_body">The phone may get hotter than it should.</string>
+    <string name="risk_restarts">Restarts the phone</string>
+    <string name="risk_restarts_body">Unsaved work is lost.</string>
+    <string name="risk_network">Uses the network</string>
+    <string name="risk_network_body">It can send or load things you don\'t see here.</string>
+    <string name="risk_apps">Changes apps</string>
+    <string name="risk_apps_body">It installs, removes, turns off or clears apps.</string>
+    <string name="risk_hidden">Runs text as commands</string>
+    <string name="risk_hidden_body">What it does may not be visible in the script.</string>
+
+    <string name="script_text">The script</string>
+    <string name="script_edit">Edit</string>
+    <string name="script_too_long">This script is too long to edit on the phone. Import a changed file instead.</string>
+    <string name="script_save">Save</string>
+    <string name="script_undo_typing">Undo typing</string>
+    <string name="script_discard_title">Leave without saving?</string>
+    <string name="script_discard_body">Your changes to the text will be lost.</string>
+    <string name="script_discard">Discard</string>
+    <string name="script_keep_editing">Keep editing</string>
+    <string name="script_saved">Saved</string>
+
+    <string name="script_ask_run">Run this script?</string>
+    <string name="script_ask_save">Use this text?</string>
+    <string name="script_ask_moment">Let it run by itself?</string>
+    <string name="script_ask_root">It runs with root, so it can change anything on the phone. Only go on if you trust where it comes from.</string>
+    <string name="script_ask_mode">Your modes will use it from now on.</string>
+    <string name="script_ask_allow">Allow</string>
+    <string name="script_ask_fix">Back to the text</string>
+
+    <string name="script_restore">Restore the original</string>
+    <string name="script_restore_title">Restore the original?</string>
+    <string name="script_restore_body">Your edited text is deleted.</string>
+    <string name="script_delete">Delete script</string>
+    <string name="script_delete_title">Delete %1$s?</string>
+    <string name="script_delete_body">What it changed on the phone stays until you undo it or restart.</string>
+    <string name="script_delete_short">Delete</string>
+    <string name="script_gone">This script is gone</string>
+
+    <string name="start_scripts_running">Running your start scripts…</string>
+    <string name="start_scripts_done">Your start scripts ran</string>
+    <string name="start_scripts_failed">A start script failed. The log has the details.</string>
+</resources>

@@ -19,6 +19,15 @@ class EngineFiles @Inject constructor(@param:ApplicationContext private val cont
   val log: File get() = File(directory, "tweaks.log")
   val chargeRestore: File get() = File(directory, "custom/charge.restore")
 
+  /** The user's scripts and programs. A script named like a tweak of the app replaces it. */
+  val scripts: File get() = File(directory, "custom/scripts")
+  val tools: File get() = File(directory, "custom/bin")
+
+  fun script(id: String): File = File(scripts, "$id.sh")
+
+  /** The engine keeps this list for as long as a script changed something that it can put back. */
+  fun undoRecord(id: String): File = File(directory, "custom/undo/$id")
+
   /** The monitor owns a charging hold only while this marker exists. */
   fun ownsChargeHold(): Boolean = chargeRestore.isFile
 

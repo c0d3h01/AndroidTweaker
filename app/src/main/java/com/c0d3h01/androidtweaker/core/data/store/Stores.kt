@@ -1,6 +1,7 @@
 package com.c0d3h01.androidtweaker.core.data.store
 
 import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
+import com.c0d3h01.androidtweaker.domain.scripts.ScriptSettings
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
 import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileOverrides
@@ -43,3 +44,6 @@ class ReportMarkersStore @Inject constructor(store: DataStore<ReportMarkers>) : 
 
 @Singleton
 class AutoProfileStore @Inject constructor(store: DataStore<AutoProfileSettings>) : Store<AutoProfileSettings>(store)
+
+@Singleton
+class ScriptSettingsStore @Inject constructor(store: DataStore<ScriptSettings>) : Store<ScriptSettings>(store)

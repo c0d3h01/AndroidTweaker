@@ -9,6 +9,9 @@ fun interface CommandRunner {
   /** Same as [run] with a longer deadline for slow work (ART recompiles, full profiles). */
   fun run(cmd: String, timeoutMillis: Long): String = run(cmd)
 
+  /** Passes each line on as soon as it comes, too. A runner that can't do that only returns them all at the end. */
+  fun run(cmd: String, timeoutMillis: Long, onLine: (String) -> Unit): String = run(cmd, timeoutMillis)
+
   /** For readings that can be skipped: null instead of waiting behind another command. */
   fun runIfFree(cmd: String): String? = run(cmd)
 
