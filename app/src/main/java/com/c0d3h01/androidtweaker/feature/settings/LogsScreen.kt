@@ -34,6 +34,7 @@ import com.c0d3h01.androidtweaker.ui.components.Icons
 import com.c0d3h01.androidtweaker.ui.components.LogText
 import com.c0d3h01.androidtweaker.ui.components.Page
 import com.c0d3h01.androidtweaker.ui.components.PageTabs
+import com.c0d3h01.androidtweaker.ui.components.pageEnd
 import com.c0d3h01.androidtweaker.ui.components.RoundButton
 import com.c0d3h01.androidtweaker.ui.components.SearchField
 import com.c0d3h01.androidtweaker.ui.components.Section
@@ -112,6 +113,7 @@ internal fun LogsContent(state: LogState, onBack: () -> Unit, onLoad: (LogSource
             }),
           )
         }
+        pageEnd()
       }
       null -> Unit
     }

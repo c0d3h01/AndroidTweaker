@@ -47,6 +47,7 @@ import com.c0d3h01.androidtweaker.feature.scripts.ScriptsShape
 import com.c0d3h01.androidtweaker.ui.components.Glyph
 import com.c0d3h01.androidtweaker.ui.components.Icons
 import com.c0d3h01.androidtweaker.ui.components.Note
+import com.c0d3h01.androidtweaker.ui.components.PAGE_END
 import com.c0d3h01.androidtweaker.ui.components.Page
 import com.c0d3h01.androidtweaker.ui.components.rememberHaptic
 import com.c0d3h01.androidtweaker.ui.components.rememberInteraction
@@ -105,7 +106,7 @@ private fun Plots(plots: List<Plot>, onOpen: (Route) -> Unit) {
     // The two large ones stand side by side on a small phone too.
     val scale = if (fontScale > 1) fontScale else minOf(1.0, width / 326)
     val garden = remember(plots.map { it.size }, width, scale) { Garden.pack(plots.map { minOf(it.size * scale, width) }, width) }
-    Box(Modifier.fillMaxWidth().height(garden.height.dp).padding(bottom = 8.dp)) {
+    Box(Modifier.fillMaxWidth().padding(bottom = PAGE_END).height(garden.height.dp)) {
       plots.forEachIndexed { i, plot ->
         val place = garden.plots[i]
         // They come out of the middle, one after another.

@@ -47,6 +47,7 @@ import com.c0d3h01.androidtweaker.ui.components.Lead
 import com.c0d3h01.androidtweaker.ui.components.NavRow
 import com.c0d3h01.androidtweaker.ui.components.Note
 import com.c0d3h01.androidtweaker.ui.components.Orbs
+import com.c0d3h01.androidtweaker.ui.components.PAGE_END
 import com.c0d3h01.androidtweaker.ui.components.Page
 import com.c0d3h01.androidtweaker.ui.components.PageTabs
 import com.c0d3h01.androidtweaker.ui.components.PetalButton
@@ -164,7 +165,7 @@ private fun Charging(state: TuneUiState, model: TuneActions) {
     words(stringResource(R.string.say_plugged_in))
     switch(stringResource(R.string.say_rest), charging.chargeBypass, enabled = enabled) { v -> set { it.copy(chargeBypass = v) } }
   }
-  Foot(stringResource(if (rooted) R.string.charging_foot else R.string.charging_foot_locked), Modifier.padding(top = 14.dp))
+  Foot(stringResource(if (rooted) R.string.charging_foot else R.string.charging_foot_locked), Modifier.padding(top = 14.dp, bottom = PAGE_END))
 }
 
 /** The charge limit as a word, on Home and on the Charging page. */
@@ -232,7 +233,7 @@ private fun Standby(state: TuneUiState, model: TuneActions, onPick: (PickerKind)
     petal(pluralApps(f.dozeWhitelist.size), enabled = enabled) { onPick(PickerKind.WHITELIST) }
     words(stringResource(R.string.say_awake))
   }
-  Foot(stringResource(R.string.standby_foot))
+  Foot(stringResource(R.string.standby_foot), Modifier.padding(bottom = PAGE_END))
 }
 
 @Composable
@@ -252,7 +253,7 @@ private fun Display(state: TuneUiState, model: TuneActions) {
     words(stringResource(R.string.say_resolution))
   }
   Sentence { switch(stringResource(R.string.say_double_tap), f.doubleTapWake, enabled = enabled) { v -> model.updateFeatures { it.copy(doubleTapWake = v) } } }
-  Foot(stringResource(R.string.display_foot))
+  Foot(stringResource(R.string.display_foot), Modifier.padding(bottom = PAGE_END))
 }
 
 @Composable
@@ -265,7 +266,7 @@ private fun Network(state: TuneUiState, model: TuneActions) {
     switch(stringResource(R.string.say_scan), f.scanAlways, enabled = enabled) { v -> model.updateFeatures { it.copy(scanAlways = v) } }
     words(stringResource(R.string.say_scan_what))
   }
-  Foot(stringResource(R.string.network_foot))
+  Foot(stringResource(R.string.network_foot), Modifier.padding(bottom = PAGE_END))
 }
 
 @Composable

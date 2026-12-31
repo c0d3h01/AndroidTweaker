@@ -38,7 +38,9 @@ import com.c0d3h01.androidtweaker.ui.components.EmptyState
 import com.c0d3h01.androidtweaker.ui.components.Foot
 import com.c0d3h01.androidtweaker.ui.components.Icons
 import com.c0d3h01.androidtweaker.ui.components.NavRow
+import com.c0d3h01.androidtweaker.ui.components.PAGE_END
 import com.c0d3h01.androidtweaker.ui.components.Page
+import com.c0d3h01.androidtweaker.ui.components.pageEnd
 import com.c0d3h01.androidtweaker.ui.components.SearchField
 import com.c0d3h01.androidtweaker.ui.components.Section
 import com.c0d3h01.androidtweaker.ui.components.Spinner
@@ -75,11 +77,12 @@ internal fun AppRulesContent(rules: Map<String, AppRule>, apps: List<InstalledAp
       if (ruled.isNotEmpty()) {
         heading("ruled", R.string.app_rules_with)
         rows(ruled, rules, icon, onOpen)
-        item(key = "foot") { Foot(stringResource(R.string.app_rules_foot), Modifier.padding(bottom = 30.dp)) }
+        item(key = "foot") { Foot(stringResource(R.string.app_rules_foot), Modifier.padding(bottom = PAGE_END)) }
       }
       if (others.isNotEmpty()) {
         heading("others", R.string.app_rules_all)
         rows(others, rules, icon, onOpen)
+        pageEnd()
       }
       if (shown.isEmpty()) item(key = "none") { EmptyState(Icons.Search, stringResource(R.string.search_none), stringResource(R.string.search_none_body)) }
     }
@@ -130,7 +133,7 @@ internal fun AppRuleContent(packageName: String, label: String, rule: AppRule?, 
           { it?.let { percent -> "$percent%" } ?: stringResource(R.string.tune_profile_default) }, { onChange(current.copy(cpuCeiling = it)) },
         )
       }
-      if (rule != null) ActionRow(stringResource(R.string.app_rule_remove), danger = true) { onChange(AppRule()) }
+      if (rule != null) ActionRow(stringResource(R.string.app_rule_remove), Modifier.padding(bottom = PAGE_END), danger = true) { onChange(AppRule()) }
     }
   }
 }

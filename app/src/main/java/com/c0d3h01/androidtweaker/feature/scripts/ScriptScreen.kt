@@ -47,6 +47,7 @@ import com.c0d3h01.androidtweaker.ui.components.Lead
 import com.c0d3h01.androidtweaker.ui.components.LogText
 import com.c0d3h01.androidtweaker.ui.components.Note
 import com.c0d3h01.androidtweaker.ui.components.Page
+import com.c0d3h01.androidtweaker.ui.components.pageEnd
 import com.c0d3h01.androidtweaker.ui.components.PetalButton
 import com.c0d3h01.androidtweaker.ui.components.RoundButton
 import com.c0d3h01.androidtweaker.ui.components.Section
@@ -157,7 +158,7 @@ private fun ScriptDetails(page: ScriptPage, state: ScriptsUiState, model: Script
       Section(modifier = Modifier.padding(top = 26.dp)) {
         ActionRow(stringResource(if (script.edited) R.string.script_restore else R.string.script_delete), icon = null, danger = true, enabled = run?.running != true) { remove = true }
       }
-    }
+    } else pageEnd()
   }
   if (remove) RemoveQuestion(page, { remove = false }, model::delete)
 }

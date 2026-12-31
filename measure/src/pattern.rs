@@ -65,7 +65,9 @@ pub struct Garden {
 
 const TRIES: u32 = 16;
 const STEPS: u32 = 420;
-const GAP: f64 = 4.0;
+/// What the circles float to, and the least that stays between two of them.
+const GAP: f64 = 7.0;
+const LEAST_GAP: f64 = 5.0;
 
 /// Packs circles of these sizes into `width`, loosely like stones: all float up and push each
 /// other aside. The flattest of a few tries wins. The same input always gives the same garden.
@@ -103,15 +105,14 @@ fn each_pair(plots: &mut [Plot], mut change: impl FnMut(&mut Plot, &mut Plot)) {
     }
 }
 
-/// On a narrow screen two circles can still overlap at the top. The lower one then makes room
-/// downwards.
+/// Where little room is left, two circles can still touch. The lower one then makes room downwards.
 fn settle(plots: &mut [Plot]) {
     for _ in 0..STEPS {
         let mut clear = true;
         each_pair(plots, |a, b| {
             let (upper, lower) = if a.y <= b.y { (a, b) } else { (b, a) };
-            let over = upper.radius + lower.radius - (lower.x - upper.x).hypot(lower.y - upper.y);
-            if over > 1.5 {
+            let over = upper.radius + lower.radius + LEAST_GAP - (lower.x - upper.x).hypot(lower.y - upper.y);
+            if over > 0.0 {
                 lower.y += over / 2.0 + 1.0;
                 clear = false;
             }

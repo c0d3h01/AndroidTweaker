@@ -65,8 +65,8 @@ internal fun AppNavigation(selection: TopLevel?, onSelect: (TopLevel) -> Unit, c
     BoxWithConstraints(Modifier.fillMaxSize().background(LocalPaint.current.page)) {
       val side = maxWidth >= 600.dp
       dock.height = if (keyboard > 0.dp) keyboard else if (side) system + 12.dp else 76.dp + max(12.dp, system)
-      // At its end a page has scrolled, and the tabs are small.
-      dock.end = if (keyboard > 0.dp || side) dock.height else dock.height - 22.dp
+      // The tabs stay tall on a page that hardly scrolls. The space under its last part covers their fade.
+      dock.end = if (keyboard > 0.dp || side) dock.height else dock.height - 14.dp
       if (side) {
         Row(Modifier.fillMaxSize()) {
           SideTabs(selection, onSelect)

@@ -89,7 +89,7 @@ fun AppPickerSheet(
 /** An app with its icon, and what [trailing] does with it. */
 @Composable
 internal fun AppRow(packageName: String, label: String, icon: (String) -> Drawable?, description: String?, trailing: @Composable () -> Unit) = AppFrame(packageName, label, icon, trailing) {
-  Text(label, style = Type.row, maxLines = 1, overflow = TextOverflow.Ellipsis)
+  Text(label, style = Type.row, maxLines = 2, overflow = TextOverflow.Ellipsis)
   if (description != null) Text(description, Modifier.padding(top = 1.dp), style = Type.second, color = LocalPaint.current.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 

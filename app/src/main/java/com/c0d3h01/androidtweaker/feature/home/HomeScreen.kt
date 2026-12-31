@@ -47,6 +47,7 @@ import com.c0d3h01.androidtweaker.ui.components.Bloom
 import com.c0d3h01.androidtweaker.ui.components.Icons
 import com.c0d3h01.androidtweaker.ui.components.LevelHeader
 import com.c0d3h01.androidtweaker.ui.components.Note
+import com.c0d3h01.androidtweaker.ui.components.PAGE_END
 import com.c0d3h01.androidtweaker.ui.components.Page
 import com.c0d3h01.androidtweaker.ui.components.Sentence
 import com.c0d3h01.androidtweaker.ui.components.justDone
@@ -175,7 +176,7 @@ private fun ProfileFlowers(selected: Profile?, onSelect: (Profile) -> Unit) {
 @Composable
 private fun PhoneSentence(state: HomeUiState, onOpen: (Route) -> Unit, model: HomeActions) {
   val warmth = state.warmth
-  Sentence(small = true) {
+  Sentence(small = true, gap = PAGE_END) {
     if (state.mode.isRoot) {
       words(stringResource(R.string.home_say_stops))
       LimitWord(state.chargeLimit, !state.engine.busy, model::setChargeLimit)
