@@ -101,6 +101,8 @@ flowchart TD
     apply -->|failed or phone restarted| paused["Flag stays: automatic tuning is paused<br/>until the user applies a profile"]
 ```
 
+Start scripts run after that, behind a flag of their own (`startPending`): it is saved before they run and cleared 20 seconds after. If it is still set at the next start, they stay off until the user turns them on.
+
 **Temporary changes.** Android can end the app's process while a change stays on the phone. Anything the app has to undo later is therefore written to `DeviceLedger` *before* the change, and removed only after the undo worked. Don't keep such state in a field.
 
 ## The engine
@@ -110,7 +112,8 @@ engine/src/
 ├── main.rs        commands and exit codes
 ├── engine.rs      safe writes, group gates, log, record of the original values
 ├── device.rs      CPU clusters, GPU and their frequency steps
-├── profile.rs     the four profiles, one function per group
+├── profile.rs     applies a mode: which scripts run, and what Gaming holds
+├── script.rs      runs scripts: helpers, output, time limits, undo, check
 ├── priority.rs    process priorities
 ├── charging.rs    charging holds
 ├── actions.rs     features, doze, display, network, apps, cleanup, thermal
@@ -120,7 +123,15 @@ engine/src/
 
 The engine is a program that runs once per command and exits; there is no daemon. It reads and writes kernel files, priorities and properties itself, and starts another program only for what an Android service owns (`cmd`, `dumpsys`, `wm`). Commands that don't depend on each other run side by side.
 
-Each group in `profile.rs` lists its nodes with the values for Battery, Balanced and Performance next to each other. Gaming uses the Performance value unless the code names another one; what only Gaming changes goes through `while_gaming`, which puts the phone's own value back in the other profiles. `Engine::write` is the one way to change a node:
+Each group is a shell script in `engine/scripts/tweaks`, built into the engine and shown by the app. It lists its nodes with the values for Battery, Balanced and Performance next to each other. Gaming uses the Performance value unless the script names another one; what only Gaming changes goes through `gaming`, which puts the phone's own value back in the other profiles.
+
+`script.rs` starts Android's own shell for a script. Helpers such as `write` are shell functions that send their words through a pipe and read the answer from another, so no line needs a new process, and all scripts share the counters and the record of original values. A file in `custom/scripts` replaces the built-in script of the same name, and `custom/bin` comes first in `PATH`. [SCRIPTS.md](SCRIPTS.md) describes the helpers.
+
+What needs saved state to be undone safely is still Rust: charging holds, feature switches and the release of Gaming.
+
+In the app, `ScriptLibrary` owns the files, `ScriptRunner` runs one script at a time in a shell session of its own, and `ScriptSettings` holds when each one runs and the hash of the text that the user agreed to.
+
+`Engine::write` is the one way to change a node:
 
 ```mermaid
 flowchart TD
@@ -164,7 +175,7 @@ The tests in `:domain` build the library for the computer they run on.
 - Application ID `com.c0d3h01.androidtweaker` and the signing certificate.
 - Component class names (`MainActivity`, `BootReceiver`, `BatteryMonitorService`, `TweakApplyService`, `BatteryTileService`, `BatteryWidgetProvider`), the `extra.SCREEN` deep link and the monitor and boot intent actions.
 - Notification IDs and channel IDs.
-- Engine files: `tweaks.log`, `custom/features.conf`, `custom/<profile>.conf`, the charging and refresh-rate restore files, and the names in the conf files. Conf files are rewritten before every command, so their text can change together with the engine.
+- Engine files: `tweaks.log`, `custom/features.conf`, `custom/<profile>.conf`, `custom/scripts/`, `custom/bin/`, the charging and refresh-rate restore files, and the names in the conf files. Conf files are rewritten before every command, so their text can change together with the engine.
 - CSV export and JSON backup formats.
 
 2.x preferences and JSON history are migrated once into DataStore and Room by mappers in `:domain`, covered by `LegacyMigrationTest` and `BatteryCodecTest`.

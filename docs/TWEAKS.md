@@ -48,7 +48,7 @@ Expect heat and a fast battery drain, also with the screen off. A phone that rea
 
 ## Engine groups
 
-Each profile runs up to 15 groups. Turn any of them off per profile; **Recommended** leaves Thermal off.
+Each profile runs up to 15 groups. Turn any of them off per profile; **Recommended** leaves Thermal off. Each group is a shell script that you can edit, and you can [add your own](SCRIPTS.md).
 
 | Group | What it changes | Trade-off |
 | --- | --- | --- |
