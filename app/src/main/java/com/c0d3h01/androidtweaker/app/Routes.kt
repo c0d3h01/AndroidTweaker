@@ -20,6 +20,9 @@ sealed interface Route {
   @Serializable data class Groups(val code: Int) : Route
   @Serializable data object AppRules : Route
   @Serializable data class AppRule(val packageName: String) : Route
+  @Serializable data object Scripts : Route
+  /** One script by its id. [edit]: with its text open. */
+  @Serializable data class Script(val id: String, val edit: Boolean = false) : Route
   @Serializable data object Device : Route
   @Serializable data object Settings : Route
   @Serializable data object Pattern : Route

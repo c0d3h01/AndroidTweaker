@@ -16,6 +16,7 @@ import com.c0d3h01.androidtweaker.core.engine.TuningController
 import com.c0d3h01.androidtweaker.core.platform.AppCatalog
 import com.c0d3h01.androidtweaker.core.platform.InstalledApp
 import com.c0d3h01.androidtweaker.core.platform.UsageReader
+import com.c0d3h01.androidtweaker.core.scripts.ScriptLibrary
 import com.c0d3h01.androidtweaker.core.shell.ShellAccess
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
@@ -64,6 +65,8 @@ data class TuneUiState(
   /** Read only while a page shows them. */
   val reading: BatteryReading? = null,
   val thermal: List<ThermalZone> = emptyList(),
+  /** How many scripts the user wrote, imported or edited. */
+  val scripts: Int = 0,
 ) {
   fun statusOf(profile: Profile): ProfileStatus = selection.statusOf(profile, overrides[profile], boot)
 }
@@ -84,6 +87,7 @@ class TuneViewModel @Inject constructor(
   ledger: DeviceLedger,
   private val battery: BatteryReader,
   private val hardware: HardwareReader,
+  private val library: ScriptLibrary,
   @param:IoDispatcher private val io: CoroutineDispatcher,
 ) : ViewModel(), TuneActions {
   private val base = combine(
@@ -93,7 +97,12 @@ class TuneViewModel @Inject constructor(
   val state: StateFlow<TuneUiState> = combine(
     base, autoStore.data, smart.status, charging.status, access.mode.map { hardware.governors() }.onStart { emit(emptyList()) },
   ) { s, auto, status, charge, governors -> s.copy(auto = auto, smart = status, charging = charge, governors = governors) }
+    .combine(library.shelf) { s, shelf -> s.copy(scripts = shelf?.foreign ?: 0) }
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TuneUiState(mode = access.mode.value))
+
+  init {
+    viewModelScope.launch { library.refresh() }
+  }
 
   /** [state] with the battery and temperatures a page shows, for as long as it is collected. */
   fun live(category: FeatureCategory): Flow<TuneUiState> {
