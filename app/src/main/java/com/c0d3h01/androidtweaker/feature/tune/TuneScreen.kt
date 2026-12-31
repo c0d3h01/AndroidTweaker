@@ -42,6 +42,7 @@ import com.c0d3h01.androidtweaker.app.Route
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.pattern.BloomShape
 import com.c0d3h01.androidtweaker.domain.pattern.Garden
+import com.c0d3h01.androidtweaker.feature.scripts.ScriptsShape
 import com.c0d3h01.androidtweaker.ui.components.Glyph
 import com.c0d3h01.androidtweaker.ui.components.Icons
 import com.c0d3h01.androidtweaker.ui.components.Note
@@ -82,7 +83,9 @@ fun TuneContent(state: TuneUiState, onOpen: (Route) -> Unit) {
     FeatureCategory.HEAT, FeatureCategory.DISPLAY, FeatureCategory.STANDBY, FeatureCategory.NETWORK,
     FeatureCategory.APP_MODES, FeatureCategory.REMOVE_APPS, FeatureCategory.MAINTENANCE,
   ).filter { it.visible(state.features) }.map { page(it) } +
-    plot(R.string.tune_advanced, resources.getString(R.string.sum_advanced), false, true, AdvancedShape, Route.Advanced)
+    plot(R.string.tune_advanced, resources.getString(R.string.sum_advanced), false, true, AdvancedShape, Route.Advanced) +
+    // Reading and writing scripts needs no shell.
+    Plot(R.string.scripts_title, if (state.scripts == 0) resources.getString(R.string.scripts_read_and_edit) else resources.getQuantityString(R.plurals.scripts_yours, state.scripts, state.scripts), state.scripts > 0, ScriptsShape, Route.Scripts, 132.0)
 
   Page(stringResource(R.string.nav_tune)) {
     if (!state.mode.isRoot) item(key = "access") { AccessBanner(state.mode) }

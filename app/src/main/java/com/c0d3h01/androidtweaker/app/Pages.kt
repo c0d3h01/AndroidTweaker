@@ -37,6 +37,8 @@ import com.c0d3h01.androidtweaker.feature.battery.BatteryScreen
 import com.c0d3h01.androidtweaker.feature.device.DeviceScreen
 import com.c0d3h01.androidtweaker.feature.device.MonitorScreen
 import com.c0d3h01.androidtweaker.feature.home.HomeScreen
+import com.c0d3h01.androidtweaker.feature.scripts.ScriptScreen
+import com.c0d3h01.androidtweaker.feature.scripts.ScriptsScreen
 import com.c0d3h01.androidtweaker.feature.settings.DiagnosticsScreen
 import com.c0d3h01.androidtweaker.feature.settings.LogsScreen
 import com.c0d3h01.androidtweaker.feature.settings.PatternScreen
@@ -106,6 +108,11 @@ private fun NavGraphBuilder.pages(nav: NavHostController, journey: Journey) {
   page<Route.Feature>(journey) { FeatureScreen(FeatureCategory.valueOf(it.toRoute<Route.Feature>().category), nav::popBackStack, nav::openTopLevelOrDetail) }
   page<Route.AppRules>(journey) { AppRulesScreen(nav::popBackStack, { name -> nav.openTopLevelOrDetail(Route.AppRule(name)) }) }
   page<Route.AppRule>(journey) { AppRuleScreen(it.toRoute<Route.AppRule>().packageName, nav::popBackStack) }
+  page<Route.Scripts>(journey) { ScriptsScreen(nav::popBackStack, nav::openTopLevelOrDetail) }
+  page<Route.Script>(journey) { entry ->
+    val script = entry.toRoute<Route.Script>()
+    ScriptScreen(script.id, script.edit, nav::popBackStack, nav::openTopLevelOrDetail)
+  }
 
   page<Route.BatteryAlerts>(journey) { BatteryAlertsScreen(nav::popBackStack) }
   page<Route.Device>(journey) { DeviceScreen(nav::popBackStack, { nav.openTopLevelOrDetail(Route.Monitor) }) }
