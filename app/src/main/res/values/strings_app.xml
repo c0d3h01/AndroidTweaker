@@ -24,7 +24,7 @@
     <string name="event_apply_failed_title">Couldn\'t apply %1$s</string>
     <string name="event_apply_failed_body">The engine exited with code %1$d. The log has the details.</string>
     <string name="event_command_done">Done</string>
-    <string name="event_apps_unsupported">Not every app supports its game mode. Settings → Logs names them.</string>
+    <string name="event_apps_unsupported">Some apps didn\'t get their mode. The list says why.</string>
     <string name="event_command_failed">Command failed (exit %1$d)</string>
     <string name="event_features_failed">Some switches could not be applied</string>
     <string name="event_no_shell">Connect root or Shizuku first</string>

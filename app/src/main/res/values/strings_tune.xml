@@ -75,6 +75,20 @@
     <string name="feat_heavy_desc">Performance game mode, for games that support it</string>
     <string name="feat_light_desc">Battery mode: power-saving hints for these apps</string>
     <string name="feat_apps_apply">Apply app modes</string>
+    <string name="app_modes_now">What they get</string>
+    <string name="app_modes_lower">Lower resolution for more speed</string>
+    <string name="app_modes_lower_foot">For games without a performance mode. The picture gets a little less sharp, and it can\'t unlock higher frame rates in the game. Restart the game after a change.</string>
+    <string name="app_modes_rules">Gaming mode while a game is open</string>
+    <string name="app_modes_rules_desc">Set a rule for the game. It works without support from the game.</string>
+    <string name="app_mode_performance">Performance mode is on</string>
+    <string name="app_mode_battery">Battery mode is on</string>
+    <string name="app_mode_lowered">Lower resolution is on</string>
+    <string name="app_mode_not_lowered">This phone keeps the full resolution</string>
+    <string name="app_mode_no_performance">This app has no performance mode</string>
+    <string name="app_mode_no_battery">This app has no battery mode</string>
+    <string name="app_mode_no_game">Android doesn\'t count this app as a game, so it has no modes</string>
+    <string name="app_mode_missing">Not installed</string>
+    <string name="app_mode_off">Off. Tap Apply app modes.</string>
     <string name="feat_misc">Run misc tweaks</string>
 
     <string name="picker_heavy">Heavy apps</string>

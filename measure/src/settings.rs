@@ -80,6 +80,8 @@ pub struct Tuning {
     pub scan_always: bool,
     pub heavy_apps: BTreeSet<String>,
     pub light_apps: BTreeSet<String>,
+    /// The heavy apps that run with a lower resolution, for lack of a performance mode.
+    pub scaled_apps: BTreeSet<String>,
     pub bloat: BTreeSet<String>,
     pub resolution: String,
     pub peak_fps: i32,
@@ -98,6 +100,8 @@ impl Tuning {
             }
         };
         let light_apps = clean_packages(self.light_apps);
+        // An app cannot be heavy and light at once; light wins.
+        let heavy_apps = &clean_packages(self.heavy_apps) - &light_apps;
         Tuning {
             charging: Charging {
                 charge_limit: zero_or(self.charging.charge_limit, 50..=100),
@@ -106,8 +110,8 @@ impl Tuning {
             },
             phantom_limit: zero_or(self.phantom_limit, 4..=64),
             peak_fps: zero_or(self.peak_fps, FPS),
-            // An app cannot be heavy and light at once; light wins.
-            heavy_apps: &clean_packages(self.heavy_apps) - &light_apps,
+            scaled_apps: &self.scaled_apps & &heavy_apps,
+            heavy_apps,
             light_apps,
             doze_whitelist: clean_packages(self.doze_whitelist),
             bloat: clean_packages(self.bloat),
@@ -138,6 +142,7 @@ impl Tuning {
             ("FEATURE_DOUBLE_TAP", flag(self.double_tap_wake)),
             ("FEATURE_HEAVY", list(&self.heavy_apps)),
             ("FEATURE_LIGHT", list(&self.light_apps)),
+            ("FEATURE_SCALED", list(&self.scaled_apps)),
             ("FEATURE_BLOAT", list(&self.bloat)),
             ("RESOLUTION", self.resolution.clone()),
             ("PEAK_FPS", self.peak_fps.to_string()),

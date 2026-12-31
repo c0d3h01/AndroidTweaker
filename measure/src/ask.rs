@@ -155,6 +155,7 @@ pub fn ask(name: &str, q: &[u8]) -> Answer {
         "quote" => whole(q, |text: String| engine::quote(&text)),
         "engineResult" => whole(q, |raw: String| engine::result(&raw)),
         "applyReport" => whole(q, |output: String| engine::report(&output)),
+        "appModes" => fields!(q, |output: String, tuning: Tuning| engine::app_modes(&output, &tuning)),
         "rootInfo" => whole(q, |output: String| engine::root_info(&output)),
 
         // Scripts and logs

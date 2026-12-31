@@ -28,7 +28,8 @@ impl Engine {
     /// Like [`Engine::tool`], and passes its output on to the app.
     pub fn tool_output(&mut self, program: &str, args: &[&str]) -> (bool, String) {
         if self.pretend(program, args) {
-            return (true, String::new());
+            let line = format!("{program} {}", args.join(" "));
+            return self.answers.get(&line).cloned().unwrap_or((true, String::new()));
         }
         match Command::new(program).args(args).stdin(Stdio::null()).output() {
             Ok(result) => {

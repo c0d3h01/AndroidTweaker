@@ -9,7 +9,7 @@ mod power;
 mod settings;
 
 use crate::engine::Engine;
-pub use apps::{apps, apps_standard, remove_bloat, restore_app};
+pub use apps::{app_modes, apps, apps_standard, apps_unscale, remove_bloat, restore_app};
 use cleanup::cleanup;
 pub use cleanup::{empty_folder, logs_restore, misc, phantom_reset};
 #[cfg(test)]

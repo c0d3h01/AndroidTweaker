@@ -62,6 +62,8 @@ data class TuningSettings(
   val scanAlways: Boolean = false,
   val heavyApps: Set<String> = emptySet(),
   val lightApps: Set<String> = emptySet(),
+  /** The heavy apps that run with a lower resolution, for lack of a performance mode. */
+  val scaledApps: Set<String> = emptySet(),
   val bloat: Set<String> = emptySet(),
   val resolution: String = Resolution.DEFAULT.key,
   val peakFps: Int = 0,

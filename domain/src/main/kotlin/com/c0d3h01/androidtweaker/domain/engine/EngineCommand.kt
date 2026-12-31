@@ -25,6 +25,7 @@ sealed class EngineCommand(val args: String) {
   data object DozeNow : EngineCommand("doze now")
   data class DozeUnlist(val packages: List<String>) : EngineCommand("doze unlist ${packages.joinToString(" ")}")
   data class AppsStandard(val packages: List<String>) : EngineCommand("apps-standard ${packages.joinToString(" ")}")
+  data class AppsUnscale(val packages: List<String>) : EngineCommand("apps-unscale ${packages.joinToString(" ")}")
   data object ThrottleRestore : EngineCommand("throttle on")
   data object GpuUnlock : EngineCommand("gpu-lock off")
   data object LogsRestore : EngineCommand("logs-restore")
@@ -38,6 +39,8 @@ sealed class EngineCommand(val args: String) {
   data class Clean(val target: CleanTarget) : EngineCommand("clean ${target.key}")
   data class CompileArt(val mode: ArtMode, val includeSystem: Boolean) : EngineCommand("compile-art")
   data object Apps : EngineCommand("apps")
+  /** Asks Android about the chosen apps. [AppMode.parse] reads the answer. */
+  data object AppModes : EngineCommand("app-modes")
   data object Bloat : EngineCommand("bloat")
   data class Restore(val packageName: String) : EngineCommand("restore $packageName")
   data object BackgroundKill : EngineCommand("bg-kill")
@@ -69,8 +72,8 @@ sealed class EngineCommand(val args: String) {
       else -> null
     }
 
-  /** The monitor repeats these all the time; the engine logs them only when they change something. */
-  val isRoutine: Boolean get() = this == Charge
+  /** The app repeats these by itself; the engine logs them only when they change something. */
+  val isRoutine: Boolean get() = this == Charge || this == AppModes
 
   /** Package removal acts on user 0 only. */
   val requiresPrimaryUser: Boolean get() = this is Bloat || this is Restore
@@ -90,6 +93,7 @@ sealed class EngineCommand(val args: String) {
       after("resolution ")?.let { return SetResolution(Resolution.fromKey(it)) }
       after("fps ")?.let { return PeakFps(it.toInt()) }
       after("doze unlist ")?.let { return DozeUnlist(it.split(' ')) }
+      after("apps-unscale ")?.let { return AppsUnscale(it.split(' ')) }
       after("apps-standard ")?.let { return AppsStandard(it.split(' ')) }
       return plain().first { it.args == args }
     }

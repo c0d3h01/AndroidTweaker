@@ -43,6 +43,8 @@ data class EngineActivity(
   val lastResult: EngineResult? = null,
   val lastCommand: EngineCommand? = null,
   val artProgress: ArtProgress? = null,
+  /** How many times the switches went to the phone since the app started. */
+  val pushes: Int = 0,
 ) {
   val busy: Boolean get() = running != null
   val pendingProfile: Profile? get() = (running as? EngineCommand.Apply)?.profile
@@ -95,6 +97,9 @@ class TuningController @Inject constructor(
     mutableEvents.tryEmit(TuningEvent.Refused(reason))
   }
 
+  /** What Android says about the chosen apps, without showing a command as running. */
+  suspend fun appModes(): EngineResult? = access.current()?.let { engine.run(it, EngineCommand.AppModes) }
+
   /** Stops after the app that is being compiled now. */
   fun cancelCompile() {
     if (state.value.running is EngineCommand.CompileArt) commandJob?.cancel()
@@ -142,6 +147,7 @@ class TuningController @Inject constructor(
     val failed = FeatureTransitions.followUps(before, target).filterNot { engine.run(shell, it).ok }
     val left = FeatureTransitions.outstanding(before, target, failed) ?: target.takeIf { !pushed }
     ledger.update { it.copy(featuresBefore = left) }
+    mutableState.update { it.copy(pushes = it.pushes + 1) }
     if (left != null) mutableEvents.tryEmit(TuningEvent.FeaturesFailed)
   }
 
