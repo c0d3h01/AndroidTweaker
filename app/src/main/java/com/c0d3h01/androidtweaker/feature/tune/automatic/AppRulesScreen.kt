@@ -1,4 +1,4 @@
-package com.c0d3h01.androidtweaker.feature.tune
+package com.c0d3h01.androidtweaker.feature.tune.automatic
 
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +31,7 @@ import com.c0d3h01.androidtweaker.domain.tuning.AppRule
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
+import com.c0d3h01.androidtweaker.feature.tune.TuneViewModel
 import com.c0d3h01.androidtweaker.ui.components.Icons
 import com.c0d3h01.androidtweaker.ui.components.controls.SearchField
 import com.c0d3h01.androidtweaker.ui.components.controls.Spinner

@@ -35,9 +35,15 @@ import com.c0d3h01.androidtweaker.feature.guide.UserGuide
 import com.c0d3h01.androidtweaker.feature.home.HomeContent
 import com.c0d3h01.androidtweaker.feature.settings.UpdateActions
 import com.c0d3h01.androidtweaker.feature.settings.UpdateRow
-import com.c0d3h01.androidtweaker.feature.tune.AdvancedContent
-import com.c0d3h01.androidtweaker.feature.tune.SmartContent
 import com.c0d3h01.androidtweaker.feature.tune.TuneContent
+import com.c0d3h01.androidtweaker.feature.tune.advanced.AdvancedContent
+import com.c0d3h01.androidtweaker.feature.tune.advanced.GroupsContent
+import com.c0d3h01.androidtweaker.feature.tune.automatic.AppRuleContent
+import com.c0d3h01.androidtweaker.feature.tune.automatic.AppRulesContent
+import com.c0d3h01.androidtweaker.feature.tune.automatic.SmartContent
+import com.c0d3h01.androidtweaker.feature.tune.pages.AppPickerSheet
+import com.c0d3h01.androidtweaker.feature.tune.pages.FeatureContent
+import com.c0d3h01.androidtweaker.feature.tune.pages.PickerKind
 import com.c0d3h01.androidtweaker.ui.components.page.Page
 import com.c0d3h01.androidtweaker.ui.components.page.Section
 import com.c0d3h01.androidtweaker.ui.theme.AppTheme
@@ -96,7 +102,7 @@ class ScreenshotTest {
     val applied = Fixtures.selection.copy(applied = com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings(cpuCeiling = 60))
     AdvancedContent(Fixtures.tune.copy(selection = applied), tune, {}) {}
   }
-  @Test fun groups() = shoot("05c-tune-groups", top = TopLevel.TUNE) { com.c0d3h01.androidtweaker.feature.tune.GroupsContent(Profile.PERFORMANCE, Fixtures.tune, tune) {} }
+  @Test fun groups() = shoot("05c-tune-groups", top = TopLevel.TUNE) { GroupsContent(Profile.PERFORMANCE, Fixtures.tune, tune) {} }
 
   /** One page per test run would restart Compose eight times, so the pages take turns. */
   @Test fun featurePages() {
@@ -104,7 +110,7 @@ class ScreenshotTest {
     compose.setContent {
       AppTheme(AppSettings(theme = ThemeMode.DARK)) {
         AppNavigation(TopLevel.TUNE, onSelect = {}) {
-          androidx.compose.runtime.key(category) { com.c0d3h01.androidtweaker.feature.tune.FeatureContent(category, Fixtures.tune, Fixtures.apps, tune, {}, {}) }
+          androidx.compose.runtime.key(category) { FeatureContent(category, Fixtures.tune, Fixtures.apps, tune, {}, {}) }
         }
       }
     }
@@ -116,10 +122,10 @@ class ScreenshotTest {
   }
   @Test fun automatic() = shoot("06b-automatic", top = TopLevel.TUNE) { SmartContent(Fixtures.tune, tune, {}) {} }
   @Test fun appRules() = shoot("06c-app-rules", top = TopLevel.TUNE) {
-    com.c0d3h01.androidtweaker.feature.tune.AppRulesContent(Fixtures.tune.auto.apps, Fixtures.apps, { null }, {}) {}
+    AppRulesContent(Fixtures.tune.auto.apps, Fixtures.apps, { null }, {}) {}
   }
   @Test fun appRule() = shoot("06d-app-rule", top = TopLevel.TUNE) {
-    com.c0d3h01.androidtweaker.feature.tune.AppRuleContent("com.game.one", "Game One", Fixtures.tune.auto.apps["com.game.one"], { null }, {}) {}
+    AppRuleContent("com.game.one", "Game One", Fixtures.tune.auto.apps["com.game.one"], { null }, {}) {}
   }
 
   @Test fun device() = shoot("07-device", top = TopLevel.HOME) { DeviceContent(Fixtures.device, {}) {} }
@@ -131,7 +137,7 @@ class ScreenshotTest {
   }
 
   @Test fun appPicker() = shootSheet("15-app-picker") {
-    com.c0d3h01.androidtweaker.feature.tune.AppPickerSheet(com.c0d3h01.androidtweaker.feature.tune.PickerKind.HEAVY, Fixtures.apps, setOf("com.game.one"), { null }, {}, {})
+    AppPickerSheet(PickerKind.HEAVY, Fixtures.apps, setOf("com.game.one"), { null }, {}, {})
   }
 
   private fun shootSheet(name: String, sheet: @Composable () -> Unit) {
@@ -168,7 +174,7 @@ class ScreenshotTest {
       "home" to { HomeContent(Fixtures.home, {}, home) },
       "advanced" to { AdvancedContent(Fixtures.tune, tune, {}) {} },
       "tweaks" to { TuneContent(Fixtures.tune) {} },
-      "heat" to { com.c0d3h01.androidtweaker.feature.tune.FeatureContent(heat, Fixtures.tune, Fixtures.apps, tune, {}, {}) },
+      "heat" to { FeatureContent(heat, Fixtures.tune, Fixtures.apps, tune, {}, {}) },
     )
     var page by mutableStateOf(pages.first())
     compose.setContent {

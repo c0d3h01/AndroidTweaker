@@ -1,4 +1,4 @@
-package com.c0d3h01.androidtweaker.feature.tune
+package com.c0d3h01.androidtweaker.feature.tune.pages
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -10,6 +10,8 @@ import com.c0d3h01.androidtweaker.app.Route
 import com.c0d3h01.androidtweaker.domain.device.hottest
 import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.TuningFeature
+import com.c0d3h01.androidtweaker.feature.tune.TuneActions
+import com.c0d3h01.androidtweaker.feature.tune.TuneUiState
 import com.c0d3h01.androidtweaker.ui.components.charts.Orbs
 import com.c0d3h01.androidtweaker.ui.components.controls.Note
 import com.c0d3h01.androidtweaker.ui.components.page.Foot

@@ -13,11 +13,11 @@ import com.c0d3h01.androidtweaker.feature.battery.BatteryContent
 import com.c0d3h01.androidtweaker.feature.device.DeviceContent
 import com.c0d3h01.androidtweaker.feature.device.MonitorContent
 import com.c0d3h01.androidtweaker.feature.home.HomeContent
-import com.c0d3h01.androidtweaker.feature.tune.AdvancedContent
 import com.c0d3h01.androidtweaker.feature.tune.FeatureCategory
-import com.c0d3h01.androidtweaker.feature.tune.FeatureContent
-import com.c0d3h01.androidtweaker.feature.tune.SmartContent
 import com.c0d3h01.androidtweaker.feature.tune.TuneContent
+import com.c0d3h01.androidtweaker.feature.tune.advanced.AdvancedContent
+import com.c0d3h01.androidtweaker.feature.tune.automatic.SmartContent
+import com.c0d3h01.androidtweaker.feature.tune.pages.FeatureContent
 import com.c0d3h01.androidtweaker.ui.theme.AppTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule

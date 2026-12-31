@@ -1,4 +1,4 @@
-package com.c0d3h01.androidtweaker.feature.tune
+package com.c0d3h01.androidtweaker.feature.tune.pages
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -20,6 +20,8 @@ import com.c0d3h01.androidtweaker.domain.engine.AppMode
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.engine.ModeState
 import com.c0d3h01.androidtweaker.domain.tuning.TuningFeature
+import com.c0d3h01.androidtweaker.feature.tune.TuneActions
+import com.c0d3h01.androidtweaker.feature.tune.TuneUiState
 import com.c0d3h01.androidtweaker.ui.components.Icons
 import com.c0d3h01.androidtweaker.ui.components.controls.PetalButton
 import com.c0d3h01.androidtweaker.ui.components.controls.RoundButton

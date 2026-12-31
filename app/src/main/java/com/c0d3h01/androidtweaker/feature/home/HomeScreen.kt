@@ -41,7 +41,7 @@ import com.c0d3h01.androidtweaker.domain.tuning.AutoReason
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileStatus
 import com.c0d3h01.androidtweaker.feature.tune.FeatureCategory
-import com.c0d3h01.androidtweaker.feature.tune.LimitWord
+import com.c0d3h01.androidtweaker.feature.tune.pages.LimitWord
 import com.c0d3h01.androidtweaker.ui.components.Icons
 import com.c0d3h01.androidtweaker.ui.components.controls.Note
 import com.c0d3h01.androidtweaker.ui.components.controls.justDone

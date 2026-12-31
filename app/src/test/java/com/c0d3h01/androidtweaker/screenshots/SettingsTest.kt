@@ -17,12 +17,12 @@ import com.c0d3h01.androidtweaker.domain.settings.AppSettings
 import com.c0d3h01.androidtweaker.domain.settings.LauncherIcon
 import com.c0d3h01.androidtweaker.domain.settings.ThemeMode
 import com.c0d3h01.androidtweaker.domain.update.UpdateInfo
-import com.c0d3h01.androidtweaker.feature.settings.IconContent
 import com.c0d3h01.androidtweaker.feature.settings.SettingsActions
 import com.c0d3h01.androidtweaker.feature.settings.SettingsContent
 import com.c0d3h01.androidtweaker.feature.settings.SettingsUiState
 import com.c0d3h01.androidtweaker.feature.settings.UpdateActions
 import com.c0d3h01.androidtweaker.feature.settings.UpdateRow
+import com.c0d3h01.androidtweaker.feature.settings.look.IconContent
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

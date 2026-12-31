@@ -8,9 +8,9 @@ import androidx.compose.ui.test.performScrollTo
 import com.c0d3h01.androidtweaker.app.Route
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileGroup
-import com.c0d3h01.androidtweaker.feature.tune.AdvancedContent
-import com.c0d3h01.androidtweaker.feature.tune.GroupsContent
 import com.c0d3h01.androidtweaker.feature.tune.TuneUiState
+import com.c0d3h01.androidtweaker.feature.tune.advanced.AdvancedContent
+import com.c0d3h01.androidtweaker.feature.tune.advanced.GroupsContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

@@ -1,4 +1,4 @@
-package com.c0d3h01.androidtweaker.feature.tune
+package com.c0d3h01.androidtweaker.feature.tune.advanced
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -28,6 +28,11 @@ import com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileStatus
 import com.c0d3h01.androidtweaker.domain.tuning.TuningFeature
 import com.c0d3h01.androidtweaker.domain.tuning.speedRange
+import com.c0d3h01.androidtweaker.feature.tune.AccessBanner
+import com.c0d3h01.androidtweaker.feature.tune.AdvancedShape
+import com.c0d3h01.androidtweaker.feature.tune.TuneActions
+import com.c0d3h01.androidtweaker.feature.tune.TuneUiState
+import com.c0d3h01.androidtweaker.feature.tune.TuneViewModel
 import com.c0d3h01.androidtweaker.ui.components.Icons
 import com.c0d3h01.androidtweaker.ui.components.charts.MeterRow
 import com.c0d3h01.androidtweaker.ui.components.controls.Note

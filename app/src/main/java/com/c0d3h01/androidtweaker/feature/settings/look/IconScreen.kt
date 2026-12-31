@@ -1,4 +1,4 @@
-package com.c0d3h01.androidtweaker.feature.settings
+package com.c0d3h01.androidtweaker.feature.settings.look
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
@@ -35,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
 import com.c0d3h01.androidtweaker.domain.settings.LauncherIcon
+import com.c0d3h01.androidtweaker.feature.settings.SettingsViewModel
 import com.c0d3h01.androidtweaker.ui.components.controls.pressScale
 import com.c0d3h01.androidtweaker.ui.components.controls.rememberHaptic
 import com.c0d3h01.androidtweaker.ui.components.controls.rememberInteraction

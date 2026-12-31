@@ -18,9 +18,9 @@ import com.c0d3h01.androidtweaker.domain.tuning.ChargingSettings
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
 import com.c0d3h01.androidtweaker.feature.tune.FeatureCategory
 import com.c0d3h01.androidtweaker.feature.tune.FeatureCategory.*
-import com.c0d3h01.androidtweaker.feature.tune.FeatureContent
 import com.c0d3h01.androidtweaker.feature.tune.TuneContent
 import com.c0d3h01.androidtweaker.feature.tune.TuneUiState
+import com.c0d3h01.androidtweaker.feature.tune.pages.FeatureContent
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.robolectric.RuntimeEnvironment
@@ -160,7 +160,7 @@ class FeaturesTest : UiTest() {
     val restoring = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
     restoring.setContent {
       com.c0d3h01.androidtweaker.ui.theme.AppTheme(com.c0d3h01.androidtweaker.domain.settings.AppSettings()) {
-        com.c0d3h01.androidtweaker.feature.tune.FeatureContent(com.c0d3h01.androidtweaker.feature.tune.FeatureCategory.REMOVE_APPS, Fixtures.tune, Fixtures.apps, RecordingTune(), {}, {})
+        FeatureContent(REMOVE_APPS, Fixtures.tune, Fixtures.apps, RecordingTune(), {}, {})
       }
     }
     compose.onNodeWithText("Choose apps to remove").performClick()

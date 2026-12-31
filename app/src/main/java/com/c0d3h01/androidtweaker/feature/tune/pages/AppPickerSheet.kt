@@ -1,4 +1,4 @@
-package com.c0d3h01.androidtweaker.feature.tune
+package com.c0d3h01.androidtweaker.feature.tune.pages
 
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.layout.Arrangement

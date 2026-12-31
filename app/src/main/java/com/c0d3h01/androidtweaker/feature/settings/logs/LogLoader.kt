@@ -1,4 +1,4 @@
-package com.c0d3h01.androidtweaker.feature.settings
+package com.c0d3h01.androidtweaker.feature.settings.logs
 
 import com.c0d3h01.androidtweaker.domain.logs.LogResult
 import com.c0d3h01.androidtweaker.domain.logs.LogSource

@@ -1,4 +1,4 @@
-package com.c0d3h01.androidtweaker.feature.tune
+package com.c0d3h01.androidtweaker.feature.tune.automatic
 
 import android.content.res.Resources
 import androidx.compose.animation.core.animateFloatAsState
@@ -25,6 +25,12 @@ import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.pattern.bloom
 import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
+import com.c0d3h01.androidtweaker.feature.tune.AccessBanner
+import com.c0d3h01.androidtweaker.feature.tune.SmartShape
+import com.c0d3h01.androidtweaker.feature.tune.TuneActions
+import com.c0d3h01.androidtweaker.feature.tune.TuneUiState
+import com.c0d3h01.androidtweaker.feature.tune.TuneViewModel
+import com.c0d3h01.androidtweaker.feature.tune.pages.pluralApps
 import com.c0d3h01.androidtweaker.ui.components.controls.Note
 import com.c0d3h01.androidtweaker.ui.components.flower.Bloom
 import com.c0d3h01.androidtweaker.ui.components.page.Foot

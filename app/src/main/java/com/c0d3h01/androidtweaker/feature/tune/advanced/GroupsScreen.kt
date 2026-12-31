@@ -1,4 +1,4 @@
-package com.c0d3h01.androidtweaker.feature.tune
+package com.c0d3h01.androidtweaker.feature.tune.advanced
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -11,6 +11,10 @@ import com.c0d3h01.androidtweaker.domain.tuning.ProfileGroup
 import com.c0d3h01.androidtweaker.domain.tuning.ProfilePreset
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSection
 import com.c0d3h01.androidtweaker.domain.tuning.TuningFeature
+import com.c0d3h01.androidtweaker.feature.tune.AccessBanner
+import com.c0d3h01.androidtweaker.feature.tune.TuneActions
+import com.c0d3h01.androidtweaker.feature.tune.TuneUiState
+import com.c0d3h01.androidtweaker.feature.tune.TuneViewModel
 import com.c0d3h01.androidtweaker.ui.components.page.Page
 import com.c0d3h01.androidtweaker.ui.components.page.Section
 import com.c0d3h01.androidtweaker.ui.components.rows.ChoiceRow

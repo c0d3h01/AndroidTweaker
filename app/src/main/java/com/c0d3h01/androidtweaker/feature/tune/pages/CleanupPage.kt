@@ -1,4 +1,4 @@
-package com.c0d3h01.androidtweaker.feature.tune
+package com.c0d3h01.androidtweaker.feature.tune.pages
 
 import android.os.Build
 import androidx.compose.foundation.layout.padding
@@ -17,6 +17,9 @@ import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.tuning.LowMemory
 import com.c0d3h01.androidtweaker.domain.tuning.TuningFeature
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
+import com.c0d3h01.androidtweaker.feature.tune.TuneActions
+import com.c0d3h01.androidtweaker.feature.tune.TuneUiState
+import com.c0d3h01.androidtweaker.feature.tune.advanced.EngineWords
 import com.c0d3h01.androidtweaker.ui.components.charts.ChartHead
 import com.c0d3h01.androidtweaker.ui.components.charts.DotMeter
 import com.c0d3h01.androidtweaker.ui.components.controls.PetalButton

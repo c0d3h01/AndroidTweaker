@@ -1,4 +1,4 @@
-package com.c0d3h01.androidtweaker.feature.settings
+package com.c0d3h01.androidtweaker.feature.settings.look
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
@@ -36,6 +36,7 @@ import com.c0d3h01.androidtweaker.domain.pattern.bloom
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
 import com.c0d3h01.androidtweaker.domain.settings.ThemeMode
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
+import com.c0d3h01.androidtweaker.feature.settings.SettingsViewModel
 import com.c0d3h01.androidtweaker.ui.components.Icons
 import com.c0d3h01.androidtweaker.ui.components.controls.PetalButton
 import com.c0d3h01.androidtweaker.ui.components.controls.Weight

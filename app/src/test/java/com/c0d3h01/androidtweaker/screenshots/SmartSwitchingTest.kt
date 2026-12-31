@@ -8,9 +8,9 @@ import com.c0d3h01.androidtweaker.app.Route
 import com.c0d3h01.androidtweaker.core.automation.SmartStatus
 import com.c0d3h01.androidtweaker.domain.tuning.AppRule
 import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
-import com.c0d3h01.androidtweaker.feature.tune.AppRuleContent
-import com.c0d3h01.androidtweaker.feature.tune.AppRulesContent
-import com.c0d3h01.androidtweaker.feature.tune.SmartContent
+import com.c0d3h01.androidtweaker.feature.tune.automatic.AppRuleContent
+import com.c0d3h01.androidtweaker.feature.tune.automatic.AppRulesContent
+import com.c0d3h01.androidtweaker.feature.tune.automatic.SmartContent
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

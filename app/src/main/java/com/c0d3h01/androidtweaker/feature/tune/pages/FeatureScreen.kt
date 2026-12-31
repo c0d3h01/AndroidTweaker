@@ -1,4 +1,4 @@
-package com.c0d3h01.androidtweaker.feature.tune
+package com.c0d3h01.androidtweaker.feature.tune.pages
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
@@ -6,22 +6,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.app.Route
 import com.c0d3h01.androidtweaker.core.platform.InstalledApp
-import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
-import com.c0d3h01.androidtweaker.domain.tuning.TuningFeature
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
+import com.c0d3h01.androidtweaker.feature.tune.AccessBanner
+import com.c0d3h01.androidtweaker.feature.tune.FeatureCategory
+import com.c0d3h01.androidtweaker.feature.tune.TuneActions
+import com.c0d3h01.androidtweaker.feature.tune.TuneUiState
+import com.c0d3h01.androidtweaker.feature.tune.TuneViewModel
 import com.c0d3h01.androidtweaker.ui.components.Icons
 import com.c0d3h01.androidtweaker.ui.components.controls.RoundButton
-import com.c0d3h01.androidtweaker.ui.components.controls.justDone
 import com.c0d3h01.androidtweaker.ui.components.page.Page
-import com.c0d3h01.androidtweaker.ui.components.rows.ActionRow
-import com.c0d3h01.androidtweaker.ui.components.rows.NavRow
 import com.c0d3h01.androidtweaker.ui.components.sheets.HelpSheet
 import com.c0d3h01.androidtweaker.ui.text.label
 
@@ -80,31 +79,9 @@ fun FeatureContent(
   }
 }
 
-private fun PickerKind.picked(f: TuningSettings): Set<String> = when (this) {
-  PickerKind.HEAVY -> f.heavyApps
-  PickerKind.LIGHT -> f.lightApps
-  PickerKind.WHITELIST -> f.dozeWhitelist
-  PickerKind.BLOAT -> f.bloat
-}
-
 private fun PickerKind.save(f: TuningSettings, picked: Set<String>): TuningSettings = when (this) {
   PickerKind.HEAVY -> f.copy(heavyApps = picked)
   PickerKind.LIGHT -> f.copy(lightApps = picked)
   PickerKind.WHITELIST -> f.copy(dozeWhitelist = picked)
   PickerKind.BLOAT -> f.copy(bloat = picked)
 }
-
-internal fun TuneUiState.canUse(feature: TuningFeature) = feature.available(mode) && !engine.busy
-
-/** Runs one engine command. Stays tappable without a shell: the refusal then offers to connect. */
-@Composable
-internal fun CommandRow(title: String, command: EngineCommand, state: TuneUiState, model: TuneActions, description: String? = null, enabled: Boolean = true) =
-  ActionRow(title, running = state.engine.running == command, done = state.engine.justDone(command), enabled = enabled && !state.engine.busy, description = description) { model.run(command) }
-
-@Composable
-internal fun AppsRow(kind: PickerKind, features: TuningSettings, description: String?, enabled: Boolean, onPick: (PickerKind) -> Unit) {
-  NavRow(stringResource(kind.title), description = description, value = pluralApps(kind.picked(features).size), enabled = enabled) { onPick(kind) }
-}
-
-@Composable
-internal fun pluralApps(count: Int) = pluralStringResource(R.plurals.apps_count, count, count)

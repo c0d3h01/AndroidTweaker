@@ -7,8 +7,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.c0d3h01.androidtweaker.core.common.CrashLog
 import com.c0d3h01.androidtweaker.core.common.IoDispatcher
-import com.c0d3h01.androidtweaker.core.update.UpdateManager
-import com.c0d3h01.androidtweaker.core.update.UpdateState
 import com.c0d3h01.androidtweaker.core.common.Sharing
 import com.c0d3h01.androidtweaker.core.common.TimeText
 import com.c0d3h01.androidtweaker.core.data.store.AppSettingsStore
@@ -20,6 +18,8 @@ import com.c0d3h01.androidtweaker.core.engine.TweakEngine
 import com.c0d3h01.androidtweaker.core.notify.ActivityNotifier
 import com.c0d3h01.androidtweaker.core.platform.HardwareReader
 import com.c0d3h01.androidtweaker.core.shell.ShellAccess
+import com.c0d3h01.androidtweaker.core.update.UpdateManager
+import com.c0d3h01.androidtweaker.core.update.UpdateState
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.access.RootInfo
 import com.c0d3h01.androidtweaker.domain.device.TelemetrySnapshot
@@ -28,6 +28,8 @@ import com.c0d3h01.androidtweaker.domain.logs.LogResult
 import com.c0d3h01.androidtweaker.domain.logs.LogSource
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSelection
+import com.c0d3h01.androidtweaker.feature.settings.logs.LogLoader
+import com.c0d3h01.androidtweaker.feature.settings.logs.LogState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject

@@ -1,4 +1,4 @@
-package com.c0d3h01.androidtweaker.feature.settings
+package com.c0d3h01.androidtweaker.feature.settings.logs
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -18,6 +18,8 @@ import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.core.common.TimeText
 import com.c0d3h01.androidtweaker.core.engine.TweakEngine
 import com.c0d3h01.androidtweaker.domain.device.TelemetrySnapshot
+import com.c0d3h01.androidtweaker.feature.settings.SettingsUiState
+import com.c0d3h01.androidtweaker.feature.settings.SettingsViewModel
 import com.c0d3h01.androidtweaker.ui.components.Icons
 import com.c0d3h01.androidtweaker.ui.components.controls.Pill
 import com.c0d3h01.androidtweaker.ui.components.controls.RoundButton

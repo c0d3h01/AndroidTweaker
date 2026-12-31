@@ -55,12 +55,15 @@ One file holds one page or one kind of component. Look here first, and put new c
 | Tabs, routes, page transitions | `app/Routes.kt`, `app/AppNavigation.kt`, `app/Pages.kt` |
 | Home | `feature/home` |
 | Tweaks: the circles | `feature/tune/TuneScreen.kt` |
-| Tweaks: one page | `feature/tune/`: `ChargingPage`, `HeatPage`, `PhonePages` (standby, display, network), `AppPages` (app modes, remove apps), `CleanupPage`. `FeaturePages` frames them and holds the rows they share |
-| Automatic, app rules, advanced | `feature/tune/`: `SmartScreen`, `AppRulesScreen`, `AdvancedScreen` |
+| Tweaks: one page | `feature/tune/pages/`: `ChargingPage`, `HeatPage`, `PhonePages` (standby, display, network), `AppPages` (app modes, remove apps), `CleanupPage`. `FeatureScreen` frames them, `FeatureRows` holds the rows they share |
+| Automatic and app rules | `feature/tune/automatic/`: `SmartScreen`, `AppRulesScreen` |
+| Limits and groups of a mode | `feature/tune/advanced/`: `AdvancedScreen`, `GroupsScreen` |
 | Overlay and widget settings | `feature/live/`: `LiveScreen` (the page and the overlay), `WidgetsTab` (widgets in groups), `WidgetScreen` (one widget), `LiveOptions` (what both share), `LiveStyles` and `LivePreviews` (pictures to choose from) |
 | How the overlay and widgets look | `ui/live/`: `LiveBoard` (layout and drawing), `ButtonBoard` (widgets with buttons), `BoardPaint` (colors) |
 | Ready-made designs | `LivePreset` and `WidgetGroup` in `:domain` |
-| Battery, device, scripts, settings, the guide | `feature/` folder of the same name |
+| Battery, scripts | `feature/` folder of the same name |
+| Settings | `feature/settings/`; the icon and the pattern in `look/`, logs and diagnostics in `logs/` |
+| Device, the guide | `feature/device`, `feature/guide` |
 | Page frame, top bar, tabs in a page, headings | `ui/components/page/`: `Page`, `PageTabs`, `LevelHeader`, `Section` |
 | Rows, sliders, sentences with choices | `ui/components/rows/`: `Rows`, `SliderRow`, `Sentence`, `AppIcon`, `LogText` |
 | Buttons, switches, choices, search, touch | `ui/components/controls/`: `Buttons`, `SeedControls`, `Pick`, `SearchField`, `Touch`, `Spinner`, `Done` |

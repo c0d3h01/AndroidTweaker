@@ -1,4 +1,4 @@
-package com.c0d3h01.androidtweaker.feature.settings
+package com.c0d3h01.androidtweaker.feature.settings.logs
 
 import android.content.ClipData
 import androidx.compose.foundation.combinedClickable
@@ -28,6 +28,7 @@ import com.c0d3h01.androidtweaker.app.LocalShowAccess
 import com.c0d3h01.androidtweaker.domain.logs.LogLevel
 import com.c0d3h01.androidtweaker.domain.logs.LogResult
 import com.c0d3h01.androidtweaker.domain.logs.LogSource
+import com.c0d3h01.androidtweaker.feature.settings.SettingsViewModel
 import com.c0d3h01.androidtweaker.ui.components.Icons
 import com.c0d3h01.androidtweaker.ui.components.controls.RoundButton
 import com.c0d3h01.androidtweaker.ui.components.controls.SearchField
