@@ -77,6 +77,7 @@ class LiveEndingsTest {
     LiveWidgetProvider().also {
       it.settings = settings
       it.scope = CoroutineScope(Dispatchers.Unconfined)
+      it.painter = WidgetPainter(context, settings, selection, AppSettingsStore(Saved(AppSettings())))
     }.onDisabled(context)
     assertEquals(0, settings.current().widgetSeconds)
   }

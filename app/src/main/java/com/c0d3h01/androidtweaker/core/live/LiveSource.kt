@@ -17,6 +17,7 @@ import java.io.Closeable
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
+import java.util.Collections
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -85,21 +86,32 @@ class LiveSource @Inject constructor(
     }
   }
 
-  /** A single reading, for a widget. It takes half a second, because usage is a difference. */
-  suspend fun once(): LiveSample {
-    var sample = LiveSample()
-    try {
+  /**
+   * One moment for the widgets, or several short ones for a chart, the newest last. It takes half a
+   * second at least, because usage is a difference. Without [engine] only what Android tells every app.
+   */
+  suspend fun once(count: Int = 1, engine: Boolean = true): List<LiveSample> {
+    val extras = Extras()
+    val read = Collections.synchronizedList(mutableListOf<LiveSample>())
+    if (engine) try {
       // A root manager may ask first, and a widget has only a few seconds.
       withTimeoutOrNull(ONCE_WAIT_MS) {
         access.restore()
-        watch(ONCE_MS, 1) { sample = it }
+        watch(if (count > 1) BURST_MS else ONCE_MS, count) { read += extras.add(it) }
       }
     } catch (cancelled: CancellationException) {
       throw cancelled
     } catch (failure: Exception) {
       Log.w("LiveSource", "Unable to read once", failure)
     }
-    return Extras().add(sample).also { mutableLatest.value = it }
+    if (read.isEmpty()) {
+      val now = extras.add(LiveSample())
+      // The engine said nothing. What it said last is better than widgets that lose half of their values.
+      val last = mutableLatest.value
+      read += last?.copy(powerW = now.powerW, batteryTemp = now.batteryTemp, battery = now.battery, network = now.network ?: last.network) ?: now
+    }
+    if (engine) mutableLatest.value = read.last()
+    return read.toList()
   }
 
   private suspend fun watch(everyMs: Long, count: Int, onSample: (LiveSample) -> Unit) = runInterruptible(io) {
@@ -148,6 +160,7 @@ class LiveSource @Inject constructor(
     const val ROUND_MS = 30 * 60_000L
     const val RETRY_MS = 3_000L
     const val ONCE_MS = 500L
+    const val BURST_MS = 250L
     const val ONCE_WAIT_MS = 4_000L
     const val SILENCE_MS = 1_500L
     const val BATTERY_MS = 2_000L

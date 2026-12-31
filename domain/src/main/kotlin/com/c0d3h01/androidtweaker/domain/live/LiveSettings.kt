@@ -44,6 +44,13 @@ enum class LiveBackground {
   COLOR,
 }
 
+/** What a tap on a widget does. */
+enum class LiveTap {
+  /** Reads the phone again. */
+  REFRESH,
+  OPEN,
+}
+
 /** What the overlay and the widgets have in common. */
 @Serializable
 data class LiveLook(
@@ -61,13 +68,21 @@ data class LiveLook(
   val corners: Int = 26,
   /** Values turn orange and red when they get high. */
   val warn: Boolean = true,
+  val tap: LiveTap = LiveTap.REFRESH,
   val readings: List<Reading> = listOf(Reading.FPS, Reading.CPU, Reading.GPU, Reading.CPU_TEMP),
 ) {
-  /** Readings in their usual order. The last one can't go. */
+  /** Android tells every app these, so nothing has to be measured for them. */
+  val batteryOnly: Boolean get() = readings.all { it == Reading.BATTERY || it == Reading.BATTERY_TEMP || it == Reading.POWER }
+
+  /** Readings in their usual order, after the one that [led] put first. The last one can't go. */
   fun with(reading: Reading, on: Boolean): LiveLook {
     val next = Reading.entries.filter { if (it == reading) on else it in readings }
-    return if (next.isEmpty()) this else copy(readings = next)
+    val first = readings.first().takeIf { it in next && readings != readings.sorted() }
+    return if (next.isEmpty()) this else copy(readings = listOfNotNull(first) + (next - setOfNotNull(first)))
   }
+
+  /** Puts [reading] first: the one that is drawn large, and that stays in a small place. */
+  fun led(reading: Reading): LiveLook = copy(readings = listOf(reading) + (readings - reading).sorted())
 
   /**
    * What there is to show. A reading that the phone doesn't give is left out. When that leaves
@@ -95,44 +110,20 @@ data class LiveLook(
   }
 }
 
-/** Finished looks to start from. Everything about them can be changed afterwards. */
-enum class LivePreset(val look: LiveLook) {
-  RINGS(LiveLook(LiveStyle.RINGS, LiveColor.MODE, LiveBackground.PHONE, 100, readings = listOf(Reading.CPU, Reading.RAM, Reading.BATTERY, Reading.BATTERY_TEMP))),
-  FLOWER(LiveLook(LiveStyle.BLOOM, LiveColor.MODE, LiveBackground.PHONE, 100, readings = listOf(Reading.BATTERY, Reading.BATTERY_TEMP, Reading.POWER))),
-  ORBIT(LiveLook(LiveStyle.ORBIT, LiveColor.TEAL, LiveBackground.DARK, 100, readings = listOf(Reading.CPU, Reading.RAM, Reading.BATTERY))),
-  GAME(LiveLook(LiveStyle.CHART, LiveColor.RED, LiveBackground.DARK, 100, readings = listOf(Reading.FPS, Reading.CPU, Reading.GPU))),
-  POSTER(LiveLook(LiveStyle.BIG, LiveColor.BLUE, LiveBackground.COLOR, 100, readings = listOf(Reading.BATTERY, Reading.BATTERY_TEMP, Reading.POWER))),
-  TILES(LiveLook(LiveStyle.TILES, LiveColor.OCHRE, LiveBackground.LIGHT, 100, readings = listOf(Reading.CPU, Reading.RAM, Reading.GPU, Reading.BATTERY))),
-  GARDEN(LiveLook(LiveStyle.STEMS, LiveColor.TEAL, LiveBackground.COLOR, 100, readings = listOf(Reading.CPU, Reading.GPU, Reading.RAM, Reading.BATTERY))),
-  HEAT(LiveLook(LiveStyle.DOTS, LiveColor.RED, LiveBackground.PHONE, 100, readings = listOf(Reading.CPU_TEMP, Reading.GPU_TEMP, Reading.BATTERY_TEMP))),
-  GLASS(LiveLook(LiveStyle.TILES, LiveColor.PLAIN, LiveBackground.DARK, 35, readings = listOf(Reading.CPU, Reading.RAM, Reading.BATTERY))),
-  PAPER(LiveLook(LiveStyle.LIST, LiveColor.PLAIN, LiveBackground.LIGHT, 100, corners = 8, readings = listOf(Reading.CPU, Reading.RAM, Reading.POWER, Reading.NETWORK))),
-  VIOLET(LiveLook(LiveStyle.ORBIT, LiveColor.OWN, LiveBackground.COLOR, 100, hue = 275, readings = listOf(Reading.BATTERY, Reading.RAM, Reading.CPU))),
-  CLEAR(LiveLook(LiveStyle.BIG, LiveColor.PLAIN, LiveBackground.NONE, readings = listOf(Reading.BATTERY, Reading.CPU, Reading.RAM))),
-  SUNSET(LiveLook(LiveStyle.CHART, LiveColor.OWN, LiveBackground.COLOR, 100, hue = 18, readings = listOf(Reading.RAM, Reading.CPU, Reading.BATTERY))),
-  OCEAN(LiveLook(LiveStyle.BLOOM, LiveColor.BLUE, LiveBackground.COLOR, 100, readings = listOf(Reading.BATTERY, Reading.BATTERY_TEMP, Reading.POWER))),
-  FOREST(LiveLook(LiveStyle.RINGS, LiveColor.OWN, LiveBackground.DARK, 100, hue = 140, readings = listOf(Reading.CPU, Reading.RAM, Reading.BATTERY))),
-  ROSE(LiveLook(LiveStyle.BLOOM, LiveColor.OWN, LiveBackground.LIGHT, 100, hue = 340, readings = listOf(Reading.BATTERY, Reading.RAM, Reading.POWER))),
-  LAVENDER(LiveLook(LiveStyle.TILES, LiveColor.OWN, LiveBackground.LIGHT, 100, hue = 260, readings = listOf(Reading.RAM, Reading.BATTERY, Reading.BATTERY_TEMP, Reading.POWER))),
-  MIDNIGHT(LiveLook(LiveStyle.LIST, LiveColor.BLUE, LiveBackground.DARK, 100, readings = listOf(Reading.CPU, Reading.RAM, Reading.BATTERY, Reading.NETWORK))),
-  NEON(LiveLook(LiveStyle.STEMS, LiveColor.OWN, LiveBackground.DARK, 100, hue = 165, readings = listOf(Reading.CPU, Reading.GPU, Reading.RAM, Reading.BATTERY))),
-  MOSS(LiveLook(LiveStyle.BIG, LiveColor.OWN, LiveBackground.COLOR, 100, hue = 75, readings = listOf(Reading.RAM, Reading.BATTERY))),
-  COPPER(LiveLook(LiveStyle.DOTS, LiveColor.OCHRE, LiveBackground.DARK, 100, readings = listOf(Reading.CPU, Reading.RAM, Reading.GPU, Reading.BATTERY))),
-  CHERRY(LiveLook(LiveStyle.BIG, LiveColor.RED, LiveBackground.COLOR, 100, corners = 36, readings = listOf(Reading.CPU, Reading.RAM, Reading.BATTERY_TEMP))),
-  SKY(LiveLook(LiveStyle.ORBIT, LiveColor.OWN, LiveBackground.LIGHT, 100, hue = 200, readings = listOf(Reading.BATTERY, Reading.RAM, Reading.CPU))),
-  MONO(LiveLook(LiveStyle.RINGS, LiveColor.PLAIN, LiveBackground.DARK, 100, readings = listOf(Reading.CPU, Reading.RAM, Reading.BATTERY, Reading.BATTERY_TEMP))),
-  INK(LiveLook(LiveStyle.BIG, LiveColor.PLAIN, LiveBackground.LIGHT, 100, corners = 0, readings = listOf(Reading.BATTERY, Reading.POWER, Reading.BATTERY_TEMP))),
-  PULSE(LiveLook(LiveStyle.CHART, LiveColor.TEAL, LiveBackground.LIGHT, 100, readings = listOf(Reading.CPU, Reading.RAM, Reading.BATTERY_TEMP))),
-  WHISPER(LiveLook(LiveStyle.LINE, LiveColor.PLAIN, LiveBackground.NONE, 0, readings = listOf(Reading.CPU, Reading.RAM, Reading.BATTERY))),
-  TRAVEL(LiveLook(LiveStyle.LIST, LiveColor.OWN, LiveBackground.COLOR, 100, hue = 30, readings = listOf(Reading.BATTERY, Reading.POWER, Reading.NETWORK))),
-  CHARGE(LiveLook(LiveStyle.BIG, LiveColor.TEAL, LiveBackground.DARK, 100, readings = listOf(Reading.POWER, Reading.BATTERY, Reading.BATTERY_TEMP))),
-  SIGNAL(LiveLook(LiveStyle.BIG, LiveColor.BLUE, LiveBackground.DARK, 100, readings = listOf(Reading.NETWORK, Reading.BATTERY, Reading.RAM))),
-  MEMORY(LiveLook(LiveStyle.BLOOM, LiveColor.TEAL, LiveBackground.COLOR, 100, readings = listOf(Reading.RAM, Reading.CPU_CLOCK, Reading.BATTERY))),
-  ENGINE(LiveLook(LiveStyle.ORBIT, LiveColor.OCHRE, LiveBackground.DARK, 100, readings = listOf(Reading.CPU, Reading.GPU, Reading.RAM, Reading.BATTERY))),
-  GRAPHICS(LiveLook(LiveStyle.RINGS, LiveColor.RED, LiveBackground.COLOR, 100, readings = listOf(Reading.GPU, Reading.GPU_TEMP, Reading.RAM))),
-  FROST(LiveLook(LiveStyle.DOTS, LiveColor.PLAIN, LiveBackground.LIGHT, 45, readings = listOf(Reading.CPU, Reading.RAM, Reading.BATTERY))),
-  SMOKE(LiveLook(LiveStyle.CHART, LiveColor.PLAIN, LiveBackground.DARK, 45, readings = listOf(Reading.RAM, Reading.BATTERY))),
-  BLOCK(LiveLook(LiveStyle.TILES, LiveColor.MODE, LiveBackground.COLOR, 100, corners = 4, readings = listOf(Reading.CPU, Reading.RAM, Reading.BATTERY, Reading.POWER))),
+/** What a widget is for. */
+enum class WidgetGroup { OVERVIEW, BATTERY, SPEED }
+
+/** Finished widgets to start from, in groups. Everything about them can be changed afterwards. */
+enum class LivePreset(val group: WidgetGroup, val look: LiveLook) {
+  RINGS(WidgetGroup.OVERVIEW, LiveLook(LiveStyle.RINGS, LiveColor.MODE, LiveBackground.PHONE, 100, readings = listOf(Reading.CPU, Reading.RAM, Reading.BATTERY, Reading.BATTERY_TEMP))),
+  TILES(WidgetGroup.OVERVIEW, LiveLook(LiveStyle.TILES, LiveColor.MODE, LiveBackground.PHONE, 100, readings = listOf(Reading.CPU, Reading.RAM, Reading.BATTERY, Reading.POWER))),
+  ORBIT(WidgetGroup.OVERVIEW, LiveLook(LiveStyle.ORBIT, LiveColor.MODE, LiveBackground.PHONE, 100, readings = listOf(Reading.CPU, Reading.RAM, Reading.BATTERY))),
+  FLOWER(WidgetGroup.BATTERY, LiveLook(LiveStyle.BLOOM, LiveColor.MODE, LiveBackground.PHONE, 100, tap = LiveTap.OPEN, readings = listOf(Reading.BATTERY, Reading.BATTERY_TEMP, Reading.POWER))),
+  NUMBER(WidgetGroup.BATTERY, LiveLook(LiveStyle.BIG, LiveColor.MODE, LiveBackground.COLOR, 100, tap = LiveTap.OPEN, readings = listOf(Reading.BATTERY, Reading.BATTERY_TEMP, Reading.POWER))),
+  CHARGE(WidgetGroup.BATTERY, LiveLook(LiveStyle.TILES, LiveColor.TEAL, LiveBackground.DARK, 100, tap = LiveTap.OPEN, readings = listOf(Reading.BATTERY, Reading.POWER, Reading.BATTERY_TEMP))),
+  PULSE(WidgetGroup.SPEED, LiveLook(LiveStyle.CHART, LiveColor.MODE, LiveBackground.PHONE, 100, readings = listOf(Reading.CPU, Reading.RAM, Reading.CPU_TEMP))),
+  GARDEN(WidgetGroup.SPEED, LiveLook(LiveStyle.STEMS, LiveColor.MODE, LiveBackground.PHONE, 100, readings = listOf(Reading.CPU, Reading.GPU, Reading.RAM, Reading.CPU_TEMP))),
+  HEAT(WidgetGroup.SPEED, LiveLook(LiveStyle.DOTS, LiveColor.RED, LiveBackground.PHONE, 100, readings = listOf(Reading.CPU_TEMP, Reading.GPU_TEMP, Reading.BATTERY_TEMP))),
 }
 
 @Serializable
@@ -165,7 +156,7 @@ data class LiveSettings(
   fun withLook(widget: Int?, look: LiveLook): LiveSettings = if (widget == null) copy(widgetLook = look) else copy(widgets = widgets + (widget to look))
 
   /** New widgets keep the look that was chosen when they were added. */
-  fun adopt(ids: Collection<Int>): LiveSettings = copy(widgets = ids.associateWith { widgetLook } + widgets)
+  fun adopt(ids: Collection<Int>, look: LiveLook = widgetLook): LiveSettings = copy(widgets = ids.associateWith { look } + widgets)
 
   /** Restoring a phone gives the widgets new numbers. */
   fun renumbered(ids: Map<Int, Int>): LiveSettings = copy(widgets = widgets.mapKeys { (id, _) -> ids[id] ?: id })

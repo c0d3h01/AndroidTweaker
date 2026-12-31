@@ -11,7 +11,7 @@ import com.c0d3h01.androidtweaker.MainActivity
  */
 enum class DeepLink(val key: String) {
   HOME("home"), BATTERY("battery"), DEVICE("device"), SETTINGS("settings"), PERFORMANCE("performance"),
-  TWEAKS("tweaks"), HARDWARE("hardware"), LOGS("logs"), TOOLS("tools"), LIVE("live");
+  TWEAKS("tweaks"), HARDWARE("hardware"), LOGS("logs"), TOOLS("tools"), LIVE("live"), WIDGET("widget");
 
   fun intent(context: Context): Intent =
     Intent(context, MainActivity::class.java).putExtra(EXTRA_SCREEN, key).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)

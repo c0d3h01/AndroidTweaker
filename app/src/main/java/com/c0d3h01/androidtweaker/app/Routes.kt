@@ -25,6 +25,8 @@ sealed interface Route {
   @Serializable data class Script(val id: String, val edit: Boolean = false) : Route
   /** The overlay and the widgets. */
   @Serializable data object Live : Route
+  /** The design of one widget. */
+  @Serializable data object Widget : Route
   @Serializable data object Device : Route
   @Serializable data object Settings : Route
   @Serializable data object Pattern : Route
@@ -52,4 +54,5 @@ fun DeepLink.route(): Route = when (this) {
   DeepLink.LOGS -> Route.Logs
   DeepLink.TOOLS -> Route.Diagnostics
   DeepLink.LIVE -> Route.Live
+  DeepLink.WIDGET -> Route.Widget
 }

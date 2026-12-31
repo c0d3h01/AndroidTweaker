@@ -11,67 +11,68 @@ import com.c0d3h01.androidtweaker.core.common.ApplicationScope
 import com.c0d3h01.androidtweaker.core.data.store.LiveSettingsStore
 import com.c0d3h01.androidtweaker.core.live.LiveSource
 import com.c0d3h01.androidtweaker.core.live.WidgetPainter
-import com.c0d3h01.androidtweaker.core.platform.BatteryReader
+import com.c0d3h01.androidtweaker.domain.live.LiveLook
+import com.c0d3h01.androidtweaker.domain.live.LivePreset
+import com.c0d3h01.androidtweaker.domain.live.LiveStyle
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Remembers the look of each widget for as long as it is on the home screen. */
-abstract class LookKeeper : AppWidgetProvider() {
+/** A widget on the home screen. Both kinds can show anything; they differ in what they look like at first. */
+abstract class HomeWidget : AppWidgetProvider() {
   @Inject lateinit var settings: LiveSettingsStore
   @Inject @ApplicationScope lateinit var scope: CoroutineScope
+  @Inject lateinit var painter: WidgetPainter
+  @Inject lateinit var source: LiveSource
+
+  /** The look of a new widget. Null: the one that was designed last in the app. */
+  protected open val first: LiveLook? = null
+
+  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = finishing(scope) {
+    settings.update { it.adopt(ids.asList(), first ?: it.widgetLook) }
+    read()
+  }
+
+  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) = finishing(scope) {
+    // Resizing sends many of these, and the values are still good.
+    source.latest.value?.let { painter.live(listOf(it), fresh = false) } ?: read()
+  }
 
   override fun onDeleted(context: Context, ids: IntArray) = finishing(scope) { settings.update { it.copy(widgets = it.widgets - ids.toSet()) } }
 
   override fun onRestored(context: Context, before: IntArray, after: IntArray) = finishing(scope) { settings.update { it.renumbered(before.zip(after).toMap()) } }
-}
 
-/** Home-screen battery widget. Class name is kept so placed 2.x widgets keep working. */
-@AndroidEntryPoint
-class BatteryWidgetProvider : LookKeeper() {
-  @Inject lateinit var painter: WidgetPainter
-  @Inject lateinit var reader: BatteryReader
+  /** When the last one is gone, nothing has to read the phone all the time for them any more. */
+  override fun onDisabled(context: Context) = finishing(scope) { if (painter.placed().isEmpty()) settings.update { it.copy(widgetSeconds = 0) } }
 
-  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = draw { settings.update { it.adopt(ids.asList()) } }
+  /** Reads what the widgets show, and a few moments more when one of them has a chart to fill. */
+  protected suspend fun read() {
+    val now = settings.current().sanitized()
+    val looks = painter.placed().keys.map(now::lookOf)
+    painter.live(source.once(if (looks.any { it.style == LiveStyle.CHART }) CHART_MOMENTS else 1, engine = looks.any { !it.batteryOnly }))
+  }
 
-  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) = draw {}
-
-  private fun draw(first: suspend () -> Unit) = finishing(scope) {
-    first()
-    painter.battery(withContext(Dispatchers.IO) { runCatching { reader.read() }.getOrNull() })
+  private companion object {
+    const val CHART_MOMENTS = 10
   }
 }
 
-/** Home-screen widget with live values. A tap reads the phone again. */
+/** Starts as the battery flower. Class name is kept so placed 2.x widgets keep working. */
 @AndroidEntryPoint
-class LiveWidgetProvider : LookKeeper() {
-  @Inject lateinit var painter: WidgetPainter
-  @Inject lateinit var source: LiveSource
+class BatteryWidgetProvider : HomeWidget() {
+  override val first get() = LivePreset.FLOWER.look
+}
 
+/** Starts with live values. A tap on any widget may ask it to read the phone again. */
+@AndroidEntryPoint
+class LiveWidgetProvider : HomeWidget() {
   override fun onReceive(context: Context, intent: Intent) {
     super.onReceive(context, intent)
-    if (intent.action == ACTION_REFRESH) read()
+    if (intent.action == ACTION_REFRESH) finishing(scope) { read() }
   }
-
-  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = finishing(scope) {
-    settings.update { it.adopt(ids.asList()) }
-    painter.live(source.once())
-  }
-
-  /** The last one is gone. Nothing has to read the phone all the time for it any more. */
-  override fun onDisabled(context: Context) = finishing(scope) { settings.update { it.copy(widgetSeconds = 0) } }
-
-  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
-    // Resizing sends many of these, and the values are still good.
-    if (source.latest.value == null) read() else finishing(scope) { painter.live(source.latest.value, fresh = false) }
-  }
-
-  private fun read() = finishing(scope) { painter.live(source.once()) }
 
   companion object {
     const val ACTION_REFRESH = "com.c0d3h01.androidtweaker.WIDGET_REFRESH"

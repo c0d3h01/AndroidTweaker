@@ -24,7 +24,7 @@ class WidgetSetupActivity : ComponentActivity() {
     setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
     if (id in painter.placed()) {
       live.editing.value = id
-      startActivity(DeepLink.LIVE.intent(this).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      startActivity(DeepLink.WIDGET.intent(this).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
     finish()
   }

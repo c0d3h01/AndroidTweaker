@@ -13,18 +13,20 @@ import com.c0d3h01.androidtweaker.domain.battery.analysis.HealthGrade
 import com.c0d3h01.androidtweaker.domain.battery.analysis.QualityTier
 import com.c0d3h01.androidtweaker.domain.device.Warmth
 import com.c0d3h01.androidtweaker.domain.engine.CleanTarget
-import com.c0d3h01.androidtweaker.domain.logs.LogSource
 import com.c0d3h01.androidtweaker.domain.live.LiveBackground
 import com.c0d3h01.androidtweaker.domain.live.LiveColor
 import com.c0d3h01.androidtweaker.domain.live.LivePreset
 import com.c0d3h01.androidtweaker.domain.live.LiveStyle
+import com.c0d3h01.androidtweaker.domain.live.LiveTap
 import com.c0d3h01.androidtweaker.domain.live.Reading
+import com.c0d3h01.androidtweaker.domain.live.WidgetGroup
+import com.c0d3h01.androidtweaker.domain.logs.LogSource
 import com.c0d3h01.androidtweaker.domain.scripts.ScriptRisk
 import com.c0d3h01.androidtweaker.domain.settings.ThemeMode
+import com.c0d3h01.androidtweaker.domain.tuning.AutoReason
 import com.c0d3h01.androidtweaker.domain.tuning.LowMemory
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileGroup
-import com.c0d3h01.androidtweaker.domain.tuning.AutoReason
 import com.c0d3h01.androidtweaker.domain.tuning.ProfilePreset
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSection
 import com.c0d3h01.androidtweaker.domain.tuning.Resolution
@@ -283,41 +285,27 @@ import com.c0d3h01.androidtweaker.domain.tuning.Resolution
 @get:StringRes val LivePreset.label: Int
   get() = when (this) {
     LivePreset.RINGS -> R.string.live_preset_rings
-    LivePreset.FLOWER -> R.string.live_preset_flower
-    LivePreset.ORBIT -> R.string.live_preset_orbit
-    LivePreset.GAME -> R.string.live_preset_game
-    LivePreset.POSTER -> R.string.live_preset_poster
     LivePreset.TILES -> R.string.live_preset_tiles
+    LivePreset.ORBIT -> R.string.live_preset_orbit
+    LivePreset.FLOWER -> R.string.live_preset_flower
+    LivePreset.NUMBER -> R.string.live_preset_number
+    LivePreset.CHARGE -> R.string.live_preset_charge
+    LivePreset.PULSE -> R.string.live_preset_pulse
     LivePreset.GARDEN -> R.string.live_preset_garden
     LivePreset.HEAT -> R.string.live_preset_heat
-    LivePreset.GLASS -> R.string.live_preset_glass
-    LivePreset.PAPER -> R.string.live_preset_paper
-    LivePreset.VIOLET -> R.string.live_preset_violet
-    LivePreset.CLEAR -> R.string.live_preset_clear
-    LivePreset.SUNSET -> R.string.live_preset_sunset
-    LivePreset.OCEAN -> R.string.live_preset_ocean
-    LivePreset.FOREST -> R.string.live_preset_forest
-    LivePreset.ROSE -> R.string.live_preset_rose
-    LivePreset.LAVENDER -> R.string.live_preset_lavender
-    LivePreset.MIDNIGHT -> R.string.live_preset_midnight
-    LivePreset.NEON -> R.string.live_preset_neon
-    LivePreset.MOSS -> R.string.live_preset_moss
-    LivePreset.COPPER -> R.string.live_preset_copper
-    LivePreset.CHERRY -> R.string.live_preset_cherry
-    LivePreset.SKY -> R.string.live_preset_sky
-    LivePreset.MONO -> R.string.live_preset_mono
-    LivePreset.INK -> R.string.live_preset_ink
-    LivePreset.PULSE -> R.string.live_preset_pulse
-    LivePreset.WHISPER -> R.string.live_preset_whisper
-    LivePreset.TRAVEL -> R.string.live_preset_travel
-    LivePreset.CHARGE -> R.string.live_preset_charge
-    LivePreset.SIGNAL -> R.string.live_preset_signal
-    LivePreset.MEMORY -> R.string.live_preset_memory
-    LivePreset.ENGINE -> R.string.live_preset_engine
-    LivePreset.GRAPHICS -> R.string.live_preset_graphics
-    LivePreset.FROST -> R.string.live_preset_frost
-    LivePreset.SMOKE -> R.string.live_preset_smoke
-    LivePreset.BLOCK -> R.string.live_preset_block
+  }
+
+@get:StringRes val WidgetGroup.label: Int
+  get() = when (this) {
+    WidgetGroup.OVERVIEW -> R.string.widget_group_overview
+    WidgetGroup.BATTERY -> R.string.widget_group_battery
+    WidgetGroup.SPEED -> R.string.widget_group_speed
+  }
+
+@get:StringRes val LiveTap.label: Int
+  get() = when (this) {
+    LiveTap.REFRESH -> R.string.widget_tap_refresh
+    LiveTap.OPEN -> R.string.widget_tap_open
   }
 
 @get:StringRes val LiveColor.label: Int

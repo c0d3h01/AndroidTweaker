@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.domain.live.LiveCell
-import com.c0d3h01.androidtweaker.domain.live.LiveHistory
 import com.c0d3h01.androidtweaker.domain.live.LiveLevel
 import com.c0d3h01.androidtweaker.domain.live.LiveLook
 import com.c0d3h01.androidtweaker.domain.live.LiveStyle
@@ -53,7 +52,8 @@ import kotlin.math.sin
     Reading.GPU, Reading.GPU_CLOCK, Reading.GPU_TEMP -> R.string.live_short_gpu
     Reading.RAM -> R.string.live_short_ram
     Reading.POWER -> R.string.live_short_power
-    Reading.BATTERY, Reading.BATTERY_TEMP -> R.string.live_short_battery
+    Reading.BATTERY -> R.string.live_short_battery
+    Reading.BATTERY_TEMP -> R.string.live_short_battery_temp
     Reading.NETWORK -> R.string.live_short_network
   }
 
@@ -69,28 +69,51 @@ class LiveBoard(
   private val trait: BloomTrait = BloomTrait.of(BloomTrait.DEFAULT_SEED), private val name: (Reading) -> String,
 ) {
   /** As large as its content, at the size of the [look]. */
-  fun natural(cells: List<LiveCell>, look: LiveLook, paint: BoardPaint, history: List<Float?>): Board =
-    Sheet(look, paint, look.size / 100f).board(cells, history, if (look.style == LiveStyle.RINGS) minOf(cells.size, 4) else 2, null)
-
-  /** Fills [room], with everything as large as fits. */
-  fun fit(room: Size, cells: List<LiveCell>, look: LiveLook, paint: BoardPaint, history: List<Float?>): Board {
+  fun natural(cells: List<LiveCell>, look: LiveLook, paint: BoardPaint, history: List<Float?>): Board {
     val columns = when (look.style) {
-      LiveStyle.RINGS, LiveStyle.TILES -> 1..cells.size.coerceAtLeast(1)
-      // Words below the picture, or beside it.
-      LiveStyle.ORBIT, LiveStyle.BLOOM -> 1..2
-      else -> 1..1
+      LiveStyle.RINGS -> minOf(cells.size, 4)
+      LiveStyle.LIST, LiveStyle.DOTS -> 1
+      else -> 2
     }
-    val (scale, across) = columns.map { count ->
-      val size = Sheet(look, paint, 1f).board(cells, history, count, null).size
-      minOf(room.width / size.width, room.height / size.height) to count
-    }.maxBy { it.first }
-    return Sheet(look, paint, scale.coerceIn(0.3f, 2.4f)).board(cells, history, across, room)
+    return Sheet(look, paint, look.size / 100f, widget = false).board(cells, history, columns, null)
   }
 
-  /** A part of the board. It gets the width that all of them share. */
-  private class Part(val width: Float, val height: Float, val draw: DrawScope.(width: Float) -> Unit)
+  /**
+   * Fills [room]. A small place shows fewer readings instead of tiny ones, the first one always; a
+   * larger place gets larger words up to a point, and then longer charts and more seeds.
+   */
+  fun fit(room: Size, cells: List<LiveCell>, look: LiveLook, paint: BoardPaint, history: List<Float?>): Board {
+    val sheet = Sheet(look, paint, 1f, widget = true)
+    var best = Plan(cells.take(1), 1, 0f)
+    for (count in cells.size downTo 1) {
+      val shown = cells.take(count)
+      best = columns(look.style, count).map { across ->
+        val size = sheet.board(shown, history, across, null).size
+        Plan(shown, across, minOf(room.width / size.width, room.height / size.height))
+      }.maxBy { it.scale }
+      if (best.scale >= READABLE) break
+    }
+    // Too narrow for this style even with one reading. A ring needs the least room.
+    if (best.scale < READABLE && look.style != LiveStyle.RINGS) return fit(room, cells, look.copy(style = LiveStyle.RINGS), paint, history)
+    val most = if (look.style in GROWING) 1.6f else 2.4f
+    return Sheet(look, paint, best.scale.coerceIn(0.3f, most), widget = true).board(best.cells, history, best.columns, room)
+  }
 
-  private inner class Sheet(val look: LiveLook, val paint: BoardPaint, scale: Float) {
+  private class Plan(val cells: List<LiveCell>, val columns: Int, val scale: Float)
+
+  /** The ways to lay out a widget. See [Sheet.board] for what they mean. */
+  private fun columns(style: LiveStyle, count: Int): IntRange = when (style) {
+    LiveStyle.RINGS, LiveStyle.TILES -> 1..count
+    LiveStyle.LIST, LiveStyle.DOTS -> 1..minOf(2, count)
+    LiveStyle.ORBIT, LiveStyle.BIG -> 1..2
+    LiveStyle.BLOOM -> 1..3
+    else -> 1..1
+  }
+
+  /** A part of the board. It gets the width that all of them share, and the height that is left when it is [growing]. */
+  private class Part(val width: Float, val height: Float, val growing: Boolean = false, val draw: DrawScope.(width: Float, height: Float) -> Unit)
+
+  private inner class Sheet(val look: LiveLook, val paint: BoardPaint, scale: Float, val widget: Boolean) {
     // The size is the user's choice here, so the font size of the system doesn't come on top.
     val unit = Density(density.density * scale, 1f)
     val shadow = if (paint.page == null) Shadow(Color.Black.copy(alpha = 0.85f), Offset(0f, 1.dp.px), 4.dp.px) else null
@@ -129,15 +152,19 @@ class LiveBoard(
       val gap = (if (look.style == LiveStyle.RINGS || look.style == LiveStyle.TILES) 8.dp else 4.dp).px
       val parts = when (look.style) {
         LiveStyle.LINE -> listOf(slim(cells))
-        LiveStyle.LIST -> rows(cells)
-        LiveStyle.DOTS -> cells.map(::dots)
-        LiveStyle.RINGS -> cells.chunked(columns.coerceAtLeast(1)).map { rings(it, columns) }
+        LiveStyle.LIST -> grid(rows(cells), columns)
+        LiveStyle.DOTS -> grid(cells.map(::dots), columns)
+        // In a widget, a last row with fewer of them still fills the width.
+        LiveStyle.RINGS -> cells.chunked(columns.coerceAtLeast(1)).map { rings(it, if (widget) it.size else columns) }
         LiveStyle.CHART -> listOfNotNull(cells.firstOrNull()?.let { chart(it, history) }) + rows(cells.drop(1))
-        LiveStyle.BIG -> listOfNotNull(cells.firstOrNull()?.let(::big)) + cells.drop(1).chunked(3).map(::slim)
-        LiveStyle.TILES -> cells.chunked(columns.coerceAtLeast(1)).map { tiles(it, columns) }
+        LiveStyle.BIG -> listOfNotNull(cells.firstOrNull()?.let { big(it, if (widget) 40f else 46f) }) + cells.drop(1).let { if (columns == 1) rows(it) else it.chunked(3).map(::slim) }
+        LiveStyle.TILES -> cells.chunked(columns.coerceAtLeast(1)).map { tiles(it, if (widget) it.size else columns) }
         LiveStyle.STEMS -> listOf(stems(cells))
-        LiveStyle.ORBIT -> cells.take(4).let { shown -> beside(columns, 104.dp.px, legend(shown)) { side -> orbit(shown, side) } }
-        LiveStyle.BLOOM -> cells.firstOrNull()?.let { first -> beside(columns, 104.dp.px, listOf(big(first, 30f)) + rows(cells.drop(1))) { side -> flower(first, side) } }.orEmpty()
+        LiveStyle.ORBIT -> cells.take(4).let { shown -> beside(columns, legend(shown)) { side -> orbit(shown, side) } }
+        LiveStyle.BLOOM -> cells.firstOrNull()?.let { first ->
+          // The third way is the smallest: also the first one is only a line.
+          beside(columns, if (columns == 3) rows(cells) else listOf(big(first, 30f)) + rows(cells.drop(1))) { side -> flower(first, side) }
+        }.orEmpty()
       }
       val high = parts.sumOf { it.height.toDouble() }.toFloat() + gap * (parts.size - 1).coerceAtLeast(0)
       val own = Size((parts.maxOfOrNull { it.width } ?: 0f) + 2 * side, high + 2 * above)
@@ -148,10 +175,16 @@ class LiveBoard(
           drawOutline(petal(soft, if (room != null) paint.corners else 6.dp).createOutline(size, LayoutDirection.Ltr, if (room != null) this@LiveBoard.density else unit), page)
         }
         val width = size.width - 2 * side
-        var y = (size.height - high) / 2
+        val left = (size.height - high - 2 * above).coerceAtLeast(0f)
+        val growing = parts.count { it.growing }
+        val more = if (growing > 0) left / growing else 0f
+        // Lines stay together, so that they are still read as one thing.
+        val apart = if (growing > 0 || parts.size < 2) 0f else minOf(left / (parts.size + 1), 12.dp.px)
+        var y = (size.height - high - more * growing - apart * (parts.size - 1)) / 2
         parts.forEach { part ->
-          translate(side, y) { part.draw(this, width) }
-          y += part.height + gap
+          val height = part.height + if (part.growing) more else 0f
+          translate(side, y) { part.draw(this, width, height) }
+          y += height + gap + apart
         }
       }
     }
@@ -162,7 +195,7 @@ class LiveBoard(
       val between = 11.dp.px
       val widths = pieces.map { (name, value) -> (name?.let { it.size.width + inner } ?: 0f) + value.second }
       val high = pieces.maxOfOrNull { it.second.first.size.height }?.toFloat() ?: 0f
-      return Part(widths.sum() + between * (pieces.size - 1).coerceAtLeast(0), high) { width ->
+      return Part(widths.sum() + between * (pieces.size - 1).coerceAtLeast(0), high) { width, _ ->
         var x = (width - widths.sum() - between * (pieces.size - 1)) / 2
         pieces.forEachIndexed { i, (name, value) ->
           var at = x
@@ -177,10 +210,23 @@ class LiveBoard(
       }
     }
 
+    /** Lines beside each other, where one below the other would leave the width empty. */
+    fun grid(lines: List<Part>, columns: Int): List<Part> {
+      if (columns < 2) return lines
+      val between = 24.dp.px
+      val widest = lines.maxOfOrNull { it.width } ?: 0f
+      return lines.chunked(columns).map { row ->
+        Part(columns * widest + (columns - 1) * between, row.maxOf { it.height }) { full, height ->
+          val width = (full - (columns - 1) * between) / columns
+          row.forEachIndexed { i, line -> translate(i * (width + between), 0f) { line.draw(this, width, height) } }
+        }
+      }
+    }
+
     fun rows(cells: List<LiveCell>): List<Part> = cells.map { cell ->
       val name = if (look.names) label(cell, 12.5f) else null
       val (value, width) = value(cell, 14.5f)
-      Part((name?.let { it.size.width + 16.dp.px } ?: 0f) + width, value.size.height.toFloat()) { full ->
+      Part((name?.let { it.size.width + 16.dp.px } ?: 0f) + width, value.size.height.toFloat()) { full, _ ->
         if (name != null) drawText(name, topLeft = Offset(0f, value.firstBaseline - name.firstBaseline))
         drawText(value, topLeft = Offset(if (name == null) 0f else full - value.size.width, 0f))
       }
@@ -190,10 +236,10 @@ class LiveBoard(
       val name = if (look.names) label(cell, 12.5f) else null
       val (value, valueWidth) = value(cell, 14f)
       val nameWidth = if (look.names) 34.dp.px.coerceAtLeast(name?.size?.width?.toFloat() ?: 0f) else 0f
-      val room = valueWidth.coerceAtLeast(46.dp.px)
+      val room = if (widget) valueWidth else valueWidth.coerceAtLeast(46.dp.px)
       val gap = 8.dp.px
       val start = nameWidth + if (look.names) gap else 0f
-      return Part(start + 80.dp.px + gap + room, value.size.height.toFloat()) { full ->
+      return Part(start + (if (widget) 40 else 80).dp.px + gap + room, value.size.height.toFloat()) { full, _ ->
         if (name != null) drawText(name, topLeft = Offset(0f, value.firstBaseline - name.firstBaseline))
         val meter = full - start - gap - room
         val count = (meter / 8.dp.px).toInt().coerceAtLeast(1)
@@ -211,7 +257,7 @@ class LiveBoard(
       val between = 8.dp.px
       val names = cells.map { if (look.names) label(it, 11.5f) else null }
       val below = names.maxOfOrNull { it?.size?.height ?: 0 } ?: 0
-      return Part(columns * side + (columns - 1) * between, side + below + if (below > 0) 1.dp.px else 0f) { full ->
+      return Part(columns * side + (columns - 1) * between, side + below + if (below > 0) 1.dp.px else 0f) { full, _ ->
         val cell = (full + between) / columns
         cells.forEachIndexed { i, shown ->
           val middle = Offset(cell * i + (cell - between) / 2, side / 2)
@@ -238,30 +284,38 @@ class LiveBoard(
       if (unit != null) drawText(unit, topLeft = Offset(middle.x - unit.size.width / 2f, middle.y + high / 2 - unit.size.height))
     }
 
-    /** A square picture with [lines] below it, or beside it with two [columns]. */
-    fun beside(columns: Int, side: Float, lines: List<Part>, picture: DrawScope.(side: Float) -> Unit): List<Part> {
-      if (columns < 2) return listOf(Part(side, side + 4.dp.px) { full -> translate((full - side) / 2, 0f) { picture(side) } }) + lines
+    /** A square picture with [lines] below it, or beside it with two [columns]. In a widget it takes the room that the lines leave. */
+    fun beside(columns: Int, lines: List<Part>, picture: DrawScope.(side: Float) -> Unit): List<Part> {
+      val least = (if (widget) 60 else 104).dp.px
+      if (columns != 2) return listOf(
+        Part(least, least + 4.dp.px, growing = widget) { full, height ->
+          val side = minOf(full, height - 4.dp.px)
+          translate((full - side) / 2, 0f) { picture(side) }
+        },
+      ) + lines
       val gap = 4.dp.px
       val between = 16.dp.px
       val high = lines.sumOf { it.height.toDouble() }.toFloat() + gap * (lines.size - 1).coerceAtLeast(0)
-      val height = maxOf(side, high)
-      return listOf(Part(side + between + (lines.maxOfOrNull { it.width } ?: 0f), height) { full ->
-        translate(0f, (height - side) / 2) { picture(side) }
+      val wide = lines.maxOfOrNull { it.width } ?: 0f
+      return listOf(Part(least + between + wide, maxOf(least, high), growing = widget) { full, height ->
+        val side = minOf(height, full - between - wide)
+        // A name far away from its value is hard to read.
+        val line = minOf(full - side - between, wide * 1.7f)
+        val start = (full - side - between - line) / 2
+        translate(start, (height - side) / 2) { picture(side) }
         var y = (height - high) / 2
-        lines.forEach { line ->
-          translate(side + between, y) { line.draw(this, full - side - between) }
-          y += line.height + gap
+        lines.forEach { part ->
+          translate(start + side + between, y) { part.draw(this, line, part.height) }
+          y += part.height + gap
         }
       })
     }
-
-    fun big(cell: LiveCell): Part = big(cell, 46f)
 
     fun big(cell: LiveCell, size: Float): Part {
       val name = if (look.names) label(cell, 13f, paint.of(cell.value.level)) else null
       val (value, width) = value(cell, size, size * 0.42f)
       val above = name?.size?.height?.toFloat() ?: 0f
-      return Part(maxOf(width, name?.size?.width?.toFloat() ?: 0f), above + value.size.height) { full ->
+      return Part(maxOf(width, name?.size?.width?.toFloat() ?: 0f), above + value.size.height) { full, _ ->
         if (name != null) drawText(name, topLeft = Offset((full - name.size.width) / 2, 0f))
         drawText(value, topLeft = Offset((full - value.size.width) / 2, above))
       }
@@ -275,24 +329,26 @@ class LiveBoard(
       val side = maxOf(widest + 2 * pad, 72.dp.px)
       val above = shown.maxOfOrNull { it.first?.size?.height ?: 0 } ?: 0
       val high = above + (shown.maxOfOrNull { it.second.first.size.height } ?: 0) + 1.4f * pad
-      return Part(columns * side + (columns - 1) * between, high) { full ->
+      return Part(columns * side + (columns - 1) * between, high, growing = widget) { full, height ->
         val width = (full - (columns - 1) * between) / columns
+        val top = 0.7f * pad + (height - high) / 2
         shown.forEachIndexed { i, (name, value) ->
           val x = i * (width + between)
-          drawRoundRect(off.copy(alpha = off.alpha * 0.45f), Offset(x, 0f), Size(width, high), CornerRadius(minOf(paint.corners.px * 0.6f, high / 2)))
-          if (name != null) drawText(name, topLeft = Offset(x + pad, 0.7f * pad))
-          drawText(value.first, topLeft = Offset(x + pad, 0.7f * pad + above))
+          drawRoundRect(off.copy(alpha = off.alpha * 0.45f), Offset(x, 0f), Size(width, height), CornerRadius(minOf(paint.corners.px * 0.6f, height / 2)))
+          if (name != null) drawText(name, topLeft = Offset(x + pad, top))
+          drawText(value.first, topLeft = Offset(x + pad, top + above))
         }
       }
     }
 
     fun stems(cells: List<LiveCell>): Part {
-      val rows = 9
+      val least = if (widget) 5 else 9
       val pitch = 7.dp.px
       val shown = cells.map { cell -> (if (look.names) label(cell, 11f) else null) to value(cell, 13f, 9f) }
       val side = maxOf(shown.maxOfOrNull { (name, value) -> maxOf(value.second, name?.size?.width?.toFloat() ?: 0f) } ?: 0f, 30.dp.px) + 8.dp.px
       val words = shown.maxOfOrNull { (name, value) -> value.first.size.height + (name?.size?.height ?: 0) } ?: 0
-      return Part(side * cells.size, rows * pitch + 3.dp.px + words) { full ->
+      return Part(side * cells.size, least * pitch + 3.dp.px + words, growing = widget) { full, height ->
+        val rows = ((height - 3.dp.px - words) / pitch + 0.01f).toInt().coerceAtLeast(least)
         val width = full / cells.size.coerceAtLeast(1)
         cells.forEachIndexed { i, cell ->
           val middle = (i + 0.5f) * width
@@ -320,9 +376,9 @@ class LiveBoard(
     fun legend(cells: List<LiveCell>): List<Part> = cells.mapIndexed { i, cell ->
       val row = rows(listOf(cell)).single()
       val dot = 14.dp.px
-      Part(row.width + dot, row.height) { full ->
+      Part(row.width + dot, row.height) { full, height ->
         drawCircle(tone(cell, i), 3.5.dp.px, Offset(3.5.dp.px, row.height / 2))
-        translate(dot, 0f) { row.draw(this, full - dot) }
+        translate(dot, 0f) { row.draw(this, full - dot, height) }
       }
     }
 
@@ -350,22 +406,26 @@ class LiveBoard(
     fun chart(cell: LiveCell, history: List<Float?>): Part {
       val name = if (look.names) label(cell, 13f) else null
       val (value, valueWidth) = value(cell, 30f, 14f)
-      val pitch = 6.dp.px
-      val rows = 6
-      val top = value.size.height + 3.dp.px
-      val natural = maxOf(pitch * LiveHistory.LENGTH, valueWidth + (name?.let { it.size.width + 10.dp.px } ?: 0f))
-      return Part(natural, top + pitch * rows + 4.dp.px) { full ->
+      val top = value.size.height + 5.dp.px
+      val natural = maxOf((if (widget) 110 else 144).dp.px, valueWidth + (name?.let { it.size.width + 10.dp.px } ?: 0f))
+      return Part(natural, top + 34.dp.px, growing = widget) { full, height ->
         drawText(value, topLeft = Offset.Zero)
         if (name != null) drawText(name, topLeft = Offset(full - name.size.width, value.firstBaseline - name.firstBaseline))
         val step = full / history.size.coerceAtLeast(1)
+        val bar = step * 0.62f
         history.forEachIndexed { x, share ->
-          repeat(rows) { y ->
-            val lit = if (share == null) 0f else (share * rows - y).coerceIn(0f, 1f)
-            val color = if (lit <= 0.08f) off else if (x == history.lastIndex) paint.base.heart else paint.of(cell.value.level)
-            drawCircle(color, (0.9f + 1.5f * lit).dp.px, Offset((x + 0.5f) * step, top + (rows - y - 0.5f) * pitch))
-          }
+          val color = if (share == null) off else if (x == history.lastIndex) paint.base.heart else paint.of(cell.value.level)
+          val tall = maxOf(bar, (share ?: 0f).coerceIn(0f, 1f) * (height - top))
+          drawRoundRect(color, Offset((x + 0.5f) * step - bar / 2, height - tall), Size(bar, tall), CornerRadius(bar / 2))
         }
       }
     }
+  }
+
+  private companion object {
+    /** Below this share of the usual size, words are too small to read on a home screen. */
+    const val READABLE = 0.85f
+    /** Styles that fill a large place with more of the picture, not with ever larger words. */
+    val GROWING = setOf(LiveStyle.CHART, LiveStyle.TILES, LiveStyle.STEMS, LiveStyle.ORBIT, LiveStyle.BLOOM)
   }
 }

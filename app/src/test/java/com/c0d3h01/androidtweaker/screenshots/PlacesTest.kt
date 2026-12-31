@@ -37,6 +37,7 @@ import com.c0d3h01.androidtweaker.feature.device.MonitorContent
 import com.c0d3h01.androidtweaker.feature.home.HomeContent
 import com.c0d3h01.androidtweaker.feature.live.LiveContent
 import com.c0d3h01.androidtweaker.feature.live.LiveUiState
+import com.c0d3h01.androidtweaker.feature.live.WidgetContent
 import com.c0d3h01.androidtweaker.feature.scripts.ScriptContent
 import com.c0d3h01.androidtweaker.feature.scripts.ScriptPage
 import com.c0d3h01.androidtweaker.feature.scripts.ScriptsContent
@@ -94,7 +95,8 @@ class PlacesTest : UiTest() {
     "logs" to { LogsContent(LogState(LogResult.Lines(LogSource.TWEAKS, List(30) { LogLine("set /sys/block/sda/queue/read_ahead_kb $it", LogLevel.OK) })), {}, {}, { _, _ -> }) {} },
     "scripts" to { ScriptsContent(scripts, quiet(), {}, {}) {} },
     "script" to { ScriptContent(ScriptPage(scripts.shelf!!.scripts.first(), "#!/system/bin/sh\n" + "write /proc/sys/vm/swappiness 60\n".repeat(20), null), scripts, quiet(), {}) },
-    "live" to { LiveContent(LiveUiState(LiveSettings(overlay = true), AccessMode.ROOT, emptyList()), quiet()) {} },
+    "live" to { LiveContent(LiveUiState(LiveSettings(overlay = true), AccessMode.ROOT, emptyList()), quiet(), {}) {} },
+    "widget" to { WidgetContent(LiveUiState(LiveSettings(), AccessMode.ROOT, emptyList()), quiet()) {} },
   ) + FeatureCategory.entries.map { it.name.lowercase() to @Composable { FeatureContent(it, Fixtures.tune, Fixtures.apps, tune, {}) {} } }
 
   @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun smallPhone() = check("small")

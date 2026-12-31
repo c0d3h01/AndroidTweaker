@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -17,9 +16,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -27,6 +26,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.app.AppNavigation
 import com.c0d3h01.androidtweaker.app.TopLevel
+import com.c0d3h01.androidtweaker.core.live.WidgetPlace
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.live.LiveBackground
 import com.c0d3h01.androidtweaker.domain.live.LiveColor
@@ -36,14 +36,12 @@ import com.c0d3h01.androidtweaker.domain.live.LiveSample
 import com.c0d3h01.androidtweaker.domain.live.LiveSettings
 import com.c0d3h01.androidtweaker.domain.live.LiveStyle
 import com.c0d3h01.androidtweaker.domain.live.Reading
-import com.c0d3h01.androidtweaker.domain.pattern.BloomTrait
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.feature.live.LiveActions
 import com.c0d3h01.androidtweaker.feature.live.LiveContent
 import com.c0d3h01.androidtweaker.feature.live.LiveUiState
-import com.c0d3h01.androidtweaker.feature.live.LiveWidget
+import com.c0d3h01.androidtweaker.feature.live.WidgetContent
 import com.c0d3h01.androidtweaker.ui.live.LiveBoard
-import com.c0d3h01.androidtweaker.ui.live.drawBatteryFlower
 import com.c0d3h01.androidtweaker.ui.live.paint
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
@@ -63,7 +61,7 @@ class LiveTest : UiTest() {
     override fun update(change: (LiveSettings) -> LiveSettings) { state = state.copy(settings = change(state.settings)) }
     override fun show(on: Boolean) { asked += "show $on" }
     override fun allow() { asked += "allow" }
-    override fun pin(widget: LiveWidget) { asked += "pin $widget" }
+    override fun pin() { asked += "pin" }
     override fun edit(widget: Int?) { state = state.copy(editing = widget) }
   }
 
@@ -72,7 +70,9 @@ class LiveTest : UiTest() {
     compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/outputs/roborazzi/$name.png")
   }
 
-  private fun open() = show { AppNavigation(TopLevel.TUNE, {}) { LiveContent(state, actions, {}) } }
+  private fun open() = show { AppNavigation(TopLevel.TUNE, {}) { LiveContent(state, actions, {}) { asked += "widget" } } }
+
+  private fun design() = show { AppNavigation(TopLevel.TUNE, {}) { WidgetContent(state, actions, {}) } }
 
   @Test fun theOverlayIsSetUpOnOnePage() {
     open()
@@ -88,15 +88,35 @@ class LiveTest : UiTest() {
     assertEquals(listOf("show false"), asked)
   }
 
-  @Test fun widgetsHaveTheirOwnLook() {
+  @Test fun aDesignOpensAsANewWidget() {
     open()
     compose.onNodeWithText("Widgets").performClick()
     shoot("25-widgets")
-    compose.onNodeWithText("Add live values").performClick()
-    compose.onNodeWithText("Chart").performSemanticsAction(SemanticsActions.OnClick)
-    assertEquals(listOf("pin LIVE"), asked)
-    assertEquals(LiveStyle.CHART, state.settings.widgetLook.style)
+    compose.onNodeWithText("Big number").performSemanticsAction(SemanticsActions.OnClick)
+    assertEquals(listOf("widget"), asked)
+    assertEquals(LivePreset.NUMBER.look, state.settings.widgetLook)
     assertEquals(LiveStyle.LINE, state.settings.overlayLook.style)
+  }
+
+  @Test fun aNewWidgetIsDesignedAndAdded() {
+    design()
+    shoot("30-widget-new")
+    compose.onNodeWithText("Chart").performSemanticsAction(SemanticsActions.OnClick)
+    compose.onNodeWithText("Colors").performSemanticsAction(SemanticsActions.OnClick)
+    shoot("31-widget-colors")
+    compose.onNodeWithText("Content").performSemanticsAction(SemanticsActions.OnClick)
+    shoot("32-widget-content")
+    compose.onNodeWithText("Show names").performSemanticsAction(SemanticsActions.OnClick)
+    compose.onNodeWithText("Add to home screen").performClick()
+    assertEquals(LivePreset.RINGS.look.copy(style = LiveStyle.CHART, names = false), state.settings.widgetLook)
+    assertEquals(listOf("pin"), asked)
+  }
+
+  @Test fun aHomeScreenThatTakesNoWidgetsGetsInstructions() {
+    state = state.copy(canPin = false)
+    design()
+    assertEquals(0, compose.onAllNodesWithText("Add to home screen").fetchSemanticsNodes().size)
+    assertEquals(1, compose.onAllNodesWithText("Hold an empty place", substring = true).fetchSemanticsNodes().size)
   }
 
   @Test fun withoutAShellThePageSaysWhatIsMissing() {
@@ -132,59 +152,14 @@ class LiveTest : UiTest() {
   }
 
   @Test fun aWidgetIsChangedOnItsOwn() {
-    state = state.copy(settings = state.settings.adopt(listOf(4, 9)), placed = mapOf(4 to true, 9 to false), editing = 4)
-    open()
-    compose.onNodeWithText("Poster").performSemanticsAction(SemanticsActions.OnClick)
-    assertEquals(LivePreset.POSTER.look, state.settings.lookOf(4))
+    state = state.copy(settings = state.settings.adopt(listOf(4, 9)), placed = mapOf(4 to WidgetPlace(401, 208), 9 to WidgetPlace(180, 95, battery = true)), editing = 4)
+    design()
+    shoot("33-widget-placed")
+    compose.onNodeWithText("Big number").performSemanticsAction(SemanticsActions.OnClick)
+    assertEquals(LivePreset.NUMBER.look, state.settings.lookOf(4))
     assertEquals(LivePreset.RINGS.look, state.settings.lookOf(9))
     assertEquals(LivePreset.RINGS.look, state.settings.widgetLook)
-    state = state.copy(editing = 9)
-    compose.waitForIdle()
-    assertEquals(0, compose.onAllNodesWithText("Poster").fetchSemanticsNodes().size)
-  }
-
-  /** Every preset, in a wide and in a square place. */
-  @Test fun presetsAreFinished() {
-    show {
-      val measurer = rememberTextMeasurer()
-      Column(Modifier.background(Color(0xFF6B7F8A)).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        LivePreset.entries.chunked(2).forEach { pair ->
-          Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            pair.forEach { preset ->
-              listOf(120, 60).forEach { width ->
-                Canvas(Modifier.weight(width.toFloat()).height(80.dp)) {
-                  val cells = preset.look.cells(samples.last())
-                  val history = samples.map { preset.look.cells(it).first().value.share }
-                  LiveBoard(measurer, this) { it.key.take(4).uppercase() }.fit(size, cells, preset.look, preset.look.paint(Profile.BALANCED, true), history).draw(this)
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-    shoot("28-presets")
-  }
-
-  @Test fun widgetsFillAnyPlace() {
-    val sizes = listOf(80 to 60, 150 to 150, 320 to 70, 320 to 160)
-    show {
-      val measurer = rememberTextMeasurer()
-      Column(Modifier.background(Color(0xFF6B7F8A)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val look = LiveLook(LiveStyle.RINGS, readings = listOf(Reading.CPU, Reading.RAM, Reading.BATTERY, Reading.BATTERY_TEMP), opacity = 100)
-        sizes.forEach { (width, height) ->
-          Canvas(Modifier.size(width.dp, height.dp)) {
-            LiveBoard(measurer, this) { "RAM" }.fit(size, look.cells(samples.last()), look, look.paint(Profile.GAMING, true), emptyList()).draw(this)
-          }
-        }
-        sizes.forEach { (width, height) ->
-          Canvas(Modifier.size(width.dp, height.dp)) {
-            drawBatteryFlower(76, "Discharging", "31.4 °C   2.1 W", Profile.BALANCED, BloomTrait.of(3), look.paint(Profile.BALANCED, true), measurer)
-          }
-        }
-      }
-    }
-    shoot("27-widgets")
+    assertEquals(0, compose.onAllNodesWithText("Add to home screen").fetchSemanticsNodes().size)
   }
 
   @Test fun theSizeSettingScalesTheOverlayEvenly() {
