@@ -158,7 +158,7 @@ class LiveBoard(private val measurer: TextMeasurer, private val density: Density
       return Board(size) {
         paint.page?.let { page ->
           val soft = if (room != null) 26.dp else if (line) 15.dp else 22.dp
-          drawOutline(petal(soft, if (room != null) 26.dp else 6.dp).createOutline(size, LayoutDirection.Ltr, if (room != null) density else unit), page)
+          drawOutline(petal(soft, if (room != null) 26.dp else 6.dp).createOutline(size, LayoutDirection.Ltr, if (room != null) this@LiveBoard.density else unit), page)
         }
         val width = size.width - 2 * side
         var y = (size.height - high) / 2
