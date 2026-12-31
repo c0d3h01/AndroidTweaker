@@ -2,6 +2,8 @@ package com.c0d3h01.androidtweaker.core.platform
 
 import android.app.AppOpsManager
 import android.app.Application
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
 import android.os.Process
 import androidx.test.core.app.ApplicationProvider
 import com.c0d3h01.androidtweaker.core.shell.CommandRunner
@@ -33,5 +35,16 @@ class UsageReaderTest {
   @Test fun aRefusalIsNotTakenForAccess() {
     assertFalse(usage.grant(CommandRunner { "Error: SecurityException" }))
     assertFalse(usage.grant(CommandRunner { throw IOException("closed") }))
+  }
+
+  /** Android writes an event down a moment after it happened, and by then this may have looked. */
+  @Test fun anAppSwitchThatWasWrittenDownLateCounts() {
+    val events = shadowOf(app.getSystemService(UsageStatsManager::class.java))
+    val now = System.currentTimeMillis()
+    events.addEvent("game", now - 60_000, UsageEvents.Event.MOVE_TO_FOREGROUND)
+    assertEquals("game", usage.foreground())
+    events.addEvent("game", now - 20, UsageEvents.Event.MOVE_TO_BACKGROUND)
+    events.addEvent("reader", now - 10, UsageEvents.Event.MOVE_TO_FOREGROUND)
+    assertEquals("reader", usage.foreground())
   }
 }

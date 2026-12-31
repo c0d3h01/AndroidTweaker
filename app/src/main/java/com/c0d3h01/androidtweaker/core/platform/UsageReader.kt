@@ -78,7 +78,7 @@ class UsageReader @Inject constructor(@param:ApplicationContext private val cont
     val now = System.currentTimeMillis()
     val reset = scannedTo == 0L || now < scannedTo || now - scannedTo > FOREGROUND_LOOKBACK_MS
     if (reset) foreground = null
-    val from = if (reset) now - FOREGROUND_LOOKBACK_MS else scannedTo
+    val from = if (reset) now - FOREGROUND_LOOKBACK_MS else scannedTo - LATE_MS
     val events = runCatching { manager.queryEvents(from, now) }.getOrNull() ?: return null
     val event = UsageEvents.Event()
     while (events.hasNextEvent()) {
@@ -129,5 +129,7 @@ class UsageReader @Inject constructor(@param:ApplicationContext private val cont
     /** Finds apps that were already open when the charge ended. */
     const val OPEN_BEFORE_MS = 60 * 60_000L
     const val FOREGROUND_LOOKBACK_MS = 6 * 60 * 60_000L
+    /** Android may write an event down this much later. Reading one twice changes nothing. */
+    const val LATE_MS = 2_000L
   }
 }
