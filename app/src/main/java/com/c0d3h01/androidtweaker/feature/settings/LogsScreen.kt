@@ -1,45 +1,24 @@
 package com.c0d3h01.androidtweaker.feature.settings
 
-import com.c0d3h01.androidtweaker.ui.components.RowGroup
-import com.c0d3h01.androidtweaker.ui.components.PageTabs
-import com.c0d3h01.androidtweaker.ui.components.ChoiceRow
-import com.c0d3h01.androidtweaker.ui.components.SearchField
-import androidx.compose.foundation.ExperimentalFoundationApi
+import android.content.ClipData
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.automirrored.rounded.TextSnippet
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import android.content.ClipData
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
-import kotlinx.coroutines.launch
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -47,34 +26,42 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.app.LocalShowAccess
 import com.c0d3h01.androidtweaker.domain.logs.LogLevel
-import com.c0d3h01.androidtweaker.domain.logs.LogLine
 import com.c0d3h01.androidtweaker.domain.logs.LogResult
 import com.c0d3h01.androidtweaker.domain.logs.LogSource
-import com.c0d3h01.androidtweaker.ui.components.AppCard
+import com.c0d3h01.androidtweaker.ui.components.ChoiceRow
 import com.c0d3h01.androidtweaker.ui.components.EmptyState
-import com.c0d3h01.androidtweaker.ui.components.ScreenScaffold
+import com.c0d3h01.androidtweaker.ui.components.Icons
+import com.c0d3h01.androidtweaker.ui.components.LogText
+import com.c0d3h01.androidtweaker.ui.components.Page
+import com.c0d3h01.androidtweaker.ui.components.PageTabs
+import com.c0d3h01.androidtweaker.ui.components.RoundButton
+import com.c0d3h01.androidtweaker.ui.components.SearchField
+import com.c0d3h01.androidtweaker.ui.components.Section
+import com.c0d3h01.androidtweaker.ui.components.Spinner
+import com.c0d3h01.androidtweaker.ui.components.anchor
 import com.c0d3h01.androidtweaker.ui.components.rememberHaptic
+import com.c0d3h01.androidtweaker.ui.components.rememberPicker
 import com.c0d3h01.androidtweaker.ui.text.label
-import com.c0d3h01.androidtweaker.ui.theme.LocalSignals
-import com.c0d3h01.androidtweaker.ui.theme.Readout
+import kotlinx.coroutines.launch
 
-private enum class LevelFilter { ALL, ISSUES, ERRORS }
+private enum class LevelFilter(val label: Int) { ALL(R.string.logs_all), ISSUES(R.string.logs_issues), ERRORS(R.string.logs_errors) }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LogsScreen(onBack: () -> Unit, model: SettingsViewModel = hiltViewModel()) {
   val state by model.log.collectAsStateWithLifecycle()
+  LogsContent(state, onBack, model::loadLog, model::shareLog, model::clearEngineLog)
+}
+
+@Composable
+internal fun LogsContent(state: LogState, onBack: () -> Unit, onLoad: (LogSource) -> Unit, onShare: (String, List<String>) -> Unit, onClear: () -> Unit) {
   val log = state.result
-  val loading = state.loading
   var source by rememberSaveable { mutableStateOf(LogSource.TWEAKS) }
   var filter by rememberSaveable { mutableStateOf(LevelFilter.ALL) }
   var query by rememberSaveable { mutableStateOf("") }
   val clipboard = LocalClipboard.current
   val scope = rememberCoroutineScope()
   val haptic = rememberHaptic()
-  val resources = LocalResources.current
-  val showAccess = LocalShowAccess.current
-  LaunchedEffect(source) { model.loadLog(source) }
+  LaunchedEffect(source) { onLoad(source) }
 
   val lines = remember(log, filter, query) { (log as? LogResult.Lines)?.lines.orEmpty().filter { line ->
     when (filter) {
@@ -84,75 +71,49 @@ fun LogsScreen(onBack: () -> Unit, model: SettingsViewModel = hiltViewModel()) {
     } && (query.isBlank() || line.text.contains(query, ignoreCase = true))
   } }
   val title = stringResource(source.label)
+  val more = rememberPicker(listOfNotNull(R.string.logs_share, R.string.logs_clear.takeIf { source == LogSource.TWEAKS }), null, { stringResource(it) }) { picked ->
+    if (picked == R.string.logs_share) onShare(title, lines.map { it.text }) else onClear()
+  }
 
-  ScreenScaffold(
-    title = stringResource(R.string.logs_title),
-    onBack = onBack,
-    refreshing = loading,
-    onRefresh = { model.loadLog(source) },
+  Page(
+    stringResource(R.string.logs_title), onBack = onBack,
     actions = {
-      IconButton(onClick = { model.loadLog(source) }) { Icon(Icons.Rounded.Refresh, stringResource(R.string.action_refresh)) }
-      IconButton(onClick = { model.shareLog(title, lines.map { it.text }) }, enabled = lines.isNotEmpty()) { Icon(Icons.Rounded.Share, stringResource(R.string.action_share)) }
-      if (source == LogSource.TWEAKS) IconButton(onClick = model::clearEngineLog) { Icon(Icons.Outlined.DeleteSweep, stringResource(R.string.action_clear)) }
+      if (state.loading) Box(Modifier.height(44.dp), contentAlignment = Alignment.Center) { Spinner() }
+      else RoundButton(Icons.Refresh, stringResource(R.string.action_refresh)) { onLoad(source) }
+      RoundButton(Icons.More, stringResource(R.string.battery_more), more.anchor(lines.isNotEmpty()), enabled = lines.isNotEmpty()) { more.open = true }
     },
-    tabs = { PageTabs(LogSource.entries.map { stringResource(it.label) }, source.ordinal) { source = LogSource.entries[it] } },
   ) {
-    item(key = "search") { SearchField(query) { query = it } }
-    item(key = "filter") {
-      RowGroup {
-        ChoiceRow(
-          stringResource(R.string.logs_show), LevelFilter.entries, filter,
-          {
-            resources.getString(
-              when (it) {
-                LevelFilter.ALL -> R.string.logs_all
-                LevelFilter.ISSUES -> R.string.logs_issues
-                LevelFilter.ERRORS -> R.string.logs_errors
-              },
-            )
-          },
-          { filter = it }, description = if (log is LogResult.Lines) stringResource(R.string.logs_count, lines.size) else null, sheetNote = null,
+    item(key = "tabs") { PageTabs(LogSource.entries.map { stringResource(it.label) }, source.ordinal) { source = LogSource.entries[it] } }
+    when (log) {
+      is LogResult.Missing -> item(key = "missing") { EmptyState(Icons.File, stringResource(R.string.logs_missing), stringResource(R.string.logs_missing_body)) }
+      is LogResult.Failed -> item(key = "failed") {
+        EmptyState(
+          Icons.Lock, stringResource(R.string.logs_unavailable), log.reason.ifBlank { stringResource(R.string.logs_needs_shell) },
+          stringResource(R.string.access_connect), LocalShowAccess.current,
         )
       }
-    }
-    if (loading) item(key = "progress") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-    when (val result = log) {
-      is LogResult.Missing -> item { AppCard { EmptyState(Icons.AutoMirrored.Rounded.TextSnippet, stringResource(R.string.logs_missing), body = stringResource(R.string.logs_missing_body)) } }
-      is LogResult.Failed -> item {
-        AppCard {
-          EmptyState(
-            Icons.AutoMirrored.Rounded.TextSnippet, stringResource(R.string.logs_unavailable),
-            body = result.reason.ifBlank { stringResource(R.string.logs_needs_shell) },
-            action = stringResource(R.string.access_connect), onAction = showAccess,
-          )
+      is LogResult.Lines -> {
+        item(key = "search") { SearchField(query, stringResource(R.string.search_log)) { query = it } }
+        item(key = "filter") {
+          Section {
+            ChoiceRow(
+              stringResource(R.string.logs_show), LevelFilter.entries, filter, { stringResource(it.label) }, { filter = it },
+              description = stringResource(R.string.logs_count, lines.size),
+            )
+          }
         }
-      }
-      is LogResult.Lines -> if (lines.isEmpty()) {
-        item { AppCard { EmptyState(Icons.AutoMirrored.Rounded.TextSnippet, stringResource(R.string.logs_empty)) } }
-      } else {
+        if (lines.isEmpty()) item(key = "none") { EmptyState(Icons.Search, stringResource(R.string.logs_empty)) }
         items(lines.takeLast(400).reversed(), key = null) { line ->
-          LogRow(line, Modifier.combinedClickable(onClick = {}, onLongClick = {
-            haptic(HapticFeedbackType.LongPress)
-            scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("log", line.text))) }
-          }))
+          LogText(
+            line,
+            Modifier.fillMaxWidth().combinedClickable(interactionSource = null, indication = null, onClick = {}, onLongClick = {
+              haptic(HapticFeedbackType.LongPress)
+              scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("log", line.text))) }
+            }),
+          )
         }
       }
       null -> Unit
     }
-  }
-}
-
-@Composable
-private fun LogRow(line: LogLine, modifier: Modifier) {
-  val s = LocalSignals.current
-  val color = when (line.level) {
-    LogLevel.ERROR -> s.bad
-    LogLevel.WARN -> s.warn
-    LogLevel.OK -> s.good
-    LogLevel.INFO -> Color.Transparent
-  }
-  Row(modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = 2.dp)) {
-    androidx.compose.foundation.Canvas(Modifier.width(3.dp).fillMaxHeight()) { drawRect(color) }
-    Text(line.text, style = Readout.code, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(start = 8.dp))
   }
 }

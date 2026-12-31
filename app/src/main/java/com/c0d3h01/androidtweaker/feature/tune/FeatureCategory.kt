@@ -3,80 +3,61 @@ package com.c0d3h01.androidtweaker.feature.tune
 import android.content.res.Resources
 import android.os.Build
 import androidx.annotation.StringRes
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.BatteryChargingFull
-import androidx.compose.material.icons.outlined.Bedtime
-import androidx.compose.material.icons.outlined.CleaningServices
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Smartphone
-import androidx.compose.material.icons.outlined.Thermostat
-import androidx.compose.material.icons.outlined.Wifi
-import androidx.compose.ui.graphics.vector.ImageVector
 import com.c0d3h01.androidtweaker.R
+import com.c0d3h01.androidtweaker.domain.pattern.BloomShape
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
-import com.c0d3h01.androidtweaker.ui.text.label
 
-/** The feature pages, in the order of the list. [needsRoot]: Shizuku is not enough for everything on it. */
-enum class FeatureCategory(@param:StringRes val section: Int, @param:StringRes val label: Int, @param:StringRes val help: Int, val icon: ImageVector, val needsRoot: Boolean = false) {
-  CHARGING(R.string.features_power, R.string.feat_charging, R.string.help_feat_charging, Icons.Outlined.BatteryChargingFull, needsRoot = true),
-  HEAT(R.string.features_power, R.string.feat_thermal, R.string.help_feat_thermal, Icons.Outlined.Thermostat, needsRoot = true),
-  STANDBY(R.string.features_power, R.string.feat_doze, R.string.help_feat_doze, Icons.Outlined.Bedtime),
-  DISPLAY(R.string.features_device, R.string.feat_display, R.string.help_feat_display, Icons.Outlined.Smartphone),
-  NETWORK(R.string.features_device, R.string.feat_network, R.string.help_feat_network, Icons.Outlined.Wifi),
-  APP_MODES(R.string.features_apps, R.string.feat_app_profiles, R.string.help_feat_app_profiles, Icons.Outlined.Apps),
-  REMOVE_APPS(R.string.features_apps, R.string.picker_bloat, R.string.help_picker_bloat, Icons.Outlined.DeleteOutline),
-  MAINTENANCE(R.string.features_apps, R.string.feat_maintenance, R.string.help_feat_maintenance, Icons.Outlined.CleaningServices, needsRoot = true),
+/** The feature pages, each with a [shape] of its own. [needsRoot]: Shizuku is not enough for everything on it. */
+enum class FeatureCategory(@param:StringRes val label: Int, @param:StringRes val help: Int, val shape: BloomShape, val needsRoot: Boolean = false) {
+  CHARGING(R.string.feat_charging, R.string.help_feat_charging, BloomShape(137.508f, 0.2f, 0.7f, 0f), needsRoot = true),
+  HEAT(R.string.feat_thermal, R.string.help_feat_thermal, BloomShape(108.6f, 2f, 0.44f, 0.5f), needsRoot = true),
+  STANDBY(R.string.feat_doze, R.string.help_feat_doze, BloomShape(99.502f, 0f, 0.74f, 0f)),
+  DISPLAY(R.string.feat_display, R.string.help_feat_display, BloomShape(90.8f, 0.3f, 0.56f, 0f)),
+  NETWORK(R.string.feat_network, R.string.help_feat_network, BloomShape(135.9f, 0.4f, 0.5f, 0.5f)),
+  APP_MODES(R.string.feat_app_profiles, R.string.help_feat_app_profiles, BloomShape(151.1f, 0.8f, 0.56f, 0.6f)),
+  REMOVE_APPS(R.string.picker_bloat, R.string.help_picker_bloat, BloomShape(85f, 1.3f, 0.48f, 0.8f)),
+  MAINTENANCE(R.string.feat_maintenance, R.string.help_feat_maintenance, BloomShape(138.4f, 0.9f, 0.52f, 0.4f)),
   ;
 
   /** Game modes came with Android 12. Lists chosen before this check stay visible, so they can be emptied. */
   fun visible(features: TuningSettings): Boolean =
     this != APP_MODES || Build.VERSION.SDK_INT >= 31 || features.heavyApps.isNotEmpty() || features.lightApps.isNotEmpty()
+
+  /** Whether the page changes something, or guards it: its plot is then in color. */
+  fun isOn(f: TuningSettings): Boolean = when (this) {
+    CHARGING -> f.charging.active
+    HEAT -> !f.throttleOff
+    STANDBY -> screenOffCount(f) > 0
+    DISPLAY -> f.peakFps != 0 || f.doubleTapWake || f.resolutionPreset.ordinal != 0
+    NETWORK -> f.wifiSleep || f.scanAlways
+    APP_MODES -> f.heavyApps.isNotEmpty() || f.lightApps.isNotEmpty()
+    REMOVE_APPS -> f.bloat.isNotEmpty()
+    MAINTENANCE -> false
+  }
+
+  /** What is on, in two or three words. */
+  fun summary(f: TuningSettings, resources: Resources): String = when (this) {
+    CHARGING -> when {
+      f.charging.chargeLimit != 0 -> resources.getString(R.string.sum_limit, f.charging.chargeLimit)
+      f.charging.chargeBypass -> resources.getString(R.string.sum_bypass)
+      f.charging.tempFuse != 0 -> resources.getString(R.string.sum_fuse, f.charging.tempFuse)
+      else -> resources.getString(R.string.sum_no_limit)
+    }
+    HEAT -> resources.getString(if (f.throttleOff) R.string.sum_throttling_off else R.string.sum_throttling_on)
+    STANDBY -> screenOffCount(f).let { if (it == 0) resources.getString(R.string.off) else resources.getString(R.string.sum_on, it) }
+    DISPLAY -> when {
+      f.peakFps != 0 -> resources.getString(R.string.app_rule_hz, f.peakFps)
+      isOn(f) -> resources.getString(R.string.sum_changed)
+      else -> resources.getString(R.string.sum_standard)
+    }
+    NETWORK -> resources.getString(if (isOn(f)) R.string.sum_changed else R.string.sum_standard)
+    APP_MODES -> (f.heavyApps.size + f.lightApps.size).let { resources.getQuantityString(R.plurals.apps_count, it, it) }
+    REMOVE_APPS -> if (f.bloat.isEmpty()) resources.getString(R.string.sum_none) else resources.getString(R.string.sum_picked, f.bloat.size)
+    MAINTENANCE -> resources.getString(R.string.sum_maintenance)
+  }
+
+  private fun screenOffCount(f: TuningSettings) = listOf(f.forceDoze, f.killBackground, f.autoPowerSave, f.autoDataSaver).count { it }
 }
 
-/** What is on in a category, in a few words. */
-fun FeatureCategory.summary(features: TuningSettings, resources: Resources): String {
-  fun text(id: Int, vararg args: Any) = resources.getString(id, *args)
-  fun join(none: Int, vararg parts: String?) =
-    parts.filterNotNull().joinToString(", ").replaceFirstChar(Char::uppercaseChar).ifEmpty { text(none) }
-  val f = features
-  val charging = f.charging
-  return when (this) {
-    FeatureCategory.CHARGING -> join(
-      R.string.off,
-      text(R.string.sum_limit, charging.chargeLimit).takeIf { charging.chargeLimit != 0 },
-      text(R.string.sum_fuse, charging.tempFuse).takeIf { charging.tempFuse != 0 },
-      text(R.string.sum_bypass).takeIf { charging.chargeBypass },
-    )
-    FeatureCategory.HEAT -> join(
-      R.string.off,
-      text(if (f.throttleOff) R.string.sum_throttling_off else R.string.sum_throttling_on),
-      text(R.string.sum_gpu_lock).takeIf { f.gpuLock },
-    )
-    FeatureCategory.STANDBY -> join(
-      R.string.off,
-      text(R.string.sum_doze).takeIf { f.forceDoze },
-      text(R.string.sum_kill).takeIf { f.killBackground },
-      text(R.string.sum_saver).takeIf { f.autoPowerSave },
-      text(R.string.sum_data).takeIf { f.autoDataSaver },
-    )
-    FeatureCategory.DISPLAY -> join(
-      R.string.off,
-      text(R.string.app_rule_hz, f.peakFps).takeIf { f.peakFps != 0 },
-      text(R.string.sum_resolution, text(f.resolutionPreset.label).lowercase()),
-      text(R.string.sum_double_tap).takeIf { f.doubleTapWake },
-    )
-    FeatureCategory.NETWORK -> join(
-      R.string.sum_default,
-      text(R.string.sum_wifi).takeIf { f.wifiSleep },
-      text(R.string.sum_scan).takeIf { f.scanAlways },
-    )
-    FeatureCategory.APP_MODES -> join(
-      R.string.off,
-      text(R.string.sum_heavy, f.heavyApps.size).takeIf { f.heavyApps.isNotEmpty() },
-      text(R.string.sum_light, f.lightApps.size).takeIf { f.lightApps.isNotEmpty() },
-    )
-    FeatureCategory.REMOVE_APPS -> if (f.bloat.isEmpty()) text(R.string.sum_none) else text(R.string.picker_selected, f.bloat.size)
-    FeatureCategory.MAINTENANCE -> text(R.string.sum_maintenance)
-  }
-}
+val SmartShape = BloomShape(137.508f, 0.9f, 0.58f, 0.5f)
+val AdvancedShape = BloomShape(144.75f, 0.5f, 0.5f, 0.3f)

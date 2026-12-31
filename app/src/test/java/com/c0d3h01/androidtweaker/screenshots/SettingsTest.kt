@@ -3,9 +3,13 @@ package com.c0d3h01.androidtweaker.screenshots
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import com.c0d3h01.androidtweaker.app.Route
 import com.c0d3h01.androidtweaker.core.update.UpdateState
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
@@ -15,7 +19,7 @@ import com.c0d3h01.androidtweaker.feature.settings.SettingsActions
 import com.c0d3h01.androidtweaker.feature.settings.SettingsContent
 import com.c0d3h01.androidtweaker.feature.settings.SettingsUiState
 import com.c0d3h01.androidtweaker.feature.settings.UpdateActions
-import com.c0d3h01.androidtweaker.feature.settings.UpdateCard
+import com.c0d3h01.androidtweaker.feature.settings.UpdateRow
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -44,7 +48,7 @@ class SettingsTest : UiTest() {
   }
 
   private fun settings(update: UpdateState = UpdateState.UpToDate(0)) = show {
-    SettingsContent(SettingsUiState(app = app), { UpdateCard("3.6.0", update, true, 0, updates) }, { opened += it }, { guides++ }, {}, model)
+    SettingsContent(SettingsUiState(app = app), { UpdateRow("3.6.0", update, 0, updates) }, { opened += it }, {}, { guides++ }, {}, model)
   }
 
   @Test fun upToDateIsOneRow() {
@@ -57,16 +61,20 @@ class SettingsTest : UiTest() {
   @Test fun aReadyUpdateStillOffersEveryStep() {
     settings(UpdateState.Available(Fixtures.update))
     compose.onNodeWithText("Version 3.1.0 is available").assertExists()
+    compose.onNodeWithText("View").performClick()
+    compose.onNodeWithText("In-app updates", substring = true).assertExists()
     compose.onNodeWithText("Download", substring = true).assertExists()
-    compose.onNodeWithText("What's new").performClick()
     compose.onNodeWithText("Skip this version").assertExists()
   }
 
   @Test fun everyDestinationIsReachable() {
     settings()
-    listOf("Battery alerts", "Quick guide", "Device details", "Logs", "Diagnostics", "Source code", "Sponsor on GitHub", "Uninstall AndroidTweaker")
-      .forEach { compose.onNodeWithText(it).assertIsDisplayed() }
-    listOf("Battery alerts", "Device details", "Logs", "Diagnostics", "Quick guide", "Sponsor on GitHub").forEach { compose.onNodeWithText(it).performClick() }
+    fun find(name: String): SemanticsNodeInteraction {
+      compose.onNode(hasScrollAction()).performScrollToNode(hasText(name))
+      return compose.onNodeWithText(name).assertIsDisplayed()
+    }
+    listOf("Source code", "Uninstall AndroidTweaker…").forEach(::find)
+    listOf("Battery alerts", "Device details", "Logs", "Diagnostics", "Quick guide", "Sponsor on GitHub").forEach { find(it).performClick() }
     assertEquals(listOf(Route.BatteryAlerts, Route.Device, Route.Logs, Route.Diagnostics), opened)
     assertEquals(1 to 1, guides to sponsors)
   }

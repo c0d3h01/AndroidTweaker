@@ -11,9 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.MaterialTheme
-import com.c0d3h01.androidtweaker.ui.theme.LocalModeFill
-import com.c0d3h01.androidtweaker.ui.theme.LocalSeeds
+import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Motion
 import com.c0d3h01.androidtweaker.ui.theme.motionOrSnap
 import kotlin.math.cos
@@ -38,15 +36,15 @@ object SeedIcons {
 @Composable
 fun SeedIcon(seeds: List<Seed>, selected: Boolean, size: Dp = 30.dp) {
   val grown by animateFloatAsState(if (selected) 1f else 0f, motionOrSnap(spring(dampingRatio = 0.7f, stiffness = 260f)), label = "seedIcon")
-  val rest = MaterialTheme.colorScheme.outline
-  val color by animateColorAsState(if (selected) LocalModeFill.current else rest, Motion.effects(), label = "seedColor")
-  val heart by animateColorAsState(if (selected) LocalSeeds.current.heart else rest, Motion.effects(), label = "seedHeart")
+  val paint = LocalPaint.current
+  val color by animateColorAsState(if (selected) paint.mode.fill else paint.ink3, Motion.fade(), label = "seedColor")
+  val heart by animateColorAsState(if (selected) paint.heart else paint.ink3, Motion.fade(), label = "seedHeart")
   Canvas(Modifier.size(size)) {
     val unit = this.size.minDimension / 30
     seeds.forEachIndexed { i, seed ->
       val late = i * 0.03f
       val share = ((grown - late) / (1 - late)).coerceAtLeast(0f)
-      drawCircle(if (seed.heart) heart else color, seed.radius * unit * 1.12f * (0.72f + 0.4f * share), Offset(seed.x * unit, seed.y * unit))
+      drawCircle(if (seed.heart) heart else color, seed.radius * unit * (0.72f + 0.4f * share), Offset(seed.x * unit, seed.y * unit))
     }
   }
 }

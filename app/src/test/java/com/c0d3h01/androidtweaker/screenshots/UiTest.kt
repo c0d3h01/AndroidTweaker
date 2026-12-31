@@ -8,6 +8,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
+import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
 import com.c0d3h01.androidtweaker.domain.settings.ThemeMode
@@ -15,6 +16,8 @@ import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
+import com.c0d3h01.androidtweaker.feature.battery.BatteryActions
+import com.c0d3h01.androidtweaker.feature.home.HomeActions
 import com.c0d3h01.androidtweaker.feature.tune.TuneActions
 import com.c0d3h01.androidtweaker.ui.theme.AppTheme
 import org.junit.Rule
@@ -31,7 +34,7 @@ abstract class UiTest {
   @get:Rule val compose = createComposeRule()
 
   protected fun show(content: @Composable () -> Unit) = compose.setContent {
-    AppTheme(AppSettings(theme = ThemeMode.DARK)) { androidx.compose.material3.Surface { content() } }
+    AppTheme(AppSettings(theme = ThemeMode.DARK), content = content)
   }
 
   protected fun text(value: String) = compose.onNodeWithText(value, useUnmergedTree = true)
@@ -57,4 +60,27 @@ class RecordingTune(var profile: ProfileSettings = ProfileSettings(), var featur
   override fun openUsageAccess() = Unit
   override fun loadApps() = Unit
   override fun icon(packageName: String): android.graphics.drawable.Drawable? = null
+}
+
+/** A phone whose battery page changes nothing. */
+open class QuietBattery : BatteryActions {
+  override fun refreshUsage() = Unit
+  override fun openUsageAccess() = Unit
+  override fun openAppInfo() = Unit
+  override fun setMonitoring(on: Boolean) = Unit
+  override fun update(change: (BatterySettings) -> BatterySettings) = Unit
+  override fun deleteHistory() = Unit
+  override fun exportCsv(title: String) = Unit
+  override fun exportBackup(title: String) = Unit
+  override fun icon(packageName: String): android.graphics.drawable.Drawable? = null
+}
+
+/** Remembers what Home asked for. */
+class RecordingHome : HomeActions {
+  val applied = mutableListOf<Profile>()
+  val commands = mutableListOf<EngineCommand>()
+  val limits = mutableListOf<Int>()
+  override fun apply(profile: Profile) { applied += profile }
+  override fun run(command: EngineCommand) { commands += command }
+  override fun setChargeLimit(limit: Int) { limits += limit }
 }

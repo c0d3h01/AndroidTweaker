@@ -119,9 +119,14 @@ class HomeViewModel @Inject constructor(
   override fun run(command: EngineCommand) {
     controller.run(command)
   }
+
+  override fun setChargeLimit(limit: Int) {
+    controller.updateFeatures { it.copy(charging = it.charging.copy(chargeLimit = limit)) }
+  }
 }
 
 interface HomeActions {
   fun apply(profile: Profile)
   fun run(command: EngineCommand)
+  fun setChargeLimit(limit: Int)
 }

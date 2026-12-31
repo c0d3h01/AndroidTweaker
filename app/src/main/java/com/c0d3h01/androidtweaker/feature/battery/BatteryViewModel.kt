@@ -1,6 +1,7 @@
 package com.c0d3h01.androidtweaker.feature.battery
 
 import android.content.Context
+import android.graphics.drawable.Drawable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.c0d3h01.androidtweaker.core.common.IoDispatcher
@@ -8,6 +9,7 @@ import com.c0d3h01.androidtweaker.core.common.Sharing
 import com.c0d3h01.androidtweaker.core.data.history.BatteryHistoryRepository
 import com.c0d3h01.androidtweaker.core.data.store.BatterySettingsStore
 import com.c0d3h01.androidtweaker.core.monitor.MonitorLauncher
+import com.c0d3h01.androidtweaker.core.platform.AppCatalog
 import com.c0d3h01.androidtweaker.core.monitor.MonitorStatus
 import com.c0d3h01.androidtweaker.core.platform.BatteryReader
 import com.c0d3h01.androidtweaker.core.platform.UsageReader
@@ -71,6 +73,7 @@ class BatteryViewModel @Inject constructor(
   private val settings: BatterySettingsStore,
   private val monitor: MonitorLauncher,
   private val usage: UsageReader,
+  private val catalog: AppCatalog,
   private val shell: ShellAccess,
   @param:IoDispatcher private val io: CoroutineDispatcher,
 ) : ViewModel(), BatteryActions {
@@ -131,6 +134,8 @@ class BatteryViewModel @Inject constructor(
 
   override fun openAppInfo() = usage.openAppInfo()
 
+  override fun icon(packageName: String): Drawable? = catalog.icon(packageName)
+
   override fun setMonitoring(on: Boolean) {
     viewModelScope.launch { if (on) monitor.enable() else monitor.disable() }
   }
@@ -175,4 +180,5 @@ interface BatteryActions {
   fun deleteHistory()
   fun exportCsv(title: String)
   fun exportBackup(title: String)
+  fun icon(packageName: String): Drawable?
 }

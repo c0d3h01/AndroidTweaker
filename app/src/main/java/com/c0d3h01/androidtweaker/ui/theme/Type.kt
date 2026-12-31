@@ -1,10 +1,16 @@
 package com.c0d3h01.androidtweaker.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.c0d3h01.androidtweaker.R
 
@@ -23,68 +29,45 @@ val Mono = FontFamily(
   Font(R.font.jetbrains_mono_semibold, FontWeight.SemiBold),
 )
 
-private val base = Typography().let {
-  it.copy(
-    titleMedium = it.titleMedium.copy(fontSize = 16.sp, lineHeight = 21.sp, letterSpacing = 0.sp),
-    bodyMedium = it.bodyMedium.copy(letterSpacing = 0.sp),
-    bodySmall = it.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.sp, letterSpacing = 0.sp),
-    labelLarge = it.labelLarge.copy(letterSpacing = 0.sp),
-  )
-}
-
-private fun TextStyle.figtree(weight: FontWeight, tracking: Float? = null) =
-  copy(fontFamily = Figtree, fontWeight = weight, letterSpacing = tracking?.sp ?: letterSpacing)
-
-/**
- * Material 3 Expressive type scale: 15 baseline styles for running text and 15
- * emphasized styles (one weight step heavier, tighter tracking) for editorial
- * moments such as hero numbers, screen titles and calls to action.
- */
-val AppTypography = Typography(
-  displayLarge = base.displayLarge.figtree(FontWeight.Bold, -1.5f),
-  displayMedium = base.displayMedium.figtree(FontWeight.Bold, -1f),
-  displaySmall = base.displaySmall.figtree(FontWeight.Bold, -0.5f),
-  headlineLarge = base.headlineLarge.figtree(FontWeight.Bold, -0.5f),
-  headlineMedium = base.headlineMedium.figtree(FontWeight.Bold, -0.25f),
-  headlineSmall = base.headlineSmall.figtree(FontWeight.Bold),
-  titleLarge = base.titleLarge.figtree(FontWeight.Bold, -0.4f),
-  titleMedium = base.titleMedium.figtree(FontWeight.SemiBold),
-  titleSmall = base.titleSmall.figtree(FontWeight.Medium),
-  bodyLarge = base.bodyLarge.figtree(FontWeight.Medium),
-  bodyMedium = base.bodyMedium.figtree(FontWeight.Medium),
-  bodySmall = base.bodySmall.figtree(FontWeight.Medium),
-  labelLarge = base.labelLarge.figtree(FontWeight.Medium),
-  labelMedium = base.labelMedium.figtree(FontWeight.Medium),
-  labelSmall = base.labelSmall.figtree(FontWeight.Medium, 0.6f),
-  displayLargeEmphasized = base.displayLarge.figtree(FontWeight.ExtraBold, -2f),
-  displayMediumEmphasized = base.displayMedium.figtree(FontWeight.Bold, -1.5f),
-  displaySmallEmphasized = base.displaySmall.figtree(FontWeight.Bold, -1f),
-  headlineLargeEmphasized = base.headlineLarge.figtree(FontWeight.ExtraBold, -1f),
-  headlineMediumEmphasized = base.headlineMedium.figtree(FontWeight.Bold, -0.5f),
-  headlineSmallEmphasized = base.headlineSmall.figtree(FontWeight.SemiBold, -0.25f),
-  titleLargeEmphasized = base.titleLarge.figtree(FontWeight.ExtraBold, -0.2f),
-  titleMediumEmphasized = base.titleMedium.figtree(FontWeight.Bold),
-  titleSmallEmphasized = base.titleSmall.figtree(FontWeight.SemiBold),
-  bodyLargeEmphasized = base.bodyLarge.figtree(FontWeight.SemiBold),
-  bodyMediumEmphasized = base.bodyMedium.figtree(FontWeight.SemiBold),
-  bodySmallEmphasized = base.bodySmall.figtree(FontWeight.SemiBold),
-  labelLargeEmphasized = base.labelLarge.figtree(FontWeight.SemiBold),
-  labelMediumEmphasized = base.labelMedium.figtree(FontWeight.SemiBold),
-  labelSmallEmphasized = base.labelSmall.figtree(FontWeight.SemiBold, 0.6f),
+/** Figures all have the same width, so a live value never shakes. [line] is a share of [size]. */
+private fun figtree(size: Float, weight: Int, tracking: Float = -0.008f, line: Float = 1.38f) = TextStyle(
+  fontFamily = Figtree, fontWeight = FontWeight(weight), fontSize = size.sp, lineHeight = (size * line).sp,
+  letterSpacing = tracking.em, fontFeatureSettings = "tnum",
+  lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
 )
 
-/**
- * Numbers use tabular figures so live values never jitter. The mono face is
- * reserved for raw logs and kernel values.
- */
-object Readout {
-  private const val TABULAR = "tnum"
-  val hero = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.ExtraBold, fontSize = 44.sp, lineHeight = 46.sp, letterSpacing = (-1.6).sp, fontFeatureSettings = TABULAR)
-  val large = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-0.5).sp, fontFeatureSettings = TABULAR)
-  val tile = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 24.sp, letterSpacing = (-0.3).sp, fontFeatureSettings = TABULAR)
-  val medium = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 24.sp, letterSpacing = (-0.3).sp, fontFeatureSettings = TABULAR)
-  val small = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.Medium, fontSize = 14.sp, fontFeatureSettings = TABULAR)
-  /** Settings and states that read as a sentence. */
-  val sentence = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, lineHeight = 26.sp, letterSpacing = (-0.3).sp)
-  val code = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 17.sp)
+/** Breaks lines so that no word is left alone on the last one. */
+private fun TextStyle.even() = copy(lineBreak = LineBreak.Paragraph)
+
+object Type {
+  /** The battery level, the largest thing on a page. */
+  val level = figtree(92f, 800, -0.065f, 0.86f)
+  val pageTitle = figtree(38f, 800, -0.035f, 1.08f).copy(lineBreak = LineBreak.Heading)
+  val sheetTitle = figtree(27f, 800, -0.03f, 1.15f)
+  val name = figtree(26f, 800, -0.03f, 1.2f)
+  val figure = figtree(23f, 800, -0.025f, 1.3f)
+  val section = figtree(20f, 800, -0.025f, 1.2f)
+  /** A setting that reads as a sentence, and its smaller form. */
+  val sentence = figtree(23f, 600, -0.022f, 1.3f)
+  val smallSentence = figtree(19f, 600, -0.018f, 1.3f)
+  val body = figtree(17f, 500).even()
+  val row = figtree(17f, 600, line = 1.3f)
+  val strong = figtree(17f, 700, line = 1.3f)
+  val button = figtree(18f, 700, line = 1.3f)
+  val action = figtree(16f, 700, line = 1.3f)
+  val value = figtree(15.5f, 500)
+  val second = figtree(14.5f, 500, line = 1.35f).even()
+  val label = figtree(14f, 500, line = 1.42f).even()
+  val tab = figtree(13f, 600, line = 1.3f)
+  val code = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 12.5.sp, lineHeight = 19.4.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
+}
+
+internal val AppTypography = Typography(bodyLarge = Type.body, bodyMedium = Type.value, labelLarge = Type.action)
+
+/** The style, growing with the font size of the system only up to [scale]. For large words that would break, and labels with little room. */
+@Composable
+@ReadOnlyComposable
+internal fun TextStyle.upTo(scale: Float): TextStyle {
+  val limit = minOf(1f, scale / LocalDensity.current.fontScale)
+  return if (limit == 1f) this else copy(fontSize = fontSize * limit, lineHeight = lineHeight * limit)
 }

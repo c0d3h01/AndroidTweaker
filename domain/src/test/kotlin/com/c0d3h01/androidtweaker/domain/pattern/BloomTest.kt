@@ -13,7 +13,7 @@ class BloomTest {
   private fun BloomFrame.seeds(): Map<Int, Seed> {
     var index = count
     return buildMap {
-      layOut(300f) { x, y, angle, halfLength, halfWidth, opening, part ->
+      layOut(300f) { _, x, y, angle, halfLength, halfWidth, opening, part ->
         index--
         put(index, Seed(index, x, y, angle, halfLength, halfWidth, opening, part))
       }

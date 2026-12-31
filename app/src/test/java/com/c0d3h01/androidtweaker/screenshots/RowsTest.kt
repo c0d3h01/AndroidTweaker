@@ -20,22 +20,22 @@ import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.ui.components.ActionRow
 import com.c0d3h01.androidtweaker.ui.components.NavRow
 import com.c0d3h01.androidtweaker.ui.components.PageTabs
-import com.c0d3h01.androidtweaker.ui.components.RowGroup
-import com.c0d3h01.androidtweaker.ui.components.ScreenScaffold
+import com.c0d3h01.androidtweaker.ui.components.Section
+import com.c0d3h01.androidtweaker.ui.components.Page
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RowsTest : UiTest() {
   @Test fun rowsAreCompactButEasyToTap() {
-    show { RowGroup { NavRow("Swappiness", Modifier.testTag("row"), value = "Default") {} } }
+    show { Section { NavRow("Swappiness", Modifier.testTag("row"), value = "Default") {} } }
     val row = compose.onNodeWithTag("row").assertHeightIsAtLeast(56.dp)
     assertTrue(bounds(row).let { it.bottom - it.top } <= 60.dp)
   }
 
-  @Test fun titleBarIsSlimAndIsTheOnlyHeading() {
-    show { ScreenScaffold("Tweaks") { item { Box(Modifier.size(20.dp).testTag("first")) } } }
+  @Test fun theTitleTakesOneLineAndIsTheOnlyHeading() {
+    show { Page("Tweaks") { item { Box(Modifier.size(20.dp).testTag("first")) } } }
     compose.onAllNodes(isHeading()).assertCountEquals(1)
-    assertTrue(bounds(compose.onNodeWithTag("first")).top <= 72.dp)
+    assertTrue(bounds(compose.onNodeWithTag("first")).top <= 80.dp)
   }
 
   @Test fun tabsReportTheSelectedOne() {

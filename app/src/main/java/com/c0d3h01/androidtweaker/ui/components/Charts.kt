@@ -1,158 +1,180 @@
 package com.c0d3h01.androidtweaker.ui.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
+import com.c0d3h01.androidtweaker.ui.theme.LocalReduceMotion
 import com.c0d3h01.androidtweaker.ui.theme.Motion
-import com.c0d3h01.androidtweaker.ui.theme.Readout
+import com.c0d3h01.androidtweaker.ui.theme.Type
+import com.c0d3h01.androidtweaker.ui.theme.motionOrSnap
+import com.c0d3h01.androidtweaker.ui.theme.petal
+import com.c0d3h01.androidtweaker.ui.theme.upTo
 
-data class ChartPoint(val x: Float, val y: Float)
+/** One column of a chart. [share] is null where nothing was measured. */
+data class ChartColumn(val share: Float?, val label: String, val bright: Boolean = false)
 
 /**
- * Smooth area chart with a draw-in animation and press-and-drag scrubbing.
- * [label] formats the scrubbed point for the floating readout.
+ * A chart of seeds: each column has [rows] of them, and the lit ones say how high it is. With
+ * [rows] 1 the size of the seed says it. A finger that slides across reads one column at a time.
  */
 @Composable
-fun AreaChart(
-  points: List<ChartPoint>,
-  color: Color,
-  modifier: Modifier = Modifier,
-  height: Dp = 160.dp,
-  minY: Float? = null,
-  maxY: Float? = null,
-  label: ((ChartPoint) -> String)? = null,
-) {
-  if (points.size < 2) return
-  val reveal = remember { Animatable(0f) }
-  LaunchedEffect(Unit) { reveal.animateTo(1f, Motion.gauge()) }
-  var size by remember { mutableStateOf(IntSize.Zero) }
-  var scrub by remember { mutableStateOf<Int?>(null) }
+fun SeedChart(columns: List<ChartColumn>, modifier: Modifier = Modifier, rows: Int = 10, color: Color = LocalPaint.current.mode.fill, ends: Pair<String, String>? = null) {
+  if (columns.isEmpty()) return
+  val paint = LocalPaint.current
   val haptic = rememberHaptic()
-  val grid = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-  val xs = points.map { it.x }
-  val ys = points.map { it.y }
-  val x0 = xs.min()
-  val x1 = xs.max().takeIf { it > x0 } ?: (x0 + 1f)
-  val y0 = minY ?: ys.min()
-  val y1 = (maxY ?: ys.max()).takeIf { it > y0 } ?: (y0 + 1f)
-
-  fun nearest(px: Float): Int {
-    val x = x0 + (px / size.width.coerceAtLeast(1)) * (x1 - x0)
-    return points.indices.minBy { kotlin.math.abs(points[it].x - x) }
-  }
-
-  Box(
-    modifier.fillMaxWidth().height(height)
-      .onSizeChanged { size = it }
-      .pointerInput(points) {
-        detectTapGestures(
-          onPress = { offset ->
-            scrub = nearest(offset.x)
-            haptic(HapticFeedbackType.TextHandleMove)
-            tryAwaitRelease()
-            scrub = null
-          },
-        )
-      }
-      .pointerInput(points) {
-        detectDragGestures(
-          onDragStart = { scrub = nearest(it.x) },
-          onDragEnd = { scrub = null },
-          onDragCancel = { scrub = null },
-        ) { change, _ ->
-          val next = nearest(change.position.x)
-          if (next != scrub) haptic(HapticFeedbackType.TextHandleMove)
-          scrub = next
-        }
-      },
-  ) {
-    Canvas(Modifier.fillMaxWidth().height(height)) {
-      val w = this.size.width
-      val h = this.size.height
-      fun at(p: ChartPoint) = Offset((p.x - x0) / (x1 - x0) * w, h - (p.y - y0) / (y1 - y0) * h * 0.92f - h * 0.04f)
-      for (i in 1..3) drawLine(grid, Offset(0f, h * i / 4), Offset(w, h * i / 4), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 8f)))
-      val visible = (points.size * reveal.value).toInt().coerceIn(2, points.size)
-      val line = Path()
-      points.take(visible).forEachIndexed { i, p ->
-        val o = at(p)
-        if (i == 0) line.moveTo(o.x, o.y) else {
-          val prev = at(points[i - 1])
-          val mid = (prev.x + o.x) / 2
-          line.cubicTo(mid, prev.y, mid, o.y, o.x, o.y)
+  var at by remember(columns.size) { mutableIntStateOf(-1) }
+  val still = LocalReduceMotion.current
+  val grown = remember { Animatable(if (still) 1f else 0f) }
+  LaunchedEffect(Unit) { grown.animateTo(1f, Motion.fade(900)) }
+  Column(modifier.fillMaxWidth()) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+      val cell = maxWidth / columns.size
+      Canvas(
+        Modifier.fillMaxWidth().height(cell * rows).pointerInput(columns.size) {
+          fun read(x: Float) {
+            val next = (x / size.width * columns.size).toInt().coerceIn(0, columns.size - 1)
+            if (next != at) haptic(HapticFeedbackType.SegmentFrequentTick)
+            at = next
+          }
+          awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            read(down.position.x)
+            awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }?.let { slid ->
+              read(slid.position.x)
+              horizontalDrag(slid.id) { read(it.position.x); it.consume() }
+            }
+            at = -1
+          }
+        },
+      ) {
+        val unit = size.width / columns.size / 20
+        columns.forEachIndexed { i, column ->
+          val dim = if (at >= 0 && at != i) 0.35f else 1f
+          val share = (column.share ?: 0f).coerceIn(0f, 1f) * ((grown.value * 1.6f - i * 0.6f / columns.size).coerceIn(0f, 1f))
+          val lit = if (column.bright) paint.heart else color
+          repeat(rows) { row ->
+            val center = Offset((i * 20 + 10) * unit, size.height - (row * 20 + 10) * unit)
+            val full = if (rows == 1) share else (share * rows - row).coerceIn(0f, 1f)
+            when {
+              column.share == null || (rows > 1 && full <= 0.08f) -> drawCircle(paint.off, 2.4f * unit, center, dim)
+              rows == 1 -> drawCircle(lit, (3 + 6.5f * full) * unit, center, dim)
+              else -> drawCircle(lit, (3 + 5.2f * full) * unit, center, dim)
+            }
+          }
         }
       }
-      val area = Path().apply {
-        addPath(line)
-        lineTo(at(points[visible - 1]).x, h)
-        lineTo(at(points[0]).x, h)
-        close()
-      }
-      drawPath(area, Brush.verticalGradient(listOf(color.copy(alpha = 0.32f), color.copy(alpha = 0f))))
-      drawPath(line, color, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-      scrub?.let { index ->
-        val o = at(points[index])
-        drawLine(color.copy(alpha = 0.5f), Offset(o.x, 0f), Offset(o.x, h), 1.5.dp.toPx())
-        drawCircle(color, 6.dp.toPx(), o)
-        drawCircle(Color.White, 2.5.dp.toPx(), o)
+      if (at in columns.indices) {
+        Box(
+          Modifier.layout { measurable, constraints ->
+            val label = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+            val middle = (cell.toPx() * (at + 0.5f)).toInt()
+            layout(0, 0) { label.place((middle - label.width / 2).coerceIn(0, (constraints.maxWidth - label.width).coerceAtLeast(0)), -label.height - 8.dp.roundToPx(), 1f) }
+          }.clip(petal(16.dp, 5.dp)).background(paint.ink).padding(horizontal = 11.dp, vertical = 5.dp),
+        ) { Text(columns[at].label, style = Type.label.copy(fontWeight = FontWeight.Bold), color = paint.page, maxLines = 1) }
       }
     }
-    val index = scrub
-    if (index != null && label != null) {
-      val xFraction = (points[index].x - x0) / (x1 - x0)
-      Surface(
-        shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.inverseSurface,
-        modifier = Modifier.align(if (xFraction > 0.6f) Alignment.TopStart else Alignment.TopEnd).padding(4.dp),
-      ) {
-        Text(label(points[index]), style = Readout.small, color = MaterialTheme.colorScheme.inverseOnSurface, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+    if (ends != null) {
+      Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(ends.first, style = Type.label, color = paint.ink2)
+        Text(ends.second, style = Type.label, color = paint.ink2)
       }
     }
   }
 }
 
-/** Proportional horizontal bar of segments (e.g. screen on / awake / deep sleep). */
+/** One charge or discharge as a line of twenty seeds: yellow is what was added, gray what was used. */
 @Composable
-fun SegmentBar(segments: List<Pair<Float, Color>>, modifier: Modifier = Modifier, height: Dp = 14.dp) {
-  val total = segments.sumOf { it.first.toDouble() }.toFloat().takeIf { it > 0f } ?: return
-  val reveal = remember { Animatable(0f) }
-  LaunchedEffect(Unit) { reveal.animateTo(1f, Motion.gauge()) }
-  Canvas(modifier.fillMaxWidth().height(height)) {
-    var x = 0f
-    val gap = 3.dp.toPx()
-    segments.filter { it.first > 0f }.forEach { (value, color) ->
-      val w = (this.size.width * value / total * reveal.value - gap).coerceAtLeast(0f)
-      drawRoundRect(color, Offset(x, 0f), androidx.compose.ui.geometry.Size(w, this.size.height), androidx.compose.ui.geometry.CornerRadius(this.size.height / 2))
-      x += w + gap
+fun SeedStrip(from: Int, to: Int, modifier: Modifier = Modifier) {
+  val paint = LocalPaint.current
+  Canvas(modifier.fillMaxWidth().padding(top = 8.dp).height(18.dp)) {
+    val step = size.width / 20
+    val unit = step / 20
+    repeat(20) { i ->
+      val share = i * 5 + 2.5f
+      val (color, radius) = when {
+        share < minOf(from, to) -> paint.mode.fill to 7.5f
+        share < maxOf(from, to) -> if (to > from) paint.heart to 7.5f else paint.off to 5f
+        else -> paint.off to 2.4f
+      }
+      drawCircle(color, radius * unit, Offset((i + 0.5f) * step, size.height / 2))
     }
   }
+}
+
+/** Temperatures as circles that touch: the warmer, the bigger. */
+@Composable
+fun Orbs(items: List<Triple<String, Float?, String>>, modifier: Modifier = Modifier) {
+  val paint = LocalPaint.current
+  val sides = items.map { (_, celsius) -> (90 + ((celsius ?: 28f) - 28) * 2.1f).coerceIn(84f, 150f) }
+  BoxWithConstraints(modifier.fillMaxWidth().padding(bottom = 26.dp), Alignment.Center) {
+    // On a narrow screen every circle gives a little.
+    val fit = minOf(1f, maxWidth.value / (sides.sum() - 10 * (sides.size - 1)))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      items.forEachIndexed { i, (name, celsius, value) ->
+        val side by animateFloatAsState(sides[i] * fit, motionOrSnap(Motion.settle(60f)), label = "orb")
+        val hot = (celsius ?: 0f) >= 55
+        val fill = if (hot) lerp(paint.page, paint.bad, 0.16f) else paint.tint
+        Column(
+          Modifier.layout { measurable, constraints ->
+            val placed = measurable.measure(constraints)
+            val overlap = if (i == 0) 0 else 10.dp.roundToPx()
+            layout(placed.width - overlap, placed.height) { placed.placeRelative(-overlap, 0) }
+          }.size(side.dp).drawBehind { drawCircle(fill, blendMode = if (paint.dark) BlendMode.Screen else BlendMode.Multiply) },
+          Arrangement.Center, Alignment.CenterHorizontally,
+        ) {
+          Text(value, style = Type.figure.upTo(1.25f), color = if (hot) paint.bad else paint.ink)
+          Text(name, style = Type.label.copy(fontSize = Type.label.fontSize * 0.96f).upTo(1.25f), color = paint.ink2)
+        }
+      }
+    }
+  }
+}
+
+/** What one color stands for, and its share. */
+@Composable
+fun LegendRow(color: Color, name: String, value: String) = Row(
+  Modifier.fillMaxWidth().heightIn(min = 38.dp).clearAndSetSemantics { text = androidx.compose.ui.text.AnnotatedString("$name, $value") },
+  verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+) {
+  Canvas(Modifier.size(16.dp)) { drawCircle(color) }
+  Text(name, Modifier.weight(1f), style = Type.body)
+  Text(value, style = Type.strong)
 }

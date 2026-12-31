@@ -22,26 +22,23 @@
     <string name="battery_drain_screen_on">Drain, screen on</string>
     <string name="battery_drain_screen_off">Drain, screen off</string>
     <string name="battery_drain_rough">≈ is a first estimate. It settles after a few minutes of use.</string>
-    <string name="battery_capacity_now">Full capacity</string>
-    <string name="battery_capacity_design">Design capacity</string>
+    <string name="battery_capacity_now">Full charge now</string>
+    <string name="battery_capacity_design">When new</string>
     <string name="battery_cycles">Charge cycles</string>
-    <string name="battery_sessions_used">Charges measured</string>
-    <string name="battery_kernel_health">Kernel status</string>
-    <string name="battery_health_note">Health uses the phone-reported capacity when plausible, otherwise the charge in the battery now or charge sessions of 15% or more. Confidence grows with each charge.</string>
-    <string name="battery_charge_quality">Charge quality</string>
-    <string name="battery_quality_note" formatted="false">Gentle charges stop near 80%, stay cool and avoid extreme power.</string>
-    <string name="battery_screen_week">Screen and sleep this week</string>
+    <string name="battery_charge_quality">How gently you charge</string>
+    <string name="battery_quality_note" formatted="false">Stopping near 80% and staying cool scores highest.</string>
+    <string name="battery_screen_week">This week in 100 seeds</string>
     <string name="battery_screen_empty">Nothing recorded yet. Discharge sessions appear here.</string>
     <string name="battery_screen_on">Screen on</string>
     <string name="battery_screen_off">Screen off</string>
     <string name="battery_awake">Awake, screen off</string>
     <string name="battery_deep_sleep">Deep sleep</string>
     <string name="battery_apps_since_charge">Apps since last charge</string>
-    <string name="battery_usage_access">Usage access needed</string>
-    <string name="battery_usage_access_body">Allow usage access to see which apps were on screen. Data stays on this device.</string>
+    <string name="battery_usage_access">Allow usage access</string>
+    <string name="battery_usage_access_body">See which apps were on screen. Data stays on this device.</string>
     <string name="battery_apps_empty">No app used for more than 30 seconds yet.</string>
     <string name="battery_history_empty_body">Charges and discharges longer than a minute are saved while the monitor runs.</string>
-    <string name="battery_delete_history">Delete history</string>
+    <string name="battery_delete_history">Delete history…</string>
     <string name="battery_delete_history_body">Removes every saved sample and session. Health estimates start learning again.</string>
     <string name="battery_session_charge">Charged %1$d to %2$d%%</string>
     <string name="battery_session_discharge">Used %1$d to %2$d%%</string>
@@ -66,9 +63,21 @@
     <string name="alerts_charging_desc">After each charge: speed, energy and quality</string>
     <string name="alerts_overnight_desc">Mornings: how much the battery dropped overnight</string>
     <string name="alerts_weekly_desc">Mondays: drain, charges and screen time</string>
-    <string name="alerts_anomaly_desc">When screen-off drain exceeds 8%/h</string>
+    <string name="alerts_anomaly_desc" formatted="false">When screen-off drain exceeds 8%/h</string>
     <string name="alerts_footer">Alarms and reports need the background monitor and notification permission.</string>
     <string name="battery_level_range">%1$d to %2$d%%</string>
     <string name="battery_usage_restricted">Switch greyed out?</string>
     <string name="battery_usage_restricted_body">Android locks it for apps installed from a file. Tap the grey switch once, then open App info here and choose ⋮ → Allow restricted settings. With root or Shizuku connected, Grant does it for you.</string>
+    <string name="battery_day">Last 24 hours</string>
+    <string name="battery_day_note">Yellow is when you charged. Slide across to read a time.</string>
+    <string name="battery_warmth_note">Bigger means warmer.</string>
+    <string name="battery_now">Right now</string>
+    <string name="battery_seeds_good">%1$d of 100 seeds are still good.</string>
+    <string name="battery_seeds_unknown">Still learning how many seeds are good.</string>
+    <string name="battery_seeds_note">Each seed is %1$s of the battery you bought. %2$d have worn out. Condition: %3$s.</string>
+    <string name="battery_quality_score">Quality</string>
+    <string name="battery_history_empty">Nothing recorded yet</string>
+    <string name="battery_history_note">Yellow is charge added. Gray is charge used.</string>
+    <string name="battery_delete_history_ask">Delete history?</string>
+    <string name="battery_delete_history_do">Delete history</string>
 </resources>
