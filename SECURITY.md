@@ -42,4 +42,4 @@ flowchart TD
 
 - AndroidTweaker runs privileged shell commands only through root or Shizuku sessions that you grant. Reports of the app running such a command without your action are in scope.
 - The update path [shown above](#how-updates-are-verified) is in scope.
-- Signing keys belong in the ignored `signing/` folder and never in the repository. The key that signs releases up to 3.6.0 was committed as `app/release.keystore` and is still in the history, so treat it as public. Forks that publish to users should use their own private key.
+- Signing keys belong in the ignored `signing/` folder and never in the repository. The key that signs releases up to 3.6.0 was committed as `app/release.keystore` and is still in the history, so treat it as public. Later releases use a private key. Android 9 and newer trust only that key once such a release is installed; Android 8 can't change keys and keeps trusting the old one. Forks that publish to users should use their own private key.

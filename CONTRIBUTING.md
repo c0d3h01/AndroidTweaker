@@ -68,7 +68,15 @@ flowchart TD
 
 Installed copies read the GitHub Releases API, offer only the newest stable release with a higher version and build number, verify the SHA-256, package and signer, and install after the user confirms.
 
-Releases are signed with the key in the ignored `signing/` folder; GitHub gets it from the Actions secrets `SIGNING_KEYSTORE` (the keystore in Base64) and `SIGNING_PROPERTIES` (the text of `signing/release.properties`). Without it, debug and preview builds use your own debug key. To sign with your own key, set `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` in the ignored root `local.properties`. If Android says "App not installed", run `make install-doctor` with the phone on ADB: it names the cause (a different key or a downgrade).
+Signing keys live in the ignored `signing/` folder. `make release` signs with the private key in `signing/new`, linked to the old key so that installed copies can update; `scripts/sign-release.sh` explains how. Debug and preview builds use the old key, or your own debug key without it. A debug build can't replace an installed release that has the new key.
+
+GitHub gets the keys from the Actions secret `SIGNING_KEYS`. Set it again after any change in the folder:
+
+```sh
+COPYFILE_DISABLE=1 tar -cz -C signing . | base64 | gh secret set SIGNING_KEYS
+```
+
+Preview builds on pull requests use only the old key, from the optional secrets `SIGNING_KEYSTORE` (the keystore in Base64) and `SIGNING_PROPERTIES` (the text of `signing/release.properties`). To sign with your own key, set `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` in the ignored root `local.properties`. If Android says "App not installed", run `make install-doctor` with the phone on ADB: it names the cause (a different key or a downgrade).
 
 ## Reports
 

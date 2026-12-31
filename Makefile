@@ -49,6 +49,7 @@ debug: ## Build debug APK
 
 release: ## Build and stage a release with your configured signing key
 	$(GRADLEW) :app:stageReleaseApk
+	@sh scripts/sign-release.sh $(APK)
 	@ls -lh $(APK)
 
 baseline-profile: ## Record what Android compiles for a fast start (needs a rooted emulator)
