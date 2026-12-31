@@ -16,7 +16,6 @@ import com.c0d3h01.androidtweaker.core.shell.ShellAccess
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.live.LiveHistory
 import com.c0d3h01.androidtweaker.domain.live.LiveLook
-import com.c0d3h01.androidtweaker.domain.live.LivePreset
 import com.c0d3h01.androidtweaker.domain.live.LiveSample
 import com.c0d3h01.androidtweaker.domain.live.LiveSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -82,8 +81,7 @@ class LiveViewModel @Inject constructor(
     placed.value = painter.placed()
     // Before the look of the next one changes, those that are there take theirs.
     viewModelScope.launch { controller.update { settings ->
-      val (battery, others) = placed.value.entries.partition { it.value.battery }
-      settings.adopt(battery.map { it.key }, LivePreset.FLOWER.look).adopt(others.map { it.key })
+      placed.value.entries.fold(settings) { now, (id, place) -> now.adopt(listOf(id), place.first?.look ?: now.widgetLook) }
     } }
     val now = controller.mayDraw()
     if (now && !mayDraw.value) viewModelScope.launch { controller.startIfActive() }

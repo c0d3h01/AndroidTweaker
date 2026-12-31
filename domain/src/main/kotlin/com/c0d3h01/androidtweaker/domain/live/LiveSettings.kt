@@ -70,9 +70,11 @@ data class LiveLook(
   val warn: Boolean = true,
   val tap: LiveTap = LiveTap.REFRESH,
   val readings: List<Reading> = listOf(Reading.FPS, Reading.CPU, Reading.GPU, Reading.CPU_TEMP),
+  /** The buttons of a widget that does something. It shows them instead of the readings. */
+  val actions: List<WidgetAction> = emptyList(),
 ) {
   /** Android tells every app these, so nothing has to be measured for them. */
-  val batteryOnly: Boolean get() = readings.all { it == Reading.BATTERY || it == Reading.BATTERY_TEMP || it == Reading.POWER }
+  val batteryOnly: Boolean get() = actions.isEmpty() && readings.all { it == Reading.BATTERY || it == Reading.BATTERY_TEMP || it == Reading.POWER }
 
   /** Readings in their usual order, after the one that [led] put first. The last one can't go. */
   fun with(reading: Reading, on: Boolean): LiveLook {
@@ -80,6 +82,10 @@ data class LiveLook(
     val first = readings.first().takeIf { it in next && readings != readings.sorted() }
     return if (next.isEmpty()) this else copy(readings = listOfNotNull(first) + (next - setOfNotNull(first)))
   }
+
+  /** Buttons in their usual order. The last one can't go. */
+  fun with(action: WidgetAction, on: Boolean): LiveLook =
+    WidgetAction.entries.filter { if (it == action) on else it in actions }.let { if (it.isEmpty()) this else copy(actions = it) }
 
   /** Puts [reading] first: the one that is drawn large, and that stays in a small place. */
   fun led(reading: Reading): LiveLook = copy(readings = listOf(reading) + (readings - reading).sorted())
@@ -97,7 +103,7 @@ data class LiveLook(
 
   fun sanitized(): LiveLook = copy(
     opacity = opacity.coerceIn(OPACITY), size = size.coerceIn(SIZE), hue = hue.coerceIn(HUE), corners = corners.coerceIn(CORNERS),
-    readings = readings.distinct().ifEmpty { LiveLook().readings },
+    readings = readings.distinct().ifEmpty { LiveLook().readings }, actions = actions.distinct(),
   )
 
   companion object {
@@ -111,13 +117,16 @@ data class LiveLook(
 }
 
 /** What a widget is for. */
-enum class WidgetGroup { OVERVIEW, BATTERY, SPEED }
+enum class WidgetGroup { OVERVIEW, CONTROLS, BATTERY, SPEED }
 
 /** Finished widgets to start from, in groups. Everything about them can be changed afterwards. */
 enum class LivePreset(val group: WidgetGroup, val look: LiveLook) {
   RINGS(WidgetGroup.OVERVIEW, LiveLook(LiveStyle.RINGS, LiveColor.MODE, LiveBackground.PHONE, 100, readings = listOf(Reading.CPU, Reading.RAM, Reading.BATTERY, Reading.BATTERY_TEMP))),
   TILES(WidgetGroup.OVERVIEW, LiveLook(LiveStyle.TILES, LiveColor.MODE, LiveBackground.PHONE, 100, readings = listOf(Reading.CPU, Reading.RAM, Reading.BATTERY, Reading.POWER))),
   ORBIT(WidgetGroup.OVERVIEW, LiveLook(LiveStyle.ORBIT, LiveColor.MODE, LiveBackground.PHONE, 100, readings = listOf(Reading.CPU, Reading.RAM, Reading.BATTERY))),
+  MODES(WidgetGroup.CONTROLS, LiveLook(background = LiveBackground.PHONE, opacity = 100, actions = WidgetAction.MODES)),
+  BOOST(WidgetGroup.CONTROLS, LiveLook(background = LiveBackground.PHONE, opacity = 100, actions = listOf(WidgetAction.MEMORY))),
+  PANEL(WidgetGroup.CONTROLS, LiveLook(background = LiveBackground.PHONE, opacity = 100, actions = WidgetAction.entries)),
   FLOWER(WidgetGroup.BATTERY, LiveLook(LiveStyle.BLOOM, LiveColor.MODE, LiveBackground.PHONE, 100, tap = LiveTap.OPEN, readings = listOf(Reading.BATTERY, Reading.BATTERY_TEMP, Reading.POWER))),
   NUMBER(WidgetGroup.BATTERY, LiveLook(LiveStyle.BIG, LiveColor.MODE, LiveBackground.COLOR, 100, tap = LiveTap.OPEN, readings = listOf(Reading.BATTERY, Reading.BATTERY_TEMP, Reading.POWER))),
   CHARGE(WidgetGroup.BATTERY, LiveLook(LiveStyle.TILES, LiveColor.TEAL, LiveBackground.DARK, 100, tap = LiveTap.OPEN, readings = listOf(Reading.BATTERY, Reading.POWER, Reading.BATTERY_TEMP))),

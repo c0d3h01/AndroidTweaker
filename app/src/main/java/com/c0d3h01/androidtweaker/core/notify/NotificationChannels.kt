@@ -24,6 +24,7 @@ object NotificationChannels {
   const val ID_MONITOR = 43
   const val ID_UPDATE = 44
   const val ID_LIVE = 45
+  const val ID_WIDGET = 46
   const val ID_ALARM_BASE = 500
   const val ID_REPORT_BASE = 600
 

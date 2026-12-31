@@ -22,6 +22,8 @@ import com.c0d3h01.androidtweaker.domain.live.LiveBackground
 import com.c0d3h01.androidtweaker.domain.live.LiveLook
 import com.c0d3h01.androidtweaker.domain.live.LiveStyle
 import com.c0d3h01.androidtweaker.domain.live.LiveTap
+import com.c0d3h01.androidtweaker.domain.live.WidgetAction
+import com.c0d3h01.androidtweaker.ui.components.CheckRow
 import com.c0d3h01.androidtweaker.ui.components.ChoiceRow
 import com.c0d3h01.androidtweaker.ui.components.Foot
 import com.c0d3h01.androidtweaker.ui.components.Page
@@ -84,7 +86,7 @@ internal fun WidgetContent(state: LiveUiState, model: LiveActions, onBack: () ->
 @Composable
 private fun Design(look: LiveLook, state: LiveUiState, placed: Boolean, change: (LiveLook) -> Unit) = Column {
   // One slim line belongs above an app. It leaves a widget empty.
-  Styles(LiveStyle.entries - LiveStyle.LINE, look, state.samples, change)
+  if (look.actions.isEmpty()) Styles(LiveStyle.entries - LiveStyle.LINE, look, state.samples, change)
   if (look.background != LiveBackground.NONE) Section {
     SliderRow(stringResource(R.string.live_corners), look.corners, LiveLook.CORNERS, { change(look.copy(corners = it)) }, step = 2)
   }
@@ -94,6 +96,18 @@ private fun Design(look: LiveLook, state: LiveUiState, placed: Boolean, change: 
 
 @Composable
 private fun Content(look: LiveLook, state: LiveUiState, change: (LiveLook) -> Unit) = Column {
+  if (look.actions.isNotEmpty()) {
+    Section(stringResource(R.string.widget_buttons), foot = stringResource(R.string.widget_buttons_foot)) {
+      WidgetAction.entries.forEach { action ->
+        CheckRow(
+          stringResource(action.label), action in look.actions, { change(look.with(action, it)) },
+          description = action.command?.let { stringResource(if (it.requiresRoot) R.string.needs_root else R.string.live_needs_shell) },
+        )
+      }
+    }
+    Section { Names(look, change) }
+    return@Column
+  }
   Section {
     ChoiceRow(
       stringResource(R.string.widget_first), look.readings, look.readings.first(), { stringResource(it.label) }, { change(look.led(it)) },

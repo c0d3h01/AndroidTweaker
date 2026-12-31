@@ -11,4 +11,11 @@
         android:layout_height="match_parent"
         android:contentDescription="@string/status_reading"
         android:scaleType="fitCenter" />
+
+    <!-- Where to tap, for a widget with buttons. -->
+    <LinearLayout
+        android:id="@+id/widget_buttons"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical" />
 </FrameLayout>

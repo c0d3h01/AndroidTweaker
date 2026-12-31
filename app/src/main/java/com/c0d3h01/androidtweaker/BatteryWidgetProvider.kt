@@ -12,7 +12,6 @@ import com.c0d3h01.androidtweaker.core.data.store.LiveSettingsStore
 import com.c0d3h01.androidtweaker.core.live.LiveSource
 import com.c0d3h01.androidtweaker.core.live.WidgetPainter
 import com.c0d3h01.androidtweaker.domain.live.LiveLook
-import com.c0d3h01.androidtweaker.domain.live.LivePreset
 import com.c0d3h01.androidtweaker.domain.live.LiveStyle
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -29,7 +28,7 @@ abstract class HomeWidget : AppWidgetProvider() {
   @Inject lateinit var source: LiveSource
 
   /** The look of a new widget. Null: the one that was designed last in the app. */
-  protected open val first: LiveLook? = null
+  private val first: LiveLook? get() = WidgetPainter.PROVIDERS[javaClass]?.look
 
   override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = finishing(scope) {
     settings.update { it.adopt(ids.asList(), first ?: it.widgetLook) }
@@ -62,9 +61,15 @@ abstract class HomeWidget : AppWidgetProvider() {
 
 /** Starts as the battery flower. Class name is kept so placed 2.x widgets keep working. */
 @AndroidEntryPoint
-class BatteryWidgetProvider : HomeWidget() {
-  override val first get() = LivePreset.FLOWER.look
-}
+class BatteryWidgetProvider : HomeWidget()
+
+/** Starts with a button for each mode. */
+@AndroidEntryPoint
+class ModesWidgetProvider : HomeWidget()
+
+/** Starts with the button that frees memory. */
+@AndroidEntryPoint
+class BoostWidgetProvider : HomeWidget()
 
 /** Starts with live values. A tap on any widget may ask it to read the phone again. */
 @AndroidEntryPoint
