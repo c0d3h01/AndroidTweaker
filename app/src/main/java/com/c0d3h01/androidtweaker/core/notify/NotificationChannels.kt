@@ -17,11 +17,13 @@ object NotificationChannels {
   const val ACTIVITY = "activity_updates"
   const val BOOT = "boot_apply"
   const val UPDATES = "app_updates"
+  const val LIVE = "live_overlay"
 
   const val ID_BOOT = 41
   const val ID_ACTIVITY = 42
   const val ID_MONITOR = 43
   const val ID_UPDATE = 44
+  const val ID_LIVE = 45
   const val ID_ALARM_BASE = 500
   const val ID_REPORT_BASE = 600
 
@@ -51,6 +53,9 @@ object NotificationChannels {
     }
     create(UPDATES, R.string.channel_updates_name, R.string.channel_updates_desc, NotificationManager.IMPORTANCE_DEFAULT) {
       setShowBadge(true)
+    }
+    create(LIVE, R.string.channel_live_name, R.string.channel_live_desc, NotificationManager.IMPORTANCE_LOW) {
+      setShowBadge(false); enableVibration(false); setSound(null, null)
     }
     create(BOOT, R.string.channel_boot_name, R.string.channel_boot_desc, NotificationManager.IMPORTANCE_LOW) {
       setShowBadge(false)

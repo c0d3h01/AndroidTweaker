@@ -23,6 +23,7 @@ import com.c0d3h01.androidtweaker.core.data.store.BatterySettingsStore
 import com.c0d3h01.androidtweaker.core.data.store.ReportMarkersStore
 import com.c0d3h01.androidtweaker.core.data.store.TuningStore
 import com.c0d3h01.androidtweaker.core.engine.DeviceLedger
+import com.c0d3h01.androidtweaker.core.live.WidgetPainter
 import com.c0d3h01.androidtweaker.core.monitor.MonitorLauncher
 import com.c0d3h01.androidtweaker.core.monitor.MonitorStatus
 import com.c0d3h01.androidtweaker.core.notify.BatteryNotifier
@@ -79,6 +80,7 @@ class BatteryMonitorService : Service() {
   @Inject lateinit var autoProfiles: AutoProfileStore
   @Inject lateinit var selection: ProfileSelectionStore
   @Inject lateinit var ledger: DeviceLedger
+  @Inject lateinit var widgets: WidgetPainter
 
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private val changes = Channel<Unit>(Channel.CONFLATED)
@@ -283,9 +285,9 @@ class BatteryMonitorService : Service() {
     withContext(Dispatchers.Main.immediate) {
       if (launcher.status.value == MonitorStatus.RUNNING) {
         getSystemService(NotificationManager::class.java)?.notify(NotificationChannels.ID_MONITOR, notification)
-        BatteryWidgetProvider.push(this@BatteryMonitorService, reading)
       }
     }
+    if (launcher.status.value == MonitorStatus.RUNNING) widgets.battery(reading)
     published = reading to settings.iconStyle
     lastPublishedAt = elapsed
   }

@@ -198,7 +198,7 @@
     <string name="tile_desc_paused">%1$s, monitor paused</string>
     <string name="tile_desc_starting">Battery %1$s. Monitor starting.</string>
     <string name="tile_desc_stopped">Battery %1$s. Monitor stopped.</string>
-    <string name="widget_battery_name">Battery dial</string>
+    <string name="widget_battery_name">Battery flower</string>
     <string name="widget_battery_desc">Battery level, state, temperature and live power.</string>
     <string name="widget_desc">Battery %1$s, %2$s, %3$s, %4$s</string>
     <string name="widget_desc_unavailable">Battery reading unavailable</string>
