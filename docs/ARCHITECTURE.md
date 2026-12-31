@@ -46,6 +46,30 @@ flowchart TD
 | `core/update` | Daily stable-release check, download, SHA-256 and signer check, install |
 | `ui/` | Theme, shared components and enum-to-string mapping. `Page` frames every screen, `Stage` holds sheets, menus, questions and messages, and `Bloom` draws the seed patterns that `:domain` lays out |
 
+### Where to find a screen or a component
+
+One file holds one page or one kind of component. Look here first, and put new code beside its kind.
+
+| To change | Look in |
+| --- | --- |
+| Tabs, routes, page transitions | `app/AppNavigation.kt`, `app/Pages.kt` |
+| Home | `feature/home` |
+| Tweaks: the circles | `feature/tune/TuneScreen.kt` |
+| Tweaks: one page | `feature/tune/`: `ChargingPage`, `HeatPage`, `PhonePages` (standby, display, network), `AppPages` (app modes, remove apps), `CleanupPage`. `FeaturePages` frames them and holds the rows they share |
+| Automatic, app rules, advanced | `feature/tune/`: `SmartScreen`, `AppRulesScreen`, `AdvancedScreen` |
+| Overlay and widget settings | `feature/live/`: `LiveScreen` (the page), `LiveStyles` (choosing a design), `LivePreviews` (example pictures) |
+| How the overlay and widgets look | `ui/live/`: `LiveBoard` (layout and drawing), `BoardPaint` (colors), `BatteryBoard` |
+| Ready-made designs | `LivePreset` in `:domain` |
+| Battery, device, scripts, settings | `feature/` folder of the same name |
+| Page frame, top bar, space at the end | `ui/components/Screen.kt` |
+| Rows, headings, numbers and meters | `ui/components/`: `Rows`, `Section`, `Stats` |
+| Sheets, questions, menus, messages | `ui/components/`: `Sheet`, `Menu`, `Stage` |
+| Buttons, choices, charts, flowers | `ui/components/`: `Buttons`, `Pick`, `Charts`, `Bloom`, `Seeds` |
+| Colors, type, shapes, motion | `ui/theme` |
+| Names of modes, states and units | `ui/text/Labels.kt` |
+
+Services, receivers and tiles stay in the root package, because installed copies know them by that name.
+
 ## How a tweak is applied
 
 ```mermaid
@@ -116,10 +140,20 @@ engine/src/
 ├── engine.rs      safe writes, group gates, log, record of the original values
 ├── device.rs      CPU clusters, GPU and their frequency steps
 ├── profile.rs     applies a mode: which scripts run, and what Gaming holds
-├── script.rs      runs scripts: helpers, output, time limits, undo, check
+├── script.rs      the built-in scripts, their helpers, and running one
+│   ├── session.rs     answers the helpers, passes output on, ends it in time
+│   ├── undo.rs        what a user's script changed, and putting it back
+│   └── check.rs       mistakes and risks, found before it runs
 ├── priority.rs    process priorities
 ├── charging.rs    charging holds
-├── actions.rs     features, doze, display, network, apps, cleanup, thermal
+├── actions.rs     the feature switches that go with every profile
+│   ├── power.rs       doze, battery and data saver, heat limits
+│   ├── display.rs     touch, resolution, refresh rate
+│   ├── network.rs     Wi-Fi and Bluetooth scanning, Wi-Fi sleep
+│   ├── memory.rs      what happens when memory runs low
+│   ├── apps.rs        game modes, removing and restoring apps
+│   ├── cleanup.rs     debug output, cleaning
+│   └── settings.rs    changes an Android setting and puts the old value back
 ├── watch.rs       live values for the overlay and the widgets
 ├── tools.rs       Android's own commands and system properties
 └── conf.rs        reads the app's KEY=value files
@@ -129,7 +163,7 @@ The engine is a program that runs once per command and exits; there is no daemon
 
 Each group is a shell script in `engine/scripts/tweaks`, built into the engine and shown by the app. It lists its nodes with the values for Battery, Balanced and Performance next to each other. Gaming uses the Performance value unless the script names another one; what only Gaming changes goes through `gaming`, which puts the phone's own value back in the other profiles.
 
-`script.rs` starts Android's own shell for a script. Helpers such as `write` are shell functions that send their words through a pipe and read the answer from another, so no line needs a new process, and all scripts share the counters and the record of original values. A file in `custom/scripts` replaces the built-in script of the same name, and `custom/bin` comes first in `PATH`. [SCRIPTS.md](SCRIPTS.md) describes the helpers.
+`script.rs` and `script/session.rs` start Android's own shell for a script. Helpers such as `write` are shell functions that send their words through a pipe and read the answer from another, so no line needs a new process, and all scripts share the counters and the record of original values. A file in `custom/scripts` replaces the built-in script of the same name, and `custom/bin` comes first in `PATH`. [SCRIPTS.md](SCRIPTS.md) describes the helpers.
 
 What needs saved state to be undone safely is still Rust: charging holds, feature switches and the release of Gaming.
 
