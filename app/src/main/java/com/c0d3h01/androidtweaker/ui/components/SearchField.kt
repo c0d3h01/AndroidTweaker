@@ -17,29 +17,40 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Type
 import com.c0d3h01.androidtweaker.ui.theme.petal
 
 @Composable
-fun SearchField(query: String, hint: String, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
+fun SearchField(query: String, hint: String, modifier: Modifier = Modifier, onChange: (String) -> Unit) =
+  Field(query, hint, modifier.padding(bottom = 22.dp), Icons.Search, KeyboardOptions(imeAction = ImeAction.Search), onChange)
+
+/** A line of text to fill in. */
+@Composable
+fun WordField(text: String, hint: String, modifier: Modifier = Modifier, onChange: (String) -> Unit) =
+  Field(text, hint, modifier.padding(bottom = 10.dp), null, KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Next), onChange)
+
+@Composable
+private fun Field(text: String, hint: String, modifier: Modifier, icon: ImageVector?, keyboard: KeyboardOptions, onChange: (String) -> Unit) {
   val paint = LocalPaint.current
   BasicTextField(
-    query, onChange, modifier.fillMaxWidth().padding(bottom = 22.dp).semantics { contentDescription = hint },
+    text, onChange, modifier.fillMaxWidth().semantics { contentDescription = hint },
     textStyle = Type.body.copy(color = paint.ink), singleLine = true, cursorBrush = SolidColor(paint.mode.text),
-    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+    keyboardOptions = keyboard,
     decorationBox = { field ->
       Row(
         Modifier.clip(petal(24.dp, 7.dp)).background(paint.soft).heightIn(min = 50.dp).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
       ) {
-        Icon(Icons.Search, null, Modifier.size(19.dp), tint = paint.ink2)
+        if (icon != null) Icon(icon, null, Modifier.size(19.dp), tint = paint.ink2)
         Box(Modifier.weight(1f)) {
-          if (query.isEmpty()) Text(hint, style = Type.body, color = paint.ink2)
+          if (text.isEmpty()) Text(hint, style = Type.body, color = paint.ink2)
           field()
         }
       }
