@@ -16,7 +16,7 @@ trap 'rm -rf "$work"' EXIT
 
 tap() {
   "$adb" shell 'uiautomator dump /sdcard/ui.xml >/dev/null; cat /sdcard/ui.xml; rm /sdcard/ui.xml' >"$work/ui.xml"
-  at=$(tr '>' '\n' <"$work/ui.xml" | grep "text=\"$1\"" | tail -n 1 |
+  at=$(tr '>' '\n' <"$work/ui.xml" | grep -E "(text|content-desc)=\"$1\"" | tail -n 1 |
     sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')
   if [ -z "$at" ]; then
     [ "${2:-}" = optional ] && return 0
@@ -30,14 +30,15 @@ tap() {
 scroll() {
   size=$("$adb" shell wm size | tail -n 1 | sed 's/.*: //' | tr -d '\r')
   x=$((${size%x*} / 2)) y=${size#*x}
-  "$adb" shell "for i in 1 2; do input swipe $x $((y * 3 / 4)) $x $((y / 4)) 200; done; input swipe $x $((y / 4)) $x $((y * 3 / 4)) 200"
+  "$adb" shell "for i in 1 2; do input swipe $x $((y * 3 / 4)) $x $((y / 4)) 200; done; for i in 1 2 3; do input swipe $x $((y / 4)) $x $((y * 3 / 4)) 200; done"
+  sleep 1 # The bar at the bottom unfolds at the top of a page.
 }
 
 "$adb" shell am force-stop $app
 "$adb" shell cmd package compile --reset $app >/dev/null
 "$adb" shell am start -W -n $app/.MainActivity >/dev/null
 sleep 3
-tap Skip optional
+tap Close optional # the guide of the first start
 for screen in Home Battery Tweaks Settings; do
   tap "$screen"
   scroll
