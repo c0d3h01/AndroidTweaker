@@ -54,6 +54,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -173,6 +174,8 @@ fun Page(
     }
     Bar(title, stuck, covered, gone, top, onBack, actions)
     if (dock != null) {
+      // The page fades out behind the button, so that nothing shows in the gap above the tabs.
+      Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(tabs.height + 96.dp).background(Brush.verticalGradient(0f to paint.page.copy(alpha = 0f), 0.4f to paint.page)))
       Box(Modifier.align(Alignment.BottomCenter).padding(bottom = tabs.height + 12.dp).widthIn(max = PAGE_WIDTH - 40.dp).padding(horizontal = 20.dp)) { dock() }
     }
   }
