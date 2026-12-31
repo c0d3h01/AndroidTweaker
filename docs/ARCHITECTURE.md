@@ -42,6 +42,7 @@ flowchart TD
 | `core/platform` | Battery, hardware, system status, usage and app readers |
 | `core/automation` | Charging holds, screen-off automation and `SmartSwitching`, which the app calls Automatic |
 | `core/monitor`, `core/notify` | The foreground battery monitor and its notifications |
+| `core/live` | `LiveSource` reads live values; `OverlayWindow` and `WidgetPainter` show them above other apps and on the home screen |
 | `core/update` | Daily stable-release check, download, SHA-256 and signer check, install |
 | `ui/` | Theme, shared components and enum-to-string mapping. `Page` frames every screen, `Stage` holds sheets, menus, questions and messages, and `Bloom` draws the seed patterns that `:domain` lays out |
 
@@ -81,14 +82,16 @@ Feature switches are filtered against what the connected backend allows before t
 
 1. Read the battery and record sessions and history.
 2. Check alarms and reports.
-3. Update the notification and widget.
+3. Update the notification and the battery widget.
 4. Run `ChargingAutomation`, `ScreenOffAutomation` and `SmartSwitching`.
 
 With app rules, `SmartSwitching` also runs alone every four seconds while the screen is on, to look at the app on screen.
 
 If the automation steps fail, they pause for a minute; the monitor itself goes on. Automatic applies profiles without confirming them, so the profile you picked stays the one restored at boot.
 
-**Boot.** `BootReceiver` restarts the monitor and hands the profile to `TweakApplyService`. A flag guards against a profile that crashes the phone: it is saved before the apply and cleared only after it worked.
+**Live values.** While the overlay or live widgets are on and the screen is on, `LiveService` collects `LiveSource`, which keeps one engine process running: `watch` prints a line of values per interval. It runs through root or Shizuku, or as the app itself, and then leaves out what Android hides from apps. FPS comes from the counters SurfaceFlinger keeps per app; the engine skips the window called `TweakerOverlay`, so the overlay doesn't count itself. `LiveBoard` lays out the values and draws them for the overlay, the widgets (as pictures) and the preview in the app.
+
+**Boot.** `BootReceiver` restarts the monitor and the overlay and hands the profile to `TweakApplyService`. A flag guards against a profile that crashes the phone: it is saved before the apply and cleared only after it worked.
 
 ```mermaid
 flowchart TD
@@ -117,11 +120,12 @@ engine/src/
 ├── priority.rs    process priorities
 ├── charging.rs    charging holds
 ├── actions.rs     features, doze, display, network, apps, cleanup, thermal
+├── watch.rs       live values for the overlay and the widgets
 ├── tools.rs       Android's own commands and system properties
 └── conf.rs        reads the app's KEY=value files
 ```
 
-The engine is a program that runs once per command and exits; there is no daemon. It reads and writes kernel files, priorities and properties itself, and starts another program only for what an Android service owns (`cmd`, `dumpsys`, `wm`). Commands that don't depend on each other run side by side.
+The engine is a program that runs once per command and exits; there is no daemon. Only `watch` goes on, until its reader or the app is gone. It reads and writes kernel files, priorities and properties itself, and starts another program only for what an Android service owns (`cmd`, `dumpsys`, `wm`). Commands that don't depend on each other run side by side.
 
 Each group is a shell script in `engine/scripts/tweaks`, built into the engine and shown by the app. It lists its nodes with the values for Battery, Balanced and Performance next to each other. Gaming uses the Performance value unless the script names another one; what only Gaming changes goes through `gaming`, which puts the phone's own value back in the other profiles.
 
@@ -173,7 +177,7 @@ The tests in `:domain` build the library for the computer they run on.
 3.x upgrades 2.x installs in place, so these must not change without a migration:
 
 - Application ID `com.c0d3h01.androidtweaker` and the signing certificate.
-- Component class names (`MainActivity`, `BootReceiver`, `BatteryMonitorService`, `TweakApplyService`, `BatteryTileService`, `BatteryWidgetProvider`), the `extra.SCREEN` deep link and the monitor and boot intent actions.
+- Component class names (`MainActivity`, `BootReceiver`, `BatteryMonitorService`, `TweakApplyService`, `BatteryTileService`, `BatteryWidgetProvider`, `OverlayTileService`, `LiveWidgetProvider`), the `extra.SCREEN` deep link and the monitor and boot intent actions.
 - Notification IDs and channel IDs.
 - Engine files: `tweaks.log`, `custom/features.conf`, `custom/<profile>.conf`, `custom/scripts/`, `custom/bin/`, the charging and refresh-rate restore files, and the names in the conf files. Conf files are rewritten before every command, so their text can change together with the engine.
 - CSV export and JSON backup formats.

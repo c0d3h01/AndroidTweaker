@@ -33,7 +33,8 @@ Exports, logs and diagnostics leave your device only when you share them through
 | Permission | Used for |
 | --- | --- |
 | Notifications | Monitor notification, alarms, reports, update notice |
-| Foreground service, boot completed | Background monitor; profile reapply after reboot |
+| Foreground service, boot completed | Background monitor; live overlay and widgets; profile reapply after reboot |
+| Show over other apps (optional; asked when you turn on the overlay) | The overlay with live values |
 | Usage access (optional; you grant it in Android's settings, or with Grant through root or Shizuku) | Per-app screen time |
 | Internet, network state | Update check and download |
 | Install packages | Installing an update you confirmed |
