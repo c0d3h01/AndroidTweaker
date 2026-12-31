@@ -24,7 +24,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before adding a package or tou
 ## Easy to get wrong
 
 - **Changes that alter the APK** (app or domain sources, resources, assets, dependencies, build configuration) must bump `versionCode`, run `make release` and commit the rebuilt APK in the same pull request. Docs, tests and tooling don't need this.
-- **A new `versionName` on `main` publishes a public release.** Bump it only for user-visible changes, with a matching `CHANGELOG.md` section.
+- **Releases are published by hand** with `make publish`, which only the maintainer runs. Bump `versionName` only for user-visible changes, with a matching `CHANGELOG.md` section.
 - **Engine changes** need a `TweakEngine.ENGINE_VERSION` bump, so that Settings and diagnostics show which engine runs.
 - **Root Android components** keep their 2.x class names, because installed copies depend on them.
 - **Unit tests can't prove hardware behavior.** For engine, charging or boot changes, say whether you tested on a rooted device.
