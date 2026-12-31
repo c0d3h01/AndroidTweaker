@@ -166,6 +166,7 @@ internal fun SettingsContent(
             description = stringResource(R.string.settings_black_desc),
           )
         }
+        NavRow(stringResource(R.string.icon_title), value = stringResource(state.app.icon.label)) { onOpen(Route.Icon) }
         SwitchRow(stringResource(R.string.settings_haptics), state.app.haptics, { value -> model.update { it.copy(haptics = value) } })
         SwitchRow(stringResource(R.string.update_auto), state.app.autoUpdateCheck, onAutoCheck, description = stringResource(R.string.update_auto_desc))
       }

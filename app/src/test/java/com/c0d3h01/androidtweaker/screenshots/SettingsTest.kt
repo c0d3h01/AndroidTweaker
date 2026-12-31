@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
@@ -13,8 +14,10 @@ import androidx.compose.ui.test.performScrollToNode
 import com.c0d3h01.androidtweaker.app.Route
 import com.c0d3h01.androidtweaker.core.update.UpdateState
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
+import com.c0d3h01.androidtweaker.domain.settings.LauncherIcon
 import com.c0d3h01.androidtweaker.domain.settings.ThemeMode
 import com.c0d3h01.androidtweaker.domain.update.UpdateInfo
+import com.c0d3h01.androidtweaker.feature.settings.IconContent
 import com.c0d3h01.androidtweaker.feature.settings.SettingsActions
 import com.c0d3h01.androidtweaker.feature.settings.SettingsContent
 import com.c0d3h01.androidtweaker.feature.settings.SettingsUiState
@@ -74,8 +77,8 @@ class SettingsTest : UiTest() {
       return compose.onNodeWithText(name).assertIsDisplayed()
     }
     listOf("Source code", "Uninstall AndroidTweaker…").forEach(::find)
-    listOf("Battery alerts", "Device details", "Logs", "Diagnostics", "Quick guide", "Sponsor on GitHub").forEach { find(it).performClick() }
-    assertEquals(listOf(Route.BatteryAlerts, Route.Device, Route.Logs, Route.Diagnostics), opened)
+    listOf("Battery alerts", "Device details", "App icon", "Logs", "Diagnostics", "Quick guide", "Sponsor on GitHub").forEach { find(it).performClick() }
+    assertEquals(listOf(Route.BatteryAlerts, Route.Device, Route.Icon, Route.Logs, Route.Diagnostics), opened)
     assertEquals(1 to 1, guides to sponsors)
   }
 
@@ -84,5 +87,12 @@ class SettingsTest : UiTest() {
     compose.onNodeWithText("Theme").performClick()
     compose.onNodeWithText("Dark").performClick()
     assertEquals(ThemeMode.DARK, app.theme)
+  }
+
+  @Test fun pickingAnIconSavesIt() {
+    show { IconContent(app, model::update) {} }
+    compose.onNodeWithText("Flower").assertIsSelected()
+    compose.onNodeWithText("Pixel").performClick().assertIsSelected()
+    assertEquals(LauncherIcon.PIXEL, app.icon)
   }
 }

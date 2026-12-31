@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_icon_stealth" />
+    <foreground android:drawable="@drawable/ic_icon_stealth" />
+    <!-- Themed icons only use the shape. -->
+    <monochrome android:drawable="@drawable/ic_icon_stealth" />
+</adaptive-icon>

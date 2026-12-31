@@ -5,11 +5,15 @@ import kotlinx.serialization.Serializable
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** The icons that the home screen can show for the app. */
+enum class LauncherIcon { FLOWER, NEON, REACTOR, TARGET, PIXEL, INFERNO, STEALTH }
+
 /** App-level presentation and notification preferences. */
 @Serializable
 data class AppSettings(
   val theme: ThemeMode = ThemeMode.SYSTEM,
   val pureBlack: Boolean = false,
+  val icon: LauncherIcon = LauncherIcon.FLOWER,
   /** The number that the phone's own pattern grows from. */
   val patternSeed: Int = BloomTrait.DEFAULT_SEED,
   val activityNotifications: Boolean = true,

@@ -23,6 +23,7 @@ import com.c0d3h01.androidtweaker.domain.live.WidgetAction
 import com.c0d3h01.androidtweaker.domain.live.WidgetGroup
 import com.c0d3h01.androidtweaker.domain.logs.LogSource
 import com.c0d3h01.androidtweaker.domain.scripts.ScriptRisk
+import com.c0d3h01.androidtweaker.domain.settings.LauncherIcon
 import com.c0d3h01.androidtweaker.domain.settings.ThemeMode
 import com.c0d3h01.androidtweaker.domain.tuning.AutoReason
 import com.c0d3h01.androidtweaker.domain.tuning.LowMemory
@@ -353,4 +354,15 @@ import com.c0d3h01.androidtweaker.domain.tuning.Resolution
     LiveBackground.PHONE -> R.string.live_background_phone
     LiveBackground.NONE -> R.string.live_background_none
     LiveBackground.COLOR -> R.string.live_background_color
+  }
+
+@get:StringRes val LauncherIcon.label: Int
+  get() = when (this) {
+    LauncherIcon.FLOWER -> R.string.icon_flower
+    LauncherIcon.NEON -> R.string.icon_neon
+    LauncherIcon.REACTOR -> R.string.icon_reactor
+    LauncherIcon.TARGET -> R.string.icon_target
+    LauncherIcon.PIXEL -> R.string.icon_pixel
+    LauncherIcon.INFERNO -> R.string.icon_inferno
+    LauncherIcon.STEALTH -> R.string.icon_stealth
   }

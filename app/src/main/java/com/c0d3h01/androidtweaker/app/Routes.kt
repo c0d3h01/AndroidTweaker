@@ -30,6 +30,7 @@ sealed interface Route {
   @Serializable data object Device : Route
   @Serializable data object Settings : Route
   @Serializable data object Pattern : Route
+  @Serializable data object Icon : Route
   @Serializable data object Monitor : Route
   @Serializable data object Logs : Route
   @Serializable data object Diagnostics : Route
