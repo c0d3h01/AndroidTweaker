@@ -43,6 +43,7 @@ import com.c0d3h01.androidtweaker.feature.device.DeviceScreen
 import com.c0d3h01.androidtweaker.feature.device.MonitorScreen
 import com.c0d3h01.androidtweaker.feature.home.HomeScreen
 import com.c0d3h01.androidtweaker.feature.live.LiveScreen
+import com.c0d3h01.androidtweaker.feature.live.WidgetScreen
 import com.c0d3h01.androidtweaker.feature.scripts.ScriptScreen
 import com.c0d3h01.androidtweaker.feature.scripts.ScriptsScreen
 import com.c0d3h01.androidtweaker.feature.settings.DiagnosticsScreen
@@ -144,7 +145,8 @@ private fun NavGraphBuilder.pages(nav: NavHostController, journey: Journey) {
   page<Route.Feature>(journey) { FeatureScreen(FeatureCategory.valueOf(it.toRoute<Route.Feature>().category), nav::popBackStack, nav::openTopLevelOrDetail) }
   page<Route.AppRules>(journey) { AppRulesScreen(nav::popBackStack, { name -> nav.openTopLevelOrDetail(Route.AppRule(name)) }) }
   page<Route.AppRule>(journey) { AppRuleScreen(it.toRoute<Route.AppRule>().packageName, nav::popBackStack) }
-  page<Route.Live>(journey) { LiveScreen(nav::popBackStack) }
+  page<Route.Live>(journey) { LiveScreen(nav::popBackStack, { nav.openTopLevelOrDetail(Route.Widget) }) }
+  page<Route.Widget>(journey) { WidgetScreen(nav::popBackStack) }
   page<Route.Scripts>(journey) { ScriptsScreen(nav::popBackStack, nav::openTopLevelOrDetail) }
   page<Route.Script>(journey) { entry ->
     val script = entry.toRoute<Route.Script>()

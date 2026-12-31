@@ -46,6 +46,20 @@ class LiveTest {
     assertEquals(listOf(Reading.CPU), LiveLook(readings = listOf(Reading.CPU)).with(Reading.CPU, false).readings)
   }
 
+  @Test fun theMainValueStaysFirst() {
+    val led = LiveLook(readings = listOf(Reading.CPU, Reading.RAM, Reading.BATTERY)).led(Reading.BATTERY)
+    assertEquals(listOf(Reading.BATTERY, Reading.CPU, Reading.RAM), led.readings)
+    assertEquals(listOf(Reading.BATTERY, Reading.CPU, Reading.GPU, Reading.RAM), led.with(Reading.GPU, true).readings)
+    assertEquals(listOf(Reading.CPU, Reading.RAM), led.with(Reading.BATTERY, false).readings)
+  }
+
+  @Test fun aBatteryWidgetNeedsNothingMeasured() {
+    assertTrue(LivePreset.entries.filter { it.group == WidgetGroup.BATTERY }.all { it.look.batteryOnly })
+    assertFalse(LivePreset.RINGS.look.batteryOnly)
+    // A battery widget that Android just added starts as the flower, whatever was designed last.
+    assertEquals(LivePreset.FLOWER.look, LiveSettings().adopt(listOf(7), LivePreset.FLOWER.look).lookOf(7))
+  }
+
   @Test fun theOverlayDecidesHowOftenThePhoneIsRead() {
     assertFalse(LiveSettings().active)
     assertTrue(LiveSettings(widgetSeconds = 15).active)
@@ -64,11 +78,11 @@ class LiveTest {
 
   @Test fun everyWidgetKeepsItsOwnLook() {
     val red = LiveLook(color = LiveColor.RED)
-    val before = LiveSettings().adopt(listOf(1, 2)).withLook(1, red).withLook(null, LivePreset.GLASS.look)
+    val before = LiveSettings().adopt(listOf(1, 2)).withLook(1, red).withLook(null, LivePreset.PULSE.look)
     assertEquals(red, before.lookOf(1))
     assertEquals(LivePreset.RINGS.look, before.lookOf(2))
     val after = before.adopt(listOf(1, 2, 3))
-    assertEquals(listOf(red, LivePreset.RINGS.look, LivePreset.GLASS.look), listOf(1, 2, 3).map(after::lookOf))
+    assertEquals(listOf(red, LivePreset.RINGS.look, LivePreset.PULSE.look), listOf(1, 2, 3).map(after::lookOf))
     assertEquals(red, after.renumbered(mapOf(1 to 2, 2 to 1)).lookOf(2))
     assertEquals(after, Json.decodeFromString(LiveSettings.serializer(), Json.encodeToString(LiveSettings.serializer(), after)).sanitized())
   }

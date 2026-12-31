@@ -111,7 +111,7 @@ class LiveService : Service() {
           val now = SystemClock.elapsedRealtime()
           if (widgetSeconds > 0 && now - widgetsAt >= widgetSeconds * 1000L - 200) {
             widgetsAt = now
-            widgets.live(sample)
+            widgets.live(listOf(sample))
           }
         }
       }
