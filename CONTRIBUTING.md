@@ -57,9 +57,7 @@ Releases are published by hand, from `main` and from a computer that has the sig
 
 Installed copies read the GitHub Releases API, offer only the newest stable release with a higher version and build number, verify the SHA-256, package and signer, and install after the user confirms.
 
-Signing keys live in the ignored `signing/` folder. `make release` signs with the private key in `signing/new`, linked to the old key so that installed copies can update; `scripts/sign-release.sh` explains how. Debug and preview builds use the old key, or your own debug key without it. A debug build can't replace an installed release that has the new key.
-
-Preview builds on pull requests use only the old key, from the optional secrets `SIGNING_KEYSTORE` (the keystore in Base64) and `SIGNING_PROPERTIES` (the text of `signing/release.properties`). To sign with your own key, set `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` in the ignored root `local.properties`. If Android says "App not installed", run `make install-doctor` with the phone on ADB: it names the cause (a different key or a downgrade).
+Signing keys live in the ignored `signing/` folder. With it, Gradle signs every build, debug and preview too, with the private key in `signing/new` and links it to the old key in `signing/` (`LinkOldKey` in `app/build.gradle.kts`). So any build installs over any other build or release of the same app, as long as its `versionCode` is not lower. Keep both keys: without the old one, an APK can't install on Android 8. Without the folder, debug and preview builds use your own debug key and can't update ours, so send only APKs that `make preview` or `make release` built with it. To sign with your own key, set `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` in the ignored root `local.properties`. If Android says "App not installed", run `make install-doctor` with the phone on ADB: it names the cause (a different key or a downgrade).
 
 ## Reports
 
