@@ -3,6 +3,7 @@ package com.c0d3h01.androidtweaker.core.engine
 import com.c0d3h01.androidtweaker.core.common.IoDispatcher
 import com.c0d3h01.androidtweaker.core.data.store.ProfileOverridesStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileSelectionStore
+import com.c0d3h01.androidtweaker.core.data.store.ScriptSettingsStore
 import com.c0d3h01.androidtweaker.core.data.store.TuningStore
 import com.c0d3h01.androidtweaker.core.shell.CommandRunner
 import com.c0d3h01.androidtweaker.core.shell.Shell
@@ -11,6 +12,7 @@ import com.c0d3h01.androidtweaker.domain.engine.ArtProgress
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.engine.EngineResult
 import com.c0d3h01.androidtweaker.domain.engine.EngineScript
+import com.c0d3h01.androidtweaker.domain.scripts.ScriptMoment
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileGroup
 import com.c0d3h01.androidtweaker.domain.tuning.Tune
@@ -36,6 +38,7 @@ class TweakEngine @Inject constructor(
   private val overrides: ProfileOverridesStore,
   private val selection: ProfileSelectionStore,
   private val ledger: DeviceLedger,
+  private val scripts: ScriptSettingsStore,
   @param:IoDispatcher private val io: CoroutineDispatcher,
 ) {
   private val operations = Mutex()
@@ -48,21 +51,50 @@ class TweakEngine @Inject constructor(
     run {
       try {
         // Compiling takes many minutes and touches no engine files, so charging rules don't wait for it.
-        if (command is EngineCommand.CompileArt) {
-          // A root session runs one command at a time, so compiling gets its own.
-          val own = shell.runner.separate()
-          try {
-            compileArt(own, command, onArtProgress)
-          } finally {
-            if (own !== shell.runner) (own as? Closeable)?.close()
-          }
-        } else operations.withLock { execute(shell, command, fromBoot, confirm) }
+        if (command is EngineCommand.CompileArt) shell.runner.beside { compileArt(it, command, onArtProgress) }
+        else operations.withLock { execute(shell, command, fromBoot, confirm) }
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
         EngineResult.failure(e.message ?: e.javaClass.simpleName, System.currentTimeMillis())
       }
     }
+  }
+
+  /** A root session runs one command at a time, so slow [work] gets one of its own. */
+  private inline fun <T> CommandRunner.beside(work: (CommandRunner) -> T): T {
+    val own = separate()
+    try {
+      return work(own)
+    } finally {
+      if (own !== this) (own as? Closeable)?.close()
+    }
+  }
+
+  /**
+   * Runs one script that the user started, and passes its output on while it comes. It may take
+   * minutes, so nothing else waits for it.
+   */
+  suspend fun runScript(shell: Shell, command: EngineCommand.RunScript, onLine: (String) -> Unit): EngineResult = withContext(io) {
+    val now = System.currentTimeMillis()
+    try {
+      val stamp = files.stamp()
+      val script = operations.withLock { prepare(shell, command, null, null, stamp) }
+      val parsed = EngineScript.parse(shell.runner.beside { it.run(script, WATCHED_TIMEOUT, onLine) })
+      val result = EngineResult(parsed.exitCode == 0, parsed.exitCode, parsed.output, now)
+      if (shell.mode == AccessMode.SHIZUKU) files.record("${shell.mode.name} ${command.args} (exit ${result.exitCode})\n${result.output}")
+      result
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      EngineResult.failure(e.message ?: e.javaClass.simpleName, now)
+    }
+  }
+
+  /** Ends the script that [runScript] runs with this [token]. */
+  suspend fun stopScript(shell: Shell, token: String): Boolean = withContext(io) {
+    val command = EngineScript.invoke(files.program.path, files.directory.path, EngineCommand.StopScript(token).args, files.stamp(), header = false)
+    runCatching { shell.runner.beside { EngineScript.parse(it.run(command, 15_000L)).exitCode == 0 } }.getOrDefault(false)
   }
 
   private suspend fun compileArt(
@@ -116,19 +148,9 @@ class TweakEngine @Inject constructor(
     if (command.requiresRoot && !shell.mode.isRoot) {
       return EngineResult.failure("Root access required", now, EngineResult.EXIT_ROOT_REQUIRED)
     }
-    val dir = files.ensure()
-    val stamp = files.stamp()
-    val features = tuning.current().conf()
     val profileSettings = profile?.let { overrides.current()[it] }
     val profileConf = profileSettings?.copy(cpuCeiling = tune.cpuCeiling ?: profileSettings.cpuCeiling)?.conf(tune.refreshHz)
-    val staged = shell.mode == AccessMode.SHIZUKU
-    val script = if (staged) {
-      stagedScript(command, profile, features, profileConf, stamp)
-    } else {
-      if (profile != null) check(files.writeCustom("${profile.commandKey}.conf", profileConf.orEmpty())) { "Could not write profile configuration" }
-      check(files.writeCustom("features.conf", features)) { "Could not write feature configuration" }
-      EngineScript.invoke(files.program.path, dir.absolutePath, command.args, stamp, header = !command.isRoutine)
-    }
+    val script = prepare(shell, command, profile, profileConf, files.stamp())
     if (fromBoot && profile != null) {
       var authorized = false
       selection.update {
@@ -156,8 +178,18 @@ class TweakEngine @Inject constructor(
     if (profile != null && result.ok && !fromBoot && confirm) {
       selection.update { it.confirmed(profile, shell.mode) }
     }
-    if (staged) files.record("${shell.mode.name} ${command.args} (exit ${result.exitCode})\n${result.output}")
+    if (shell.mode == AccessMode.SHIZUKU) files.record("${shell.mode.name} ${command.args} (exit ${result.exitCode})\n${result.output}")
     return result
+  }
+
+  /** Writes the configuration for the engine, and returns what the shell has to run. */
+  private suspend fun prepare(shell: Shell, command: EngineCommand, profile: Profile?, profileConf: String?, stamp: String): String {
+    val dir = files.ensure()
+    val features = tuning.current().conf() + scripts.current().conf()
+    if (shell.mode == AccessMode.SHIZUKU) return stagedScript(command, profile, features, profileConf, stamp)
+    if (profile != null) check(files.writeCustom("${profile.commandKey}.conf", profileConf.orEmpty())) { "Could not write profile configuration" }
+    check(files.writeCustom("features.conf", features)) { "Could not write feature configuration" }
+    return EngineScript.invoke(files.program.path, dir.absolutePath, command.args, stamp, header = !command.isRoutine)
   }
 
   /** A Shizuku (ADB) shell can run the engine but not read the app's private files, so stage those in a temp dir. */
@@ -166,19 +198,26 @@ class TweakEngine @Inject constructor(
       appendLine(EngineScript.STAGE_PROLOGUE)
       appendLine(EngineScript.writeStagedFile("custom/features.conf", features))
       if (profile != null) appendLine(EngineScript.writeStagedFile("custom/${profile.commandKey}.conf", profileConf.orEmpty()))
+      command.script?.let(files::script)?.takeIf { it.isFile }?.let { appendLine(EngineScript.writeStagedFile("custom/scripts/${it.name}", it.readText())) }
       appendLine("cd \"\$MODDIR\" || exit 1")
       append(EngineScript.invoke(files.program.path, ".", command.args, stamp))
     }
 
   /** Engine work can legitimately take minutes; a timeout also ends the root session. */
-  private fun timeoutFor(command: EngineCommand): Long = when (command) {
+  private suspend fun timeoutFor(command: EngineCommand): Long = when (command) {
     is EngineCommand.Clean -> 10 * 60_000L
-    is EngineCommand.Apply, EngineCommand.Misc, EngineCommand.Bloat -> 3 * 60_000L
+    is EngineCommand.Apply -> 3 * 60_000L + scripts.current().at(ScriptMoment.of(command.profile)).size * SCRIPT_LIMIT
+    is EngineCommand.StartScripts -> 60_000L + scripts.current().at(ScriptMoment.START).size * SCRIPT_LIMIT
+    EngineCommand.Misc, EngineCommand.Bloat -> 3 * 60_000L
     else -> 90_000L
   }
 
   companion object {
     /** Bump when the engine changes. Settings and diagnostics show it. */
     const val ENGINE_VERSION = "25"
+
+    /** The engine ends a script after a minute, and one that the user watches after ten. */
+    private const val SCRIPT_LIMIT = 65_000L
+    private const val WATCHED_TIMEOUT = 11 * 60_000L
   }
 }

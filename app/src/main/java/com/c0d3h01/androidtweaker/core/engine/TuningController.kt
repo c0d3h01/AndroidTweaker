@@ -89,6 +89,11 @@ class TuningController @Inject constructor(
 
   fun run(command: EngineCommand) = launchCommand(command)
 
+  /** Tells the user why something didn't start. */
+  fun refuse(reason: TuningEvent.Reason) {
+    mutableEvents.tryEmit(TuningEvent.Refused(reason))
+  }
+
   /** Stops after the app that is being compiled now. */
   fun cancelCompile() {
     if (state.value.running is EngineCommand.CompileArt) commandJob?.cancel()

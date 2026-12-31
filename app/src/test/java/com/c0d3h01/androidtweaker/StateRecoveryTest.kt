@@ -17,6 +17,7 @@ import com.c0d3h01.androidtweaker.core.data.store.AutoProfileStore
 import com.c0d3h01.androidtweaker.core.data.store.BatterySettingsStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileOverridesStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileSelectionStore
+import com.c0d3h01.androidtweaker.core.data.store.ScriptSettingsStore
 import com.c0d3h01.androidtweaker.core.data.store.TuningStore
 import com.c0d3h01.androidtweaker.core.engine.DeviceLedger
 import com.c0d3h01.androidtweaker.core.engine.EngineFiles
@@ -26,6 +27,7 @@ import com.c0d3h01.androidtweaker.core.monitor.MonitorLauncher
 import com.c0d3h01.androidtweaker.core.monitor.MonitorStatus
 import com.c0d3h01.androidtweaker.core.notify.ActivityNotifier
 import com.c0d3h01.androidtweaker.core.platform.UsageReader
+import com.c0d3h01.androidtweaker.core.scripts.StartScripts
 import com.c0d3h01.androidtweaker.core.shell.CommandRunner
 import com.c0d3h01.androidtweaker.core.shell.RootProcess
 import com.c0d3h01.androidtweaker.core.shell.RootShell
@@ -40,6 +42,8 @@ import com.c0d3h01.androidtweaker.domain.battery.Plugged
 import com.c0d3h01.androidtweaker.domain.engine.DeviceChanges
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.engine.EngineScript
+import com.c0d3h01.androidtweaker.domain.scripts.ScriptMoment
+import com.c0d3h01.androidtweaker.domain.scripts.ScriptSettings
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
 import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
@@ -77,6 +81,7 @@ class StateRecoveryTest {
   private val selection = Saved(ProfileSelection(code = Profile.BALANCED.code, access = AccessMode.ROOT.name))
   private val auto = Saved(AutoProfileSettings(enabled = true, lowBattery = 0, chargingProfile = Profile.PERFORMANCE.code))
   private val changes = Saved(DeviceChanges())
+  private val scripts = Saved(ScriptSettings())
 
   private val commands = mutableListOf<String>()
   private var exitCode = 0
@@ -98,7 +103,7 @@ class StateRecoveryTest {
     val ledger = DeviceLedger(context, changes)
     val engine = TweakEngine(
       EngineFiles(context), TuningStore(tuning), ProfileOverridesStore(Saved(ProfileOverrides())),
-      ProfileSelectionStore(selection), ledger, Dispatchers.Unconfined,
+      ProfileSelectionStore(selection), ledger, ScriptSettingsStore(scripts), Dispatchers.Unconfined,
     )
     val smart = SmartSwitching(AutoProfileStore(auto), ProfileSelectionStore(selection), engine, access, UsageReader(context), ledger)
     val controller = TuningController(
@@ -244,6 +249,32 @@ class StateRecoveryTest {
     output = "summary: written=9 unchanged=0 missing=0 failed=1\n"
     Process().engine.run(shell, EngineCommand.Apply(Profile.BALANCED))
     assertTrue(selection.updateData { it }.canReapply(Profile.BALANCED.code))
+  }
+
+  @Test
+  fun aStartScriptThatRestartsThePhoneStaysOff() = runBlocking<Unit> {
+    scripts.updateData { it.with("mine", ScriptMoment.START, true).with("mine", ScriptMoment.GAMING, true) }
+    val shell = Shell(AccessMode.ROOT, runner)
+    fun start() = StartScripts(Process().engine, ScriptSettingsStore(scripts))
+    assertTrue(start().due())
+    val crash = scope.launch { start().run(shell, Profile.GAMING) }
+    assertEquals(listOf("boot-scripts gaming"), taken())
+    crash.cancel()
+    assertEquals(false, start().due())
+    assertTrue("SCRIPTS_BOOT=\"mine\"" in java.io.File(context.filesDir, "tweaker/custom/features.conf").readLines())
+    scripts.updateData { it.copy(startPending = false) }
+    assertTrue(start().due())
+  }
+
+  @Test
+  fun aScriptOfTheUserReachesAShellThatCannotReadTheApp() = runBlocking<Unit> {
+    val file = EngineFiles(context).script("mine").apply { parentFile!!.mkdirs() }
+    file.writeText("echo it's here\n")
+    val sent = mutableListOf<String>()
+    val shizuku = CommandRunner { sent += it; "hello\n${EngineScript.EXIT_MARKER}0" }
+    val result = Process().engine.runScript(Shell(AccessMode.SHIZUKU, shizuku), EngineCommand.RunScript("mine", "t")) {}
+    assertEquals("hello", result.output)
+    assertTrue(EngineScript.writeStagedFile("custom/scripts/mine.sh", file.readText()) in sent.single())
   }
 
   @Test
