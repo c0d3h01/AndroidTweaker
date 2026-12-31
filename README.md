@@ -19,6 +19,7 @@ Android 8.0+ · phones, tablets and foldables · open source, no ads, no trackin
 ## Features
 
 - **Battery stats.** Live power and temperature, a health estimate, and history you can export. The notification keeps the main readings in view.
+- **Live overlay and widgets.** FPS, CPU, GPU, temperatures, memory, power and network above any app or game and on your home screen, in five styles that you can size, color and fill as you like.
 - **Alerts.** Alarms for full, low, a target level, hot and cold, plus charge and weekly reports.
 - **Profiles** (root). Battery, Balanced, Performance or Gaming, fitted to your phone's CPU and reapplied after a restart. Adjust each one: CPU governor, CPU and GPU limits, swappiness and more.
 - **Charging care** (root). Charge limit, charging bypass and a temperature fuse.
@@ -44,6 +45,8 @@ Android 8.0+ · phones, tablets and foldables · open source, no ads, no trackin
 | --- | :---: | :---: | :---: |
 | Live battery stats, health, alarms, history, widget and Quick Settings tile | ✓ | ✓ | ✓ |
 | Device overview and live CPU, GPU, thermal and memory monitor | ✓ | ✓ | ✓ |
+| Overlay and widgets with memory, battery, power, network and CPU speed | ✓ | ✓ | ✓ |
+| FPS, GPU, CPU use and chip temperatures in the overlay and widgets, where the phone gives them | | ✓ | ✓ |
 | Doze, network, display, app modes, app removal, cleanup, background app limits | | ✓ | ✓ |
 | Battery, Balanced, Performance and Gaming profiles, CPU governor, Automatic, reapply on boot | | | ✓ |
 | Charge limit, charging bypass, temperature fuse, thermal control | | | ✓ |
