@@ -30,8 +30,11 @@ import com.c0d3h01.androidtweaker.domain.battery.formatPower
 import com.c0d3h01.androidtweaker.domain.battery.formatTemp
 import com.c0d3h01.androidtweaker.domain.live.LiveCell
 import com.c0d3h01.androidtweaker.domain.live.LiveHistory
+import com.c0d3h01.androidtweaker.domain.live.LiveLook
 import com.c0d3h01.androidtweaker.domain.live.LiveSample
+import com.c0d3h01.androidtweaker.domain.live.Reading
 import com.c0d3h01.androidtweaker.domain.pattern.BloomTrait
+import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.ui.live.LiveBoard
 import com.c0d3h01.androidtweaker.ui.live.drawBatteryFlower
 import com.c0d3h01.androidtweaker.ui.live.paint
@@ -59,21 +62,22 @@ class WidgetPainter @Inject constructor(
   private val night get() = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
   private val measurer by lazy { TextMeasurer(createFontFamilyResolver(context), density, LayoutDirection.Ltr) }
   private val lock = Mutex()
-  private val history = LiveHistory()
+  private val histories = Reading.entries.associateWith { LiveHistory() }
 
   /** The live widgets. Without a new [sample] they only get their look again. */
   suspend fun live(sample: LiveSample?, fresh: Boolean = true) = paint(LiveWidgetProvider::class.java) { ids ->
-    val look = live.current().sanitized().widgetLook
-    val colors = look.paint(selection.current().profile, night)
-    val cells = sample?.let { look.cells(it) }.orEmpty()
-    if (fresh) history.add(cells.firstOrNull()?.value?.share)
-    if (cells.isEmpty()) return@paint
+    if (sample == null) return@paint
+    if (fresh) histories.forEach { (reading, history) -> history.add(reading.of(sample)?.share) }
+    val settings = live.current().sanitized()
+    val profile = selection.current().profile
+    val trait = BloomTrait.of(app.current().patternSeed)
     val refresh = PendingIntent.getBroadcast(
       context, 0, Intent(context, LiveWidgetProvider::class.java).setAction(LiveWidgetProvider.ACTION_REFRESH),
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
     ids.forEach { id ->
-      show(id, spoken(cells), refresh) { liveBoard().fit(size, cells, look, colors, history.all).draw(this) }
+      val look = settings.lookOf(id)
+      show(id, spoken(look.cells(sample)), refresh, board(look, sample, profile, trait))
     }
   }
 
@@ -86,34 +90,43 @@ class WidgetPainter @Inject constructor(
     val open = PendingIntent.getActivity(
       context, DeepLink.BATTERY.ordinal, DeepLink.BATTERY.intent(context), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
-    val flower = flower(reading)
-    ids.forEach { id -> show(id, words, open, flower) }
+    val settings = live.current().sanitized()
+    ids.forEach { id -> show(id, words, open, flower(reading, settings.lookOf(id))) }
   }
 
   /** What Android shows before the live widget is added. */
   suspend fun livePreview(sample: LiveSample): RemoteViews = withContext(Dispatchers.Default) {
     val look = live.current().sanitized().widgetLook
-    val colors = look.paint(selection.current().profile, night)
-    val cells = look.cells(sample)
-    lock.withLock { views(spoken(cells), picture(px(320), px(150)) { liveBoard().fit(size, cells, look, colors, history.all).draw(this) }) }
+    val draw = board(look, sample, selection.current().profile, BloomTrait.of(app.current().patternSeed))
+    lock.withLock { views(spoken(look.cells(sample)), picture(px(320), px(150), draw)) }
   }
 
   /** What Android shows before the battery widget is added. */
   suspend fun batteryPreview(reading: BatteryReading?): RemoteViews = withContext(Dispatchers.Default) {
-    val flower = flower(reading)
+    val flower = flower(reading, live.current().sanitized().widgetLook)
     lock.withLock { views(context.getString(R.string.widget_battery_name), picture(px(150), px(150), flower)) }
   }
 
-  private suspend fun flower(reading: BatteryReading?): DrawScope.() -> Unit {
+  private suspend fun flower(reading: BatteryReading?, look: LiveLook): DrawScope.() -> Unit {
     val trait = BloomTrait.of(app.current().patternSeed)
     val profile = selection.current().profile
-    val colors = live.current().sanitized().widgetLook.paint(profile, night)
+    val colors = look.paint(profile, night)
     val status = context.getString(reading?.statusLabel ?: R.string.status_reading)
     val details = listOf(formatTemp(reading?.tempC), formatPower(reading?.powerW)).joinToString("   ")
     return { drawBatteryFlower(reading?.level, status, details, profile, trait, colors, measurer) }
   }
 
-  private fun liveBoard() = LiveBoard(measurer, density) { context.getString(it.short) }
+  private fun board(look: LiveLook, sample: LiveSample, profile: Profile?, trait: BloomTrait): DrawScope.() -> Unit {
+    val cells = look.cells(sample)
+    val history = cells.firstOrNull()?.let { histories.getValue(it.reading).all }.orEmpty()
+    val colors = look.paint(profile, night)
+    return { LiveBoard(measurer, this@WidgetPainter.density, profile, trait) { context.getString(it.short) }.fit(size, cells, look, colors, history).draw(this) }
+  }
+
+  /** The widgets on the home screen, with whether they show live values. */
+  fun placed(): Map<Int, Boolean> = listOf(LiveWidgetProvider::class.java to true, BatteryWidgetProvider::class.java to false).flatMap { (provider, live) ->
+    manager?.getAppWidgetIds(ComponentName(context, provider))?.map { it to live }.orEmpty()
+  }.toMap()
 
   private fun px(dp: Int) = (dp * context.resources.displayMetrics.density).toInt()
 

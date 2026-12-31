@@ -16,6 +16,7 @@ import com.c0d3h01.androidtweaker.domain.engine.CleanTarget
 import com.c0d3h01.androidtweaker.domain.logs.LogSource
 import com.c0d3h01.androidtweaker.domain.live.LiveBackground
 import com.c0d3h01.androidtweaker.domain.live.LiveColor
+import com.c0d3h01.androidtweaker.domain.live.LivePreset
 import com.c0d3h01.androidtweaker.domain.live.LiveStyle
 import com.c0d3h01.androidtweaker.domain.live.Reading
 import com.c0d3h01.androidtweaker.domain.scripts.ScriptRisk
@@ -272,6 +273,27 @@ import com.c0d3h01.androidtweaker.domain.tuning.Resolution
     LiveStyle.DOTS -> R.string.live_style_dots
     LiveStyle.RINGS -> R.string.live_style_rings
     LiveStyle.CHART -> R.string.live_style_chart
+    LiveStyle.BIG -> R.string.live_style_big
+    LiveStyle.TILES -> R.string.live_style_tiles
+    LiveStyle.STEMS -> R.string.live_style_stems
+    LiveStyle.ORBIT -> R.string.live_style_orbit
+    LiveStyle.BLOOM -> R.string.live_style_bloom
+  }
+
+@get:StringRes val LivePreset.label: Int
+  get() = when (this) {
+    LivePreset.RINGS -> R.string.live_preset_rings
+    LivePreset.FLOWER -> R.string.live_preset_flower
+    LivePreset.ORBIT -> R.string.live_preset_orbit
+    LivePreset.GAME -> R.string.live_preset_game
+    LivePreset.POSTER -> R.string.live_preset_poster
+    LivePreset.TILES -> R.string.live_preset_tiles
+    LivePreset.GARDEN -> R.string.live_preset_garden
+    LivePreset.HEAT -> R.string.live_preset_heat
+    LivePreset.GLASS -> R.string.live_preset_glass
+    LivePreset.PAPER -> R.string.live_preset_paper
+    LivePreset.VIOLET -> R.string.live_preset_violet
+    LivePreset.CLEAR -> R.string.live_preset_clear
   }
 
 @get:StringRes val LiveColor.label: Int
@@ -282,6 +304,7 @@ import com.c0d3h01.androidtweaker.domain.tuning.Resolution
     LiveColor.OCHRE -> R.string.live_color_ochre
     LiveColor.RED -> R.string.live_color_red
     LiveColor.PLAIN -> R.string.live_color_plain
+    LiveColor.OWN -> R.string.live_color_own
   }
 
 @get:StringRes val LiveBackground.label: Int
@@ -290,4 +313,5 @@ import com.c0d3h01.androidtweaker.domain.tuning.Resolution
     LiveBackground.LIGHT -> R.string.live_background_light
     LiveBackground.PHONE -> R.string.live_background_phone
     LiveBackground.NONE -> R.string.live_background_none
+    LiveBackground.COLOR -> R.string.live_background_color
   }

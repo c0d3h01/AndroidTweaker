@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import com.c0d3h01.androidtweaker.core.common.ApplicationScope
+import com.c0d3h01.androidtweaker.core.data.store.LiveSettingsStore
 import com.c0d3h01.androidtweaker.core.live.LiveSource
 import com.c0d3h01.androidtweaker.core.live.WidgetPainter
 import com.c0d3h01.androidtweaker.core.platform.BatteryReader
@@ -18,33 +19,47 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Home-screen battery widget. Class name is kept so placed 2.x widgets keep working. */
-@AndroidEntryPoint
-class BatteryWidgetProvider : AppWidgetProvider() {
-  @Inject lateinit var painter: WidgetPainter
-  @Inject lateinit var reader: BatteryReader
+/** Remembers the look of each widget for as long as it is on the home screen. */
+abstract class LookKeeper : AppWidgetProvider() {
+  @Inject lateinit var settings: LiveSettingsStore
   @Inject @ApplicationScope lateinit var scope: CoroutineScope
 
-  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = draw()
+  override fun onDeleted(context: Context, ids: IntArray) = finishing(scope) { settings.update { it.copy(widgets = it.widgets - ids.toSet()) } }
 
-  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) = draw()
+  override fun onRestored(context: Context, before: IntArray, after: IntArray) = finishing(scope) { settings.update { it.renumbered(before.zip(after).toMap()) } }
+}
 
-  private fun draw() = finishing(scope) { painter.battery(withContext(Dispatchers.IO) { runCatching { reader.read() }.getOrNull() }) }
+/** Home-screen battery widget. Class name is kept so placed 2.x widgets keep working. */
+@AndroidEntryPoint
+class BatteryWidgetProvider : LookKeeper() {
+  @Inject lateinit var painter: WidgetPainter
+  @Inject lateinit var reader: BatteryReader
+
+  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = draw { settings.update { it.adopt(ids.asList()) } }
+
+  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) = draw {}
+
+  private fun draw(first: suspend () -> Unit) = finishing(scope) {
+    first()
+    painter.battery(withContext(Dispatchers.IO) { runCatching { reader.read() }.getOrNull() })
+  }
 }
 
 /** Home-screen widget with live values. A tap reads the phone again. */
 @AndroidEntryPoint
-class LiveWidgetProvider : AppWidgetProvider() {
+class LiveWidgetProvider : LookKeeper() {
   @Inject lateinit var painter: WidgetPainter
   @Inject lateinit var source: LiveSource
-  @Inject @ApplicationScope lateinit var scope: CoroutineScope
 
   override fun onReceive(context: Context, intent: Intent) {
     super.onReceive(context, intent)
     if (intent.action == ACTION_REFRESH) read()
   }
 
-  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = read()
+  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = finishing(scope) {
+    settings.update { it.adopt(ids.asList()) }
+    painter.live(source.once())
+  }
 
   override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
     // Resizing sends many of these, and the values are still good.

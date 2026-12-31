@@ -14,6 +14,16 @@ enum class LiveStyle {
   RINGS,
   /** The first reading large, with its last moments as a chart. */
   CHART,
+  /** The first reading as large as it can be, the others small below it. */
+  BIG,
+  /** A tile for each reading. */
+  TILES,
+  /** Stems of seeds that grow with the value. */
+  STEMS,
+  /** Rings inside each other, one for each reading. */
+  ORBIT,
+  /** The flower of the mode, with a seed for each percent of the first reading. */
+  BLOOM,
 }
 
 enum class LiveColor {
@@ -21,6 +31,8 @@ enum class LiveColor {
   MODE, TEAL, BLUE, OCHRE, RED,
   /** No color at all. */
   PLAIN,
+  /** The [LiveLook.hue] that the user picked. */
+  OWN,
 }
 
 enum class LiveBackground {
@@ -28,6 +40,8 @@ enum class LiveBackground {
   /** Dark or light, as the phone. */
   PHONE,
   NONE,
+  /** Filled with the color, and light text on it. */
+  COLOR,
 }
 
 /** What the overlay and the widgets have in common. */
@@ -41,6 +55,10 @@ data class LiveLook(
   /** Percent of the usual size. Widgets fill their place instead. */
   val size: Int = 100,
   val names: Boolean = true,
+  /** Place on the color wheel for [LiveColor.OWN]. */
+  val hue: Int = 210,
+  /** How round the corners of a widget are, in dp. */
+  val corners: Int = 26,
   /** Values turn orange and red when they get high. */
   val warn: Boolean = true,
   val readings: List<Reading> = listOf(Reading.FPS, Reading.CPU, Reading.GPU, Reading.CPU_TEMP),
@@ -63,16 +81,34 @@ data class LiveLook(
   }
 
   fun sanitized(): LiveLook = copy(
-    opacity = opacity.coerceIn(OPACITY), size = size.coerceIn(SIZE),
+    opacity = opacity.coerceIn(OPACITY), size = size.coerceIn(SIZE), hue = hue.coerceIn(HUE), corners = corners.coerceIn(CORNERS),
     readings = readings.distinct().ifEmpty { LiveLook().readings },
   )
 
   companion object {
     val OPACITY = 0..100
     val SIZE = 60..200
+    val HUE = 0..359
+    val CORNERS = 0..40
     private const val ENOUGH = 3
     private val ALWAYS = listOf(Reading.CPU_CLOCK, Reading.RAM, Reading.BATTERY_TEMP, Reading.BATTERY)
   }
+}
+
+/** Finished looks to start from. Everything about them can be changed afterwards. */
+enum class LivePreset(val look: LiveLook) {
+  RINGS(LiveLook(LiveStyle.RINGS, LiveColor.MODE, LiveBackground.PHONE, 100, readings = listOf(Reading.CPU, Reading.RAM, Reading.BATTERY, Reading.BATTERY_TEMP))),
+  FLOWER(LiveLook(LiveStyle.BLOOM, LiveColor.MODE, LiveBackground.PHONE, 100, readings = listOf(Reading.BATTERY, Reading.BATTERY_TEMP, Reading.POWER))),
+  ORBIT(LiveLook(LiveStyle.ORBIT, LiveColor.TEAL, LiveBackground.DARK, 100, readings = listOf(Reading.CPU, Reading.RAM, Reading.BATTERY))),
+  GAME(LiveLook(LiveStyle.CHART, LiveColor.RED, LiveBackground.DARK, 100, readings = listOf(Reading.FPS, Reading.CPU, Reading.GPU))),
+  POSTER(LiveLook(LiveStyle.BIG, LiveColor.BLUE, LiveBackground.COLOR, 100, readings = listOf(Reading.BATTERY, Reading.BATTERY_TEMP, Reading.POWER))),
+  TILES(LiveLook(LiveStyle.TILES, LiveColor.OCHRE, LiveBackground.LIGHT, 100, readings = listOf(Reading.CPU, Reading.RAM, Reading.GPU, Reading.BATTERY))),
+  GARDEN(LiveLook(LiveStyle.STEMS, LiveColor.TEAL, LiveBackground.COLOR, 100, readings = listOf(Reading.CPU, Reading.GPU, Reading.RAM, Reading.BATTERY))),
+  HEAT(LiveLook(LiveStyle.DOTS, LiveColor.RED, LiveBackground.PHONE, 100, readings = listOf(Reading.CPU_TEMP, Reading.GPU_TEMP, Reading.BATTERY_TEMP))),
+  GLASS(LiveLook(LiveStyle.TILES, LiveColor.PLAIN, LiveBackground.DARK, 35, readings = listOf(Reading.CPU, Reading.RAM, Reading.BATTERY))),
+  PAPER(LiveLook(LiveStyle.LIST, LiveColor.PLAIN, LiveBackground.LIGHT, 100, corners = 8, readings = listOf(Reading.CPU, Reading.RAM, Reading.POWER, Reading.NETWORK))),
+  VIOLET(LiveLook(LiveStyle.ORBIT, LiveColor.OWN, LiveBackground.COLOR, 100, hue = 275, readings = listOf(Reading.BATTERY, Reading.RAM, Reading.CPU))),
+  CLEAR(LiveLook(LiveStyle.BIG, LiveColor.PLAIN, LiveBackground.NONE, readings = listOf(Reading.BATTERY, Reading.CPU, Reading.RAM))),
 }
 
 @Serializable
@@ -86,10 +122,10 @@ data class LiveSettings(
   /** Where it stands: its share, in thousandths, of the room that is left beside and below it. */
   val x: Int = START_X,
   val y: Int = START_Y,
-  val widgetLook: LiveLook = LiveLook(
-    style = LiveStyle.RINGS, background = LiveBackground.PHONE, opacity = 100,
-    readings = listOf(Reading.CPU, Reading.RAM, Reading.BATTERY, Reading.BATTERY_TEMP),
-  ),
+  /** What the next widget will look like. */
+  val widgetLook: LiveLook = LivePreset.RINGS.look,
+  /** The look of each widget on the home screen, by the number that Android gave it. */
+  val widgets: Map<Int, LiveLook> = emptyMap(),
   /** Seconds between two updates of the widgets while the screen is on. 0: only when tapped and now and then. */
   val widgetSeconds: Int = 0,
 ) {
@@ -99,8 +135,19 @@ data class LiveSettings(
   /** How often the phone is read. */
   val readEveryMs: Long get() = if (overlay) intervalMs.coerceIn(500, 5000).toLong() else widgetSeconds.coerceAtLeast(1) * 1000L
 
+  fun lookOf(widget: Int?): LiveLook = widgets[widget] ?: widgetLook
+
+  /** Changes one widget, or the next one when [widget] is null. */
+  fun withLook(widget: Int?, look: LiveLook): LiveSettings = if (widget == null) copy(widgetLook = look) else copy(widgets = widgets + (widget to look))
+
+  /** New widgets keep the look that was chosen when they were added. */
+  fun adopt(ids: Collection<Int>): LiveSettings = copy(widgets = ids.associateWith { widgetLook } + widgets)
+
+  /** Restoring a phone gives the widgets new numbers. */
+  fun renumbered(ids: Map<Int, Int>): LiveSettings = copy(widgets = widgets.mapKeys { (id, _) -> ids[id] ?: id })
+
   fun sanitized(): LiveSettings = copy(
-    overlayLook = overlayLook.sanitized(), widgetLook = widgetLook.sanitized(), intervalMs = intervalMs.coerceIn(500, 5000),
+    overlayLook = overlayLook.sanitized(), widgetLook = widgetLook.sanitized(), widgets = widgets.mapValues { it.value.sanitized() }, intervalMs = intervalMs.coerceIn(500, 5000),
     x = x.coerceIn(0, 1000), y = y.coerceIn(0, 1000), widgetSeconds = widgetSeconds.coerceIn(0, 3600),
   )
 

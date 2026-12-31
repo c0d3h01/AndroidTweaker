@@ -62,6 +62,22 @@ class LiveTest {
     assertEquals(LiveLook().readings, back.overlayLook.readings)
   }
 
+  @Test fun everyWidgetKeepsItsOwnLook() {
+    val red = LiveLook(color = LiveColor.RED)
+    val before = LiveSettings().adopt(listOf(1, 2)).withLook(1, red).withLook(null, LivePreset.GLASS.look)
+    assertEquals(red, before.lookOf(1))
+    assertEquals(LivePreset.RINGS.look, before.lookOf(2))
+    val after = before.adopt(listOf(1, 2, 3))
+    assertEquals(listOf(red, LivePreset.RINGS.look, LivePreset.GLASS.look), listOf(1, 2, 3).map(after::lookOf))
+    assertEquals(red, after.renumbered(mapOf(1 to 2, 2 to 1)).lookOf(2))
+    assertEquals(after, Json.decodeFromString(LiveSettings.serializer(), Json.encodeToString(LiveSettings.serializer(), after)).sanitized())
+  }
+
+  @Test fun theClockFillsUpToTheTopSpeed() {
+    assertEquals(0.5f, Reading.CPU_CLOCK.of(LiveSample.parse("clock=1000000 top=2000000")!!)!!.share!!, 0.001f)
+    assertNull(Reading.CPU_CLOCK.of(LiveSample.parse("clock=1000000")!!)!!.share)
+  }
+
   @Test fun theHistoryIsAlwaysAsLong() {
     val history = LiveHistory(3)
     history.add(0.1f)

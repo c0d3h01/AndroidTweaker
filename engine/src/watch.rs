@@ -135,6 +135,9 @@ impl Watch {
         let clock =
             |folder: &String| first_line(e, &format!("{folder}/scaling_cur_freq"))?.parse::<u64>().ok();
         put("clock", self.clusters.iter().filter_map(clock).max().map(|khz| khz.to_string()));
+        let most =
+            |folder: &String| first_line(e, &format!("{folder}/cpuinfo_max_freq"))?.parse::<u64>().ok();
+        put("top", self.clusters.iter().filter_map(most).max().map(|khz| khz.to_string()));
         put("heat", hottest(e, &self.cpu_zones).map(tenth));
         put("gpu", self.gpu_load.as_ref().and_then(|path| percent(&first_line(e, path)?)).map(tenth));
         put(
