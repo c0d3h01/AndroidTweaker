@@ -17,6 +17,9 @@ mod priority;
 mod profile;
 mod script;
 mod tools;
+mod watch;
+
+use std::time::Duration;
 
 use engine::Engine;
 use profile::Mode;
@@ -50,7 +53,8 @@ const USAGE: &str = "usage: tweaker <command>
   undo <script>               put back what a script changed
   boot-scripts [profile]      the scripts that the user wants after a restart
   check <file>                tell what a file is and what in it deserves a look
-  write <node> <value>        for scripts in other languages: what `write` does in a shell";
+  write <node> <value>        for scripts in other languages: what `write` does in a shell
+  watch <ms> <count> [pid]    live values, one line each <ms>, while the app <pid> runs";
 
 const FAILED: i32 = 1;
 const REFUSED: i32 = 2;
@@ -115,6 +119,10 @@ fn run(e: &mut Engine, args: &[&str]) -> i32 {
             e.write(node, value);
             e.counts.failed == 0
         }
+        ["watch", ms, count, ref app @ ..] => match (ms.parse(), count.parse()) {
+            (Ok(ms), Ok(count)) => watch::watch(e, Duration::from_millis(ms), count, app.first().copied()),
+            _ => return usage(e),
+        },
         ["apps"] => actions::apps(e),
         ["apps-standard", ref packages @ ..] => actions::apps_standard(e, packages),
         ["logs-restore"] => actions::logs_restore(e),
