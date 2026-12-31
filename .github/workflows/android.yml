@@ -91,11 +91,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Install Android SDK packages
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0"'
-      # Android updates an app only when the key stays the same, so each pull request keeps its own.
-      - uses: actions/cache@v6
-        with:
-          path: ~/.android/debug.keystore
-          key: preview-key
       - name: Build the preview APK
         run: ./gradlew :app:assemblePreview
       - uses: actions/upload-artifact@v4

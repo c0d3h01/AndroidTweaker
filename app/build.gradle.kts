@@ -45,6 +45,10 @@ android {
   }
 
   buildTypes {
+    // Android updates an app only when the key stays the same, so every build uses the project key.
+    debug {
+      signingConfig = signingConfigs.findByName("release") ?: signingConfig
+    }
     release {
       signingConfig = signingConfigs.findByName("release")
       // scripts/baseline-profile.sh records with the original names; R8 translates them.
@@ -53,11 +57,10 @@ android {
       isShrinkResources = !recording
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
-    // As fast as a release, but installs beside it: for trying a change on a phone without the signing key.
+    // As fast as a release, but installs beside it: for trying a change on a phone.
     create("preview") {
       initWith(getByName("release"))
       applicationIdSuffix = ".preview"
-      signingConfig = signingConfigs.getByName("debug")
       manifestPlaceholders["appLabel"] = "Tweaker Preview"
     }
   }
