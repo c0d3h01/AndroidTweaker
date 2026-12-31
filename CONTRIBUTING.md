@@ -48,33 +48,16 @@ Pull requests are **rebase-merged**: every commit lands on `main` separately, so
 
 ## Releasing
 
-Releases publish from `main` only. Every release is a stable `X.Y.Z`; old `-beta.N` prereleases stay on GitHub for history.
+Releases are published by hand, from `main` and from a computer that has the signing keys. Every release is a stable `X.Y.Z`; old `-beta.N` prereleases stay on GitHub for history.
 
-```mermaid
-flowchart TD
-    merge["Rebase-merge<br/>into main"] --> checks("Android checks<br/>pass?")
-    checks -->|no| fix["Fix on main"]
-    checks -->|yes| version("New<br/>versionName?")
-    version -->|no| stop["Nothing published"]
-    version -->|yes| build["Build and sign"]
-    build --> cert("Certificate and<br/>version match?")
-    cert -->|no| fail["Stop"]
-    cert -->|yes| publish["Tag and GitHub release<br/>with .sha256"]
-```
-
-1. Follow *Changes that alter the APK* above. The new `versionCode` must beat every published APK, old betas included.
-2. Run `make check && make check-release`.
-3. Rebase-merge into `main`. Once Android checks pass there, a new `versionName` starts the [Release workflow](.github/workflows/release.yml): it checks the version against published history, builds and signs the APK, checks its certificate, then creates the tag and GitHub release with a `.sha256` file. To retry a missed release, run it from **Actions → Release** on `main`.
+1. Follow *Changes that alter the APK* above, on `main` or before you merge into it. The new `versionCode` must beat every published APK, old betas included. Commit the APK that `make release` built last, after every change to the app.
+2. Run `make check-all`, and install the APK on a phone with `adb install -r app/release/androidtweaker.apk`.
+3. Push `main`. This publishes nothing.
+4. Run `make publish` on `main`. It checks the version against published history, the APK's signature and that the app has not changed since the APK was built. Then it shows the release notes and asks you to type the version. Only then does it create the tag and the GitHub release, with a `.sha256` file.
 
 Installed copies read the GitHub Releases API, offer only the newest stable release with a higher version and build number, verify the SHA-256, package and signer, and install after the user confirms.
 
 Signing keys live in the ignored `signing/` folder. `make release` signs with the private key in `signing/new`, linked to the old key so that installed copies can update; `scripts/sign-release.sh` explains how. Debug and preview builds use the old key, or your own debug key without it. A debug build can't replace an installed release that has the new key.
-
-GitHub gets the keys from the Actions secret `SIGNING_KEYS`. Set it again after any change in the folder:
-
-```sh
-COPYFILE_DISABLE=1 tar -cz -C signing . | base64 | gh secret set SIGNING_KEYS
-```
 
 Preview builds on pull requests use only the old key, from the optional secrets `SIGNING_KEYSTORE` (the keystore in Base64) and `SIGNING_PROPERTIES` (the text of `signing/release.properties`). To sign with your own key, set `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` in the ignored root `local.properties`. If Android says "App not installed", run `make install-doctor` with the phone on ADB: it names the cause (a different key or a downgrade).
 

@@ -58,6 +58,9 @@ baseline-profile: ## Record what Android compiles for a fast start (needs a root
 check-release: ## Fail if the committed release APK does not match the source version
 	@sh scripts/check-release-apk.sh $(APK)
 
+publish: ## Publish the committed release APK on GitHub; asks before it does
+	@sh scripts/publish-release.sh
+
 verify: ## Verify release signature (needs release built)
 	@"$$(ls -d "$$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/apksigner" verify --print-certs $(APK) | head -n 2
 
@@ -82,4 +85,4 @@ check-all: test-ui test-engine ## Everything CI runs: all JVM tests (with screen
 clean: ## Remove build outputs
 	$(GRADLEW) clean
 
-.PHONY: help doctor test test-ui docs-screenshots check-all debug release baseline-profile check-release install-doctor verify install lint-engine test-engine check clean
+.PHONY: help doctor test test-ui docs-screenshots check-all debug release baseline-profile check-release publish install-doctor verify install lint-engine test-engine check clean
