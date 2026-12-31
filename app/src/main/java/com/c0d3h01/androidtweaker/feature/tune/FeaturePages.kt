@@ -255,6 +255,8 @@ private fun Standby(state: TuneUiState, model: TuneActions, onPick: (PickerKind)
     SwitchRow(stringResource(R.string.feat_data_saver), f.autoDataSaver, { v -> model.updateFeatures { it.copy(autoDataSaver = v) } }, description = stringResource(R.string.feat_data_saver_desc), enabled = enabled)
     RowDivider()
     AppsRow(PickerKind.WHITELIST, f, null, enabled, onPick)
+    RowDivider()
+    CommandRow(stringResource(R.string.home_doze_now), EngineCommand.DozeNow, state, model)
   }
   Caption(stringResource(R.string.feat_doze_note))
 }

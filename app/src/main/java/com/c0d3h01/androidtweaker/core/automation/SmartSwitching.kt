@@ -32,7 +32,10 @@ data class SmartStatus(
   val foreground: String? = null,
   val since: Long = 0L,
   val usageAccess: Boolean = true,
-)
+) {
+  /** The profile of a rule that runs instead of the user's [own]. */
+  fun ruleOver(own: Profile?): Profile? = profile?.takeIf { active && reason != AutoReason.BASE && it != own }
+}
 
 /**
  * Runs [AutoProfilePolicy] on every battery-monitor tick and applies what it

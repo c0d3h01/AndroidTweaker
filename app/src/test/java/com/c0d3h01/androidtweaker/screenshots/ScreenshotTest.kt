@@ -55,7 +55,6 @@ import com.c0d3h01.androidtweaker.core.update.UpdateState
 import com.c0d3h01.androidtweaker.domain.update.UpdateInfo
 import com.c0d3h01.androidtweaker.ui.components.RowGroup
 import com.c0d3h01.androidtweaker.ui.components.ScreenScaffold
-import com.c0d3h01.androidtweaker.feature.settings.AppearanceCard
 import com.c0d3h01.androidtweaker.feature.settings.UpdateActions
 import com.c0d3h01.androidtweaker.feature.settings.UpdateCard
 
@@ -100,7 +99,7 @@ class ScreenshotTest {
 
   private fun shoot(name: String, dark: Boolean = true, top: TopLevel? = null, content: @Composable () -> Unit) {
     compose.setContent {
-      AppTheme(AppSettings(theme = if (dark) ThemeMode.DARK else ThemeMode.LIGHT, dynamicColor = false)) {
+      AppTheme(AppSettings(theme = if (dark) ThemeMode.DARK else ThemeMode.LIGHT)) {
         if (top == null) {
           Box(Modifier.fillMaxSize()) { content() }
         } else {
@@ -133,7 +132,7 @@ class ScreenshotTest {
   @Test fun featurePages() {
     var category by mutableStateOf(com.c0d3h01.androidtweaker.feature.tune.FeatureCategory.CHARGING)
     compose.setContent {
-      AppTheme(AppSettings(theme = ThemeMode.DARK, dynamicColor = false)) {
+      AppTheme(AppSettings(theme = ThemeMode.DARK)) {
         AppNavigation(TopLevel.TUNE, onSelect = {}) {
           androidx.compose.runtime.key(category) { com.c0d3h01.androidtweaker.feature.tune.FeatureContent(category, Fixtures.tune, Fixtures.apps, NoTune, {}, {}) }
         }
@@ -163,7 +162,7 @@ class ScreenshotTest {
   }
 
   private fun shootSheet(name: String, sheet: @Composable () -> Unit) {
-    compose.setContent { AppTheme(AppSettings(theme = ThemeMode.DARK, dynamicColor = false)) { sheet() } }
+    compose.setContent { AppTheme(AppSettings(theme = ThemeMode.DARK)) { sheet() } }
     compose.mainClock.advanceTimeBy(3_000)
     compose.onAllNodes(androidx.compose.ui.test.isRoot()).onLast().captureRoboImage("build/outputs/roborazzi/$name.png")
   }
@@ -200,7 +199,7 @@ class ScreenshotTest {
     )
     var page by mutableStateOf(pages.first())
     compose.setContent {
-      AppTheme(AppSettings(theme = if (dark) ThemeMode.DARK else ThemeMode.LIGHT, dynamicColor = false)) {
+      AppTheme(AppSettings(theme = if (dark) ThemeMode.DARK else ThemeMode.LIGHT)) {
         AppNavigation(TopLevel.TUNE, onSelect = {}) { androidx.compose.runtime.key(page.first) { page.second() } }
       }
     }
@@ -233,7 +232,7 @@ class ScreenshotTest {
       override fun openUrl(url: String) = Unit
       override fun openSponsors() = Unit
     }
-    val state = com.c0d3h01.androidtweaker.feature.settings.SettingsUiState(app = AppSettings(dynamicColor = false), mode = com.c0d3h01.androidtweaker.domain.access.AccessMode.ROOT)
+    val state = com.c0d3h01.androidtweaker.feature.settings.SettingsUiState(app = AppSettings(), mode = com.c0d3h01.androidtweaker.domain.access.AccessMode.ROOT)
     com.c0d3h01.androidtweaker.feature.settings.SettingsContent(state, { UpdateCard("3.6.0", UpdateState.UpToDate(0), true, 0, NoUpdates) }, {}, {}, {}, none)
   }
 
@@ -247,10 +246,10 @@ class ScreenshotTest {
 
   @Test
   @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-  fun glassHeaderAndDockStayVisibleWhileScrolling() {
+  fun headerAndTabsStayVisibleWhileScrolling() {
     compose.setContent {
       var selection by remember { mutableStateOf(TopLevel.HOME) }
-      AppTheme(AppSettings(theme = ThemeMode.DARK, dynamicColor = false)) {
+      AppTheme(AppSettings(theme = ThemeMode.DARK)) {
         AppNavigation(selection, onSelect = { selection = it }) {
           ScreenScaffold(title = "Pinned header") {
             items(40) { index -> androidx.compose.material3.Text("Scroll content $index") }
@@ -265,29 +264,34 @@ class ScreenshotTest {
     compose.onNodeWithText("Battery").performClick().assertIsSelected()
   }
 
+  /** Every profile, and a charging phone with a limit, on one phone screen each. */
   @Test
   @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-  fun paletteAndBarStylesPreviewLive() {
+  fun homeInEveryProfile() {
+    val charging = Fixtures.reading.copy(status = com.c0d3h01.androidtweaker.domain.battery.BatteryStatus.CHARGING, plugged = com.c0d3h01.androidtweaker.domain.battery.Plugged.AC)
+    val states = Profile.entries.map { it.name.lowercase() to homeOn(it) } +
+      ("charging" to homeOn(Profile.BALANCED).copy(reading = charging, chargeLimit = 80)) +
+      ("no-access" to homeOn(null).copy(mode = com.c0d3h01.androidtweaker.domain.access.AccessMode.NONE, snapshot = null))
+    var shown by mutableStateOf(states.first())
+    var dark by mutableStateOf(false)
     compose.setContent {
-      var settings by remember { mutableStateOf(AppSettings(theme = ThemeMode.DARK, dynamicColor = false)) }
-      AppTheme(settings) {
-        AppNavigation(TopLevel.SETTINGS, onSelect = {}) {
-          ScreenScaffold(title = "Appearance") {
-            item { AppearanceCard(settings) { change -> settings = change(settings) } }
-          }
-        }
+      AppTheme(AppSettings(theme = if (dark) ThemeMode.DARK else ThemeMode.LIGHT), shown.second.runningProfile) {
+        AppNavigation(TopLevel.HOME, onSelect = {}) { androidx.compose.runtime.key(shown.first) { HomeContent(shown.second, {}, NoHome) } }
       }
     }
-    compose.onNodeWithText("Bar effect").performClick()
-    compose.onNodeWithText("Frosted").performClick()
-    compose.waitForIdle()
-    compose.onNodeWithText("Palette").performClick()
-    compose.onNodeWithText("Glacier").performClick()
-    compose.waitForIdle()
-    compose.onNodeWithText("Frosted").assertIsDisplayed()
-    compose.onNodeWithText("Glacier").assertIsDisplayed()
-    compose.onRoot().captureRoboImage("build/outputs/roborazzi/docs/appearance-glacier.png")
+    listOf(false, true).forEach { night ->
+      states.forEach {
+        dark = night
+        shown = it
+        compose.mainClock.advanceTimeBy(4_000)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/home/${if (night) "dark" else "light"}-${it.first}.png")
+      }
+    }
   }
+
+  private fun homeOn(profile: Profile?) = Fixtures.home.copy(
+    selection = Fixtures.selection.copy(code = profile?.code ?: -1), smart = com.c0d3h01.androidtweaker.core.automation.SmartStatus(),
+  )
 
   @Test fun guideSupportsBackAndCompletion() {
     var closed = false
