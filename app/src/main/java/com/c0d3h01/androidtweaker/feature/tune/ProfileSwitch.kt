@@ -43,8 +43,12 @@ fun ProfileSwitch(selected: Profile?, onSelect: (Profile) -> Unit, modifier: Mod
   val names = Profile.entries.associateWith { stringResource(it.label) }
   val widths = with(LocalDensity.current) { names.mapValues { (_, name) -> measurer.measure(name, style, softWrap = false).size.width.toDp() + NAME_PADDING * 2 + 1.dp } }
   BoxWithConstraints(modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainer).padding(INSET)) {
-    // Names share a row in proportion to their length.
-    val perRow = listOf(4, 2).firstOrNull { count -> Profile.entries.chunked(count).all { row -> row.fold(0.dp) { sum, p -> sum + widths.getValue(p) } <= maxWidth } } ?: 1
+    // Four names share a row in proportion to their length, two get half each.
+    val perRow = when {
+      widths.values.fold(0.dp) { sum, width -> sum + width } <= maxWidth -> 4
+      widths.values.all { it <= maxWidth / 2 } -> 2
+      else -> 1
+    }
     Column(Modifier.selectableGroup()) {
       Profile.entries.chunked(perRow).forEach { row ->
         Row(Modifier.fillMaxWidth()) {
