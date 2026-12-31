@@ -109,7 +109,12 @@ class ShizukuShell @Inject constructor(@param:ApplicationContext private val con
     Thread(stdout, "AndroidTweaker-Shizuku-out").apply { isDaemon = true }.start()
     Thread(stderr, "AndroidTweaker-Shizuku-err").apply { isDaemon = true }.start()
     try {
-      check(process.waitForTimeout(timeoutMillis, TimeUnit.MILLISECONDS)) { "Shizuku shell timed out" }
+      val end = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis)
+      // The wait happens in another process, which an interrupt here doesn't reach. So it goes in steps.
+      while (!process.waitForTimeout(STEP_MS, TimeUnit.MILLISECONDS)) {
+        if (Thread.interrupted()) throw InterruptedException()
+        check(System.nanoTime() < end) { "Shizuku shell timed out" }
+      }
       val out = stdout.get(1, TimeUnit.SECONDS)
       val err = stderr.get(1, TimeUnit.SECONDS)
       val code = process.exitValue()
@@ -139,6 +144,7 @@ class ShizukuShell @Inject constructor(@param:ApplicationContext private val con
 
   private companion object {
     const val MANAGER_PACKAGE = "moe.shizuku.privileged.api"
+    const val STEP_MS = 500L
     var nextRequestCode = 0x5A1
   }
 }
