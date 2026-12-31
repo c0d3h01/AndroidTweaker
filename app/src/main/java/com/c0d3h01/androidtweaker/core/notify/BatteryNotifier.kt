@@ -147,6 +147,7 @@ class BatteryNotifier @Inject constructor(@param:ApplicationContext private val 
   /** Closed it shows one line; opened, everything that this phone reports. */
   fun monitor(reading: BatteryReading, icon: StatusIconStyle, drain: DrainRates, session: BatterySession?): Notification {
     val level = reading.level
+    val shown = drain.refinedBy(reading.live)
     val status = s(reading.statusLabel)
     val power = reading.powerW?.let(::formatPower)
     val temp = reading.tempC?.let(::formatTemp)
@@ -167,8 +168,8 @@ class BatteryNotifier @Inject constructor(@param:ApplicationContext private val 
         reading.cycles?.takeIf { it > 0 }?.let { s(R.string.monitor_cycles, it) },
       ),
       if (reading.isPlugged) "" else line(
-        drain.screenOn?.let { s(R.string.monitor_drain_on, rate(it)) },
-        drain.screenOff?.let { s(R.string.monitor_drain_off, rate(it)) },
+        shown.screenOn?.let { s(R.string.monitor_drain_on, rate(it, shown.screenOnRough)) },
+        shown.screenOff?.let { s(R.string.monitor_drain_off, rate(it, shown.screenOffRough)) },
       ),
       session?.let(::sessionLine).orEmpty(),
     )
@@ -199,7 +200,7 @@ class BatteryNotifier @Inject constructor(@param:ApplicationContext private val 
 
   private fun line(vararg parts: String?) = parts.filterNotNull().joinToString(" · ")
 
-  private fun rate(perHour: Float) = String.format(Locale.US, "%.1f", perHour)
+  private fun rate(perHour: Float, rough: Boolean) = String.format(Locale.US, "%s%.1f", if (rough) "≈" else "", perHour)
 
   /** White-on-transparent status bar glyph with the live percentage. */
   private fun statusIcon(style: StatusIconStyle, level: Int?, tempC: Float?): Icon {

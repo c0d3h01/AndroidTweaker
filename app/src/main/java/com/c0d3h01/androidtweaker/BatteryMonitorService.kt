@@ -261,7 +261,9 @@ class BatteryMonitorService : Service() {
       notifier.weekly(summarySince(history.sessionsNow(), now - 7 * 24 * 3_600_000L))
     }
     if (settings.anomalyAlert && !reading.isPlugged && !reading.screenOn && now - lastAnomalyAt >= ReportSchedule.ANOMALY_COOLDOWN_MS) {
-      val rate = history.drainNow(now).screenOff ?: 0f
+      val drain = history.drainNow(now).refinedBy(reading.live)
+      // A first estimate must not raise an alarm.
+      val rate = drain.screenOff?.takeUnless { drain.screenOffRough } ?: 0f
       if (rate >= ReportSchedule.ANOMALY_RATE) {
         lastAnomalyAt = now
         notifier.alert(BatteryAlert.Anomaly(rate))

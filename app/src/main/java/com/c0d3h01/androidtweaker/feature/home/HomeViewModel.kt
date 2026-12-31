@@ -71,13 +71,14 @@ class HomeViewModel @Inject constructor(
 ) : ViewModel(), HomeActions {
   private val live = flow<Pair<BatteryReading?, TelemetrySnapshot?>> {
     var snap: TelemetrySnapshot? = null
+    var reads = 0
     while (true) {
       val reading = runCatching { reader.read() }.getOrNull()
       // The first look at the hardware can wait for the shell; the battery doesn't need it.
       if (snap == null) emit(reading to null)
       snap = runCatching { hardware.read() }.getOrNull()
       emit(reading to snap)
-      delay(2_500)
+      delay(BatteryReader.pauseAfter(++reads, 2_500))
     }
   }.flowOn(io)
 

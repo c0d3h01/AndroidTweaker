@@ -68,7 +68,7 @@ import com.c0d3h01.androidtweaker.ui.theme.LocalSignals
 import com.c0d3h01.androidtweaker.ui.theme.Readout
 import java.util.Locale
 
-private fun rate(value: Float?) = value?.let { String.format(Locale.US, "%.1f%%/h", it) } ?: "—"
+private fun rate(value: Float?, rough: Boolean) = value?.let { String.format(Locale.US, "%s%.1f%%/h", if (rough) "≈" else "", it) } ?: "—"
 
 @Composable
 internal fun LivePanel(state: BatteryUiState, onMonitor: (Boolean) -> Unit) {
@@ -98,11 +98,12 @@ internal fun LivePanel(state: BatteryUiState, onMonitor: (Boolean) -> Unit) {
       Stat(stringResource(R.string.battery_current), formatCurrent(reading?.currentMa)),
       Stat(stringResource(R.string.battery_temperature), formatTemp(reading?.tempC), LocalSignals.current.bad.takeIf { (reading?.tempC ?: 0f) >= 42f }),
       Stat(stringResource(R.string.battery_voltage), formatVoltage(reading?.voltageMv)),
-      Stat(stringResource(R.string.battery_drain_screen_on), rate(state.drainOn)),
-      Stat(stringResource(R.string.battery_drain_screen_off), rate(state.drainOff)),
+      Stat(stringResource(R.string.battery_drain_screen_on), rate(state.drainOn, state.drainOnRough)),
+      Stat(stringResource(R.string.battery_drain_screen_off), rate(state.drainOff, state.drainOffRough)),
     ),
     columns = 2,
   )
+  if (state.drainOnRough || state.drainOffRough) Caption(stringResource(R.string.battery_drain_rough))
   RowGroup {
     SwitchRow(
       stringResource(R.string.battery_monitor), state.settings.monitorEnabled, onMonitor,

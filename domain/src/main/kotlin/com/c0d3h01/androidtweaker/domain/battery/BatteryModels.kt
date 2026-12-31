@@ -1,5 +1,6 @@
 package com.c0d3h01.androidtweaker.domain.battery
 
+import com.c0d3h01.androidtweaker.domain.battery.meter.LiveMeasure
 import kotlinx.serialization.Serializable
 
 enum class Plugged { NONE, AC, USB, WIRELESS, DOCK }
@@ -21,12 +22,16 @@ data class BatteryReading(
   val cycles: Int?,
   val health: String?,
   val screenOn: Boolean,
+  /** Averages over the latest readings; null when this is a single one. */
+  val live: LiveMeasure? = null,
+  /** Android's own time until full, once it knows the charger. */
+  val systemToFullMs: Long? = null,
 ) {
   val isPlugged: Boolean get() = plugged != Plugged.NONE
   val isCharging: Boolean get() = status == BatteryStatus.CHARGING
   val isFull: Boolean get() = status == BatteryStatus.FULL || (level == 100 && isPlugged)
   val powerW: Float? get() = batteryPowerWatts(currentMa, voltageMv)
-  val capacityMah: Int? get() = fullMah?.takeIf { it > 0 } ?: designMah?.takeIf { it > 0 }
+  val capacityMah: Int? get() = fullMah?.takeIf { it > 0 } ?: live?.capacityMah ?: designMah?.takeIf { it > 0 }
 
   fun toSample(): BatterySample? = level?.let {
     BatterySample(at, it, tempC, currentMa, voltageMv, charging = isPlugged, screenOn = screenOn)

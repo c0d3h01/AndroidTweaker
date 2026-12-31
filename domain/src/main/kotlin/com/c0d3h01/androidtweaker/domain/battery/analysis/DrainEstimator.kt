@@ -2,6 +2,8 @@ package com.c0d3h01.androidtweaker.domain.battery.analysis
 
 import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
 import com.c0d3h01.androidtweaker.domain.battery.BatterySample
+import com.c0d3h01.androidtweaker.domain.battery.meter.CountedDrain
+import com.c0d3h01.androidtweaker.domain.battery.meter.LiveMeasure
 import kotlin.math.abs
 
 private const val HOUR = 3_600_000L
@@ -12,20 +14,62 @@ const val DRAIN_WINDOW_MS = 6 * HOUR
 /** With the screen on, samples are at most a minute apart: a longer gap wasn't watched. */
 private const val SCREEN_ON_GAP_MS = 5 * 60_000L
 
-/** Measured drain in percent per hour, or null while there is too little data. */
-data class DrainRates(val screenOn: Float? = null, val screenOff: Float? = null) {
+/** The level is a whole percent, so a smaller drop can be off by more than a fifth. */
+private const val SETTLED_DROP = 5
+
+/** Counted for this long, the charge counter beats the level history. */
+private const val LONG_COUNT_MS = 10 * 60_000L
+private const val SHORT_COUNT_MS = 3 * 60_000L
+private const val SETTLED_ERROR = 0.05f
+
+/** Drain in percent per hour, or null while nothing is known. A rough one is a first estimate. */
+data class DrainRates(
+  val screenOn: Float? = null,
+  val screenOff: Float? = null,
+  val screenOnRough: Boolean = false,
+  val screenOffRough: Boolean = false,
+) {
   fun of(screenOn: Boolean): Float? = if (screenOn) this.screenOn else screenOff
+
+  /** Takes the best of this level history and what the meter measured. */
+  fun refinedBy(live: LiveMeasure?): DrainRates {
+    if (live == null) return this
+    val on = best(Drain.of(screenOn, screenOnRough), live.screenOn, live.nowPerHour)
+    val off = best(Drain.of(screenOff, screenOffRough), live.screenOff, null)
+    return DrainRates(on?.perHour, off?.perHour, on?.rough == true, off?.rough == true)
+  }
 }
 
-fun drainRates(samples: List<BatterySample>, now: Long): DrainRates =
-  DrainRates(drainRate(samples, screenOn = true, now), drainRate(samples, screenOn = false, now))
+private data class Drain(val perHour: Float, val rough: Boolean) {
+  companion object {
+    fun of(perHour: Float?, rough: Boolean) = perHour?.let { Drain(it, rough) }
+  }
+}
+
+private fun best(history: Drain?, counted: CountedDrain?, now: Float?): Drain? {
+  val exact = counted?.takeIf { it.error <= SETTLED_ERROR && it.ms >= SHORT_COUNT_MS }?.let { Drain(it.perHour, false) }
+  return exact?.takeIf { counted.ms >= LONG_COUNT_MS }
+    ?: history?.takeUnless { it.rough }
+    ?: exact
+    ?: now?.let { Drain(it, true) }
+    ?: counted?.let { Drain(it.perHour, true) }
+    ?: history
+}
+
+fun drainRates(samples: List<BatterySample>, now: Long): DrainRates {
+  val on = levelDrain(samples, screenOn = true, now)
+  val off = levelDrain(samples, screenOn = false, now)
+  return DrainRates(on?.perHour, off?.perHour, on?.rough == true, off?.rough == true)
+}
+
+fun drainRate(samples: List<BatterySample>, screenOn: Boolean, now: Long): Float? = levelDrain(samples, screenOn, now)?.perHour
 
 /**
  * Drain in percent per hour over the last six hours, split by screen state. Each
  * sample accounts for the time up to the next one, so time in the other screen
  * state or on the charger never counts.
  */
-fun drainRate(samples: List<BatterySample>, screenOn: Boolean, now: Long): Float? {
+private fun levelDrain(samples: List<BatterySample>, screenOn: Boolean, now: Long): Drain? {
   var time = 0L
   var drop = 0
   var previous: BatterySample? = null
@@ -41,17 +85,18 @@ fun drainRate(samples: List<BatterySample>, screenOn: Boolean, now: Long): Float
     drop += from.level - sample.level
   }
   val hours = time / HOUR.toFloat()
-  if (hours < 0.15f) return null
-  return (drop / hours).coerceIn(0f, 60f)
+  // Without a drop, all that is known is that it's slow.
+  if (hours < 0.15f || drop == 0) return null
+  return Drain((drop / hours).coerceAtMost(60f), rough = drop < SETTLED_DROP)
 }
 
 /** Time left on battery, from measured drain or live current. */
 fun estimateRemaining(rates: DrainRates, reading: BatteryReading): Long? {
   val level = reading.level ?: return null
   if (reading.isPlugged) return null
-  val rate = rates.of(reading.screenOn)
+  val rate = rates.refinedBy(reading.live).of(reading.screenOn)
   if (rate != null && rate > 0.2f) return (level / rate * HOUR).toLong()
-  val current = abs(reading.currentMa ?: return null)
+  val current = abs(reading.live?.averageMa ?: reading.currentMa ?: return null)
   val capacity = reading.capacityMah ?: return null
   if (current < 20) return null
   return ((capacity * level / 100f) / current * HOUR).toLong()
@@ -60,7 +105,10 @@ fun estimateRemaining(rates: DrainRates, reading: BatteryReading): Long? {
 fun estimateToFull(reading: BatteryReading): Long? {
   val level = reading.level ?: return null
   if (!reading.isPlugged || level >= 100) return null
-  val current = abs(reading.currentMa ?: return null)
+  // Android knows how this phone slows down near full.
+  reading.systemToFullMs?.takeIf { it > 0 }?.let { return it }
+  // Below zero the charger can't keep up, so the battery never gets full.
+  val current = reading.live?.averageMa ?: reading.currentMa ?: return null
   val capacity = reading.capacityMah ?: return null
   if (current < 20) return null
   return ((capacity * (100 - level) / 100f) / current * HOUR).toLong()
