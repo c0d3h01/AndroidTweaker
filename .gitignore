@@ -27,7 +27,6 @@ captures/
 *.keystore
 # Signing keys and their passwords. Never commit them.
 /signing/
-!app/release/androidtweaker.apk
 .kotlin
 .ruff_cache
 .rea/

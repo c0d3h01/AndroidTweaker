@@ -33,9 +33,8 @@ If you change app or domain sources, resources, assets, dependencies or build co
 
 1. Bump `versionCode` in `app/build.gradle.kts`.
 2. For a user-visible change, also bump `versionName` and add a dated `## [X.Y.Z] — YYYY-MM-DD` section to `CHANGELOG.md`. The release notes are copied from that section.
-3. Run `make release` and commit the updated `app/release/androidtweaker.apk`.
 
-CI fails if the committed APK's version doesn't match the source (`make check-release`). Changes to docs, tests or tooling need none of this.
+Changes to docs, tests or tooling need none of this. APKs are never committed: `make release` puts them in the ignored `app/release/`, and people download them from the GitHub release.
 
 ## Pull requests
 
@@ -50,10 +49,10 @@ Pull requests are **rebase-merged**: every commit lands on `main` separately, so
 
 Releases are published by hand, from `main` and from a computer that has the signing keys. Every release is a stable `X.Y.Z`; old `-beta.N` prereleases stay on GitHub for history.
 
-1. Follow *Changes that alter the APK* above, on `main` or before you merge into it. The new `versionCode` must beat every published APK, old betas included. Commit the APK that `make release` built last, after every change to the app.
-2. Run `make check-all`, and install the APK on a phone with `adb install -r app/release/androidtweaker.apk`.
+1. Follow *Changes that alter the APK* above, on `main` or before you merge into it. The new `versionCode` must beat every published APK, old betas included.
+2. Run `make check-all` and `make release`, and install the APK on a phone with `adb install -r app/release/androidtweaker.apk`.
 3. Push `main`. This publishes nothing.
-4. Run `make publish` on `main`. It checks the version against published history, the APK's signature and that the app has not changed since the APK was built. Then it shows the release notes and asks you to type the version. Only then does it create the tag and the GitHub release, with a `.sha256` file.
+4. Run `make publish` on `main`. It checks the version against published history, builds the APKs from that commit and checks their signatures. Then it shows the release notes and asks you to type the version. Only then does it create the tag and the GitHub release, with a `.sha256` file.
 
 Installed copies read the GitHub Releases API, offer only the newest stable release with a higher version and build number, verify the SHA-256, package and signer, and install after the user confirms.
 

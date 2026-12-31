@@ -1,14 +1,19 @@
 #!/bin/sh
-# Publishes the committed release APK, and those for one processor type, on GitHub, where installed copies look for updates.
-# It changes nothing until you type the version. Usage: make publish
+# Builds the APK for every phone and those for one processor type, and publishes them on GitHub, where installed copies
+# look for updates. It publishes nothing until you type the version. Usage: make publish
 set -eu
 
 apk=app/release/androidtweaker.apk
 repo=c0d3h01/AndroidTweaker
 stop() { echo "Not published: $*" >&2; exit 1; }
+# Tracked files anywhere, and new files where the build would pick them up.
+changes() {
+  git status --porcelain --untracked-files=no
+  git status --porcelain --untracked-files=all -- app domain engine measure gradle '*.kts' gradle.properties
+}
 
 [ "$(git branch --show-current)" = main ] || stop "switch to main first."
-[ -z "$(git status --porcelain --untracked-files=no)" ] || stop "commit or put aside your changes first."
+[ -z "$(changes)" ] || stop "commit or put aside your changes first."
 git fetch --quiet origin main
 commit=$(git rev-parse HEAD)
 [ "$commit" = "$(git rev-parse FETCH_HEAD)" ] || stop "main differs from GitHub. Push or pull first."
@@ -22,11 +27,9 @@ tag=$(field tag)
 [ "$(field skip)" = false ] || stop "$version is already published. Raise versionName and versionCode."
 [ -z "$(git ls-remote --tags origin "refs/tags/$tag")" ] || stop "the tag $tag already exists on GitHub."
 
-sh scripts/check-release-apk.sh "$apk"
-built=$(git log -1 --format=%H -- "$apk")
-git diff --quiet "$built" HEAD -- app/src app/build.gradle.kts app/proguard-rules.pro domain engine measure gradle ||
-  stop "the app changed after the APK was built. Run make release and commit the APK."
-# The APKs for one processor type aren't committed, so they must hold the same app as the one that is.
+# No APK is in the repository, so what goes out is always built from this commit.
+make release || stop "the build failed."
+[ -z "$(changes)" ] && [ "$(git rev-parse HEAD)" = "$commit" ] || stop "the sources changed during the build."
 abis=$(python3 scripts/check-split-apks.py) || stop "see above."
 sh scripts/check-signature.sh "$apk" || stop "run make release with the signing/ folder."
 for abi in $abis; do

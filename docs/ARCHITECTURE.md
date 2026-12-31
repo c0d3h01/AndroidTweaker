@@ -191,7 +191,7 @@ flowchart TD
 
 What each group does is in [TWEAKS.md](TWEAKS.md).
 
-`engine/build.sh` builds it for every ABI with all that its phones must support, and Gradle packages it as `libtweaker.so`. `make release` makes one APK for all ABIs, which is committed, and one for each, which `make publish` adds after checking that they hold the same app. All have the same `versionCode`, so a phone can switch between them. Only the universal one may be named `androidtweaker-…`: older copies of the app take any APK with that name. Android only unpacks files that are named like a library, and only to a folder where root and the ADB shell can run them. Configuration, log and records stay in app-private storage; for Shizuku, which can't read those, the configuration is copied to a temporary folder.
+`engine/build.sh` builds it for every ABI with all that its phones must support, and Gradle packages it as `libtweaker.so`. `make release` makes one APK for all ABIs and one for each, and checks that they hold the same app; `make publish` uploads them. All have the same `versionCode`, so a phone can switch between them. Only the universal one may be named `androidtweaker-…`: older copies of the app take any APK with that name. Android only unpacks files that are named like a library, and only to a folder where root and the ADB shell can run them. Configuration, log and records stay in app-private storage; for Shizuku, which can't read those, the configuration is copied to a temporary folder.
 
 ## Measuring
 

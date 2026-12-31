@@ -252,8 +252,8 @@ dependencies {
   debugImplementation(libs.compose.ui.test.manifest)
 }
 
-// Stages the signed release APKs in app/release (make release): androidtweaker.apk for every phone, which is
-// committed, and one like androidtweaker-arm64-v8a.apk for each processor type, which `make publish` adds.
+// Stages the signed release APKs in app/release (make release): androidtweaker.apk for every phone,
+// and one like androidtweaker-arm64-v8a.apk for each processor type. Git ignores them; `make publish` uploads them.
 val hasReleaseKey = releaseKey != null
 tasks.register<Copy>("stageReleaseApk") {
   // Configured only when requested, so this fails fast without a signing key.

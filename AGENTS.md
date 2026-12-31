@@ -19,11 +19,11 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before adding a package or tou
 | `./gradlew :domain:test --tests '*.ProfileTest'` | Run one test class |
 | `make debug` | Build the debug APK |
 | `make baseline-profile` | Record the code Android prepares for a fast start; needs a rooted emulator. Run it after large screen changes |
-| `make release` | Build and stage the signed `app/release/androidtweaker.apk` |
+| `make release` | Build the signed APKs into the ignored `app/release/` |
 
 ## Easy to get wrong
 
-- **Changes that alter the APK** (app or domain sources, resources, assets, dependencies, build configuration) must bump `versionCode`, run `make release` and commit the rebuilt APK in the same pull request. Docs, tests and tooling don't need this.
+- **Changes that alter the APK** (app or domain sources, resources, assets, dependencies, build configuration) must bump `versionCode` in the same pull request. Docs, tests and tooling don't need this. Never commit an APK: `make publish` builds and uploads it.
 - **Releases are published by hand** with `make publish`, which only the maintainer runs. Bump `versionName` only for user-visible changes, with a matching `CHANGELOG.md` section.
 - **Engine changes** need a `TweakEngine.ENGINE_VERSION` bump, so that Settings and diagnostics show which engine runs.
 - **Root Android components** keep their 2.x class names, because installed copies depend on them.

@@ -59,10 +59,7 @@ release: ## Build and stage a release, for all phones and for each processor typ
 baseline-profile: ## Record what Android compiles for a fast start (needs a rooted emulator)
 	@sh scripts/baseline-profile.sh
 
-check-release: ## Fail if the committed release APK does not match the source version
-	@sh scripts/check-release-apk.sh $(APK)
-
-publish: ## Publish the committed release APK on GitHub; asks before it does
+publish: ## Build the release from main and publish it on GitHub; asks before it does
 	@sh scripts/publish-release.sh
 
 verify: ## Verify release signature (needs release built)
@@ -89,4 +86,4 @@ check-all: test-ui test-engine ## Everything CI runs: all JVM tests (with screen
 clean: ## Remove build outputs
 	$(GRADLEW) clean
 
-.PHONY: help doctor test test-ui docs-screenshots check-all debug preview release baseline-profile check-release publish install-doctor verify install lint-engine test-engine check clean
+.PHONY: help doctor test test-ui docs-screenshots check-all debug preview release baseline-profile publish install-doctor verify install lint-engine test-engine check clean

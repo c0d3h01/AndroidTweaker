@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks that the APKs for one processor type hold the same app as the universal one, which is reviewed and committed.
+"""Checks that the APKs for one processor type hold the same app as the universal one.
 
 Prints the ABI of each. Usage: scripts/check-split-apks.py [folder]   (default: app/release)
 """
@@ -30,7 +30,7 @@ def main(folder):
         found = content(apk)
         if found != expected:
             wrong = sorted(name for name in found.keys() | expected.keys() if found.get(name) != expected.get(name))
-            sys.exit(f"{apk} differs from the universal APK: {', '.join(wrong[:5])}. Run make release and commit the APK.")
+            sys.exit(f"{apk} differs from the universal APK: {', '.join(wrong[:5])}. Run make release.")
         print(abi)
 
 

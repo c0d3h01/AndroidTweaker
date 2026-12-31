@@ -40,8 +40,6 @@ jobs:
           fi
       - name: Test release rules
         run: python3 scripts/test-release-channel.py
-      - name: Check committed release APK is current
-        run: make check-release
       - name: Check and test the engine
         run: make test-engine
 
