@@ -1,9 +1,13 @@
 package com.c0d3h01.androidtweaker.domain.battery.meter
 
+import kotlinx.serialization.Serializable
+
 /** Drain in percent per hour, measured for [ms]. [error] is its largest counting error, as a share of it. */
+@Serializable
 data class CountedDrain(val perHour: Float, val error: Float, val ms: Long)
 
 /** What [BatteryMeter] worked out from the readings so far. */
+@Serializable
 data class LiveMeasure(
   /** Average over the last minute; positive charges the battery. */
   val averageMa: Int? = null,

@@ -1,7 +1,10 @@
-//! What the app measures itself, loaded into its process as `libmeasure.so`.
+//! What the app measures and works out, loaded into its process as `libmeasure.so`.
 //!
-//! `meter` and `nodes` know nothing about Java; `jni` is the only border.
+//! `jni` is the only border to Java; nothing else knows about it.
 
+mod ask;
+pub mod battery;
 mod jni;
+pub mod live;
 pub mod meter;
 pub mod nodes;

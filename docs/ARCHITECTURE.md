@@ -11,7 +11,7 @@ flowchart TD
     end
     domain[":domain (Kotlin/JVM, no Android)<br/>models, policies, analysis,<br/>conf and command text"]
     engine["engine/ (Rust, libtweaker.so)<br/>profiles, charging, actions"]
-    measure["measure/ (Rust, libmeasure.so)<br/>battery meter, kernel file reader"]
+    measure["measure/ (Rust, libmeasure.so)<br/>battery meter and analysis,<br/>live values, kernel file reader"]
     device["sysfs, procfs, settings, cmd"]
     feature --> ui
     feature --> core
@@ -163,12 +163,15 @@ What each group does is in [TWEAKS.md](TWEAKS.md).
 measure/src/
 ├── meter.rs       units, signs, drain and capacity from raw battery values
 ├── nodes.rs       first lines of many kernel files in one call
+├── battery.rs     drain, time left, health, charge quality, screen time
+├── live.rs        the engine's live lines as values, units and levels
+├── ask.rs         answers questions from Kotlin by name, in JSON
 └── jni.rs         the border to `Native` in :domain
 ```
 
 `measure` is a library instead of a program because it keeps what it learned about the phone between two readings, and starting a process takes far longer than a reading. Android's own battery values only exist in Java, so `BatteryReader` still fetches them and hands them over.
 
-Each call crosses the border once, with plain numbers or bytes. What goes through long lists of Kotlin objects, such as the drain history, stays in Kotlin: copying the list for Rust takes as long as the whole calculation. A panic becomes a Java exception, so this crate must not be built with `panic = "abort"` like the engine.
+Logic belongs in Rust and the frontend in Kotlin. Each call crosses the border once. The meter and the file reader, which run all the time, exchange plain numbers and bytes; everything else goes through `asked("name")`, which sends a `@Serializable` object as JSON and gets one back. To move more logic, add a function to `ask.rs` and keep a Kotlin function of the same name in front of it, so that its tests in `:domain` go on. A panic becomes a Java exception, so this crate must not be built with `panic = "abort"` like the engine.
 
 The tests in `:domain` build the library for the computer they run on.
 

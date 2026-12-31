@@ -46,6 +46,7 @@ data class AppUsage(
   val share: Float,
 )
 
+@Serializable
 data class BatterySession(
   val start: Long,
   val end: Long,
@@ -66,6 +67,7 @@ data class BatterySession(
   val levelDelta: Int get() = endLevel - startLevel
 }
 
+@Serializable
 data class BatterySample(
   val at: Long,
   val level: Int,
@@ -76,6 +78,7 @@ data class BatterySample(
   val screenOn: Boolean,
 )
 
+@Serializable
 data class ScreenStats(
   val screenOnMs: Long,
   val screenOffMs: Long,
@@ -83,6 +86,7 @@ data class ScreenStats(
   val deepSleepMs: Long,
 )
 
+@Serializable
 data class BatterySummary(
   val chargeCount: Int,
   val addedMah: Int,

@@ -19,6 +19,9 @@ internal object Native {
     currentNow: Long, currentAverage: Long, counter: Long, designMah: Int, fullMah: Int, currentSysfs: LongArray, results: DoubleArray,
   )
 
+  /** Question and answer are JSON; see [asked] and `measure/src/ask.rs`. */
+  external fun ask(name: ByteArray, question: ByteArray): ByteArray
+
   /** [folders] and [files] are lists with one entry per line. */
   external fun readNodes(folders: ByteArray, files: ByteArray): ByteArray
 }

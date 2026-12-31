@@ -31,7 +31,7 @@ android {
     applicationId = "com.c0d3h01.androidtweaker"
     minSdk = 26
     targetSdk = 36
-    versionCode = 356
+    versionCode = 357
     versionName = "3.6.0"
     manifestPlaceholders["appLabel"] = "@string/app_name"
     // The updater reads releases from this GitHub repository.
@@ -97,10 +97,17 @@ android {
     warningsAsErrors = false
   }
 
+  val measure = rootProject.layout.projectDirectory.dir("measure/target/release")
   testOptions.unitTests {
     isReturnDefaultValues = true
     isIncludeAndroidResources = true
     all {
+      // The same Rust code as on the phone, built for this computer by :domain.
+      it.dependsOn(":domain:buildMeasure")
+      it.inputs.file(measure.file(System.mapLibraryName("measure"))).withPathSensitivity(PathSensitivity.NONE)
+      it.systemProperty("java.library.path", measure.asFile.path)
+      // Robolectric loads the app again for each Android version, but Java takes a library only once.
+      it.systemProperty("org.robolectric.packagesToNotAcquire", "com.c0d3h01.androidtweaker.domain.measure.Native")
       it.systemProperty("robolectric.graphicsMode", "NATIVE")
       it.systemProperty("roborazzi.test.record", System.getProperty("roborazzi.test.record") ?: "true")
       it.maxHeapSize = "2g"

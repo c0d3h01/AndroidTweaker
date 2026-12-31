@@ -9,6 +9,7 @@ use std::ptr::null_mut;
 
 use jni_sys::{jboolean, jbyteArray, jclass, jdouble, jdoubleArray, jint, jlong, jlongArray, jsize, JNIEnv};
 
+use crate::ask::ask;
 use crate::meter::{Counted, Meter, Metered, Raw};
 use crate::nodes;
 
@@ -94,16 +95,25 @@ pub unsafe extern "system" fn Java_com_c0d3h01_androidtweaker_domain_measure_Nat
         let (folders, files) = (String::from_utf8_lossy(&folders), String::from_utf8_lossy(&files));
         let folders: Vec<&str> = folders.lines().collect();
         let files: Vec<&str> = files.lines().collect();
-        let found = nodes::read(&folders, &files);
-        let length = found.len() as jsize;
-        unsafe {
-            let array = ((**env).v1_1.NewByteArray)(env, length);
-            // Null when Java is out of memory, which it then throws itself.
-            if !array.is_null() {
-                ((**env).v1_1.SetByteArrayRegion)(env, array, 0, length, found.as_ptr().cast());
-            }
-            array
-        }
+        unsafe { java_bytes(env, &nodes::read(&folders, &files)) }
+    })
+}
+
+/// Name and question as in `ask::ask`; the answer is JSON too.
+///
+/// # Safety
+/// Called by Java, with its own arrays.
+#[no_mangle]
+pub unsafe extern "system" fn Java_com_c0d3h01_androidtweaker_domain_measure_Native_ask(
+    env: *mut JNIEnv,
+    _class: jclass,
+    name: jbyteArray,
+    question: jbyteArray,
+) -> jbyteArray {
+    guarded(env, null_mut(), || {
+        let (name, question) = unsafe { (bytes(env, name), bytes(env, question)) };
+        let answer = ask(&String::from_utf8_lossy(&name), &question).expect("both sides agree on the fields");
+        unsafe { java_bytes(env, &answer) }
     })
 }
 
@@ -146,6 +156,18 @@ unsafe fn bytes(env: *mut JNIEnv, array: jbyteArray) -> Vec<u8> {
         let mut values = vec![0u8; length as usize];
         ((**env).v1_1.GetByteArrayRegion)(env, array, 0, length, values.as_mut_ptr().cast());
         values
+    }
+}
+
+unsafe fn java_bytes(env: *mut JNIEnv, values: &[u8]) -> jbyteArray {
+    let length = values.len() as jsize;
+    unsafe {
+        let array = ((**env).v1_1.NewByteArray)(env, length);
+        // Null when Java is out of memory, which it then throws itself.
+        if !array.is_null() {
+            ((**env).v1_1.SetByteArrayRegion)(env, array, 0, length, values.as_ptr().cast());
+        }
+        array
     }
 }
 
