@@ -40,6 +40,7 @@ import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.ui.components.Bloom
 import com.c0d3h01.androidtweaker.ui.components.Foot
 import com.c0d3h01.androidtweaker.ui.components.Icons
+import com.c0d3h01.androidtweaker.ui.components.PAGE_END
 import com.c0d3h01.androidtweaker.ui.components.Page
 import com.c0d3h01.androidtweaker.ui.components.PetalButton
 import com.c0d3h01.androidtweaker.ui.components.Sentence
@@ -111,7 +112,7 @@ fun PatternContent(settings: AppSettings, update: ((AppSettings) -> AppSettings)
           { mode -> update { it.copy(theme = mode) } },
         )
       }
-      Foot(stringResource(R.string.pattern_foot))
+      Foot(stringResource(R.string.pattern_foot), Modifier.padding(bottom = PAGE_END))
     }
   }
 }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,9 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -139,25 +138,21 @@ fun SeedStrip(from: Int, to: Int, modifier: Modifier = Modifier) {
   }
 }
 
-/** Temperatures as circles that touch: the warmer, the bigger. */
+/** Temperatures as circles side by side: the warmer, the bigger. */
 @Composable
 fun Orbs(items: List<Triple<String, Float?, String>>, modifier: Modifier = Modifier) {
   val paint = LocalPaint.current
   val sides = items.map { (_, celsius) -> (90 + ((celsius ?: 28f) - 28) * 2.1f).coerceIn(84f, 150f) }
   BoxWithConstraints(modifier.fillMaxWidth().padding(bottom = 26.dp), Alignment.Center) {
+    val gap = 10.dp
     // On a narrow screen every circle gives a little.
-    val fit = minOf(1f, maxWidth.value / (sides.sum() - 10 * (sides.size - 1)))
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    val fit = minOf(1f, (maxWidth - gap * (sides.size - 1)).value / sides.sum())
+    Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
       items.forEachIndexed { i, (name, celsius, value) ->
         val side by animateFloatAsState(sides[i] * fit, motionOrSnap(Motion.settle(60f)), label = "orb")
         val hot = (celsius ?: 0f) >= 55
-        val fill = if (hot) lerp(paint.page, paint.bad, 0.16f) else paint.tint
         Column(
-          Modifier.layout { measurable, constraints ->
-            val placed = measurable.measure(constraints)
-            val overlap = if (i == 0) 0 else 10.dp.roundToPx()
-            layout(placed.width - overlap, placed.height) { placed.placeRelative(-overlap, 0) }
-          }.size(side.dp).drawBehind { drawCircle(fill, blendMode = if (paint.dark) BlendMode.Screen else BlendMode.Multiply) },
+          Modifier.size(side.dp).background(if (hot) lerp(paint.page, paint.bad, 0.16f) else paint.tint, CircleShape),
           Arrangement.Center, Alignment.CenterHorizontally,
         ) {
           Text(value, style = Type.figure.upTo(1.25f), color = if (hot) paint.bad else paint.ink)

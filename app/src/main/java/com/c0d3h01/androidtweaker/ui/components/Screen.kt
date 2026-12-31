@@ -53,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -60,6 +61,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
@@ -88,10 +90,18 @@ import com.c0d3h01.androidtweaker.ui.theme.upTo
 internal val PAGE_WIDTH = 640.dp
 private val BAR = 54.dp
 
+/** The space under each section, and under anything else that ends a page. */
+internal val PAGE_END = 30.dp
+
+/** Ends a page whose last rows are no [Section]. */
+internal fun LazyListScope.pageEnd() = item(key = "end") { Spacer(Modifier.height(PAGE_END)) }
+
 /** What the tabs at the bottom and the pages above them tell each other. */
 class Dock {
   /** The height of the tabs with the bar of the system. Pages end above it. */
   var height by mutableStateOf(0.dp)
+  /** The room below the last part of a page. The [PAGE_END] that every last part has comes on top. */
+  var end by mutableStateOf(0.dp)
   /** The tabs lose their labels while the user reads down a page. */
   var small by mutableStateOf(false)
   /** Counts the taps on the tab that is open already. They bring its page back to the top. */
@@ -141,7 +151,7 @@ fun Page(
       Modifier.widthIn(max = PAGE_WIDTH).fillMaxSize(), listState,
       contentPadding = PaddingValues(
         start = 20.dp, end = 20.dp, top = top + if (onBack == null) 8.dp else 60.dp,
-        bottom = tabs.height + if (dock == null) 34.dp else 108.dp,
+        bottom = if (dock == null) tabs.end else tabs.height + 78.dp,
       ),
     ) {
       item(key = "title") {
@@ -156,8 +166,14 @@ fun Page(
       content()
     }
     val gone by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
-    Bar(title, stuck, gone, top, onBack, actions)
+    // The buttons lie over a page that goes back, so nothing may slide under them.
+    val covered by remember(density) {
+      derivedStateOf { stuck || onBack != null && listState.firstVisibleItemScrollOffset > with(density) { 6.dp.toPx() } }
+    }
+    Bar(title, stuck, covered, gone, top, onBack, actions)
     if (dock != null) {
+      // The page fades out behind the button, so that nothing shows in the gap above the tabs.
+      Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(tabs.height + 96.dp).background(Brush.verticalGradient(0f to paint.page.copy(alpha = 0f), 0.4f to paint.page)))
       Box(Modifier.align(Alignment.BottomCenter).padding(bottom = tabs.height + 12.dp).widthIn(max = PAGE_WIDTH - 40.dp).padding(horizontal = 20.dp)) { dock() }
     }
   }
@@ -165,27 +181,46 @@ fun Page(
 
 /** The slim bar. It names the page to screen readers once the large title is [gone]. */
 @Composable
-private fun Bar(title: String, stuck: Boolean, gone: Boolean, top: Dp, onBack: (() -> Unit)?, actions: @Composable RowScope.() -> Unit) {
+private fun Bar(title: String, stuck: Boolean, covered: Boolean, gone: Boolean, top: Dp, onBack: (() -> Unit)?, actions: @Composable RowScope.() -> Unit) {
   val paint = LocalPaint.current
   val shown by animateFloatAsState(if (stuck) 1f else 0f, motionOrSnap(Motion.fade(280)), label = "bar")
+  val cover by animateFloatAsState(if (covered) 1f else 0f, motionOrSnap(Motion.fade(200)), label = "barCover")
   Box(Modifier.fillMaxWidth()) {
-    Box(Modifier.matchParentSize().graphicsLayer { alpha = 0.96f * shown }.background(paint.page))
-    Box(Modifier.align(Alignment.Center).widthIn(max = PAGE_WIDTH).fillMaxWidth().padding(top = top).height(BAR).padding(horizontal = 14.dp)) {
-      Text(
-        title,
-        Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 92.dp).graphicsLayer {
-          alpha = shown
-          translationY = (1 - shown) * 8.dp.toPx()
-        }.clearAndSetSemantics {
-          if (gone) {
-            text = AnnotatedString(title)
-            heading()
-          }
-        },
-        style = Type.strong, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
-      )
-      if (onBack != null) RoundButton(Icons.Left, stringResource(R.string.action_back), Modifier.align(Alignment.CenterStart), onClick = onBack)
-      Row(Modifier.align(Alignment.CenterEnd), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
+    Box(Modifier.matchParentSize().graphicsLayer { alpha = 0.96f * cover }.background(paint.page))
+    Layout(
+      {
+        Box { if (onBack != null) RoundButton(Icons.Left, stringResource(R.string.action_back), onClick = onBack) }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
+        Text(
+          title,
+          Modifier.graphicsLayer {
+            alpha = shown
+            translationY = (1 - shown) * 8.dp.toPx()
+          }.clearAndSetSemantics {
+            if (gone) {
+              text = AnnotatedString(title)
+              heading()
+            }
+          },
+          style = Type.strong.upTo(1.2f), textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+      },
+      Modifier.align(Alignment.Center).widthIn(max = PAGE_WIDTH).fillMaxWidth().padding(top = top).height(BAR).padding(horizontal = 14.dp),
+    ) { (back, buttons, words), constraints ->
+      val loose = constraints.copy(minWidth = 0, minHeight = 0)
+      val start = back.measure(loose)
+      val end = buttons.measure(loose)
+      val gap = 8.dp.roundToPx()
+      val room = (constraints.maxWidth - start.width - end.width - 2 * gap).coerceAtLeast(0)
+      val name = words.measure(loose.copy(maxWidth = room))
+      layout(constraints.maxWidth, constraints.maxHeight) {
+        fun middle(height: Int) = (constraints.maxHeight - height) / 2
+        start.placeRelative(0, middle(start.height))
+        end.placeRelative(constraints.maxWidth - end.width, middle(end.height))
+        // In the middle of the page, unless the buttons need that room.
+        val from = start.width + gap
+        name.placeRelative(((constraints.maxWidth - name.width) / 2).coerceIn(from, from + room - name.width), middle(name.height))
+      }
     }
   }
 }

@@ -28,6 +28,7 @@ import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.ui.components.Bloom
 import com.c0d3h01.androidtweaker.ui.components.Foot
 import com.c0d3h01.androidtweaker.ui.components.Note
+import com.c0d3h01.androidtweaker.ui.components.PAGE_END
 import com.c0d3h01.androidtweaker.ui.components.Page
 import com.c0d3h01.androidtweaker.ui.components.Sentence
 import com.c0d3h01.androidtweaker.ui.components.SentenceScope
@@ -112,7 +113,7 @@ fun SmartContent(state: TuneUiState, model: TuneActions, onBack: () -> Unit, onO
       }
     }
     item(key = "foot") {
-      Foot(stringResource(R.string.auto_rules))
+      Foot(stringResource(R.string.auto_rules), Modifier.padding(bottom = PAGE_END))
     }
   }
 }

@@ -48,7 +48,7 @@ fun Section(
   title: String? = null, modifier: Modifier = Modifier, foot: String? = null, action: String? = null, onAction: () -> Unit = {},
   trailing: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
 ) {
-  Column(modifier.fillMaxWidth().padding(bottom = 30.dp)) {
+  Column(modifier.fillMaxWidth().padding(bottom = PAGE_END)) {
     if (title != null) {
       Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f).semantics { heading() }, style = Type.section.upTo(1.5f))
