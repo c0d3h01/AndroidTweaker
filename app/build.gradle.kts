@@ -1,4 +1,7 @@
+import com.android.build.api.artifact.ArtifactTransformationRequest
+import com.android.build.api.artifact.SingleArtifact
 import java.util.Properties
+import javax.inject.Inject
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -10,11 +13,13 @@ plugins {
   alias(libs.plugins.room)
 }
 
-val localProps = Properties().apply {
-  rootProject.file("signing/release.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
-  rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
-}
-val releaseKey = localProps.getProperty("KEYSTORE_FILE")?.let { rootProject.file(it) }
+fun properties(path: String) = Properties().apply { rootProject.file(path).takeIf { it.exists() }?.inputStream()?.use(::load) }
+
+// The project's keys are not in the repository. A fork can set its own in local.properties.
+val localProps = properties("local.properties")
+val ownKey = localProps.getProperty("KEYSTORE_FILE")?.let { rootProject.file(it) }
+val projectKeys = rootProject.file("signing").takeIf { ownKey == null && it.resolve("new").isDirectory }
+val releaseKey = ownKey ?: projectKeys?.resolve("new/release.keystore")
 
 android {
   namespace = "com.c0d3h01.androidtweaker"
@@ -37,16 +42,16 @@ android {
     if (releaseKey != null) {
       create("release") {
         storeFile = releaseKey
-        storePassword = localProps.getProperty("KEYSTORE_PASSWORD")
+        storePassword = localProps.getProperty("KEYSTORE_PASSWORD") ?: projectKeys?.resolve("new/password.txt")?.readText()?.trim()
         keyAlias = localProps.getProperty("KEY_ALIAS", "androidtweaker")
-        keyPassword = localProps.getProperty("KEY_PASSWORD")
+        keyPassword = localProps.getProperty("KEY_PASSWORD") ?: storePassword
       }
     }
   }
 
   buildTypes {
     // Android updates an app only when the key stays the same, so every build uses the project key.
-    // It is not in the repository: without it, debug and preview use the debug key of this computer.
+    // Without it, debug and preview use the debug key of this computer.
     debug {
       signingConfig = signingConfigs.findByName("release") ?: signingConfig
     }
@@ -123,6 +128,54 @@ androidComponents.onVariants { variant ->
   variant.sources.jniLibs?.addGeneratedSourceDirectory(tasks.named("buildEngine")) { it.property("output") as DirectoryProperty }
 }
 
+/**
+ * Links the new key to the one that signed 3.6.0 and older, so that every build installs over every other one.
+ * Android 9 and newer check the new key; Android 8 only understands the old one, so both sign.
+ */
+abstract class LinkOldKey @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
+  @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val unlinked: DirectoryProperty
+  @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val keys: DirectoryProperty
+  @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val apksigner: RegularFileProperty
+  @get:OutputDirectory abstract val linked: DirectoryProperty
+  @get:Internal abstract val request: Property<ArtifactTransformationRequest<LinkOldKey>>
+
+  @TaskAction
+  fun link() {
+    val folder = keys.get().asFile
+    val old = Properties().apply { folder.resolve("release.properties").inputStream().use(::load) }
+    request.get().submit(this) { apk ->
+      val source = File(apk.outputFile)
+      val target = linked.get().asFile.resolve(source.name)
+      exec.exec {
+        environment("OLD_PASSWORD", old.getProperty("KEYSTORE_PASSWORD"))
+        // Android Studio starts without the shell's PATH, so use the Java that runs Gradle.
+        commandLine(
+          File(System.getProperty("java.home"), "bin/java"), "-jar", apksigner.get().asFile, "sign",
+          "--lineage", folder.resolve("new/key-rotation.lineage"), "--rotation-min-sdk-version", "28",
+          "--ks", folder.resolve("release.keystore"), "--ks-key-alias", "androidtweaker", "--ks-pass", "env:OLD_PASSWORD",
+          "--next-signer", "--ks", folder.resolve("new/release.keystore"), "--ks-key-alias", "androidtweaker",
+          "--ks-pass", "file:${folder.resolve("new/password.txt")}",
+          "--v4-signing-enabled", "false", "--out", target, source,
+        )
+      }
+      target
+    }
+  }
+}
+
+if (projectKeys != null) {
+  androidComponents.onVariants { variant ->
+    val link = tasks.register<LinkOldKey>("link${variant.name.replaceFirstChar(Char::uppercase)}OldKey") {
+      keys.set(projectKeys)
+      apksigner.set(androidComponents.sdkComponents.sdkDirectory.map { it.file("build-tools/${android.buildToolsVersion}/lib/apksigner.jar") })
+    }
+    val transformation = variant.artifacts.use(link)
+      .wiredWithDirectories(LinkOldKey::unlinked, LinkOldKey::linked)
+      .toTransformMany(SingleArtifact.APK)
+    link.configure { request.set(transformation) }
+  }
+}
+
 kotlin {
   compilerOptions {
     jvmTarget.set(JvmTarget.JVM_17)
@@ -188,7 +241,7 @@ dependencies {
 val hasReleaseKey = releaseKey != null
 tasks.register<Copy>("stageReleaseApk") {
   // Configured only when requested, so this fails fast without a signing key.
-  check(hasReleaseKey) { "Add signing/release.properties or configure release signing in local.properties before staging an APK." }
+  check(hasReleaseKey) { "Add the signing/ folder or your own key in local.properties before staging an APK." }
   dependsOn("assembleRelease")
   from(layout.buildDirectory.file("outputs/apk/release/app-release.apk"))
   into(layout.projectDirectory.dir("release"))

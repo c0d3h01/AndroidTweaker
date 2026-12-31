@@ -16,7 +16,7 @@ code() { "$tools/aapt2" dump badging "$1" 2>/dev/null | sed -n "s/.*versionCode=
 
 echo "Built APK: $apk"
 if ! "$tools/apksigner" verify "$apk" >/dev/null 2>&1; then
-  echo "  ✗ The APK is not signed. Check KEYSTORE_* in signing/release.properties or local.properties."
+  echo "  ✗ The APK is not signed. Check the signing/ folder, or KEYSTORE_* in local.properties."
   exit 1
 fi
 built_signer=$(signer "$apk")

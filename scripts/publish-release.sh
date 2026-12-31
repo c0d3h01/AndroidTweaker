@@ -26,7 +26,7 @@ sh scripts/check-release-apk.sh "$apk"
 built=$(git log -1 --format=%H -- "$apk")
 git diff --quiet "$built" HEAD -- app/src app/build.gradle.kts app/proguard-rules.pro domain engine measure gradle ||
   stop "the app changed after the APK was built. Run make release and commit the APK."
-sh scripts/sign-release.sh --check "$apk"
+sh scripts/check-signature.sh "$apk" || stop "run make release with the signing/ folder."
 
 dist=$(mktemp -d)
 trap 'rm -rf "$dist"' EXIT

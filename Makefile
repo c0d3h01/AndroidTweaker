@@ -47,9 +47,12 @@ docs-screenshots: ## Render the README and docs images into app/build/outputs/ro
 debug: ## Build debug APK
 	$(GRADLEW) :app:assembleDebug
 
+preview: ## Build an APK to try a change beside the released app
+	$(GRADLEW) :app:assemblePreview
+	@sh scripts/check-signature.sh app/build/outputs/apk/preview/app-preview.apk
+
 release: ## Build and stage a release with your configured signing key
 	$(GRADLEW) :app:stageReleaseApk
-	@sh scripts/sign-release.sh $(APK)
 	@ls -lh $(APK)
 
 baseline-profile: ## Record what Android compiles for a fast start (needs a rooted emulator)
@@ -85,4 +88,4 @@ check-all: test-ui test-engine ## Everything CI runs: all JVM tests (with screen
 clean: ## Remove build outputs
 	$(GRADLEW) clean
 
-.PHONY: help doctor test test-ui docs-screenshots check-all debug release baseline-profile check-release publish install-doctor verify install lint-engine test-engine check clean
+.PHONY: help doctor test test-ui docs-screenshots check-all debug preview release baseline-profile check-release publish install-doctor verify install lint-engine test-engine check clean
