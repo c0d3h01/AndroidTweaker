@@ -21,6 +21,7 @@ make debug      # build the debug APK
 - **Screens** render a `UiState` and call an actions interface implemented by their ViewModel. They never touch stores, shells or the engine directly.
 - **Privileged work** goes through `TuningController` (user actions) or `TweakEngine` with a `Shell` from `ShellAccess` (background automation). Root is only requested after a user action or an authorized boot reapply.
 - **Strings** go in `res/values/strings*.xml`. Domain enums map to them in `ui/text/Labels.kt`.
+- **Tweaks** are the scripts in `engine/scripts/tweaks`; [SCRIPTS.md](docs/SCRIPTS.md) lists the helpers. Change kernel nodes only through them.
 - **Engine changes** (`engine/`) bump `TweakEngine.ENGINE_VERSION` and come with a test in `engine/src/tests.rs`. Write kernel nodes with `Engine::write`, which records the old value and counts the result. Start another program only for what belongs to an Android service.
 - **Installed-state contracts** (component names, intents, notification IDs, stored formats) are listed under *Compatibility rules* in [ARCHITECTURE.md](docs/ARCHITECTURE.md). Changing them needs a migration.
 

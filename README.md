@@ -60,7 +60,7 @@ The app checks for new stable releases once a day, verifies each download and as
 
 ## How it works
 
-A Kotlin app decides *what* to change. A small Rust engine, bundled in the APK, is the only part that writes kernel settings. Without root or Shizuku, the app only reads what Android reports.
+A Kotlin app decides *what* to change. A small Rust engine, bundled in the APK, runs the tweaks, which are [plain shell scripts](docs/SCRIPTS.md) that you can edit or add to in the app. Without root or Shizuku, the app only reads what Android reports.
 
 ```mermaid
 flowchart TD
@@ -148,7 +148,7 @@ make debug    # build the debug APK
 | [`domain/`](domain) | Pure Kotlin rules, models and parsers, tested without Android |
 | [`engine/`](engine) | Rust engine that runs on the phone |
 | [`measure/`](measure) | Rust library the app loads for its own measuring |
-| [`docs/`](docs) | [Architecture](docs/ARCHITECTURE.md) and [tweaks explained](docs/TWEAKS.md) |
+| [`docs/`](docs) | [Architecture](docs/ARCHITECTURE.md), [tweaks explained](docs/TWEAKS.md) and [tweak scripts](docs/SCRIPTS.md) |
 
 Start with [Contributing](CONTRIBUTING.md). See also [Security](SECURITY.md) and [Notices](THIRD_PARTY_NOTICES.md).
 
