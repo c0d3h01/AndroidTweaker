@@ -1,17 +1,19 @@
 package com.c0d3h01.androidtweaker.app
 
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +34,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.toRoute
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.feature.battery.BatteryAlertsScreen
@@ -67,8 +70,6 @@ internal class Journey {
   enum class Way { SWITCH, RETURN, OPEN, BACK }
 
   var way by mutableStateOf(Way.SWITCH)
-  /** The finger of the back gesture, or Android's back button, drives the motion. */
-  var led by mutableStateOf(false)
   var touch = Offset.Unspecified
   private val origins = mutableMapOf<String, Offset>()
 
@@ -91,10 +92,9 @@ internal fun PageHost(nav: NavHostController, build: NavGraphBuilder.(Journey) -
       }
     },
   ) {
-    fun way(from: NavBackStackEntry, to: NavBackStackEntry, back: Boolean, led: Boolean = false) {
+    fun way(from: NavBackStackEntry, to: NavBackStackEntry, back: Boolean) {
       val tabs = from.isTopLevel() && to.isTopLevel()
       journey.way = if (tabs) if (back) Journey.Way.RETURN else Journey.Way.SWITCH else if (back) Journey.Way.BACK else Journey.Way.OPEN
-      journey.led = led
     }
     // The pages move themselves. These only say which way, and keep both until the last one is at rest.
     NavHost(
@@ -103,10 +103,31 @@ internal fun PageHost(nav: NavHostController, build: NavGraphBuilder.(Journey) -
       exitTransition = { way(initialState, targetState, back = false); ExitTransition.KeepUntilTransitionsFinished },
       popEnterTransition = { way(initialState, targetState, back = true); EnterTransition.None },
       popExitTransition = { way(initialState, targetState, back = true); ExitTransition.KeepUntilTransitionsFinished },
-      // Android's back gesture asks for these instead. Without them the page that closes keeps the motion it opened with and stays on top.
-      predictivePopEnterTransition = { way(initialState, targetState, back = true, led = true); EnterTransition.None },
-      predictivePopExitTransition = { way(initialState, targetState, back = true, led = true); ExitTransition.KeepUntilTransitionsFinished },
     ) { build(journey) }
+    AndroidBack(nav)
+  }
+}
+
+/**
+ * Android's back button and gesture do what the back button of a page does, with the same motion.
+ * NavHost has a motion of its own for them, which it leads by the finger. This comes after it, so it is asked first.
+ */
+@Composable
+private fun AndroidBack(nav: NavHostController) {
+  val current by nav.currentBackStackEntryAsState()
+  val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher ?: return
+  val callback = remember(nav) {
+    object : OnBackPressedCallback(false) {
+      override fun handleOnBackPressed() {
+        nav.popBackStack()
+      }
+    }
+  }
+  SideEffect { callback.isEnabled = current != null && nav.previousBackStackEntry != null }
+  // Not bound to the lifecycle: a new start would move it above the pages, which may want to ask before they close.
+  DisposableEffect(dispatcher, callback) {
+    dispatcher.addCallback(callback)
+    onDispose { callback.remove() }
   }
 }
 
@@ -142,8 +163,8 @@ internal inline fun <reified T : Any> NavGraphBuilder.page(journey: Journey, noi
 
 /**
  * Moves a page. One that opens grows as a flower out of the spot that was touched, in the color of
- * the mode at first, and the page below steps back a little. Back runs the same way in reverse, and
- * with the back gesture it follows the finger. Between tabs the new page fades in, or the old one out on the way back.
+ * the mode at first, and the page below steps back a little. Back runs the same way in reverse.
+ * Between tabs the new page fades in, or the old one out on the way back.
  */
 @Composable
 internal fun AnimatedContentScope.Moving(journey: Journey, entry: NavBackStackEntry, content: @Composable () -> Unit) {
@@ -153,8 +174,6 @@ internal fun AnimatedContentScope.Moving(journey: Journey, entry: NavBackStackEn
     {
       when {
         still -> snap()
-        // A finger needs an even way. A spring would do most of it in the first few millimeters.
-        journey.led -> tween(380, easing = led)
         journey.way == Journey.Way.OPEN -> spring(stiffness = 130f, visibilityThreshold = 0.002f)
         journey.way == Journey.Way.BACK -> spring(stiffness = 170f, visibilityThreshold = 0.002f)
         else -> Motion.fade(300)
@@ -203,7 +222,6 @@ internal fun AnimatedContentScope.Moving(journey: Journey, entry: NavBackStackEn
 }
 
 private const val CLOSED = 0.96f
-private val led = CubicBezierEasing(0.3f, 0.4f, 0.5f, 1f)
 
 private fun Offset.isValid() = this != Offset.Unspecified
 

@@ -2,6 +2,7 @@ package com.c0d3h01.androidtweaker.screenshots
 
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -26,10 +27,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 
-/** Goes back as Android does it: with the button, and with a gesture that a finger leads. */
+/** Goes back as Android does it: with the button, and with a gesture. */
 class BackTest : UiTest() {
   private lateinit var nav: NavHostController
   private lateinit var back: OnBackPressedDispatcher
+  private var asked = 0
 
   @Before fun start() = show {
     nav = rememberNavController()
@@ -39,6 +41,10 @@ class BackTest : UiTest() {
       page<Route.Tune>(journey) { Sheet("tune", Color.Green) }
       page<Route.Device>(journey) { Sheet("device", Color.Blue) }
       page<Route.Monitor>(journey) { Sheet("monitor", Color.White) }
+      page<Route.Logs>(journey) {
+        BackHandler { asked++ }
+        Sheet("logs", Color.Yellow)
+      }
     }
   }
 
@@ -57,7 +63,7 @@ class BackTest : UiTest() {
 
   private fun rests(name: String, color: Color) {
     compose.onNodeWithText(name).assertIsDisplayed()
-    listOf("home", "tune", "device", "monitor").filter { it != name }.forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+    listOf("home", "tune", "device", "monitor", "logs").filter { it != name }.forEach { compose.onNodeWithText(it).assertDoesNotExist() }
     assertEquals(color, color())
   }
 
@@ -68,15 +74,46 @@ class BackTest : UiTest() {
     rests("home", Color.Red)
   }
 
-  @Test fun aGestureClosesThePageUnderTheFinger() {
+  /** The whole point: nobody should see which of the two buttons was used. */
+  @Test fun androidMovesAPageAsTheAppDoes() {
+    fun frames(leave: () -> Unit): List<List<Color>> {
+      go { nav.openTopLevelOrDetail(Route.Device) }
+      compose.mainClock.autoAdvance = false
+      compose.runOnUiThread(leave)
+      val seen = List(8) {
+        compose.mainClock.advanceTimeBy(80)
+        val picture = compose.onRoot().captureToImage().toPixelMap()
+        (1..15).flatMap { y -> (1..7).map { x -> picture[picture.width * x / 8, picture.height * y / 16] } }
+      }
+      compose.mainClock.autoAdvance = true
+      rests("home", Color.Red)
+      return seen
+    }
+    val app = frames { nav.popBackStack() }
+    assertEquals(app, frames { back.onBackPressed() })
+    assertEquals(app, frames {
+      back.dispatchOnBackStarted(swipe(0f))
+      back.dispatchOnBackProgressed(swipe(0.7f))
+      back.onBackPressed()
+    })
+    // It moves at all: the page is there at first, and gone at the end.
+    assertEquals(true, Color.Red !in app.first() || app.first() != app.last())
+  }
+
+  @Test fun aPageStaysWhileAFingerDecides() {
     go { nav.openTopLevelOrDetail(Route.Device) }
     go { back.dispatchOnBackStarted(swipe(0f)) }
-    assertEquals(Color.Blue, color())
     go { back.dispatchOnBackProgressed(swipe(0.9f)) }
-    // The page below can be seen already, all of it.
-    assertEquals(Color.Red, color())
+    rests("device", Color.Blue)
     go { back.onBackPressed() }
     rests("home", Color.Red)
+  }
+
+  @Test fun aPageCanAskFirst() {
+    go { nav.openTopLevelOrDetail(Route.Logs) }
+    go { back.onBackPressed() }
+    rests("logs", Color.Yellow)
+    assertEquals(1, asked)
   }
 
   @Test fun aButtonThatStartsAGestureClosesAPage() {
@@ -98,10 +135,7 @@ class BackTest : UiTest() {
 
   @Test fun aTabFadesOffHome() {
     go { nav.openTopLevel(Route.Tune) }
-    go { back.dispatchOnBackStarted(swipe(0f)) }
-    assertEquals(Color.Green, color())
-    go { back.dispatchOnBackProgressed(swipe(1f)) }
-    assertEquals(Color.Red, color())
+    rests("tune", Color.Green)
     go { back.onBackPressed() }
     rests("home", Color.Red)
   }

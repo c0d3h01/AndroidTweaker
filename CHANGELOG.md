@@ -12,7 +12,7 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 - Live overlay: FPS, CPU, GPU, temperatures, memory, power and network above any app. Pick one of five styles, the readings, size, color and background, drag it where you want it and lock it so that touches go through. A Quick Settings tile shows and hides it.
 - A new home screen widget shows the same live values, and the battery widget is now a flower with a seed for each percent. Find both under Tweaks → Live values.
 - Settings → Your pattern grows a pattern of your own from a number.
-- Pages open as a flower from the spot you touch and follow the back gesture. Animations stop when Android's Remove animations is on.
+- Pages open as a flower from the spot you touch and close into it, with the app's back button and with Android's. Animations stop when Android's Remove animations is on.
 
 ## [3.6.0] — 2026-12-28
 
