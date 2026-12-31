@@ -41,7 +41,7 @@ flowchart TD
 | `core/data` | Typed JSON DataStores and the Room battery history database |
 | `core/platform` | Battery, hardware, system status, usage and app readers, and the switch between launcher icons |
 | `core/automation` | Charging holds, screen-off automation and `SmartSwitching`, which the app calls Automatic |
-| `core/monitor`, `core/notify` | The foreground battery monitor and its notifications |
+| `core/monitor`, `core/notify` | `BatteryMonitor` does the work of each reading, `BatteryMonitorService` in the root package keeps it running; and the notifications |
 | `core/live` | `LiveSource` reads live values; `OverlayWindow` and `WidgetPainter` show them above other apps and on the home screen; `WidgetButtons` runs what a widget button says |
 | `core/update` | Daily stable-release check, download, SHA-256 and signer check, install |
 | `ui/` | Theme, shared components and enum-to-string mapping. `Page` frames every screen, `Stage` holds sheets, menus, questions and messages, and `Bloom` draws the seed patterns that `:domain` lays out |
@@ -74,7 +74,7 @@ One file holds one page or one kind of component. Look here first, and put new c
 | Colors, type, shapes, motion | `ui/theme` |
 | Names of modes, states and units | `ui/text/`: `TuningLabels`, `BatteryLabels`, `LiveLabels`, `ScriptLabels`, and `Labels` for the rest |
 
-Services, receivers and tiles stay in the root package, because installed copies know them by that name.
+Services, receivers and tiles stay in the root package, because installed copies know them by that name (`UpdateInstallReceiver` is the one exception, in `core/update`). Keep them thin: their work belongs in `core/`.
 
 ## How a tweak is applied
 

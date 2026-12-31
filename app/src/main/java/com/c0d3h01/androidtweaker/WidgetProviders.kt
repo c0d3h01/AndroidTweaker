@@ -20,7 +20,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** A widget on the home screen. Both kinds can show anything; they differ in what they look like at first. */
+/** A widget on the home screen. All kinds can show anything; they differ in what they look like at first. */
 abstract class HomeWidget : AppWidgetProvider() {
   @Inject lateinit var settings: LiveSettingsStore
   @Inject @ApplicationScope lateinit var scope: CoroutineScope
