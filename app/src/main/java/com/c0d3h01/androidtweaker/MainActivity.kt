@@ -13,17 +13,22 @@ import androidx.activity.viewModels
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.splashscreen.SplashScreenViewProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.c0d3h01.androidtweaker.app.AppRoot
 import com.c0d3h01.androidtweaker.app.AppViewModel
 import com.c0d3h01.androidtweaker.core.common.DeepLink
+import com.c0d3h01.androidtweaker.core.live.LiveController
 import com.c0d3h01.androidtweaker.ui.components.UserGuide
 import com.c0d3h01.androidtweaker.ui.theme.AppTheme
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+  @Inject lateinit var live: LiveController
   private val model: AppViewModel by viewModels()
   private val deepLinks = Channel<DeepLink>(Channel.BUFFERED)
 
@@ -47,6 +52,12 @@ class MainActivity : ComponentActivity() {
         if (!settings.onboarded) UserGuide(onClose = model::finishGuide)
       }
     }
+  }
+
+  override fun onStart() {
+    super.onStart()
+    // Android or the phone's maker may have ended the overlay since.
+    lifecycleScope.launch { live.startIfActive() }
   }
 
   private fun animateSplashExit(splash: SplashScreenViewProvider) {

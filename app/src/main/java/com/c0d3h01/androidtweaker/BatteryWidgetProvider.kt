@@ -51,7 +51,7 @@ class LiveWidgetProvider : AppWidgetProvider() {
     if (source.latest.value == null) read() else finishing(scope) { painter.live(source.latest.value, fresh = false) }
   }
 
-  private fun read() = finishing(scope) { painter.live(source.once() ?: source.latest.value) }
+  private fun read() = finishing(scope) { painter.live(source.once()) }
 
   companion object {
     const val ACTION_REFRESH = "com.c0d3h01.androidtweaker.WIDGET_REFRESH"

@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
+import android.os.Bundle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.c0d3h01.androidtweaker.BatteryWidgetProvider
@@ -85,10 +86,12 @@ class LiveViewModel @Inject constructor(
       controller.update(change)
       if (change(before).widgetLook != before.widgetLook) {
         painter.live(source.latest.value, fresh = false)
-        painter.battery(withContext(io) { runCatching { battery.read() }.getOrNull() })
+        painter.battery(readBattery())
       }
     }
   }
+
+  private suspend fun readBattery() = withContext(io) { runCatching { battery.read() }.getOrNull() }
 
   override fun show(on: Boolean) {
     viewModelScope.launch {
@@ -111,6 +114,13 @@ class LiveViewModel @Inject constructor(
       LiveWidget.LIVE -> LiveWidgetProvider::class.java
       LiveWidget.BATTERY -> BatteryWidgetProvider::class.java
     }
-    runCatching { AppWidgetManager.getInstance(context).requestPinAppWidget(ComponentName(context, provider), null, null) }
+    viewModelScope.launch {
+      val preview = when (widget) {
+        LiveWidget.LIVE -> painter.livePreview(source.latest.value ?: source.once())
+        LiveWidget.BATTERY -> painter.batteryPreview(readBattery())
+      }
+      val extras = Bundle().apply { putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, preview) }
+      runCatching { AppWidgetManager.getInstance(context).requestPinAppWidget(ComponentName(context, provider), extras, null) }
+    }
   }
 }

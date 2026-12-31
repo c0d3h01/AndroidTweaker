@@ -68,21 +68,16 @@ class WidgetPainter @Inject constructor(
     val cells = sample?.let { look.cells(it) }.orEmpty()
     if (fresh) history.add(cells.firstOrNull()?.value?.share)
     if (cells.isEmpty()) return@paint
-    val board = LiveBoard(measurer, density) { context.getString(it.short) }
     val refresh = PendingIntent.getBroadcast(
       context, 0, Intent(context, LiveWidgetProvider::class.java).setAction(LiveWidgetProvider.ACTION_REFRESH),
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
     ids.forEach { id ->
-      show(id, spoken(cells), refresh) { board.fit(size, cells, look, colors, history.all).draw(this) }
+      show(id, spoken(cells), refresh) { liveBoard().fit(size, cells, look, colors, history.all).draw(this) }
     }
   }
 
   suspend fun battery(reading: BatteryReading?) = paint(BatteryWidgetProvider::class.java) { ids ->
-    val trait = BloomTrait.of(app.current().patternSeed)
-    val profile = selection.current().profile
-    val look = live.current().sanitized().widgetLook
-    val colors = look.paint(profile, night)
     val level = reading?.level
     val status = context.getString(reading?.statusLabel ?: R.string.status_reading)
     val words = if (reading == null || level == null) context.getString(R.string.widget_desc_unavailable) else context.getString(
@@ -91,9 +86,36 @@ class WidgetPainter @Inject constructor(
     val open = PendingIntent.getActivity(
       context, DeepLink.BATTERY.ordinal, DeepLink.BATTERY.intent(context), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
-    val details = listOf(formatTemp(reading?.tempC), formatPower(reading?.powerW)).joinToString("   ")
-    ids.forEach { id -> show(id, words, open) { drawBatteryFlower(level, status, details, profile, trait, colors, measurer) } }
+    val flower = flower(reading)
+    ids.forEach { id -> show(id, words, open, flower) }
   }
+
+  /** What Android shows before the live widget is added. */
+  suspend fun livePreview(sample: LiveSample): RemoteViews = withContext(Dispatchers.Default) {
+    val look = live.current().sanitized().widgetLook
+    val colors = look.paint(selection.current().profile, night)
+    val cells = look.cells(sample)
+    lock.withLock { views(spoken(cells), picture(px(320), px(150)) { liveBoard().fit(size, cells, look, colors, history.all).draw(this) }) }
+  }
+
+  /** What Android shows before the battery widget is added. */
+  suspend fun batteryPreview(reading: BatteryReading?): RemoteViews = withContext(Dispatchers.Default) {
+    val flower = flower(reading)
+    lock.withLock { views(context.getString(R.string.widget_battery_name), picture(px(150), px(150), flower)) }
+  }
+
+  private suspend fun flower(reading: BatteryReading?): DrawScope.() -> Unit {
+    val trait = BloomTrait.of(app.current().patternSeed)
+    val profile = selection.current().profile
+    val colors = live.current().sanitized().widgetLook.paint(profile, night)
+    val status = context.getString(reading?.statusLabel ?: R.string.status_reading)
+    val details = listOf(formatTemp(reading?.tempC), formatPower(reading?.powerW)).joinToString("   ")
+    return { drawBatteryFlower(reading?.level, status, details, profile, trait, colors, measurer) }
+  }
+
+  private fun liveBoard() = LiveBoard(measurer, density) { context.getString(it.short) }
+
+  private fun px(dp: Int) = (dp * context.resources.displayMetrics.density).toInt()
 
   private fun spoken(cells: List<LiveCell>) =
     cells.joinToString(", ") { "${context.getString(it.reading.label)} ${it.value.number}${it.value.unit}" }
@@ -106,11 +128,14 @@ class WidgetPainter @Inject constructor(
 
   private fun show(id: Int, words: String, tap: PendingIntent, draw: DrawScope.() -> Unit) {
     val (width, height) = sizeOf(id)
-    val views = RemoteViews(context.packageName, R.layout.widget_board)
-    views.setImageViewBitmap(R.id.widget_picture, picture(width, height, draw))
-    views.setContentDescription(R.id.widget_picture, words)
+    val views = views(words, picture(width, height, draw))
     views.setOnClickPendingIntent(R.id.widget_picture, tap)
     manager.updateAppWidget(id, views)
+  }
+
+  private fun views(words: String, picture: Bitmap) = RemoteViews(context.packageName, R.layout.widget_board).apply {
+    setImageViewBitmap(R.id.widget_picture, picture)
+    setContentDescription(R.id.widget_picture, words)
   }
 
   /** The place on the home screen, in pixels. */

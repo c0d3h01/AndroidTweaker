@@ -36,7 +36,8 @@ class LiveTest {
   @Test fun withoutAccessTheOverlayShowsWhatItCan() {
     val sample = LiveSample.parse("clock=1800000 ram=10 free=4")!!
     assertEquals(listOf(Reading.CPU_CLOCK, Reading.RAM), LiveLook().cells(sample).map { it.reading })
-    assertEquals(listOf(Reading.FPS), LiveLook().cells(sample.copy(fps = 60f)).map { it.reading })
+    assertEquals(listOf(Reading.FPS, Reading.CPU_CLOCK, Reading.RAM), LiveLook().cells(sample.copy(fps = 60f)).map { it.reading })
+    assertEquals(listOf(Reading.RAM), LiveLook(readings = listOf(Reading.RAM)).cells(sample).map { it.reading })
   }
 
   @Test fun readingsKeepTheirOrderAndNeverRunOut() {

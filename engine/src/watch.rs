@@ -6,7 +6,6 @@
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::{self, Read, Write};
-use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -28,7 +27,7 @@ pub fn watch(e: &mut Engine, interval: Duration, count: u32, app: Option<&str>) 
         std::thread::sleep(next.saturating_duration_since(Instant::now()));
         // After the phone slept there is no point in catching up.
         next = next.max(Instant::now());
-        if app.is_some_and(|pid| !Path::new(&format!("/proc/{pid}")).exists()) {
+        if app.is_some_and(is_gone) {
             break;
         }
         let line = watch.sample(e);
@@ -38,6 +37,16 @@ pub fn watch(e: &mut Engine, interval: Duration, count: u32, app: Option<&str>) 
         }
     }
     true
+}
+
+/// Asks the kernel, because since Android 17 `/proc` hides the app even from the programs it starts.
+fn is_gone(pid: &str) -> bool {
+    let Ok(pid) = pid.parse::<libc::pid_t>() else {
+        return false;
+    };
+    // Safety: signal 0 is never sent. Any error but "no such process" means that it is there.
+    let answer = unsafe { libc::kill(pid, 0) };
+    answer != 0 && io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH)
 }
 
 pub struct Watch {
@@ -98,7 +107,9 @@ impl Watch {
         };
         Watch {
             gpu_load: first(&loads, &|line| percent(line).is_some()),
-            gpu_clock: first(&clocks, &|line| hertz(line).is_some()),
+            // A GPU that sleeps right now tells 0, and wakes up later.
+            gpu_clock: first(&clocks, &|line| hertz(line).is_some())
+                .or_else(|| first(&clocks, &|line| line == "0")),
             ticks: ticks(e),
             clusters: device.clusters,
             cpu_zones,
@@ -406,6 +417,18 @@ mod tests {
         assert_eq!(hertz("3 836000"), Some(836_000_000));
         assert_eq!(hertz("702"), Some(702_000_000));
         assert_eq!(hertz("0"), None);
+    }
+
+    #[test]
+    fn only_an_ended_app_is_gone() {
+        let mut child = Command::new("true").spawn().unwrap();
+        let ended = child.id().to_string();
+        child.wait().unwrap();
+        assert!(is_gone(&ended));
+        assert!(!is_gone(&std::process::id().to_string()));
+        // Belongs to another user, so the signal is refused.
+        assert!(!is_gone("1"));
+        assert!(!is_gone("nonsense"));
     }
 
     #[test]

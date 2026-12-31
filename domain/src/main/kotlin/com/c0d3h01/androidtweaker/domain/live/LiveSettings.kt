@@ -52,12 +52,14 @@ data class LiveLook(
   }
 
   /**
-   * What there is to show. A reading that the phone doesn't give is left out, and without any
-   * of the chosen ones those come that every phone gives.
+   * What there is to show. A reading that the phone doesn't give is left out. When that leaves
+   * fewer than three of the chosen ones, those come instead that every phone gives.
    */
   fun cells(sample: LiveSample, screenHz: Float = 60f): List<LiveCell> {
     fun of(readings: List<Reading>) = readings.mapNotNull { reading -> reading.of(sample, screenHz)?.let { LiveCell(reading, it) } }
-    return of(readings).ifEmpty { of(ALWAYS) }
+    val chosen = of(readings)
+    val missing = minOf(readings.size, ENOUGH) - chosen.size
+    return if (missing <= 0) chosen else chosen + of(ALWAYS - readings.toSet()).take(missing)
   }
 
   fun sanitized(): LiveLook = copy(
@@ -68,7 +70,8 @@ data class LiveLook(
   companion object {
     val OPACITY = 0..100
     val SIZE = 60..200
-    private val ALWAYS = listOf(Reading.CPU_CLOCK, Reading.RAM, Reading.BATTERY_TEMP)
+    private const val ENOUGH = 3
+    private val ALWAYS = listOf(Reading.CPU_CLOCK, Reading.RAM, Reading.BATTERY_TEMP, Reading.BATTERY)
   }
 }
 
