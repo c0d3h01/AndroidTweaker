@@ -214,7 +214,7 @@ class TweakEngine @Inject constructor(
 
   companion object {
     /** Bump when the engine changes. Settings and diagnostics show it. */
-    const val ENGINE_VERSION = "31"
+    const val ENGINE_VERSION = "32"
 
     /** The engine ends a script after a minute, and one that the user watches after ten. */
     private const val SCRIPT_LIMIT = 65_000L

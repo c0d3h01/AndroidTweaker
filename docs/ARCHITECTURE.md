@@ -163,8 +163,10 @@ engine/src/
 │   ├── cleanup.rs     debug output, cleaning
 │   └── settings.rs    changes an Android setting and puts the old value back
 ├── watch.rs       live values for the overlay and the widgets
+│   └── frames.rs      frames per second
 ├── tools.rs       Android's own commands and system properties
-└── conf.rs        reads the app's KEY=value files
+├── conf.rs        reads the app's KEY=value files
+└── tests.rs       a folder that stands in for a phone; the tests are in tests/, by subject
 ```
 
 The engine is a program that runs once per command and exits; there is no daemon. Only `watch` goes on, until its reader or the app is gone. It reads and writes kernel files, priorities and properties itself, and starts another program only for what an Android service owns (`cmd`, `dumpsys`, `wm`). Commands that don't depend on each other run side by side.
