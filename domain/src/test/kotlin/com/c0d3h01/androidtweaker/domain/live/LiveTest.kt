@@ -23,6 +23,15 @@ class LiveTest {
     assertEquals(0.499f, Reading.FPS.of(sample, screenHz = 120f)!!.share!!, 0.001f)
   }
 
+  @Test fun aWidgetWithButtonsKeepsOneAndIsNoBatteryWidget() {
+    val boost = LivePreset.BOOST.look
+    assertEquals(boost, boost.with(WidgetAction.MEMORY, false))
+    assertEquals(listOf(WidgetAction.GAMING, WidgetAction.MEMORY), boost.with(WidgetAction.GAMING, true).actions)
+    assertFalse(boost.copy(readings = listOf(Reading.BATTERY)).batteryOnly)
+    val saved = Json.encodeToString(LiveSettings.serializer(), LiveSettings(widgetLook = LivePreset.PANEL.look))
+    assertEquals(WidgetAction.entries, Json.decodeFromString(LiveSettings.serializer(), saved).widgetLook.actions)
+  }
+
   @Test fun hiddenValuesStayUnknown() {
     val sample = LiveSample.parse("clock=1800000 ram=10 free=4")!!
     assertNull(Reading.CPU.of(sample))

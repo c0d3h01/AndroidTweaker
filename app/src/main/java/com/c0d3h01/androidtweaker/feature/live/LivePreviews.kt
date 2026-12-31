@@ -1,6 +1,6 @@
 package com.c0d3h01.androidtweaker.feature.live
 
-import androidx.compose.ui.graphics.Color
+import android.content.res.Resources
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -18,17 +18,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import com.c0d3h01.androidtweaker.domain.live.ButtonState
 import com.c0d3h01.androidtweaker.domain.live.LiveBackground
 import com.c0d3h01.androidtweaker.domain.live.LiveHistory
 import com.c0d3h01.androidtweaker.domain.live.LiveLook
@@ -38,6 +41,7 @@ import com.c0d3h01.androidtweaker.domain.pattern.BloomTrait
 import com.c0d3h01.androidtweaker.domain.pattern.bloom
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.ui.components.Bloom
+import com.c0d3h01.androidtweaker.ui.live.ButtonBoard
 import com.c0d3h01.androidtweaker.ui.live.LiveBoard
 import com.c0d3h01.androidtweaker.ui.live.paint
 import com.c0d3h01.androidtweaker.ui.live.short
@@ -53,9 +57,12 @@ internal fun screenHz() = LocalView.current.display?.refreshRate ?: 60f
 /** Shows a look before the phone was read, and in the small pictures of the styles. */
 private val EXAMPLE = LiveSample(60f, 42f, 2_400_000, 48f, 61f, 680_000_000, 47f, 8_000_000, 3_300_000, 3.4f, 34f, 76, 240_000)
 
-internal class Boards(val names: Map<Reading, String>, val measurer: TextMeasurer, val profile: Profile?, val trait: BloomTrait, val night: Boolean, val hz: Float) {
+internal class Boards(val names: Map<Reading, String>, val measurer: TextMeasurer, val profile: Profile?, val trait: BloomTrait, val night: Boolean, val hz: Float, val resources: Resources) {
   /** [fill]: as in a widget, which fills its place. */
   fun DrawScope.show(look: LiveLook, samples: List<LiveSample>, fill: Boolean) {
+    if (look.actions.isNotEmpty()) return with(ButtonBoard(measurer, trait, resources)) {
+      draw(look, look.paint(profile, night), ButtonState(profile), Reading.RAM.of(samples.lastOrNull() ?: EXAMPLE)?.share)
+    }
     val cells = look.cells(samples.lastOrNull() ?: EXAMPLE, hz).ifEmpty { look.cells(EXAMPLE, hz) }
     val shares = samples.map { sample -> look.cells(sample, hz).firstOrNull()?.value?.share }
     val history = List((LiveHistory.LENGTH - shares.size).coerceAtLeast(0)) { null } + shares
@@ -94,7 +101,8 @@ internal fun rememberBoards(): Boards {
   val trait = LocalTrait.current
   val night = isSystemInDarkTheme()
   val hz = screenHz()
-  return remember(names, measurer, profile, trait, night, hz) { Boards(names, measurer, profile, trait, night, hz) }
+  val resources = LocalResources.current
+  return remember(names, measurer, profile, trait, night, hz, resources) { Boards(names, measurer, profile, trait, night, hz, resources) }
 }
 
 /** The widget in its place, above the color of a wallpaper. */

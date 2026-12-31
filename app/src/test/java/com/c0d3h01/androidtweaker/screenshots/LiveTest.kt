@@ -36,6 +36,7 @@ import com.c0d3h01.androidtweaker.domain.live.LiveSample
 import com.c0d3h01.androidtweaker.domain.live.LiveSettings
 import com.c0d3h01.androidtweaker.domain.live.LiveStyle
 import com.c0d3h01.androidtweaker.domain.live.Reading
+import com.c0d3h01.androidtweaker.domain.live.WidgetAction
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.feature.live.LiveActions
 import com.c0d3h01.androidtweaker.feature.live.LiveContent
@@ -152,7 +153,7 @@ class LiveTest : UiTest() {
   }
 
   @Test fun aWidgetIsChangedOnItsOwn() {
-    state = state.copy(settings = state.settings.adopt(listOf(4, 9)), placed = mapOf(4 to WidgetPlace(401, 208), 9 to WidgetPlace(180, 95, battery = true)), editing = 4)
+    state = state.copy(settings = state.settings.adopt(listOf(4, 9)), placed = mapOf(4 to WidgetPlace(401, 208), 9 to WidgetPlace(180, 95, LivePreset.FLOWER)), editing = 4)
     design()
     shoot("33-widget-placed")
     compose.onNodeWithText("Big number").performSemanticsAction(SemanticsActions.OnClick)
@@ -160,6 +161,16 @@ class LiveTest : UiTest() {
     assertEquals(LivePreset.RINGS.look, state.settings.lookOf(9))
     assertEquals(LivePreset.RINGS.look, state.settings.widgetLook)
     assertEquals(0, compose.onAllNodesWithText("Add to home screen").fetchSemanticsNodes().size)
+  }
+
+  @Test fun theButtonsOfAWidgetAreChosen() {
+    state = state.copy(settings = state.settings.withLook(null, LivePreset.PANEL.look))
+    design()
+    shoot("34-widget-buttons")
+    compose.onNodeWithText("Content").performSemanticsAction(SemanticsActions.OnClick)
+    shoot("35-widget-buttons-content")
+    compose.onNodeWithText("Clear cache").performSemanticsAction(SemanticsActions.OnClick)
+    assertEquals(WidgetAction.entries - WidgetAction.CACHE, state.settings.widgetLook.actions)
   }
 
   @Test fun theSizeSettingScalesTheOverlayEvenly() {

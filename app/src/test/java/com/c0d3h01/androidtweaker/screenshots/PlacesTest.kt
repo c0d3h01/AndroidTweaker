@@ -23,6 +23,7 @@ import com.c0d3h01.androidtweaker.core.scripts.TweakScript
 import com.c0d3h01.androidtweaker.core.update.UpdateState
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
+import com.c0d3h01.androidtweaker.domain.live.LivePreset
 import com.c0d3h01.androidtweaker.domain.live.LiveSettings
 import com.c0d3h01.androidtweaker.domain.logs.LogLevel
 import com.c0d3h01.androidtweaker.domain.logs.LogLine
@@ -97,6 +98,7 @@ class PlacesTest : UiTest() {
     "script" to { ScriptContent(ScriptPage(scripts.shelf!!.scripts.first(), "#!/system/bin/sh\n" + "write /proc/sys/vm/swappiness 60\n".repeat(20), null), scripts, quiet(), {}) },
     "live" to { LiveContent(LiveUiState(LiveSettings(overlay = true), AccessMode.ROOT, emptyList()), quiet(), {}) {} },
     "widget" to { WidgetContent(LiveUiState(LiveSettings(), AccessMode.ROOT, emptyList()), quiet()) {} },
+    "widget-buttons" to { WidgetContent(LiveUiState(LiveSettings(widgetLook = LivePreset.PANEL.look), AccessMode.ROOT, emptyList()), quiet()) {} },
   ) + FeatureCategory.entries.map { it.name.lowercase() to @Composable { FeatureContent(it, Fixtures.tune, Fixtures.apps, tune, {}) {} } }
 
   @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun smallPhone() = check("small")

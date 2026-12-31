@@ -15,6 +15,7 @@ import com.c0d3h01.androidtweaker.ui.components.ChoiceRow
 import com.c0d3h01.androidtweaker.ui.components.Section
 import com.c0d3h01.androidtweaker.ui.components.rememberNotificationPermission
 import com.c0d3h01.androidtweaker.ui.text.label
+import com.c0d3h01.androidtweaker.ui.text.short
 
 /** The widgets that are there, and the designs for a new one. */
 @Composable
@@ -31,7 +32,7 @@ internal fun Widgets(state: LiveUiState, model: LiveActions, onWidget: () -> Uni
     if (state.placed.isNotEmpty()) Section(stringResource(R.string.widget_placed), foot = stringResource(R.string.widget_placed_foot)) {
       TileRows(state.placed.entries.toList(), 2) { (id, place), modifier ->
         val look = state.settings.lookOf(id)
-        WidgetTile(stringResource(look.style.label), look, place.width, place.height, boards, shown, modifier) { open(id) }
+        WidgetTile(stringResource(if (look.actions.isEmpty()) look.style.label else look.actions.singleOrNull()?.short ?: R.string.widget_buttons), look, place.width, place.height, boards, shown, modifier) { open(id) }
       }
     }
     Designs(null, boards, shown) { preset ->

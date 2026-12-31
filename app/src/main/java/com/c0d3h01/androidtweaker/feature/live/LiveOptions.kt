@@ -22,7 +22,7 @@ internal fun Colors(look: LiveLook, change: (LiveLook) -> Unit) {
   if (look.color == LiveColor.OWN) SliderRow(stringResource(R.string.live_hue), look.hue, LiveLook.HUE, { change(look.copy(hue = it)) }, step = 5)
   ChoiceRow(stringResource(R.string.live_background), LiveBackground.entries, look.background, { stringResource(it.label) }, { change(look.copy(background = it)) })
   if (look.background != LiveBackground.NONE) SliderRow(stringResource(R.string.live_opacity), look.opacity, LiveLook.OPACITY, { change(look.copy(opacity = it)) }, step = 5, format = percent())
-  SwitchRow(stringResource(R.string.live_warn), look.warn, { change(look.copy(warn = it)) }, description = stringResource(R.string.live_warn_desc))
+  if (look.actions.isEmpty()) SwitchRow(stringResource(R.string.live_warn), look.warn, { change(look.copy(warn = it)) }, description = stringResource(R.string.live_warn_desc))
 }
 
 @Composable

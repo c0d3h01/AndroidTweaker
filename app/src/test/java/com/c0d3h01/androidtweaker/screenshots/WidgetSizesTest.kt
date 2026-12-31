@@ -17,13 +17,16 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.c0d3h01.androidtweaker.domain.live.ButtonState
 import com.c0d3h01.androidtweaker.domain.live.LiveBackground
 import com.c0d3h01.androidtweaker.domain.live.LiveLook
 import com.c0d3h01.androidtweaker.domain.live.LivePreset
 import com.c0d3h01.androidtweaker.domain.live.LiveSample
 import com.c0d3h01.androidtweaker.domain.live.LiveStyle
 import com.c0d3h01.androidtweaker.domain.live.Reading
+import com.c0d3h01.androidtweaker.domain.pattern.BloomTrait
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
+import com.c0d3h01.androidtweaker.ui.live.ButtonBoard
 import com.c0d3h01.androidtweaker.ui.live.LiveBoard
 import com.c0d3h01.androidtweaker.ui.live.paint
 import com.c0d3h01.androidtweaker.ui.live.short
@@ -56,7 +59,9 @@ class WidgetSizesTest : UiTest() {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
               sizes.forEach { (width, height) ->
                 Canvas(Modifier.size(width.dp, height.dp)) {
-                  LiveBoard(measurer, this) { context.getString(it.short) }
+                  if (look.actions.isNotEmpty()) with(ButtonBoard(measurer, BloomTrait.of(BloomTrait.DEFAULT_SEED), context.resources)) {
+                    draw(look, look.paint(Profile.BALANCED, true), ButtonState(Profile.BALANCED), 0.58f)
+                  } else LiveBoard(measurer, this) { context.getString(it.short) }
                     .fit(size, look.cells(sample), look, look.paint(Profile.BALANCED, true), List(24) { i -> (i * 7 % 24) / 24f }).draw(this)
                 }
               }

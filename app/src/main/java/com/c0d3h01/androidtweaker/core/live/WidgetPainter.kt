@@ -22,29 +22,39 @@ import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.c0d3h01.androidtweaker.BatteryWidgetProvider
+import com.c0d3h01.androidtweaker.BoostWidgetProvider
+import com.c0d3h01.androidtweaker.HomeWidget
 import com.c0d3h01.androidtweaker.LiveWidgetProvider
+import com.c0d3h01.androidtweaker.ModesWidgetProvider
 import com.c0d3h01.androidtweaker.R
+import com.c0d3h01.androidtweaker.WidgetActionService
 import com.c0d3h01.androidtweaker.core.common.DeepLink
 import com.c0d3h01.androidtweaker.core.data.store.AppSettingsStore
 import com.c0d3h01.androidtweaker.core.data.store.LiveSettingsStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileSelectionStore
 import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
+import com.c0d3h01.androidtweaker.domain.live.ButtonState
 import com.c0d3h01.androidtweaker.domain.live.LiveBackground
 import com.c0d3h01.androidtweaker.domain.live.LiveHistory
 import com.c0d3h01.androidtweaker.domain.live.LiveLook
+import com.c0d3h01.androidtweaker.domain.live.LivePreset
 import com.c0d3h01.androidtweaker.domain.live.LiveSample
 import com.c0d3h01.androidtweaker.domain.live.LiveSettings
 import com.c0d3h01.androidtweaker.domain.live.LiveTap
 import com.c0d3h01.androidtweaker.domain.live.Reading
+import com.c0d3h01.androidtweaker.domain.live.WidgetAction
 import com.c0d3h01.androidtweaker.domain.pattern.BloomTrait
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
+import com.c0d3h01.androidtweaker.ui.live.ButtonBoard
 import com.c0d3h01.androidtweaker.ui.live.LiveBoard
+import com.c0d3h01.androidtweaker.ui.live.isOn
 import com.c0d3h01.androidtweaker.ui.live.paint
 import com.c0d3h01.androidtweaker.ui.live.short
 import com.c0d3h01.androidtweaker.ui.text.label
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -65,6 +75,9 @@ class WidgetPainter @Inject constructor(
   private val measurer by lazy { TextMeasurer(createFontFamilyResolver(context), Density(density, 1f), LayoutDirection.Ltr) }
   private val lock = Mutex()
   private val histories = Reading.entries.associateWith { LiveHistory() }
+
+  /** What the buttons show. [WidgetButtons] keeps it up to date. */
+  @Volatile var buttons = ButtonState()
 
   /** Draws every widget from [samples], the newest last. Without [fresh] ones they only get their look again. */
   suspend fun live(samples: List<LiveSample>, fresh: Boolean = true) = paint { ids, settings, style ->
@@ -87,8 +100,8 @@ class WidgetPainter @Inject constructor(
   }
 
   /** The widgets on the home screen by their number, with the place that each has now. */
-  fun placed(): Map<Int, WidgetPlace> = listOf(LiveWidgetProvider::class.java, BatteryWidgetProvider::class.java).flatMap { provider ->
-    ids(provider).map { id -> id to sizes(id).first().let { WidgetPlace(it.width.toInt(), it.height.toInt(), provider == BatteryWidgetProvider::class.java) } }
+  fun placed(): Map<Int, WidgetPlace> = PROVIDERS.flatMap { (provider, first) ->
+    ids(provider).map { id -> id to sizes(id).first().let { WidgetPlace(it.width.toInt(), it.height.toInt(), first) } }
   }.toMap()
 
   private fun ids(provider: Class<*>): List<Int> = manager?.getAppWidgetIds(ComponentName(context, provider))?.asList().orEmpty()
@@ -98,7 +111,7 @@ class WidgetPainter @Inject constructor(
   private suspend fun style() = Style(selection.current().profile, BloomTrait.of(app.current().patternSeed))
 
   private suspend fun paint(work: (List<Int>, LiveSettings, Style) -> Unit) = withContext(Dispatchers.Default) {
-    val ids = ids(LiveWidgetProvider::class.java) + ids(BatteryWidgetProvider::class.java)
+    val ids = PROVIDERS.keys.flatMap(::ids)
     // Two updates at once would leave the older one on the screen.
     if (ids.isNotEmpty()) lock.withLock { work(ids, live.current().sanitized(), style()) }
   }
@@ -129,21 +142,57 @@ class WidgetPainter @Inject constructor(
   private fun views(look: LiveLook, sample: LiveSample, style: Style, size: SizeF, scale: Float): RemoteViews {
     val cells = look.cells(sample)
     val history = cells.firstOrNull()?.let { histories.getValue(it.reading).all }.orEmpty()
+    val state = buttons
+    val memory = Reading.RAM.of(sample)?.share
+    val board = ButtonBoard(measurer, style.trait, context.resources)
     fun picture(night: Boolean): Bitmap {
       val density = Density(density * scale, 1f)
       val room = Size((size.width * density.density).coerceAtLeast(1f), (size.height * density.density).coerceAtLeast(1f))
       val image = ImageBitmap(room.width.toInt(), room.height.toInt())
       CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(image), room) {
-        LiveBoard(measurer, this, style.profile, style.trait) { context.getString(it.short) }.fit(room, cells, look, look.paint(style.profile, night), history).draw(this)
+        val paint = look.paint(style.profile, night)
+        if (look.actions.isNotEmpty()) with(board) { draw(look, paint, state, memory) }
+        else LiveBoard(measurer, this, style.profile, style.trait) { context.getString(it.short) }.fit(room, cells, look, paint, history).draw(this)
       }
       return image.asAndroidBitmap()
     }
     return RemoteViews(context.packageName, R.layout.widget_board).apply {
       if (look.switches) setIcon(R.id.widget_picture, "setImageIcon", Icon.createWithBitmap(picture(false)), Icon.createWithBitmap(picture(true)))
       else setImageViewBitmap(R.id.widget_picture, picture(night))
+      // The launcher may keep the views from before the look was changed.
+      removeAllViews(R.id.widget_buttons)
+      if (look.actions.isNotEmpty()) {
+        setContentDescription(R.id.widget_picture, null)
+        board.plan(size.width, size.height, look.actions).rows.forEach { row ->
+          val line = RemoteViews(context.packageName, R.layout.widget_row)
+          row.forEach { line.addView(R.id.widget_row, button(it, state, memory)) }
+          addView(R.id.widget_buttons, line)
+        }
+        return@apply
+      }
       setContentDescription(R.id.widget_picture, cells.joinToString(", ") { "${context.getString(it.reading.label)} ${it.value.number}${it.value.unit}" })
       setOnClickPendingIntent(R.id.widget_picture, tap(look))
     }
+  }
+
+  private fun button(action: WidgetAction, state: ButtonState, memory: Float?) = RemoteViews(context.packageName, R.layout.widget_button).apply {
+    val note = state.note?.takeIf { it.action == action }
+    val more = when {
+      state.running == action -> context.getString(R.string.widget_working)
+      note != null -> note.text
+      state.isOn(action) -> context.getString(R.string.widget_on)
+      action == WidgetAction.MEMORY && memory != null -> context.getString(R.string.widget_memory_used, (memory * 100).roundToInt())
+      else -> null
+    }
+    setContentDescription(R.id.widget_button, listOfNotNull(context.getString(action.label), more).joinToString(", "))
+    val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    // After a tap that couldn't work, the next one leads to where that can be changed.
+    val page = if (action == WidgetAction.OVERLAY) DeepLink.LIVE else DeepLink.HOME
+    setOnClickPendingIntent(
+      R.id.widget_button,
+      if (note?.good == false) PendingIntent.getActivity(context, page.ordinal, page.intent(context), flags)
+      else PendingIntent.getForegroundService(context, 0, Intent(context, WidgetActionService::class.java).setAction(action.name), flags),
+    )
   }
 
   private fun tap(look: LiveLook): PendingIntent {
@@ -165,7 +214,17 @@ class WidgetPainter @Inject constructor(
       SizeF(side(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH), side(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)),
     ).distinct()
   }
+
+  companion object {
+    /** The widgets that Android lists for the app, with the design that each starts with. */
+    val PROVIDERS: Map<Class<out HomeWidget>, LivePreset?> = mapOf(
+      LiveWidgetProvider::class.java to null,
+      BatteryWidgetProvider::class.java to LivePreset.FLOWER,
+      ModesWidgetProvider::class.java to LivePreset.MODES,
+      BoostWidgetProvider::class.java to LivePreset.BOOST,
+    )
+  }
 }
 
-/** Where a widget stands, in dp. [battery]: it was added as the battery widget. */
-data class WidgetPlace(val width: Int, val height: Int, val battery: Boolean = false)
+/** Where a widget stands, in dp, and the design that it was added with. Null: the one that was designed last in the app. */
+data class WidgetPlace(val width: Int, val height: Int, val first: LivePreset? = null)
