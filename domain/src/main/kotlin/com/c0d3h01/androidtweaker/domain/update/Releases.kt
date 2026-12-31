@@ -47,7 +47,7 @@ data class UpdateInfo(
 )
 
 @Serializable
-private data class Offer(val current: Version, val releases: List<GitHubRelease>, val skipped: String?, val versionCode: Int)
+private data class Offer(val current: Version, val releases: List<GitHubRelease>, val skipped: String?, val versionCode: Int, val abis: List<String>)
 
 @Serializable
 private data class Waiting(val current: Version, val available: String?, val skipped: String?)
@@ -56,14 +56,16 @@ private data class Waiting(val current: Version, val available: String?, val ski
 object UpdatePolicy {
   /**
    * The newest stable release above [current] with an APK. An APK that names its build number must
-   * have a higher one than [currentVersionCode], because Android would refuse it.
+   * have a higher one than [currentVersionCode], because Android would refuse it. [abis] are the
+   * phone's, the best one first: it gets the APK for that one, or else the universal one.
    */
   fun newest(
     current: Version,
     releases: List<GitHubRelease>,
     skipped: String? = null,
     currentVersionCode: Int = 0,
-  ): UpdateInfo? = Offer(current, releases, skipped, currentVersionCode).asked("newestRelease")
+    abis: List<String> = emptyList(),
+  ): UpdateInfo? = Offer(current, releases, skipped, currentVersionCode, abis).asked("newestRelease")
 
   /** Release notes are Markdown, and the app shows plain text. */
   fun plainNotes(markdown: String): String = markdown.asked("plainNotes")

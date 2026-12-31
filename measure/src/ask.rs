@@ -186,8 +186,9 @@ pub fn ask(name: &str, q: &[u8]) -> Answer {
             fields!(q, |current: Version,
                         releases: Vec<Release>,
                         skipped: Option<String>,
-                        version_code: i32| {
-                updates::newest(&current, releases, skipped.as_deref(), version_code)
+                        version_code: i32,
+                        abis: Vec<String>| {
+                updates::newest(&current, releases, skipped.as_deref(), version_code, &abis)
             })
         }
         "buildNumber" => whole(q, |name: String| updates::build_number(&name)),

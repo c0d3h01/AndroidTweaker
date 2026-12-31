@@ -42,6 +42,15 @@ class UpdatePolicyTest {
     assertEquals("https://dl/v3.1.2.apk", info.apk.url)
   }
 
+  @Test fun aPhoneGetsTheApkForItsProcessor() {
+    val names = listOf("androidtweaker-3.7.0-build.360.apk", "android-tweaker-3.7.0-arm64-v8a-build.360.apk")
+    val releases = listOf(release("v3.7.0").copy(assets = names.map { GitHubAsset(it, "https://dl/$it") }))
+    fun pick(vararg abis: String) = UpdatePolicy.newest(v("3.6.0"), releases, currentVersionCode = 353, abis = abis.asList())?.apk?.name
+    assertEquals(names[1], pick("arm64-v8a", "armeabi-v7a"))
+    assertEquals(names[0], pick("armeabi-v7a"))
+    assertEquals(names[0], pick())
+  }
+
   @Test fun oldBetaReleasesAreNeverOfferedAndBetaInstallsMoveToStable() {
     val stable = release("v3.3.0")
     val releases = listOf(release("v3.4.0-beta.2", prerelease = true), stable, release("v3.4.0-beta.10", prerelease = true))
