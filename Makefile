@@ -68,7 +68,7 @@ install-doctor: ## Explain why the built APK will not install over the phone's c
 
 lint-engine: ## Check the Rust formatting and code, and the repository scripts
 	@for crate in engine measure; do (cd $$crate && $(CARGO) fmt --check && $(CARGO) clippy --all-targets --locked -- -D warnings) || exit 1; done
-	@for f in scripts/*.sh; do sh -n "$$f" || exit 1; done; bash -n engine/build.sh
+	@for f in scripts/*.sh engine/scripts/tweaks/*.sh; do sh -n "$$f" || exit 1; done; bash -n engine/build.sh
 
 test-engine: lint-engine ## Test the engine and the measure library on simulated device files
 	cd engine && $(CARGO) test --locked --quiet

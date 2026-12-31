@@ -15,6 +15,7 @@ mod device;
 mod engine;
 mod priority;
 mod profile;
+mod script;
 mod tools;
 
 use engine::Engine;
@@ -43,7 +44,13 @@ const USAGE: &str = "usage: tweaker <command>
   resolution <default|low|high|16:9>
   fps <n|0>                   refresh-rate cap
   app-fps-reset               undo the refresh rate of an app rule
-  misc";
+  misc
+  run <script> [token] [profile]   run a script of the user and show what it says
+  stop <token>                end a script that was started with this token
+  undo <script>               put back what a script changed
+  boot-scripts [profile]      the scripts that the user wants after a restart
+  check <file>                tell what a file is and what in it deserves a look
+  write <node> <value>        for scripts in other languages: what `write` does in a shell";
 
 const FAILED: i32 = 1;
 const REFUSED: i32 = 2;
@@ -86,10 +93,28 @@ fn run(e: &mut Engine, args: &[&str]) -> i32 {
         ["doze", "unlist", ref packages @ ..] => actions::doze_unlist(e, packages),
         ["throttle", "on"] => actions::throttle(e, true),
         ["throttle", "off"] => actions::throttle(e, false),
-        ["clean", "ram"] => actions::clean_ram(e),
-        ["clean", "cache"] => actions::clean_cache(e),
-        ["clean", "trim"] => actions::trim(e),
-        ["clean", "logs"] => actions::clean_logs(e),
+        ["clean", target @ ("ram" | "cache" | "trim" | "logs")] => {
+            script::run(e, &format!("clean-{target}"), None, script::WATCHED) == 0
+        }
+        ["run", name, ref rest @ ..] => {
+            script::listen_for_stop();
+            e.live = true;
+            let mode = rest.get(1).and_then(|name| Mode::from_name(name));
+            let code = script::run(e, name, mode, script::WATCHED);
+            e.print_summary();
+            return code;
+        }
+        ["stop", token] => script::stop(token),
+        ["undo", name] => script::undo(e, name),
+        ["boot-scripts", ref rest @ ..] => {
+            let mode = rest.first().and_then(|name| Mode::from_name(name));
+            script::run_list(e, "SCRIPTS_BOOT", mode)
+        }
+        ["check", file] => script::check(e, file.as_ref()),
+        ["write", node, value] => {
+            e.write(node, value);
+            e.counts.failed == 0
+        }
         ["apps"] => actions::apps(e),
         ["apps-standard", ref packages @ ..] => actions::apps_standard(e, packages),
         ["logs-restore"] => actions::logs_restore(e),
