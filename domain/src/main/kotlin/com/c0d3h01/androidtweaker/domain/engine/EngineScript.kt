@@ -38,6 +38,6 @@ object EngineScript {
     MODDIR=${'$'}(mktemp -d /data/local/tmp/.androidtweaker.XXXXXX) || exit 1
     trap 'rm -rf -- "${'$'}MODDIR"' EXIT
     trap 'exit 143' HUP INT TERM
-    mkdir -p "${'$'}MODDIR/custom" || exit 1
+    mkdir -p "${'$'}MODDIR/custom/scripts" || exit 1
     """.trimIndent()
 }

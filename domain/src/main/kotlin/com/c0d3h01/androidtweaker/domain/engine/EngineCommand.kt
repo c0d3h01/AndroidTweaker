@@ -42,13 +42,29 @@ sealed class EngineCommand(val args: String) {
   data class PowerSave(val on: Boolean) : EngineCommand("power-save ${if (on) "on" else "off"}")
   data class DataSaver(val on: Boolean) : EngineCommand("datasaver ${if (on) "on" else "off"}")
   data object Misc : EngineCommand("misc")
+  /** Runs one script of the user. [StopScript] with the same [token] ends it. */
+  data class RunScript(val id: String, val token: String, val profile: Profile? = null) :
+    EngineCommand(listOfNotNull("run", id, token, profile?.commandKey).joinToString(" "))
+  data class StopScript(val token: String) : EngineCommand("stop $token")
+  /** Puts back what a script changed, as far as the engine saw it. */
+  data class UndoScript(val id: String) : EngineCommand("undo $id")
+  /** The scripts that the user wants after a restart. */
+  data class StartScripts(val profile: Profile? = null) : EngineCommand(listOfNotNull("boot-scripts", profile?.commandKey).joinToString(" "))
 
   /** Root-only work; Shizuku (ADB) sessions are refused before the shell runs. */
   val requiresRoot: Boolean
     get() = when (this) {
-      is Apply, AppRefreshReset, Charge, ChargeReset, ThrottleRestore, GpuUnlock, LogsRestore, Misc -> true
+      is Apply, AppRefreshReset, Charge, ChargeReset, ThrottleRestore, GpuUnlock, LogsRestore, Misc, is UndoScript, is StartScripts -> true
       is Clean -> target.requiresRoot
       else -> false
+    }
+
+  /** The script that this command may run, so that a shell which can't read the app's files gets it too. */
+  val script: String?
+    get() = when (this) {
+      is RunScript -> id
+      is Clean -> "clean-${target.key}"
+      else -> null
     }
 
   /** The monitor repeats these all the time; the engine logs them only when they change something. */
