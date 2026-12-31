@@ -72,6 +72,14 @@ android {
     }
   }
 
+  // One APK for each processor type, and one with all of them. Only for a release, because trying a change needs one.
+  splits.abi {
+    isEnable = providers.gradleProperty("splitApks").isPresent
+    reset()
+    include("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+    isUniversalApk = true
+  }
+
   // The app shows the tweak scripts that are built into the engine.
   sourceSets.getByName("main").assets.srcDir("../engine/scripts")
 
@@ -244,13 +252,16 @@ dependencies {
   debugImplementation(libs.compose.ui.test.manifest)
 }
 
-// Stages the signed release APK at app/release/androidtweaker.apk (make release).
+// Stages the signed release APKs in app/release (make release): androidtweaker.apk for every phone, which is
+// committed, and one like androidtweaker-arm64-v8a.apk for each processor type, which `make publish` adds.
 val hasReleaseKey = releaseKey != null
 tasks.register<Copy>("stageReleaseApk") {
   // Configured only when requested, so this fails fast without a signing key.
   check(hasReleaseKey) { "Add the signing/ folder or your own key in local.properties before staging an APK." }
+  check(providers.gradleProperty("splitApks").isPresent) { "Run make release, or add -PsplitApks." }
   dependsOn("assembleRelease")
-  from(layout.buildDirectory.file("outputs/apk/release/app-release.apk"))
+  from(layout.buildDirectory.dir("outputs/apk/release")) { include("app-*-release.apk") }
   into(layout.projectDirectory.dir("release"))
-  rename("app-release.apk", "androidtweaker.apk")
+  rename("app-universal-release.apk", "androidtweaker.apk")
+  rename("app-(.+)-release.apk", "androidtweaker-$1.apk")
 }

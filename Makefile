@@ -51,9 +51,10 @@ preview: ## Build an APK to try a change beside the released app
 	$(GRADLEW) :app:assemblePreview
 	@sh scripts/check-signature.sh app/build/outputs/apk/preview/app-preview.apk
 
-release: ## Build and stage a release with your configured signing key
-	$(GRADLEW) :app:stageReleaseApk
-	@ls -lh $(APK)
+release: ## Build and stage a release, for all phones and for each processor type, with your configured signing key
+	$(GRADLEW) :app:stageReleaseApk -PsplitApks
+	@python3 scripts/check-split-apks.py
+	@ls -lh app/release/*.apk
 
 baseline-profile: ## Record what Android compiles for a fast start (needs a rooted emulator)
 	@sh scripts/baseline-profile.sh
