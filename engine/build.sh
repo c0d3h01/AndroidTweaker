@@ -40,7 +40,11 @@ for abi; do
     name=$(tr 'a-z-' 'A-Z_' <<<"$target")
     export "CARGO_TARGET_${name}_LINKER=$bin/${target/armv7-/armv7a-}$api-clang"
     # For phones with 16 KB memory pages.
-    export "CARGO_TARGET_${name}_RUSTFLAGS=-C link-arg=-Wl,-z,max-page-size=16384"
+    flags="-C link-arg=-Wl,-z,max-page-size=16384"
+    # Every ABI gets all that its phones must have, and nothing more. Only for 32-bit ARM does Rust leave
+    # out NEON, which every phone made for Android 5 or newer has.
+    [[ $abi != armeabi-v7a ]] || flags+=" -C target-feature=+neon"
+    export "CARGO_TARGET_${name}_RUSTFLAGS=$flags"
     # Only installs what is missing.
     [[ ${cargo[0]} != rustup ]] || rustup --quiet target add --toolchain stable "$target"
     "${cargo[@]}" build --release --locked --target "$target"

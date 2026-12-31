@@ -134,7 +134,10 @@ impl Watch {
         self.ticks = now;
         let clock =
             |folder: &String| first_line(e, &format!("{folder}/scaling_cur_freq"))?.parse::<u64>().ok();
-        put("clock", self.clusters.iter().filter_map(clock).max().map(|khz| khz.to_string()));
+        put(
+            "clock",
+            self.clusters.iter().filter_map(clock).max().filter(|khz| *khz > 0).map(|khz| khz.to_string()),
+        );
         let most =
             |folder: &String| first_line(e, &format!("{folder}/cpuinfo_max_freq"))?.parse::<u64>().ok();
         put("top", self.clusters.iter().filter_map(most).max().map(|khz| khz.to_string()));
