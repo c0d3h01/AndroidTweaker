@@ -92,6 +92,8 @@ private val BAR = 54.dp
 class Dock {
   /** The height of the tabs with the bar of the system. Pages end above it. */
   var height by mutableStateOf(0.dp)
+  /** The room below the last row of a page. The space under its last section comes on top. */
+  var end by mutableStateOf(0.dp)
   /** The tabs lose their labels while the user reads down a page. */
   var small by mutableStateOf(false)
   /** Counts the taps on the tab that is open already. They bring its page back to the top. */
@@ -141,7 +143,7 @@ fun Page(
       Modifier.widthIn(max = PAGE_WIDTH).fillMaxSize(), listState,
       contentPadding = PaddingValues(
         start = 20.dp, end = 20.dp, top = top + if (onBack == null) 8.dp else 60.dp,
-        bottom = tabs.height + if (dock == null) 34.dp else 108.dp,
+        bottom = if (dock == null) tabs.end else tabs.height + 78.dp,
       ),
     ) {
       item(key = "title") {
