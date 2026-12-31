@@ -261,7 +261,7 @@ private fun shapeAt(place: Float) = place.toInt().coerceIn(0, Profile.entries.la
 }
 
 /** Draws [frame] with one path per seed: small convex shapes are what the GPU draws fastest. */
-private fun DrawScope.drawBloom(frame: BloomFrame, path: Path, off: Color, paint: (index: Int, part: SeedPart) -> Color) {
+internal fun DrawScope.drawBloom(frame: BloomFrame, path: Path, off: Color, paint: (index: Int, part: SeedPart) -> Color) {
   translate(size.width / 2, size.height / 2) {
     frame.layOut(size.minDimension) { index, x, y, angle, halfLength, halfWidth, opening, part ->
       val color = if (part == SeedPart.OFF) off else paint(index, part)

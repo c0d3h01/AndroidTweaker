@@ -7,6 +7,7 @@ import com.c0d3h01.androidtweaker.core.automation.ChargingStatus
 import com.c0d3h01.androidtweaker.core.automation.SmartStatus
 import com.c0d3h01.androidtweaker.core.automation.SmartSwitching
 import com.c0d3h01.androidtweaker.core.data.store.AutoProfileStore
+import com.c0d3h01.androidtweaker.core.data.store.LiveSettingsStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileOverridesStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileSelectionStore
 import com.c0d3h01.androidtweaker.core.data.store.TuningStore
@@ -67,6 +68,8 @@ data class TuneUiState(
   val thermal: List<ThermalZone> = emptyList(),
   /** How many scripts the user wrote, imported or edited. */
   val scripts: Int = 0,
+  /** Whether live values are on the screen. */
+  val overlay: Boolean = false,
 ) {
   fun statusOf(profile: Profile): ProfileStatus = selection.statusOf(profile, overrides[profile], boot)
 }
@@ -88,6 +91,7 @@ class TuneViewModel @Inject constructor(
   private val battery: BatteryReader,
   private val hardware: HardwareReader,
   private val library: ScriptLibrary,
+  live: LiveSettingsStore,
   @param:IoDispatcher private val io: CoroutineDispatcher,
 ) : ViewModel(), TuneActions {
   private val base = combine(
@@ -98,6 +102,7 @@ class TuneViewModel @Inject constructor(
     base, autoStore.data, smart.status, charging.status, access.mode.map { hardware.governors() }.onStart { emit(emptyList()) },
   ) { s, auto, status, charge, governors -> s.copy(auto = auto, smart = status, charging = charge, governors = governors) }
     .combine(library.shelf) { s, shelf -> s.copy(scripts = shelf?.foreign ?: 0) }
+    .combine(live.data) { s, live -> s.copy(overlay = live.overlay) }
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TuneUiState(mode = access.mode.value))
 
   init {

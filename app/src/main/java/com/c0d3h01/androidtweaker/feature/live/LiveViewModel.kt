@@ -1,0 +1,116 @@
+package com.c0d3h01.androidtweaker.feature.live
+
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.c0d3h01.androidtweaker.BatteryWidgetProvider
+import com.c0d3h01.androidtweaker.LiveWidgetProvider
+import com.c0d3h01.androidtweaker.core.common.IoDispatcher
+import com.c0d3h01.androidtweaker.core.data.store.LiveSettingsStore
+import com.c0d3h01.androidtweaker.core.live.LiveController
+import com.c0d3h01.androidtweaker.core.live.LiveSource
+import com.c0d3h01.androidtweaker.core.live.WidgetPainter
+import com.c0d3h01.androidtweaker.core.platform.BatteryReader
+import com.c0d3h01.androidtweaker.core.shell.ShellAccess
+import com.c0d3h01.androidtweaker.domain.access.AccessMode
+import com.c0d3h01.androidtweaker.domain.live.LiveHistory
+import com.c0d3h01.androidtweaker.domain.live.LiveSample
+import com.c0d3h01.androidtweaker.domain.live.LiveSettings
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.runningFold
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+data class LiveUiState(
+  val settings: LiveSettings = LiveSettings(),
+  val mode: AccessMode = AccessMode.NONE,
+  /** The last moments, oldest first. */
+  val samples: List<LiveSample> = emptyList(),
+  /** Whether Android lets the app show things above others. */
+  val mayDraw: Boolean = true,
+  /** Whether the launcher takes widgets from an app. */
+  val canPin: Boolean = true,
+)
+
+enum class LiveWidget { LIVE, BATTERY }
+
+interface LiveActions {
+  fun update(change: (LiveSettings) -> LiveSettings)
+  fun show(on: Boolean)
+  fun allow()
+  fun pin(widget: LiveWidget)
+}
+
+@HiltViewModel
+class LiveViewModel @Inject constructor(
+  @param:ApplicationContext private val context: Context,
+  private val controller: LiveController,
+  private val painter: WidgetPainter,
+  private val battery: BatteryReader,
+  private val source: LiveSource,
+  store: LiveSettingsStore,
+  access: ShellAccess,
+  @param:IoDispatcher private val io: CoroutineDispatcher,
+) : ViewModel(), LiveActions {
+  private val mayDraw = MutableStateFlow(controller.mayDraw())
+  private val canPin = AppWidgetManager.getInstance(context)?.isRequestPinAppWidgetSupported == true
+  private val samples = source.samples(1000).runningFold(emptyList<LiveSample>()) { before, sample -> (before + sample).takeLast(LiveHistory.LENGTH) }
+
+  val state: StateFlow<LiveUiState> = combine(store.data, access.mode, samples.onStart { emit(emptyList()) }, mayDraw) { settings, mode, samples, draw ->
+    LiveUiState(settings.sanitized(), mode, samples, draw, canPin)
+  }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(2_000), LiveUiState(mode = access.mode.value, mayDraw = mayDraw.value, canPin = canPin))
+
+  /** The user may come back from Android's page. */
+  fun refresh() {
+    val now = controller.mayDraw()
+    if (now && !mayDraw.value) viewModelScope.launch { controller.startIfActive() }
+    mayDraw.value = now
+  }
+
+  override fun update(change: (LiveSettings) -> LiveSettings) {
+    viewModelScope.launch {
+      val before = state.value.settings
+      controller.update(change)
+      if (change(before).widgetLook != before.widgetLook) {
+        painter.live(source.latest.value, fresh = false)
+        painter.battery(withContext(io) { runCatching { battery.read() }.getOrNull() })
+      }
+    }
+  }
+
+  override fun show(on: Boolean) {
+    viewModelScope.launch {
+      // It is remembered, so that it comes up as soon as Android allows it.
+      controller.update { it.copy(overlay = on) }
+      if (on && !controller.mayDraw()) allowNow()
+    }
+  }
+
+  override fun allow() {
+    viewModelScope.launch { allowNow() }
+  }
+
+  private suspend fun allowNow() {
+    if (controller.allowDrawing()) refresh()
+  }
+
+  override fun pin(widget: LiveWidget) {
+    val provider: Class<out AppWidgetProvider> = when (widget) {
+      LiveWidget.LIVE -> LiveWidgetProvider::class.java
+      LiveWidget.BATTERY -> BatteryWidgetProvider::class.java
+    }
+    runCatching { AppWidgetManager.getInstance(context).requestPinAppWidget(ComponentName(context, provider), null, null) }
+  }
+}

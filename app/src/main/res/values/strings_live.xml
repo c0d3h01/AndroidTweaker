@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_title">Live values</string>
+    <string name="live_plot">CPU, GPU, FPS</string>
+    <string name="live_intro">What your phone is doing right now, above every app and on your home screen.</string>
+    <string name="live_tile">Live overlay</string>
+    <string name="live_tab_overlay">Overlay</string>
+    <string name="live_tab_widgets">Widgets</string>
+
+    <string name="live_show">Show the overlay</string>
+    <string name="live_show_desc">Drag to move it, tap to fold it, hold to open this page</string>
+    <string name="live_allow">Allow it to show above other apps</string>
+    <string name="live_allow_body">Android asks for this once. Turn it on for AndroidTweaker and come back.</string>
+    <string name="live_allow_action">Allow</string>
+    <string name="live_locked">Lock it in place</string>
+    <string name="live_locked_desc">Touches reach the app below, so it can\'t get in the way of a game</string>
+    <string name="live_reset">Put it back in the corner</string>
+
+    <string name="live_style">Style</string>
+    <string name="live_look">Look</string>
+    <string name="live_size">Size</string>
+    <string name="live_color">Color</string>
+    <string name="live_background">Background</string>
+    <string name="live_opacity">Background strength</string>
+    <string name="live_names">Show names</string>
+    <string name="live_warn">Warn with color</string>
+    <string name="live_warn_desc">Orange when a value is high, red when it is very high</string>
+    <string name="live_percent">%1$d%%</string>
+
+    <string name="live_readings">What to show</string>
+    <string name="live_readings_chart">The first one gets the chart.</string>
+    <string name="live_needs_shell">Needs root or Shizuku</string>
+    <string name="live_missing">Your phone doesn\'t give this right now</string>
+    <string name="live_fps_note">Counts the pictures of the app on the screen</string>
+    <string name="live_refresh">Refresh</string>
+    <string name="live_every">Every %1$s s</string>
+    <string name="live_widget_refresh_tap">When tapped</string>
+    <plurals name="live_widget_refresh">
+        <item quantity="one">Every %1$d second</item>
+        <item quantity="other">Every %1$d seconds</item>
+    </plurals>
+    <string name="live_widget_refresh_foot">When tapped, a widget also updates by itself about every 30 minutes. Shorter times only count while the screen is on, need a notification and use some battery.</string>
+    <string name="live_add">Add to the home screen</string>
+    <string name="live_add_live">Add live values</string>
+    <string name="live_add_battery">Add the battery flower</string>
+    <string name="live_add_foot">Hold a widget to resize it. What it shows grows with it.</string>
+    <string name="live_add_by_hand">Hold an empty place on your home screen, open Widgets and look for AndroidTweaker.</string>
+
+    <string name="live_reading_fps">FPS</string>
+    <string name="live_reading_cpu">CPU use</string>
+    <string name="live_reading_cpu_clock">CPU speed</string>
+    <string name="live_reading_cpu_temp">CPU temperature</string>
+    <string name="live_reading_gpu">GPU use</string>
+    <string name="live_reading_gpu_clock">GPU speed</string>
+    <string name="live_reading_gpu_temp">GPU temperature</string>
+    <string name="live_reading_ram">Memory in use</string>
+    <string name="live_reading_power">Battery power</string>
+    <string name="live_reading_battery">Battery level</string>
+    <string name="live_reading_battery_temp">Battery temperature</string>
+    <string name="live_reading_network">Network speed</string>
+
+    <string name="live_short_fps" translatable="false">FPS</string>
+    <string name="live_short_cpu" translatable="false">CPU</string>
+    <string name="live_short_gpu" translatable="false">GPU</string>
+    <string name="live_short_ram" translatable="false">RAM</string>
+    <string name="live_short_power">Power</string>
+    <string name="live_short_battery">Batt</string>
+    <string name="live_short_network">Net</string>
+
+    <string name="live_style_line">Line</string>
+    <string name="live_style_list">List</string>
+    <string name="live_style_dots">Dots</string>
+    <string name="live_style_rings">Rings</string>
+    <string name="live_style_chart">Chart</string>
+    <string name="live_color_mode">Of your mode</string>
+    <string name="live_color_teal">Teal</string>
+    <string name="live_color_blue">Blue</string>
+    <string name="live_color_ochre">Ochre</string>
+    <string name="live_color_red">Red</string>
+    <string name="live_color_plain">None</string>
+    <string name="live_background_dark">Dark</string>
+    <string name="live_background_light">Light</string>
+    <string name="live_background_phone">Like the phone</string>
+    <string name="live_background_none">None</string>
+
+    <string name="channel_live_name">Live values</string>
+    <string name="channel_live_desc">Stays while the overlay or live widgets are on. Silent.</string>
+    <string name="live_notification_overlay">Live overlay is on</string>
+    <string name="live_notification_free">Drag to move, tap to fold</string>
+    <string name="live_notification_locked">Locked. Touches go through it</string>
+    <string name="live_notification_widgets">Live widgets are on</string>
+    <string name="live_notification_widgets_body">They update while the screen is on</string>
+    <string name="live_lock">Lock</string>
+    <string name="live_unlock">Unlock</string>
+    <string name="live_hide">Hide</string>
+
+    <string name="widget_live_name">Live values</string>
+    <string name="widget_live_desc">CPU, memory, temperature and more. Choose what it shows in the app.</string>
+</resources>

@@ -14,6 +14,10 @@ import com.c0d3h01.androidtweaker.domain.battery.analysis.QualityTier
 import com.c0d3h01.androidtweaker.domain.device.Warmth
 import com.c0d3h01.androidtweaker.domain.engine.CleanTarget
 import com.c0d3h01.androidtweaker.domain.logs.LogSource
+import com.c0d3h01.androidtweaker.domain.live.LiveBackground
+import com.c0d3h01.androidtweaker.domain.live.LiveColor
+import com.c0d3h01.androidtweaker.domain.live.LiveStyle
+import com.c0d3h01.androidtweaker.domain.live.Reading
 import com.c0d3h01.androidtweaker.domain.scripts.ScriptRisk
 import com.c0d3h01.androidtweaker.domain.settings.ThemeMode
 import com.c0d3h01.androidtweaker.domain.tuning.LowMemory
@@ -243,4 +247,47 @@ import com.c0d3h01.androidtweaker.domain.tuning.Resolution
     ScriptRisk.NETWORK -> R.string.risk_network_body
     ScriptRisk.APPS -> R.string.risk_apps_body
     ScriptRisk.HIDDEN -> R.string.risk_hidden_body
+  }
+
+@get:StringRes val Reading.label: Int
+  get() = when (this) {
+    Reading.FPS -> R.string.live_reading_fps
+    Reading.CPU -> R.string.live_reading_cpu
+    Reading.CPU_CLOCK -> R.string.live_reading_cpu_clock
+    Reading.CPU_TEMP -> R.string.live_reading_cpu_temp
+    Reading.GPU -> R.string.live_reading_gpu
+    Reading.GPU_CLOCK -> R.string.live_reading_gpu_clock
+    Reading.GPU_TEMP -> R.string.live_reading_gpu_temp
+    Reading.RAM -> R.string.live_reading_ram
+    Reading.POWER -> R.string.live_reading_power
+    Reading.BATTERY -> R.string.live_reading_battery
+    Reading.BATTERY_TEMP -> R.string.live_reading_battery_temp
+    Reading.NETWORK -> R.string.live_reading_network
+  }
+
+@get:StringRes val LiveStyle.label: Int
+  get() = when (this) {
+    LiveStyle.LINE -> R.string.live_style_line
+    LiveStyle.LIST -> R.string.live_style_list
+    LiveStyle.DOTS -> R.string.live_style_dots
+    LiveStyle.RINGS -> R.string.live_style_rings
+    LiveStyle.CHART -> R.string.live_style_chart
+  }
+
+@get:StringRes val LiveColor.label: Int
+  get() = when (this) {
+    LiveColor.MODE -> R.string.live_color_mode
+    LiveColor.TEAL -> R.string.live_color_teal
+    LiveColor.BLUE -> R.string.live_color_blue
+    LiveColor.OCHRE -> R.string.live_color_ochre
+    LiveColor.RED -> R.string.live_color_red
+    LiveColor.PLAIN -> R.string.live_color_plain
+  }
+
+@get:StringRes val LiveBackground.label: Int
+  get() = when (this) {
+    LiveBackground.DARK -> R.string.live_background_dark
+    LiveBackground.LIGHT -> R.string.live_background_light
+    LiveBackground.PHONE -> R.string.live_background_phone
+    LiveBackground.NONE -> R.string.live_background_none
   }
