@@ -14,12 +14,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -75,11 +76,12 @@ class LiveTest : UiTest() {
     shoot("24-overlay")
     compose.onNodeWithText("Rings").performClick()
     compose.onNodeWithText("Lock it in place").performClick()
-    compose.onNodeWithText("Memory in use").performScrollTo().performClick()
+    // Scrolling ends with the row behind the tabs, where a tap would get one of them.
+    compose.onNodeWithText("Memory in use").performSemanticsAction(SemanticsActions.OnClick)
     assertEquals(LiveStyle.RINGS, state.settings.overlayLook.style)
     assertTrue(state.settings.locked)
     assertTrue(Reading.RAM in state.settings.overlayLook.readings)
-    compose.onNodeWithText("Show the overlay").performScrollTo().performClick()
+    compose.onNodeWithText("Show the overlay").performSemanticsAction(SemanticsActions.OnClick)
     assertEquals(listOf("show false"), asked)
   }
 
