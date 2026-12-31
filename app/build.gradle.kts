@@ -28,6 +28,7 @@ android {
     targetSdk = 36
     versionCode = 353
     versionName = "3.6.0"
+    manifestPlaceholders["appLabel"] = "@string/app_name"
     // The updater reads releases from this GitHub repository.
     buildConfigField("String", "UPDATE_REPOSITORY", "\"c0d3h01/AndroidTweaker\"")
   }
@@ -51,6 +52,13 @@ android {
       isMinifyEnabled = !recording
       isShrinkResources = !recording
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+    }
+    // As fast as a release, but installs beside it: for trying a change on a phone without the signing key.
+    create("preview") {
+      initWith(getByName("release"))
+      applicationIdSuffix = ".preview"
+      signingConfig = signingConfigs.getByName("debug")
+      manifestPlaceholders["appLabel"] = "Tweaker Preview"
     }
   }
 
