@@ -114,7 +114,8 @@ internal fun PageHost(nav: NavHostController, build: NavGraphBuilder.(Journey) -
  */
 @Composable
 private fun AndroidBack(nav: NavHostController) {
-  val current by nav.currentBackStackEntryAsState()
+  // Read here and not in the effect, so that every new page sets it again.
+  val canLeave = nav.currentBackStackEntryAsState().value != null && nav.previousBackStackEntry != null
   val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher ?: return
   val callback = remember(nav) {
     object : OnBackPressedCallback(false) {
@@ -123,7 +124,7 @@ private fun AndroidBack(nav: NavHostController) {
       }
     }
   }
-  SideEffect { callback.isEnabled = current != null && nav.previousBackStackEntry != null }
+  SideEffect { callback.isEnabled = canLeave }
   // Not bound to the lifecycle: a new start would move it above the pages, which may want to ask before they close.
   DisposableEffect(dispatcher, callback) {
     dispatcher.addCallback(callback)
