@@ -52,7 +52,7 @@ One file holds one page or one kind of component. Look here first, and put new c
 
 | To change | Look in |
 | --- | --- |
-| Tabs, routes, page transitions | `app/AppNavigation.kt`, `app/Pages.kt` |
+| Tabs, routes, page transitions | `app/Routes.kt`, `app/AppNavigation.kt`, `app/Pages.kt` |
 | Home | `feature/home` |
 | Tweaks: the circles | `feature/tune/TuneScreen.kt` |
 | Tweaks: one page | `feature/tune/`: `ChargingPage`, `HeatPage`, `PhonePages` (standby, display, network), `AppPages` (app modes, remove apps), `CleanupPage`. `FeaturePages` frames them and holds the rows they share |
@@ -60,11 +60,13 @@ One file holds one page or one kind of component. Look here first, and put new c
 | Overlay and widget settings | `feature/live/`: `LiveScreen` (the page and the overlay), `WidgetsTab` (widgets in groups), `WidgetScreen` (one widget), `LiveOptions` (what both share), `LiveStyles` and `LivePreviews` (pictures to choose from) |
 | How the overlay and widgets look | `ui/live/`: `LiveBoard` (layout and drawing), `ButtonBoard` (widgets with buttons), `BoardPaint` (colors) |
 | Ready-made designs | `LivePreset` and `WidgetGroup` in `:domain` |
-| Battery, device, scripts, settings | `feature/` folder of the same name |
-| Page frame, top bar, space at the end | `ui/components/Screen.kt` |
-| Rows, headings, numbers and meters | `ui/components/`: `Rows`, `Section`, `Stats` |
-| Sheets, questions, menus, messages | `ui/components/`: `Sheet`, `Menu`, `Stage` |
-| Buttons, choices, charts, flowers | `ui/components/`: `Buttons`, `Pick`, `Charts`, `Bloom`, `Seeds` |
+| Battery, device, scripts, settings, the guide | `feature/` folder of the same name |
+| Page frame, top bar, tabs in a page, headings | `ui/components/page/`: `Page`, `PageTabs`, `LevelHeader`, `Section` |
+| Rows, sliders, sentences with choices | `ui/components/rows/`: `Rows`, `SliderRow`, `Sentence`, `AppIcon`, `LogText` |
+| Buttons, switches, choices, search, touch | `ui/components/controls/`: `Buttons`, `SeedControls`, `Pick`, `SearchField`, `Touch`, `Spinner`, `Done` |
+| Sheets, questions, menus, messages, help | `ui/components/sheets/`: `Sheet`, `Menu`, `Stage`, `HelpSheet` |
+| Charts, numbers and meters | `ui/components/charts/`: `Charts`, `Stats`, `DotMeter` |
+| Flowers and seeds | `ui/components/flower/`: `Bloom`, `BatteryFlower`, `DrawSeed`, `SeedIcon` |
 | Colors, type, shapes, motion | `ui/theme` |
 | Names of modes, states and units | `ui/text/Labels.kt` |
 

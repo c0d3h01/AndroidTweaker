@@ -16,18 +16,18 @@ import com.c0d3h01.androidtweaker.domain.live.LiveLook
 import com.c0d3h01.androidtweaker.domain.live.LiveSettings
 import com.c0d3h01.androidtweaker.domain.live.LiveStyle
 import com.c0d3h01.androidtweaker.domain.pattern.BloomShape
-import com.c0d3h01.androidtweaker.ui.components.ActionRow
-import com.c0d3h01.androidtweaker.ui.components.ChoiceRow
 import com.c0d3h01.androidtweaker.ui.components.Icons
-import com.c0d3h01.androidtweaker.ui.components.Note
-import com.c0d3h01.androidtweaker.ui.components.Page
-import com.c0d3h01.androidtweaker.ui.components.PageTabs
-import com.c0d3h01.androidtweaker.ui.components.Section
-import com.c0d3h01.androidtweaker.ui.components.SliderRow
-import com.c0d3h01.androidtweaker.ui.components.Sub
-import com.c0d3h01.androidtweaker.ui.components.SwitchRow
-import com.c0d3h01.androidtweaker.ui.components.TabContent
+import com.c0d3h01.androidtweaker.ui.components.controls.Note
+import com.c0d3h01.androidtweaker.ui.components.page.Page
+import com.c0d3h01.androidtweaker.ui.components.page.PageTabs
+import com.c0d3h01.androidtweaker.ui.components.page.Section
+import com.c0d3h01.androidtweaker.ui.components.page.Sub
+import com.c0d3h01.androidtweaker.ui.components.page.TabContent
 import com.c0d3h01.androidtweaker.ui.components.rememberNotificationPermission
+import com.c0d3h01.androidtweaker.ui.components.rows.ActionRow
+import com.c0d3h01.androidtweaker.ui.components.rows.ChoiceRow
+import com.c0d3h01.androidtweaker.ui.components.rows.SliderRow
+import com.c0d3h01.androidtweaker.ui.components.rows.SwitchRow
 import java.util.Locale
 
 val LiveShape = BloomShape(151.1f, 0.35f, 0.62f, 0.1f)

@@ -1,4 +1,4 @@
-package com.c0d3h01.androidtweaker.ui.components
+package com.c0d3h01.androidtweaker.ui.components.rows
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.Canvas

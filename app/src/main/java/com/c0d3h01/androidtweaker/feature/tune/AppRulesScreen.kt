@@ -1,9 +1,9 @@
 package com.c0d3h01.androidtweaker.feature.tune
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import android.graphics.drawable.Drawable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -31,19 +31,19 @@ import com.c0d3h01.androidtweaker.domain.tuning.AppRule
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
-import com.c0d3h01.androidtweaker.ui.components.AppIcon
-import com.c0d3h01.androidtweaker.ui.components.ActionRow
-import com.c0d3h01.androidtweaker.ui.components.ChoiceRow
-import com.c0d3h01.androidtweaker.ui.components.EmptyState
-import com.c0d3h01.androidtweaker.ui.components.Foot
 import com.c0d3h01.androidtweaker.ui.components.Icons
-import com.c0d3h01.androidtweaker.ui.components.NavRow
-import com.c0d3h01.androidtweaker.ui.components.PAGE_END
-import com.c0d3h01.androidtweaker.ui.components.Page
-import com.c0d3h01.androidtweaker.ui.components.pageEnd
-import com.c0d3h01.androidtweaker.ui.components.SearchField
-import com.c0d3h01.androidtweaker.ui.components.Section
-import com.c0d3h01.androidtweaker.ui.components.Spinner
+import com.c0d3h01.androidtweaker.ui.components.controls.SearchField
+import com.c0d3h01.androidtweaker.ui.components.controls.Spinner
+import com.c0d3h01.androidtweaker.ui.components.page.Foot
+import com.c0d3h01.androidtweaker.ui.components.page.PAGE_END
+import com.c0d3h01.androidtweaker.ui.components.page.Page
+import com.c0d3h01.androidtweaker.ui.components.page.Section
+import com.c0d3h01.androidtweaker.ui.components.page.pageEnd
+import com.c0d3h01.androidtweaker.ui.components.rows.ActionRow
+import com.c0d3h01.androidtweaker.ui.components.rows.AppIcon
+import com.c0d3h01.androidtweaker.ui.components.rows.ChoiceRow
+import com.c0d3h01.androidtweaker.ui.components.rows.EmptyState
+import com.c0d3h01.androidtweaker.ui.components.rows.NavRow
 import com.c0d3h01.androidtweaker.ui.text.label
 import com.c0d3h01.androidtweaker.ui.theme.Type
 

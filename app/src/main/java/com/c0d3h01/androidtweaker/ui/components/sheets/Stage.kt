@@ -1,4 +1,4 @@
-package com.c0d3h01.androidtweaker.ui.components
+package com.c0d3h01.androidtweaker.ui.components.sheets
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -44,6 +44,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.c0d3h01.androidtweaker.ui.components.Icons
+import com.c0d3h01.androidtweaker.ui.components.controls.DrawnCheck
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Motion
 import com.c0d3h01.androidtweaker.ui.theme.Type

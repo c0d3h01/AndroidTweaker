@@ -1,4 +1,4 @@
-package com.c0d3h01.androidtweaker.ui.components
+package com.c0d3h01.androidtweaker.ui.components.sheets
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -29,6 +29,8 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import com.c0d3h01.androidtweaker.ui.components.controls.MenuItem
+import com.c0d3h01.androidtweaker.ui.components.controls.anchor
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Motion
 import com.c0d3h01.androidtweaker.ui.theme.motionOrSnap

@@ -20,7 +20,7 @@ import com.c0d3h01.androidtweaker.app.AppViewModel
 import com.c0d3h01.androidtweaker.core.common.DeepLink
 import com.c0d3h01.androidtweaker.core.live.LiveController
 import com.c0d3h01.androidtweaker.core.platform.LauncherIcons
-import com.c0d3h01.androidtweaker.ui.components.UserGuide
+import com.c0d3h01.androidtweaker.feature.guide.UserGuide
 import com.c0d3h01.androidtweaker.ui.theme.AppTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject

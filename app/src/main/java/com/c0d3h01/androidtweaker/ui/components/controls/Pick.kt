@@ -1,4 +1,4 @@
-package com.c0d3h01.androidtweaker.ui.components
+package com.c0d3h01.androidtweaker.ui.components.controls
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,6 +40,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.c0d3h01.androidtweaker.ui.components.Icons
+import com.c0d3h01.androidtweaker.ui.components.sheets.Anchor
+import com.c0d3h01.androidtweaker.ui.components.sheets.Menu
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Type
 import com.c0d3h01.androidtweaker.ui.theme.petal

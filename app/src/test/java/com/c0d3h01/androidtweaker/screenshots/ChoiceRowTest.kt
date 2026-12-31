@@ -7,7 +7,7 @@ import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.c0d3h01.androidtweaker.domain.tuning.ChargingSettings
-import com.c0d3h01.androidtweaker.ui.components.ChoiceRow
+import com.c0d3h01.androidtweaker.ui.components.rows.ChoiceRow
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

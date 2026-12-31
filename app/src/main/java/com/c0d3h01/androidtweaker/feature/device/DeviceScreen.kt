@@ -11,13 +11,13 @@ import com.c0d3h01.androidtweaker.domain.device.NetworkState
 import com.c0d3h01.androidtweaker.domain.device.NetworkTransport
 import com.c0d3h01.androidtweaker.domain.device.formatBytes
 import com.c0d3h01.androidtweaker.ui.components.Icons
-import com.c0d3h01.androidtweaker.ui.components.InfoRow
-import com.c0d3h01.androidtweaker.ui.components.NavRow
-import com.c0d3h01.androidtweaker.ui.components.Page
-import com.c0d3h01.androidtweaker.ui.components.Section
-import com.c0d3h01.androidtweaker.ui.components.Stat
-import com.c0d3h01.androidtweaker.ui.components.StatGrid
-import com.c0d3h01.androidtweaker.ui.components.Sub
+import com.c0d3h01.androidtweaker.ui.components.charts.Stat
+import com.c0d3h01.androidtweaker.ui.components.charts.StatGrid
+import com.c0d3h01.androidtweaker.ui.components.page.Page
+import com.c0d3h01.androidtweaker.ui.components.page.Section
+import com.c0d3h01.androidtweaker.ui.components.page.Sub
+import com.c0d3h01.androidtweaker.ui.components.rows.InfoRow
+import com.c0d3h01.androidtweaker.ui.components.rows.NavRow
 
 @Composable
 fun DeviceScreen(onBack: () -> Unit, onOpenMonitor: () -> Unit, model: DeviceViewModel = hiltViewModel()) {

@@ -1,4 +1,4 @@
-package com.c0d3h01.androidtweaker.ui.components
+package com.c0d3h01.androidtweaker.ui.components.charts
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +23,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.c0d3h01.androidtweaker.ui.components.rows.Ends
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Type
 import com.c0d3h01.androidtweaker.ui.theme.upTo

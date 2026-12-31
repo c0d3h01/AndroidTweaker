@@ -23,15 +23,15 @@ import com.c0d3h01.androidtweaker.domain.live.LiveLook
 import com.c0d3h01.androidtweaker.domain.live.LiveStyle
 import com.c0d3h01.androidtweaker.domain.live.LiveTap
 import com.c0d3h01.androidtweaker.domain.live.WidgetAction
-import com.c0d3h01.androidtweaker.ui.components.CheckRow
-import com.c0d3h01.androidtweaker.ui.components.ChoiceRow
-import com.c0d3h01.androidtweaker.ui.components.Foot
-import com.c0d3h01.androidtweaker.ui.components.Page
-import com.c0d3h01.androidtweaker.ui.components.PageTabs
-import com.c0d3h01.androidtweaker.ui.components.PetalButton
-import com.c0d3h01.androidtweaker.ui.components.Section
-import com.c0d3h01.androidtweaker.ui.components.SliderRow
-import com.c0d3h01.androidtweaker.ui.components.TabContent
+import com.c0d3h01.androidtweaker.ui.components.controls.PetalButton
+import com.c0d3h01.androidtweaker.ui.components.page.Foot
+import com.c0d3h01.androidtweaker.ui.components.page.Page
+import com.c0d3h01.androidtweaker.ui.components.page.PageTabs
+import com.c0d3h01.androidtweaker.ui.components.page.Section
+import com.c0d3h01.androidtweaker.ui.components.page.TabContent
+import com.c0d3h01.androidtweaker.ui.components.rows.CheckRow
+import com.c0d3h01.androidtweaker.ui.components.rows.ChoiceRow
+import com.c0d3h01.androidtweaker.ui.components.rows.SliderRow
 import com.c0d3h01.androidtweaker.ui.text.label
 
 @Composable

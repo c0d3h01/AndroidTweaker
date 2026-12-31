@@ -8,11 +8,11 @@ import com.c0d3h01.androidtweaker.domain.live.LiveBackground
 import com.c0d3h01.androidtweaker.domain.live.LiveColor
 import com.c0d3h01.androidtweaker.domain.live.LiveLook
 import com.c0d3h01.androidtweaker.domain.live.Reading
-import com.c0d3h01.androidtweaker.ui.components.CheckRow
-import com.c0d3h01.androidtweaker.ui.components.ChoiceRow
-import com.c0d3h01.androidtweaker.ui.components.Section
-import com.c0d3h01.androidtweaker.ui.components.SliderRow
-import com.c0d3h01.androidtweaker.ui.components.SwitchRow
+import com.c0d3h01.androidtweaker.ui.components.page.Section
+import com.c0d3h01.androidtweaker.ui.components.rows.CheckRow
+import com.c0d3h01.androidtweaker.ui.components.rows.ChoiceRow
+import com.c0d3h01.androidtweaker.ui.components.rows.SliderRow
+import com.c0d3h01.androidtweaker.ui.components.rows.SwitchRow
 import com.c0d3h01.androidtweaker.ui.text.label
 
 /** The options that the overlay and the widgets share. */

@@ -11,9 +11,9 @@ import com.c0d3h01.androidtweaker.domain.live.LivePreset
 import com.c0d3h01.androidtweaker.domain.live.LiveSample
 import com.c0d3h01.androidtweaker.domain.live.LiveSettings
 import com.c0d3h01.androidtweaker.domain.live.WidgetGroup
-import com.c0d3h01.androidtweaker.ui.components.ChoiceRow
-import com.c0d3h01.androidtweaker.ui.components.Section
+import com.c0d3h01.androidtweaker.ui.components.page.Section
 import com.c0d3h01.androidtweaker.ui.components.rememberNotificationPermission
+import com.c0d3h01.androidtweaker.ui.components.rows.ChoiceRow
 import com.c0d3h01.androidtweaker.ui.text.label
 import com.c0d3h01.androidtweaker.ui.text.short
 

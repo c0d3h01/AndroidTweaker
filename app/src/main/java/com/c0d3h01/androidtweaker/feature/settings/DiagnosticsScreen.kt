@@ -1,6 +1,5 @@
 package com.c0d3h01.androidtweaker.feature.settings
 
-import com.c0d3h01.androidtweaker.ui.components.Pad
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,11 +19,12 @@ import com.c0d3h01.androidtweaker.core.common.TimeText
 import com.c0d3h01.androidtweaker.core.engine.TweakEngine
 import com.c0d3h01.androidtweaker.domain.device.TelemetrySnapshot
 import com.c0d3h01.androidtweaker.ui.components.Icons
-import com.c0d3h01.androidtweaker.ui.components.InfoRow
-import com.c0d3h01.androidtweaker.ui.components.Page
-import com.c0d3h01.androidtweaker.ui.components.Pill
-import com.c0d3h01.androidtweaker.ui.components.RoundButton
-import com.c0d3h01.androidtweaker.ui.components.Section
+import com.c0d3h01.androidtweaker.ui.components.controls.Pill
+import com.c0d3h01.androidtweaker.ui.components.controls.RoundButton
+import com.c0d3h01.androidtweaker.ui.components.page.Pad
+import com.c0d3h01.androidtweaker.ui.components.page.Page
+import com.c0d3h01.androidtweaker.ui.components.page.Section
+import com.c0d3h01.androidtweaker.ui.components.rows.InfoRow
 import com.c0d3h01.androidtweaker.ui.text.label
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Type

@@ -11,13 +11,13 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.ui.components.Icons
-import com.c0d3h01.androidtweaker.ui.components.Page
-import com.c0d3h01.androidtweaker.ui.components.PageTabs
-import com.c0d3h01.androidtweaker.ui.components.RoundButton
-import com.c0d3h01.androidtweaker.ui.components.TabContent
-import com.c0d3h01.androidtweaker.ui.components.anchor
+import com.c0d3h01.androidtweaker.ui.components.controls.RoundButton
+import com.c0d3h01.androidtweaker.ui.components.controls.anchor
+import com.c0d3h01.androidtweaker.ui.components.controls.rememberPicker
+import com.c0d3h01.androidtweaker.ui.components.page.Page
+import com.c0d3h01.androidtweaker.ui.components.page.PageTabs
+import com.c0d3h01.androidtweaker.ui.components.page.TabContent
 import com.c0d3h01.androidtweaker.ui.components.rememberNotificationPermission
-import com.c0d3h01.androidtweaker.ui.components.rememberPicker
 
 private enum class BatteryTab(val label: Int) { LIVE(R.string.battery_tab_live), HEALTH(R.string.battery_tab_health), USAGE(R.string.battery_tab_usage), HISTORY(R.string.battery_tab_history) }
 

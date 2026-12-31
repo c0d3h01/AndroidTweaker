@@ -2,8 +2,8 @@ package com.c0d3h01.androidtweaker.screenshots
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.unit.dp
-import com.c0d3h01.androidtweaker.ui.components.Stat
-import com.c0d3h01.androidtweaker.ui.components.StatGrid
+import com.c0d3h01.androidtweaker.ui.components.charts.Stat
+import com.c0d3h01.androidtweaker.ui.components.charts.StatGrid
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

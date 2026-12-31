@@ -1,8 +1,8 @@
 package com.c0d3h01.androidtweaker.ui.theme
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -16,7 +16,7 @@ import com.c0d3h01.androidtweaker.domain.pattern.BloomTrait
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
 import com.c0d3h01.androidtweaker.domain.settings.ThemeMode
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
-import com.c0d3h01.androidtweaker.ui.components.Stage
+import com.c0d3h01.androidtweaker.ui.components.sheets.Stage
 
 /** Whether interactions should emit haptic ticks. */
 val LocalHaptics = staticCompositionLocalOf { true }

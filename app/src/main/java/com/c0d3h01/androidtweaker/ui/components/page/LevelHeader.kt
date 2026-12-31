@@ -1,4 +1,4 @@
-package com.c0d3h01.androidtweaker.ui.components
+package com.c0d3h01.androidtweaker.ui.components.page
 
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.foundation.layout.Arrangement

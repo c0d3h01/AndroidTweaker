@@ -17,11 +17,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
-import com.c0d3h01.androidtweaker.ui.components.ActionRow
-import com.c0d3h01.androidtweaker.ui.components.NavRow
-import com.c0d3h01.androidtweaker.ui.components.PageTabs
-import com.c0d3h01.androidtweaker.ui.components.Section
-import com.c0d3h01.androidtweaker.ui.components.Page
+import com.c0d3h01.androidtweaker.ui.components.page.Page
+import com.c0d3h01.androidtweaker.ui.components.page.PageTabs
+import com.c0d3h01.androidtweaker.ui.components.page.Section
+import com.c0d3h01.androidtweaker.ui.components.rows.ActionRow
+import com.c0d3h01.androidtweaker.ui.components.rows.NavRow
 import org.junit.Assert.assertTrue
 import org.junit.Test
 

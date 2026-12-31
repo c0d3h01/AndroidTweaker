@@ -3,8 +3,8 @@ package com.c0d3h01.androidtweaker.app
 import androidx.annotation.StringRes
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.core.common.DeepLink
-import com.c0d3h01.androidtweaker.ui.components.Seed
-import com.c0d3h01.androidtweaker.ui.components.SeedIcons
+import com.c0d3h01.androidtweaker.ui.components.flower.Seed
+import com.c0d3h01.androidtweaker.ui.components.flower.SeedIcons
 import kotlinx.serialization.Serializable
 
 /** Type-safe navigation destinations. */

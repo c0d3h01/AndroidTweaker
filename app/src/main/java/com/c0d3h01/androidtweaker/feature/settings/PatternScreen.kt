@@ -1,6 +1,5 @@
 package com.c0d3h01.androidtweaker.feature.settings
 
-import com.c0d3h01.androidtweaker.ui.components.rowOut
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -37,17 +36,18 @@ import com.c0d3h01.androidtweaker.domain.pattern.bloom
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
 import com.c0d3h01.androidtweaker.domain.settings.ThemeMode
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
-import com.c0d3h01.androidtweaker.ui.components.Bloom
-import com.c0d3h01.androidtweaker.ui.components.Foot
 import com.c0d3h01.androidtweaker.ui.components.Icons
-import com.c0d3h01.androidtweaker.ui.components.PAGE_END
-import com.c0d3h01.androidtweaker.ui.components.Page
-import com.c0d3h01.androidtweaker.ui.components.PetalButton
-import com.c0d3h01.androidtweaker.ui.components.Sentence
-import com.c0d3h01.androidtweaker.ui.components.Weight
-import com.c0d3h01.androidtweaker.ui.components.pressScale
-import com.c0d3h01.androidtweaker.ui.components.rememberHaptic
-import com.c0d3h01.androidtweaker.ui.components.rememberInteraction
+import com.c0d3h01.androidtweaker.ui.components.controls.PetalButton
+import com.c0d3h01.androidtweaker.ui.components.controls.Weight
+import com.c0d3h01.androidtweaker.ui.components.controls.pressScale
+import com.c0d3h01.androidtweaker.ui.components.controls.rememberHaptic
+import com.c0d3h01.androidtweaker.ui.components.controls.rememberInteraction
+import com.c0d3h01.androidtweaker.ui.components.flower.Bloom
+import com.c0d3h01.androidtweaker.ui.components.page.Foot
+import com.c0d3h01.androidtweaker.ui.components.page.PAGE_END
+import com.c0d3h01.androidtweaker.ui.components.page.Page
+import com.c0d3h01.androidtweaker.ui.components.rows.Sentence
+import com.c0d3h01.androidtweaker.ui.components.rows.rowOut
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.LocalProfile
 import com.c0d3h01.androidtweaker.ui.theme.LocalReduceMotion

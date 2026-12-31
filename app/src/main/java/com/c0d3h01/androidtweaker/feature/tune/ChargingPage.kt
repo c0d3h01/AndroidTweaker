@@ -13,12 +13,12 @@ import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.core.automation.ChargingStatus
 import com.c0d3h01.androidtweaker.domain.tuning.ChargingSettings
 import com.c0d3h01.androidtweaker.domain.tuning.TuningFeature
-import com.c0d3h01.androidtweaker.ui.components.BatteryFlower
-import com.c0d3h01.androidtweaker.ui.components.Foot
-import com.c0d3h01.androidtweaker.ui.components.PAGE_END
-import com.c0d3h01.androidtweaker.ui.components.Pill
-import com.c0d3h01.androidtweaker.ui.components.Sentence
-import com.c0d3h01.androidtweaker.ui.components.SentenceScope
+import com.c0d3h01.androidtweaker.ui.components.controls.Pill
+import com.c0d3h01.androidtweaker.ui.components.flower.BatteryFlower
+import com.c0d3h01.androidtweaker.ui.components.page.Foot
+import com.c0d3h01.androidtweaker.ui.components.page.PAGE_END
+import com.c0d3h01.androidtweaker.ui.components.rows.Sentence
+import com.c0d3h01.androidtweaker.ui.components.rows.SentenceScope
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 
 @Composable

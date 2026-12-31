@@ -9,9 +9,9 @@ import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.domain.tuning.Resolution
 import com.c0d3h01.androidtweaker.domain.tuning.TuningFeature
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
-import com.c0d3h01.androidtweaker.ui.components.Foot
-import com.c0d3h01.androidtweaker.ui.components.PAGE_END
-import com.c0d3h01.androidtweaker.ui.components.Sentence
+import com.c0d3h01.androidtweaker.ui.components.page.Foot
+import com.c0d3h01.androidtweaker.ui.components.page.PAGE_END
+import com.c0d3h01.androidtweaker.ui.components.rows.Sentence
 import com.c0d3h01.androidtweaker.ui.text.label
 
 @Composable

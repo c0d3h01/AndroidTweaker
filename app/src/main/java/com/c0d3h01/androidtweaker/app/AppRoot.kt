@@ -29,11 +29,11 @@ import com.c0d3h01.androidtweaker.core.engine.TuningEvent
 import com.c0d3h01.androidtweaker.domain.engine.CleanTarget
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.engine.EngineResult
-import com.c0d3h01.androidtweaker.ui.components.Ask
-import com.c0d3h01.androidtweaker.ui.components.LocalStage
-import com.c0d3h01.androidtweaker.ui.components.Message
-import com.c0d3h01.androidtweaker.ui.components.PetalButton
-import com.c0d3h01.androidtweaker.ui.components.Weight
+import com.c0d3h01.androidtweaker.ui.components.controls.PetalButton
+import com.c0d3h01.androidtweaker.ui.components.controls.Weight
+import com.c0d3h01.androidtweaker.ui.components.sheets.Ask
+import com.c0d3h01.androidtweaker.ui.components.sheets.LocalStage
+import com.c0d3h01.androidtweaker.ui.components.sheets.Message
 import com.c0d3h01.androidtweaker.ui.text.label
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -172,4 +172,3 @@ fun NavHostController.selectTopLevel(top: TopLevel) {
 fun NavHostController.openTopLevelOrDetail(route: Route) {
   if (TopLevel.entries.any { it.route::class == route::class }) openTopLevel(route) else navigate(route) { launchSingleTop = true }
 }
-

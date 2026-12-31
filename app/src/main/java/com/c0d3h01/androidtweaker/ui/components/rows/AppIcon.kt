@@ -1,4 +1,4 @@
-package com.c0d3h01.androidtweaker.ui.components
+package com.c0d3h01.androidtweaker.ui.components.rows
 
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image

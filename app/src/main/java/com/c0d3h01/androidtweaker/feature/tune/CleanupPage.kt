@@ -17,17 +17,17 @@ import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.tuning.LowMemory
 import com.c0d3h01.androidtweaker.domain.tuning.TuningFeature
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
-import com.c0d3h01.androidtweaker.ui.components.ActionRow
-import com.c0d3h01.androidtweaker.ui.components.ChartHead
-import com.c0d3h01.androidtweaker.ui.components.ChoiceRow
-import com.c0d3h01.androidtweaker.ui.components.DotMeter
-import com.c0d3h01.androidtweaker.ui.components.Foot
-import com.c0d3h01.androidtweaker.ui.components.Lead
-import com.c0d3h01.androidtweaker.ui.components.PageTabs
-import com.c0d3h01.androidtweaker.ui.components.PetalButton
-import com.c0d3h01.androidtweaker.ui.components.Section
-import com.c0d3h01.androidtweaker.ui.components.Sheet
-import com.c0d3h01.androidtweaker.ui.components.SwitchRow
+import com.c0d3h01.androidtweaker.ui.components.charts.ChartHead
+import com.c0d3h01.androidtweaker.ui.components.charts.DotMeter
+import com.c0d3h01.androidtweaker.ui.components.controls.PetalButton
+import com.c0d3h01.androidtweaker.ui.components.page.Foot
+import com.c0d3h01.androidtweaker.ui.components.page.PageTabs
+import com.c0d3h01.androidtweaker.ui.components.page.Section
+import com.c0d3h01.androidtweaker.ui.components.rows.ActionRow
+import com.c0d3h01.androidtweaker.ui.components.rows.ChoiceRow
+import com.c0d3h01.androidtweaker.ui.components.rows.SwitchRow
+import com.c0d3h01.androidtweaker.ui.components.sheets.Lead
+import com.c0d3h01.androidtweaker.ui.components.sheets.Sheet
 import com.c0d3h01.androidtweaker.ui.text.label
 
 @Composable

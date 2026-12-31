@@ -10,12 +10,12 @@ import com.c0d3h01.androidtweaker.app.Route
 import com.c0d3h01.androidtweaker.domain.device.hottest
 import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.TuningFeature
-import com.c0d3h01.androidtweaker.ui.components.Foot
-import com.c0d3h01.androidtweaker.ui.components.Note
-import com.c0d3h01.androidtweaker.ui.components.Orbs
-import com.c0d3h01.androidtweaker.ui.components.Section
-import com.c0d3h01.androidtweaker.ui.components.Sentence
-import com.c0d3h01.androidtweaker.ui.components.SwitchRow
+import com.c0d3h01.androidtweaker.ui.components.charts.Orbs
+import com.c0d3h01.androidtweaker.ui.components.controls.Note
+import com.c0d3h01.androidtweaker.ui.components.page.Foot
+import com.c0d3h01.androidtweaker.ui.components.page.Section
+import com.c0d3h01.androidtweaker.ui.components.rows.Sentence
+import com.c0d3h01.androidtweaker.ui.components.rows.SwitchRow
 
 @Composable
 internal fun Heat(state: TuneUiState, model: TuneActions, onOpen: (Route) -> Unit) {

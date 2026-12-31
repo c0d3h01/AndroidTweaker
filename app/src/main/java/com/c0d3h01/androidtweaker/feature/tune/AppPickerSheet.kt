@@ -27,16 +27,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.core.platform.InstalledApp
-import com.c0d3h01.androidtweaker.ui.components.AppIcon
-import com.c0d3h01.androidtweaker.ui.components.CheckRow
-import com.c0d3h01.androidtweaker.ui.components.EmptyState
 import com.c0d3h01.androidtweaker.ui.components.Icons
-import com.c0d3h01.androidtweaker.ui.components.Lead
-import com.c0d3h01.androidtweaker.ui.components.PetalButton
-import com.c0d3h01.androidtweaker.ui.components.SearchField
-import com.c0d3h01.androidtweaker.ui.components.Sheet
-import com.c0d3h01.androidtweaker.ui.components.Spinner
-import com.c0d3h01.androidtweaker.ui.components.SwitchRow
+import com.c0d3h01.androidtweaker.ui.components.controls.PetalButton
+import com.c0d3h01.androidtweaker.ui.components.controls.SearchField
+import com.c0d3h01.androidtweaker.ui.components.controls.Spinner
+import com.c0d3h01.androidtweaker.ui.components.rows.AppIcon
+import com.c0d3h01.androidtweaker.ui.components.rows.CheckRow
+import com.c0d3h01.androidtweaker.ui.components.rows.EmptyState
+import com.c0d3h01.androidtweaker.ui.components.rows.SwitchRow
+import com.c0d3h01.androidtweaker.ui.components.sheets.Lead
+import com.c0d3h01.androidtweaker.ui.components.sheets.Sheet
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Type
 

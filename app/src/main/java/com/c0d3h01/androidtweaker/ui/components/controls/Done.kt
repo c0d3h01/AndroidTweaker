@@ -1,4 +1,4 @@
-package com.c0d3h01.androidtweaker.ui.components
+package com.c0d3h01.androidtweaker.ui.components.controls
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas

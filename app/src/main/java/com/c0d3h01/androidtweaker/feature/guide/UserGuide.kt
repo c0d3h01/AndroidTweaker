@@ -1,7 +1,5 @@
-package com.c0d3h01.androidtweaker.ui.components
+package com.c0d3h01.androidtweaker.feature.guide
 
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.Spacer
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
@@ -14,6 +12,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,19 +38,16 @@ import androidx.compose.ui.unit.sp
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.domain.pattern.bloom
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
+import com.c0d3h01.androidtweaker.ui.components.controls.PetalButton
+import com.c0d3h01.androidtweaker.ui.components.flower.Bloom
+import com.c0d3h01.androidtweaker.ui.components.flower.seed
+import com.c0d3h01.androidtweaker.ui.components.sheets.Lead
+import com.c0d3h01.androidtweaker.ui.components.sheets.Sheet
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.LocalReduceMotion
 import com.c0d3h01.androidtweaker.ui.theme.Motion
 import com.c0d3h01.androidtweaker.ui.theme.Type
 import com.c0d3h01.androidtweaker.ui.theme.motionOrSnap
-
-/** What a page is for, in a few sentences. */
-@Composable
-fun HelpSheet(@StringRes title: Int, @StringRes text: Int, onDismiss: () -> Unit) =
-  // "About heat", but "About CPU usage".
-  Sheet(stringResource(R.string.help_about, stringResource(title).let { if (it.take(2).all(Char::isUpperCase)) it else it.replaceFirstChar(Char::lowercase) }), onDismiss) {
-    Lead(stringResource(text), small = true, color = LocalPaint.current.ink)
-  }
 
 private class GuidePage(@param:StringRes val title: Int, @param:StringRes val summary: Int, val topics: List<Pair<Int, Int>>)
 

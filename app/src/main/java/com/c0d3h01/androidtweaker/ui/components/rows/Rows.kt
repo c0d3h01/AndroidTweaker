@@ -1,4 +1,4 @@
-package com.c0d3h01.androidtweaker.ui.components
+package com.c0d3h01.androidtweaker.ui.components.rows
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -35,6 +35,20 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.c0d3h01.androidtweaker.ui.components.Icons
+import com.c0d3h01.androidtweaker.ui.components.controls.DrawnCheck
+import com.c0d3h01.androidtweaker.ui.components.controls.PetalButton
+import com.c0d3h01.androidtweaker.ui.components.controls.PetalWord
+import com.c0d3h01.androidtweaker.ui.components.controls.SeedCheck
+import com.c0d3h01.androidtweaker.ui.components.controls.SeedSwitch
+import com.c0d3h01.androidtweaker.ui.components.controls.Spinner
+import com.c0d3h01.androidtweaker.ui.components.controls.Weight
+import com.c0d3h01.androidtweaker.ui.components.controls.anchor
+import com.c0d3h01.androidtweaker.ui.components.controls.press
+import com.c0d3h01.androidtweaker.ui.components.controls.rememberHaptic
+import com.c0d3h01.androidtweaker.ui.components.controls.rememberInteraction
+import com.c0d3h01.androidtweaker.ui.components.controls.rememberPicker
+import com.c0d3h01.androidtweaker.ui.components.controls.wash
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Motion
 import com.c0d3h01.androidtweaker.ui.theme.Type

@@ -27,22 +27,22 @@ import com.c0d3h01.androidtweaker.core.scripts.TweakScript
 import com.c0d3h01.androidtweaker.domain.device.formatBytes
 import com.c0d3h01.androidtweaker.domain.pattern.BloomShape
 import com.c0d3h01.androidtweaker.domain.scripts.ScriptMoment
-import com.c0d3h01.androidtweaker.ui.components.ActionRow
-import com.c0d3h01.androidtweaker.ui.components.Foot
 import com.c0d3h01.androidtweaker.ui.components.Icons
-import com.c0d3h01.androidtweaker.ui.components.Lead
-import com.c0d3h01.androidtweaker.ui.components.LocalStage
-import com.c0d3h01.androidtweaker.ui.components.Message
-import com.c0d3h01.androidtweaker.ui.components.NavRow
-import com.c0d3h01.androidtweaker.ui.components.Note
-import com.c0d3h01.androidtweaker.ui.components.Page
-import com.c0d3h01.androidtweaker.ui.components.PetalButton
-import com.c0d3h01.androidtweaker.ui.components.Section
-import com.c0d3h01.androidtweaker.ui.components.Sheet
-import com.c0d3h01.androidtweaker.ui.components.Spinner
-import com.c0d3h01.androidtweaker.ui.components.Sub
-import com.c0d3h01.androidtweaker.ui.components.Weight
-import com.c0d3h01.androidtweaker.ui.components.WordField
+import com.c0d3h01.androidtweaker.ui.components.controls.Note
+import com.c0d3h01.androidtweaker.ui.components.controls.PetalButton
+import com.c0d3h01.androidtweaker.ui.components.controls.Spinner
+import com.c0d3h01.androidtweaker.ui.components.controls.Weight
+import com.c0d3h01.androidtweaker.ui.components.controls.WordField
+import com.c0d3h01.androidtweaker.ui.components.page.Foot
+import com.c0d3h01.androidtweaker.ui.components.page.Page
+import com.c0d3h01.androidtweaker.ui.components.page.Section
+import com.c0d3h01.androidtweaker.ui.components.page.Sub
+import com.c0d3h01.androidtweaker.ui.components.rows.ActionRow
+import com.c0d3h01.androidtweaker.ui.components.rows.NavRow
+import com.c0d3h01.androidtweaker.ui.components.sheets.Lead
+import com.c0d3h01.androidtweaker.ui.components.sheets.LocalStage
+import com.c0d3h01.androidtweaker.ui.components.sheets.Message
+import com.c0d3h01.androidtweaker.ui.components.sheets.Sheet
 import com.c0d3h01.androidtweaker.ui.text.label
 
 val ScriptsShape = BloomShape(122.5f, 0.6f, 0.6f, 0.2f)

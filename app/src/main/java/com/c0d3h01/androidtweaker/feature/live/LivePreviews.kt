@@ -40,7 +40,7 @@ import com.c0d3h01.androidtweaker.domain.live.Reading
 import com.c0d3h01.androidtweaker.domain.pattern.BloomTrait
 import com.c0d3h01.androidtweaker.domain.pattern.bloom
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
-import com.c0d3h01.androidtweaker.ui.components.Bloom
+import com.c0d3h01.androidtweaker.ui.components.flower.Bloom
 import com.c0d3h01.androidtweaker.ui.live.ButtonBoard
 import com.c0d3h01.androidtweaker.ui.live.LiveBoard
 import com.c0d3h01.androidtweaker.ui.live.paint

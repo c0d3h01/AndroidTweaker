@@ -29,11 +29,11 @@ import com.c0d3h01.androidtweaker.domain.live.LiveLook
 import com.c0d3h01.androidtweaker.domain.live.LiveSample
 import com.c0d3h01.androidtweaker.domain.live.LiveStyle
 import com.c0d3h01.androidtweaker.domain.live.Reading
-import com.c0d3h01.androidtweaker.ui.components.Section
-import com.c0d3h01.androidtweaker.ui.components.pressScale
-import com.c0d3h01.androidtweaker.ui.components.rememberHaptic
-import com.c0d3h01.androidtweaker.ui.components.rememberInteraction
-import com.c0d3h01.androidtweaker.ui.components.rowOut
+import com.c0d3h01.androidtweaker.ui.components.controls.pressScale
+import com.c0d3h01.androidtweaker.ui.components.controls.rememberHaptic
+import com.c0d3h01.androidtweaker.ui.components.controls.rememberInteraction
+import com.c0d3h01.androidtweaker.ui.components.page.Section
+import com.c0d3h01.androidtweaker.ui.components.rows.rowOut
 import com.c0d3h01.androidtweaker.ui.live.paint
 import com.c0d3h01.androidtweaker.ui.text.label
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint

@@ -16,13 +16,13 @@ import com.c0d3h01.androidtweaker.core.platform.InstalledApp
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.tuning.TuningFeature
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
-import com.c0d3h01.androidtweaker.ui.components.ActionRow
-import com.c0d3h01.androidtweaker.ui.components.HelpSheet
 import com.c0d3h01.androidtweaker.ui.components.Icons
-import com.c0d3h01.androidtweaker.ui.components.NavRow
-import com.c0d3h01.androidtweaker.ui.components.Page
-import com.c0d3h01.androidtweaker.ui.components.RoundButton
-import com.c0d3h01.androidtweaker.ui.components.justDone
+import com.c0d3h01.androidtweaker.ui.components.controls.RoundButton
+import com.c0d3h01.androidtweaker.ui.components.controls.justDone
+import com.c0d3h01.androidtweaker.ui.components.page.Page
+import com.c0d3h01.androidtweaker.ui.components.rows.ActionRow
+import com.c0d3h01.androidtweaker.ui.components.rows.NavRow
+import com.c0d3h01.androidtweaker.ui.components.sheets.HelpSheet
 import com.c0d3h01.androidtweaker.ui.text.label
 
 @Composable

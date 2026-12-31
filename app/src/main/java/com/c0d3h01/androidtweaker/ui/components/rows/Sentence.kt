@@ -1,4 +1,4 @@
-package com.c0d3h01.androidtweaker.ui.components
+package com.c0d3h01.androidtweaker.ui.components.rows
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -28,6 +28,13 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.c0d3h01.androidtweaker.ui.components.controls.PetalWord
+import com.c0d3h01.androidtweaker.ui.components.controls.SwitchSeed
+import com.c0d3h01.androidtweaker.ui.components.controls.anchor
+import com.c0d3h01.androidtweaker.ui.components.controls.pressScale
+import com.c0d3h01.androidtweaker.ui.components.controls.rememberHaptic
+import com.c0d3h01.androidtweaker.ui.components.controls.rememberInteraction
+import com.c0d3h01.androidtweaker.ui.components.controls.rememberPicker
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Motion
 import com.c0d3h01.androidtweaker.ui.theme.Type
