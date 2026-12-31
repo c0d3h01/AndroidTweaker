@@ -1,65 +1,40 @@
 package com.c0d3h01.androidtweaker.domain.logs
 
-import com.c0d3h01.androidtweaker.domain.engine.EngineScript
+import com.c0d3h01.androidtweaker.domain.measure.asked
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
 enum class LogSource { TWEAKS, KERNEL, SYSTEM }
 
 enum class LogLevel { ERROR, WARN, OK, INFO }
 
+@Serializable
 data class LogLine(val text: String, val level: LogLevel)
 
+@Serializable
 sealed interface LogResult {
   val source: LogSource
 
+  @Serializable @SerialName("lines")
   data class Lines(override val source: LogSource, val lines: List<LogLine>) : LogResult
+  @Serializable @SerialName("missing")
   data class Missing(override val source: LogSource) : LogResult
+  @Serializable @SerialName("failed")
   data class Failed(override val source: LogSource, val reason: String) : LogResult
 }
 
+@Serializable
+private data class Ask(val source: LogSource, val path: String, val maxLines: Int)
+
+@Serializable
+private data class Read(val source: LogSource, val raw: String, val maxLines: Int)
+
+/** The work is done in Rust, in `measure/src/logs.rs`. */
 object LogQuery {
-  private const val MISSING = "@MISSING@"
+  fun command(source: LogSource, tweaksPath: String, maxLines: Int = 400): String = Ask(source, tweaksPath, maxLines).asked("logCommand")
 
-  fun command(source: LogSource, tweaksPath: String, maxLines: Int = 400): String = when (source) {
-    LogSource.TWEAKS -> {
-      val path = EngineScript.quote(tweaksPath)
-      "if [ -f $path ]; then tail -n $maxLines $path; else echo $MISSING; fi"
-    }
-    LogSource.KERNEL -> "dmesg 2>&1 | tail -n $maxLines"
-    LogSource.SYSTEM -> "logcat -d -v threadtime -t $maxLines 2>&1"
-  }
+  fun parse(source: LogSource, raw: String, maxLines: Int = 400): LogResult = Read(source, raw, maxLines).asked("logLines")
 
-  fun parse(source: LogSource, raw: String, maxLines: Int = 400): LogResult {
-    if (raw.contains(MISSING)) return LogResult.Missing(source)
-    val lines = raw.lineSequence().map { it.trimEnd() }.filter { it.isNotBlank() }.toList().takeLast(maxLines)
-    val denied = lines.firstOrNull {
-      it.contains("Operation not permitted", true) || it.contains("Permission denied", true) ||
-        (it.contains("not found", true) && it.contains("dmesg", true))
-    }
-    if (denied != null && lines.size <= 2) return LogResult.Failed(source, denied)
-    return LogResult.Lines(source, lines.map { LogLine(it, if (source == LogSource.SYSTEM) logcatLevel(it) else classifyLogLine(it)) })
-  }
-}
-
-private val errorWords = listOf("error", "fail", "denied", "panic", "oops", "fatal", "exception", "segfault")
-private val warnWords = listOf("warn", "throttl", "timeout", "retry", "deprecated", "slow")
-private val okWords = listOf("success", "granted", "mounted", "started", "enabled", " applied", " ok")
-
-private val logcatPriority = Regex("""^\S+\s+\S+\s+\d+\s+\d+\s+([VDIWEFA])\s""")
-
-/** Android already rates its own lines; words in them say little. */
-fun logcatLevel(line: String): LogLevel = when (logcatPriority.find(line)?.groupValues?.get(1)) {
-  "E", "F", "A" -> LogLevel.ERROR
-  "W" -> LogLevel.WARN
-  else -> LogLevel.INFO
-}
-
-fun classifyLogLine(line: String): LogLevel {
-  // The summary of a run without failures is good news.
-  val s = line.lowercase().replace("failed=0", "")
-  return when {
-    errorWords.any { s.contains(it) } -> LogLevel.ERROR
-    warnWords.any { s.contains(it) } -> LogLevel.WARN
-    okWords.any { s.contains(it) } -> LogLevel.OK
-    else -> LogLevel.INFO
-  }
+  /** How serious each of these [lines] of the engine or a script is. */
+  fun rate(lines: List<String>): List<LogLine> = lines.asked("rateLines")
 }

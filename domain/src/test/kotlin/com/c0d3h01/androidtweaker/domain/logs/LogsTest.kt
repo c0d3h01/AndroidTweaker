@@ -6,8 +6,8 @@ import org.junit.Test
 class LogsTest {
   @Test
   fun aRunWithoutFailuresIsNotAnError() {
-    assertEquals(LogLevel.INFO, classifyLogLine("summary: written=4 unchanged=2 missing=0 failed=0"))
-    assertEquals(LogLevel.ERROR, classifyLogLine("summary: written=4 unchanged=2 missing=0 failed=3"))
+    assertEquals(LogLevel.INFO, LogQuery.rate(listOf("summary: written=4 unchanged=2 missing=0 failed=0")).single().level)
+    assertEquals(LogLevel.ERROR, LogQuery.rate(listOf("summary: written=4 unchanged=2 missing=0 failed=3")).single().level)
   }
 
   @Test

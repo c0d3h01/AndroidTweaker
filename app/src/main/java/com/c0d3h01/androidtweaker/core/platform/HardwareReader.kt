@@ -4,7 +4,6 @@ import android.app.ActivityManager
 import com.c0d3h01.androidtweaker.core.shell.CommandRunner
 import com.c0d3h01.androidtweaker.core.shell.ShellAccess
 import com.c0d3h01.androidtweaker.domain.device.*
-import com.c0d3h01.androidtweaker.domain.battery.normalizeTempC
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -63,14 +62,12 @@ class HardwareReader @Inject constructor(
       val meminfo =
         runCatching { File("/proc/meminfo").readText() }.getOrNull()
           ?: root?.let { runner -> runCatching { runner.run("cat /proc/meminfo") }.getOrNull() }
-      val memPair = meminfo?.let { parseMeminfo(it) }
+      val memory = meminfo?.let(::parseMeminfo)
       val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
       val mi = ActivityManager.MemoryInfo()
       am?.getMemoryInfo(mi)
-      val total = if (mi.totalMem > 0) mi.totalMem else memPair?.first ?: 0L
-      val available = if (mi.totalMem > 0) mi.availMem else memPair?.second ?: 0L
-      val swapTotal = meminfo?.let { meminfoKb(it, "SwapTotal") }?.times(1024)
-      val swapFree = meminfo?.let { meminfoKb(it, "SwapFree") }?.times(1024)
+      val total = if (mi.totalMem > 0) mi.totalMem else memory?.totalBytes ?: 0L
+      val available = if (mi.totalMem > 0) mi.availMem else memory?.availableBytes ?: 0L
       val zram = runCatching { File("/sys/block/zram0/disksize").readText().trim().toLong() }.getOrNull()
 
       val values = kernelValues(root)
@@ -79,14 +76,14 @@ class HardwareReader @Inject constructor(
         device = device,
         cpu = CpuInfo(coresFrom(values)),
         gpu = gpu(values) ?: rendererOnly(root),
-        thermal = thermalFrom(values, ::normalizeTempC),
+        thermal = thermalFrom(values),
         memory =
           if (total > 0) {
             MemoryStats(
               totalBytes = total,
               availableBytes = available,
-              swapTotalBytes = swapTotal,
-              swapFreeBytes = swapFree,
+              swapTotalBytes = memory?.swapTotalBytes,
+              swapFreeBytes = memory?.swapFreeBytes,
               zramBytes = zram,
             )
           } else {
@@ -137,7 +134,7 @@ class HardwareReader @Inject constructor(
     val found = dirs.map { dir -> dir to values.filterKeys { it.startsWith("$dir/") }.mapKeys { it.key.removePrefix("$dir/") } }
     val (dir, files) = found.firstOrNull { (dir, files) -> Group.GPU.isUseful(files.mapKeys { "$dir/${it.key}" }) } ?: found.firstOrNull() ?: return null
     if (Group.GPU.isUseful(files.mapKeys { "$dir/${it.key}" })) gpuDir = dir
-    val info = gpuFrom(dir, files, ::normalizeTempC)
+    val info = gpuFrom(dir, files)
     return if (info.model != null) info else info.copy(model = renderer(access.current()?.runner))
   }
 

@@ -5,10 +5,17 @@
 mod ask;
 pub mod automatic;
 pub mod battery;
+pub mod device;
+pub mod engine;
+pub mod history;
 mod jni;
 pub mod live;
+pub mod logs;
 pub mod meter;
 pub mod monitor;
 pub mod nodes;
+pub mod pattern;
+pub mod scripts;
 pub mod settings;
 pub mod units;
+pub mod updates;

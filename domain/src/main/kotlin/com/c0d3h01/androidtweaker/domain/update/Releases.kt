@@ -1,5 +1,6 @@
 package com.c0d3h01.androidtweaker.domain.update
 
+import com.c0d3h01.androidtweaker.domain.measure.asked
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -25,15 +26,12 @@ data class GitHubAsset(
   val digest: String? = null,
   @SerialName("content_type") val contentType: String? = null,
 ) {
-  val versionCode: Int?
-    get() = BUILD_SUFFIX.find(name)?.groupValues?.get(1)?.toIntOrNull()
-
-  private companion object {
-    val BUILD_SUFFIX = Regex("""-build\.([1-9][0-9]*)\.apk$""")
-  }
+  /** The build number in its name. */
+  val versionCode: Int? get() = name.asked("buildNumber")
 }
 
 /** A newer build the app can download and install. */
+@Serializable
 data class UpdateInfo(
   val version: Version,
   val tag: String,
@@ -48,56 +46,31 @@ data class UpdateInfo(
   val checksumAsset: GitHubAsset?,
 )
 
+@Serializable
+private data class Offer(val current: Version, val releases: List<GitHubRelease>, val skipped: String?, val versionCode: Int)
+
+@Serializable
+private data class Waiting(val current: Version, val available: String?, val skipped: String?)
+
+/** The rules are in Rust, in `measure/src/updates.rs`. */
 object UpdatePolicy {
   /**
-   * Offers the newest stable release above the installed one. Prereleases left
-   * over from the old beta channel are never offered. When an asset advertises
-   * its Android build number, reject non-upgrade builds early.
+   * The newest stable release above [current] with an APK. An APK that names its build number must
+   * have a higher one than [currentVersionCode], because Android would refuse it.
    */
   fun newest(
     current: Version,
     releases: List<GitHubRelease>,
     skipped: String? = null,
     currentVersionCode: Int = 0,
-  ): UpdateInfo? =
-    releases.asSequence()
-      .filterNot { it.draft }
-      .mapNotNull { r -> Version.parse(r.tag)?.let { it to r } }
-      // A release must be stable by both its tag and its GitHub flag, so one mistake can't ship a prerelease.
-      .filter { (v, r) -> v.isStable && !r.prerelease }
-      .filter { (v, _) -> v > current && v.toString() != skipped }
-      .sortedByDescending { it.first }
-      .mapNotNull { (v, r) ->
-        val apks = r.assets.filter { it.name.endsWith(".apk", ignoreCase = true) }
-        val apk = apks.firstOrNull { it.name.startsWith("androidtweaker-$v-build.") && it.versionCode != null }
-          ?: apks.firstOrNull { it.name.contains("androidtweaker", ignoreCase = true) }
-          ?: apks.firstOrNull() ?: return@mapNotNull null
-        if (apk.versionCode?.let { it <= currentVersionCode } == true) return@mapNotNull null
-        UpdateInfo(
-          version = v,
-          tag = r.tag,
-          title = r.name?.takeIf { it.isNotBlank() } ?: r.tag,
-          notes = plainNotes(r.body.orEmpty()),
-          pageUrl = r.htmlUrl,
-          publishedAt = r.publishedAt,
-          apk = apk,
-          sha256 = apk.digest?.takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:")?.lowercase(),
-          checksumAsset = r.assets.firstOrNull { it.name.equals("${apk.name}.sha256", ignoreCase = true) },
-        )
-      }
-      .firstOrNull()
+  ): UpdateInfo? = Offer(current, releases, skipped, currentVersionCode).asked("newestRelease")
 
   /** Release notes are Markdown, and the app shows plain text. */
-  fun plainNotes(markdown: String): String = markdown.lineSequence().joinToString("\n") { line ->
-    line.replace(Regex("^#{1,6}\\s+"), "").replace(Regex("^(\\s*)[-*]\\s+"), "$1• ")
-      .replace(Regex("\\[([^\\]]+)]\\([^)]+\\)"), "$1").replace("**", "").replace("`", "").trimEnd()
-  }.trim()
+  fun plainNotes(markdown: String): String = markdown.asked("plainNotes")
 
   /** Whether an update found earlier still has to be offered. */
-  fun isWaiting(current: Version, available: String?, skipped: String?): Boolean =
-    available != null && available != skipped && Version.parse(available)?.let { it > current } == true
+  fun isWaiting(current: Version, available: String?, skipped: String?): Boolean = Waiting(current, available, skipped).asked("updateWaits")
 
-  /** Reads the first hex token of a `sha256sum`-style file. */
-  fun parseChecksum(text: String): String? =
-    text.trim().split(Regex("\\s+")).firstOrNull()?.lowercase()?.takeIf { it.matches(Regex("[0-9a-f]{64}")) }
+  /** The hash at the start of a file from `sha256sum`. */
+  fun parseChecksum(text: String): String? = text.asked("checksum")
 }

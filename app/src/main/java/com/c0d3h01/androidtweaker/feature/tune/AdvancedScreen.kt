@@ -25,8 +25,7 @@ import com.c0d3h01.androidtweaker.app.Route
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.engine.EngineResult
-import com.c0d3h01.androidtweaker.domain.logs.LogLine
-import com.c0d3h01.androidtweaker.domain.logs.classifyLogLine
+import com.c0d3h01.androidtweaker.domain.logs.LogQuery
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileGroup
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings
@@ -221,5 +220,5 @@ private fun ReportSheet(profile: Profile, result: EngineResult, onDismiss: () ->
 internal fun EngineWords(output: String) = Section(stringResource(R.string.art_details)) {
   val lines = remember(output) { output.takeLast(6_000).lines().filter { it.isNotBlank() } }
   if (lines.isEmpty()) Foot(stringResource(R.string.art_no_packages))
-  lines.forEach { LogText(LogLine(it, classifyLogLine(it))) }
+  remember(lines) { LogQuery.rate(lines) }.forEach { LogText(it) }
 }

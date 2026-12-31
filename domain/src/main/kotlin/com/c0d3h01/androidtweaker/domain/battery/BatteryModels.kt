@@ -1,5 +1,6 @@
 package com.c0d3h01.androidtweaker.domain.battery
 
+import com.c0d3h01.androidtweaker.domain.measure.asked
 import com.c0d3h01.androidtweaker.domain.battery.meter.LiveMeasure
 import kotlinx.serialization.Serializable
 
@@ -131,12 +132,6 @@ data class BatterySettings(
   val needsIdleSample: Boolean
     get() = notifyHighTemp || notifyLowTemp || overnightReport || weeklySummary || anomalyAlert
 
-  fun sanitized(): BatterySettings = copy(
-    refreshSeconds = refreshSeconds.coerceIn(2, 60),
-    iconStyle = icon.code,
-    lowLevel = lowLevel.coerceIn(2, 50),
-    levelAlarm = levelAlarm.coerceIn(5, 100),
-    highTempC = highTempC.coerceIn(35, 70),
-    lowTempC = lowTempC.coerceIn(-20, 20),
-  )
+  /** Keeps to what is allowed. */
+  fun sanitized(): BatterySettings = asked("cleanBattery")
 }

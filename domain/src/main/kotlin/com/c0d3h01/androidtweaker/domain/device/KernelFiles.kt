@@ -1,6 +1,8 @@
 package com.c0d3h01.androidtweaker.domain.device
 
 import com.c0d3h01.androidtweaker.domain.measure.Native
+import com.c0d3h01.androidtweaker.domain.measure.asked
+import kotlinx.serialization.Serializable
 
 /**
  * Reads the first line of many small kernel files at once.
@@ -21,10 +23,7 @@ object KernelFiles {
     parse(String(Native.readNodes(folders.joinToString("\n").toByteArray(), files.joinToString("\n").toByteArray())))
 
   /** Path to value, in the order the files were listed. */
-  fun parse(output: String): Map<String, String> = output.lineSequence().mapNotNull { line ->
-    val at = line.indexOf('=')
-    if (at <= 0 || line[0] != '/') null else line.substring(0, at) to line.substring(at + 1).trim()
-  }.filter { it.second.isNotEmpty() }.toMap()
+  fun parse(output: String): Map<String, String> = output.asked("nodeValues")
 }
 
 const val CPU_ROOT = "/sys/devices/system/cpu"
@@ -38,8 +37,7 @@ val CORE_FILES = listOf(
 const val GOVERNORS_FILE = "cpufreq/scaling_available_governors"
 
 /** What the clusters offer, from one line each. `userspace` stays at one speed without a program that sets it. */
-fun governorsFrom(lines: Collection<String>): List<String> =
-  lines.flatMap { it.split(' ') }.filter { it.isNotBlank() && it != "userspace" }.distinct()
+fun governorsFrom(lines: Collection<String>): List<String> = lines.toList().asked("governors")
 
 val THERMAL_FILES = listOf("type", "temp")
 val GPU_FILES = listOf(
@@ -48,57 +46,13 @@ val GPU_FILES = listOf(
   "devfreq/governor", "governor", "gpu_governor", "gpu_busy_percentage", "utilization", "load", "gpubusy", "temp",
 )
 
-/** Splits `<root>/<entry>/<file>` values by entry; [root] has no trailing slash. */
-private fun Map<String, String>.entriesUnder(root: String): Map<String, Map<String, String>> {
-  val result = linkedMapOf<String, MutableMap<String, String>>()
-  for ((path, value) in this) {
-    if (!path.startsWith("$root/")) continue
-    val rest = path.substring(root.length + 1)
-    val at = rest.indexOf('/')
-    if (at > 0) result.getOrPut(rest.substring(0, at), ::linkedMapOf)[rest.substring(at + 1)] = value
-  }
-  return result
-}
+fun coresFrom(values: Map<String, String>): List<CoreSample> = values.asked("cores")
 
-fun coresFrom(values: Map<String, String>): List<CoreSample> =
-  values.entriesUnder(CPU_ROOT).mapNotNull { (name, files) ->
-    val index = name.removePrefix("cpu").toIntOrNull() ?: return@mapNotNull null
-    fun kHz(vararg names: String) = normalizeKHz(names.firstNotNullOfOrNull { files["cpufreq/$it"]?.toLongOrNull() })
-    CoreSample(
-      index = index,
-      online = index == 0 || files["online"] != "0",
-      curKHz = kHz("scaling_cur_freq", "cpuinfo_cur_freq"),
-      minKHz = kHz("cpuinfo_min_freq", "scaling_min_freq"),
-      maxKHz = kHz("cpuinfo_max_freq", "scaling_max_freq"),
-      governor = files["cpufreq/scaling_governor"],
-    )
-  }.sortedBy { it.index }
+/** The most useful zones first, and only the hottest of each name. */
+fun thermalFrom(values: Map<String, String>): List<ThermalZone> = values.asked("zones")
 
-fun thermalFrom(values: Map<String, String>, normalize: (Long) -> Float?): List<ThermalZone> =
-  rankThermalZones(
-    values.entriesUnder(THERMAL_ROOT).values.mapNotNull { files ->
-      val type = files["type"] ?: return@mapNotNull null
-      val temp = files["temp"]?.toLongOrNull()?.let(normalize) ?: return@mapNotNull null
-      type to temp
-    },
-  )
+@Serializable
+private data class GpuFiles(val dir: String, val files: Map<String, String>)
 
 /** The GPU whose files are in [dir]; [files] are relative to it. */
-fun gpuFrom(dir: String, files: Map<String, String>, normalizeTemp: (Long) -> Float?): GpuInfo {
-  fun first(vararg names: String): Long? = names.firstNotNullOfOrNull { files[it]?.toLongOrNull() }
-  return GpuInfo(
-    path = dir,
-    model = files["gpu_model"] ?: files["model"] ?: when {
-      dir.contains("kgsl", true) -> "Adreno"
-      dir.contains("mali", true) -> "Mali"
-      else -> null
-    },
-    curHz = normalizeHz(first("devfreq/cur_freq", "devfreq/scaling_cur_freq", "cur_freq", "scaling_cur_freq", "gpu_clock", "clk")),
-    minHz = normalizeHz(first("devfreq/min_freq", "min_freq", "scaling_min_freq")),
-    maxHz = normalizeHz(first("devfreq/max_freq", "max_freq", "scaling_max_freq")),
-    governor = files["devfreq/governor"] ?: files["gpu_governor"] ?: files["governor"],
-    busyPercent = listOf("gpu_busy_percentage", "utilization", "load").firstNotNullOfOrNull { files[it]?.let(::parseSensorPercent) }
-      ?: files["gpubusy"]?.let(::gpuBusyPercent),
-    tempC = files["temp"]?.toLongOrNull()?.let(normalizeTemp),
-  )
-}
+fun gpuFrom(dir: String, files: Map<String, String>): GpuInfo = GpuFiles(dir, files).asked("gpu")

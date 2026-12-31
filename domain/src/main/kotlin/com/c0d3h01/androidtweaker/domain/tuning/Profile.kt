@@ -1,6 +1,7 @@
 package com.c0d3h01.androidtweaker.domain.tuning
 
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
+import com.c0d3h01.androidtweaker.domain.measure.asked
 import kotlinx.serialization.Serializable
 
 /**
@@ -114,41 +115,14 @@ data class ProfileSettings(
     ProfilePreset.NONE -> copy(groups = emptySet())
   }
 
-  fun sanitized(): ProfileSettings = copy(
-    groups = enabledGroups.map { it.key }.toSet(),
-    cpuCeiling = cpuCeiling?.coerceIn(CEILING_RANGE),
-    gpuCeiling = gpuCeiling?.coerceIn(CEILING_RANGE),
-    swappiness = swappiness?.coerceIn(SWAPPINESS_RANGE),
-    readAheadKb = readAheadKb?.coerceIn(READ_AHEAD_RANGE),
-    governor = governor?.takeIf(GOVERNOR::matches),
-  )
+  /** Keeps to what is allowed. The rules are in Rust, in `measure/src/settings.rs`. */
+  fun sanitized(): ProfileSettings = asked("cleanLimits")
 
-  /**
-   * `KEY=value` lines for the engine. A ceiling is a percentage of what each CPU
-   * cluster or the GPU offers, so it doesn't depend on the profile.
-   * [refreshHz] is the rate of an app rule; without one the engine undoes an earlier one.
-   */
-  fun conf(refreshHz: Int = 0): String {
-    val clean = sanitized()
-    val keys = ProfileGroup.entries.filter { clean.has(it) }.joinToString(" ") { it.key }
-    return buildString {
-      appendLine("# AndroidTweaker — generated per-profile overrides. Rewritten on every apply.")
-      appendLine("TWEAK_GROUPS=\"$keys\"")
-      clean.cpuCeiling?.let { appendLine("CPU_CEILING_PCT=$it") }
-      clean.gpuCeiling?.let { appendLine("GPU_CEILING_PCT=$it") }
-      clean.swappiness?.let { appendLine("VM_SWAPPINESS=$it") }
-      clean.readAheadKb?.let { appendLine("IO_READ_AHEAD=$it") }
-      clean.governor?.let { appendLine("CPU_GOVERNOR=$it") }
-      if (refreshHz != 0) appendLine("APP_FPS=$refreshHz")
-    }
-  }
+  /** `KEY=value` lines for the engine. [refreshHz] is the rate of an app rule; without one the engine undoes an earlier one. */
+  fun conf(refreshHz: Int = 0): String = ProfileConf(this, refreshHz).asked("limitsConf")
 
   companion object {
     val ALL_KEYS: Set<String> = ProfileGroup.entries.map { it.key }.toSet()
-    private val GOVERNOR = Regex("[A-Za-z0-9_-]+")
-    val CEILING_RANGE = 20..100
-    val SWAPPINESS_RANGE = 0..200
-    val READ_AHEAD_RANGE = 32..4096
     val CEILING_OPTIONS = listOf(60, 75, 90, 100)
     val SWAPPINESS_OPTIONS = listOf(30, 60, 100, 140, 180)
     val READ_AHEAD_OPTIONS = listOf(64, 128, 256, 512, 1024)
@@ -164,6 +138,9 @@ data class ProfileSettings(
     }
   }
 }
+
+@Serializable
+private data class ProfileConf(val limits: ProfileSettings, val refreshHz: Int)
 
 /** All profiles' overrides, persisted as one document. */
 @Serializable

@@ -3,6 +3,7 @@ package com.c0d3h01.androidtweaker.domain.engine
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.Tune
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
+import com.c0d3h01.androidtweaker.domain.measure.asked
 import kotlinx.serialization.Serializable
 
 /**
@@ -37,34 +38,35 @@ data class DeviceChanges(
   val pending: Boolean get() = screenOff || profile != null || refreshLeft
 
   /** A reboot resets profiles and forced idle; Android keeps the two savers and the refresh rate. */
-  fun inBoot(current: Int): DeviceChanges =
-    if (current == boot) this
-    else copy(boot = current, profileCode = -1, profileUnfinished = false, appCpuCeiling = null, dozeForced = false)
+  fun inBoot(current: Int): DeviceChanges = Boot(this, current).asked("changesInBoot")
 
-  fun applying(temporary: Tune): DeviceChanges = copy(
-    profileCode = temporary.profile.code,
-    profileUnfinished = true,
-    appRefreshHz = temporary.refreshHz,
-    appCpuCeiling = temporary.cpuCeiling,
-  )
+  fun applying(temporary: Tune): DeviceChanges = Applying(this, temporary).asked("changesApplying")
 
   /** [setsSaver]: the profile chose the Battery Saver state, so it is no longer ours to undo. */
-  fun applied(tune: Tune, own: Boolean, setsSaver: Boolean): DeviceChanges = copy(
-    profileCode = if (own) -1 else tune.profile.code,
-    profileUnfinished = false,
-    appRefreshHz = if (own) 0 else tune.refreshHz,
-    appCpuCeiling = if (own) null else tune.cpuCeiling,
-    powerSaver = powerSaver && !setsSaver,
-  )
+  fun applied(tune: Tune, own: Boolean, setsSaver: Boolean): DeviceChanges = Applied(this, tune, own, setsSaver).asked("changesApplied")
 
-  fun undone(command: EngineCommand): DeviceChanges = when (command) {
-    EngineCommand.DozeUnforce -> copy(dozeForced = false)
-    EngineCommand.AppRefreshReset -> copy(appRefreshHz = 0)
-    EngineCommand.PowerSave(false) -> copy(powerSaver = false)
-    EngineCommand.DataSaver(false) -> copy(dataSaver = false)
-    else -> this
-  }
+  fun undone(command: EngineCommand): DeviceChanges = Undone(this, command.args).asked("changesUndone")
 }
+
+// The rules are in Rust, in `measure/src/engine.rs`. It knows a command by its text.
+
+@Serializable
+private data class Boot(val changes: DeviceChanges, val boot: Int)
+
+@Serializable
+private data class Applying(val changes: DeviceChanges, val tune: Tune)
+
+@Serializable
+private data class Applied(val changes: DeviceChanges, val tune: Tune, val own: Boolean, val setsSaver: Boolean)
+
+@Serializable
+private data class Undone(val changes: DeviceChanges, val command: String)
+
+@Serializable
+private data class ScreenOff(val features: TuningSettings, val changes: DeviceChanges, val powerSaverOn: Boolean, val dataSaverOn: Boolean)
+
+@Serializable
+private data class ScreenOffPlan(val changes: DeviceChanges, val commands: List<String>)
 
 /** What to run when the screen turns off, and how to undo it. */
 object ScreenOffPolicy {
@@ -73,26 +75,9 @@ object ScreenOffPolicy {
 
   /** A saver that is already on belongs to the user or a profile, so it is left alone. */
   fun screenOff(features: TuningSettings, changes: DeviceChanges, powerSaverOn: Boolean, dataSaverOn: Boolean): Plan {
-    val powerSaver = features.autoPowerSave && !powerSaverOn
-    val dataSaver = features.autoDataSaver && !dataSaverOn
-    return Plan(
-      changes.copy(
-        dozeForced = changes.dozeForced || features.forceDoze,
-        powerSaver = changes.powerSaver || powerSaver,
-        dataSaver = changes.dataSaver || dataSaver,
-      ),
-      buildList {
-        if (features.forceDoze) add(EngineCommand.DozeForce)
-        if (features.killBackground) add(EngineCommand.BackgroundKill)
-        if (powerSaver) add(EngineCommand.PowerSave(true))
-        if (dataSaver) add(EngineCommand.DataSaver(true))
-      },
-    )
+    val plan: ScreenOffPlan = ScreenOff(features, changes, powerSaverOn, dataSaverOn).asked("screenOff")
+    return Plan(plan.changes, plan.commands.map(EngineCommand::of))
   }
 
-  fun undo(changes: DeviceChanges): List<EngineCommand> = buildList {
-    if (changes.dozeForced) add(EngineCommand.DozeUnforce)
-    if (changes.powerSaver) add(EngineCommand.PowerSave(false))
-    if (changes.dataSaver) add(EngineCommand.DataSaver(false))
-  }
+  fun undo(changes: DeviceChanges): List<EngineCommand> = changes.asked<_, List<String>>("changesUndo").map(EngineCommand::of)
 }

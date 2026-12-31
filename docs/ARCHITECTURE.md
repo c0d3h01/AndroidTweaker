@@ -11,7 +11,7 @@ flowchart TD
     end
     domain[":domain (Kotlin/JVM, no Android)<br/>models, policies, analysis,<br/>conf and command text"]
     engine["engine/ (Rust, libtweaker.so)<br/>profiles, charging, actions"]
-    measure["measure/ (Rust, libmeasure.so)<br/>battery meter and analysis,<br/>live values, kernel file reader"]
+    measure["measure/ (Rust, libmeasure.so)<br/>battery meter and analysis,<br/>settings, updates, kernel file reader"]
     device["sysfs, procfs, settings, cmd"]
     feature --> ui
     feature --> core
@@ -166,7 +166,14 @@ measure/src/
 ├── battery.rs     drain, time left, health, charge quality, screen time
 ├── monitor.rs     charge sessions, alarms, reports, when to read again
 ├── automatic.rs   which profile Automatic picks
-├── settings.rs    what the settings allow
+├── settings.rs    what the settings allow, and their lines for the engine
+├── engine.rs      how the engine is called, what it answers, what is left to undo
+├── scripts.rs     names, headers and reviews of the user's scripts
+├── device.rs      CPU, GPU, memory and heat from kernel files
+├── history.rs     battery history as backup and CSV
+├── logs.rs        which logs there are, and how serious a line is
+├── updates.rs     versions, and the release to offer
+├── pattern.rs     the numbers behind the flowers and the garden
 ├── units.rs       battery values in the same units on every phone
 ├── live.rs        the engine's live lines as values, units and levels
 ├── ask.rs         answers questions from Kotlin by name, in JSON

@@ -41,12 +41,12 @@ class KernelFilesTest {
   @Test
   fun zonesNeedATypeAndATemperature() {
     val values = mapOf("$THERMAL_ROOT/thermal_zone0/type" to "gpu", "$THERMAL_ROOT/thermal_zone0/temp" to "41500", "$THERMAL_ROOT/thermal_zone1/type" to "soc")
-    assertEquals(listOf(ThermalZone("GPU", 41.5f)), thermalFrom(values) { it / 1000f })
+    assertEquals(listOf(ThermalZone("GPU", 41.5f)), thermalFrom(values))
   }
 
   @Test
   fun gpuPrefersTheDevfreqClockAndReadsBusyPairs() {
-    val gpu = gpuFrom("/sys/class/kgsl/kgsl-3d0", mapOf("devfreq/cur_freq" to "500000000", "gpu_clock" to "1", "gpubusy" to "25 100"), { null })
+    val gpu = gpuFrom("/sys/class/kgsl/kgsl-3d0", mapOf("devfreq/cur_freq" to "500000000", "gpu_clock" to "1", "gpubusy" to "25 100"))
     assertEquals(500_000_000L, gpu.curHz)
     assertEquals(25, gpu.busyPercent)
     assertEquals("Adreno", gpu.model)
