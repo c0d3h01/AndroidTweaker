@@ -20,6 +20,8 @@ data class LiveSample(
   val battery: Int? = null,
   /** Bytes per second in both directions. */
   val network: Long? = null,
+  /** The highest speed that the CPU has. */
+  val cpuTopKHz: Long? = null,
 ) {
   companion object {
     /** A line of the engine's `watch`, or null for anything else that it says. */
@@ -38,6 +40,7 @@ data class LiveSample(
         gpuTemp = values["gpuheat"]?.toFloatOrNull(),
         ramTotalKb = values["ram"]?.toLongOrNull(),
         ramFreeKb = values["free"]?.toLongOrNull(),
+        cpuTopKHz = values["top"]?.toLongOrNull(),
       )
     }
 
@@ -76,7 +79,7 @@ enum class Reading(
   fun of(sample: LiveSample, screenHz: Float = 60f): LiveValue? = when (this) {
     FPS -> sample.fps?.let { LiveValue("${it.roundToInt()}", "", share(it / screenHz.coerceAtLeast(30f))) }
     CPU -> sample.cpu?.let(::percent)
-    CPU_CLOCK -> sample.cpuKHz?.let { LiveValue(decimal(it / 1e6f, 2), "GHz") }
+    CPU_CLOCK -> sample.cpuKHz?.let { LiveValue(decimal(it / 1e6f, 2), "GHz", sample.cpuTopKHz?.takeIf { top -> top > 0 }?.let { top -> share(it.toFloat() / top) }) }
     CPU_TEMP -> sample.cpuTemp?.let { degrees(it, warm = 70f, hot = 85f) }
     GPU -> sample.gpu?.let(::percent)
     GPU_CLOCK -> sample.gpuHz?.let { LiveValue("${(it / 1e6f).roundToInt()}", "MHz") }

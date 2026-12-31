@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -30,6 +31,7 @@ import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.live.LiveBackground
 import com.c0d3h01.androidtweaker.domain.live.LiveColor
 import com.c0d3h01.androidtweaker.domain.live.LiveLook
+import com.c0d3h01.androidtweaker.domain.live.LivePreset
 import com.c0d3h01.androidtweaker.domain.live.LiveSample
 import com.c0d3h01.androidtweaker.domain.live.LiveSettings
 import com.c0d3h01.androidtweaker.domain.live.LiveStyle
@@ -62,6 +64,7 @@ class LiveTest : UiTest() {
     override fun show(on: Boolean) { asked += "show $on" }
     override fun allow() { asked += "allow" }
     override fun pin(widget: LiveWidget) { asked += "pin $widget" }
+    override fun edit(widget: Int?) { state = state.copy(editing = widget) }
   }
 
   private fun shoot(name: String) {
@@ -90,7 +93,7 @@ class LiveTest : UiTest() {
     compose.onNodeWithText("Widgets").performClick()
     shoot("25-widgets")
     compose.onNodeWithText("Add live values").performClick()
-    compose.onNodeWithText("Chart").performClick()
+    compose.onNodeWithText("Chart").performSemanticsAction(SemanticsActions.OnClick)
     assertEquals(listOf("pin LIVE"), asked)
     assertEquals(LiveStyle.CHART, state.settings.widgetLook.style)
     assertEquals(LiveStyle.LINE, state.settings.overlayLook.style)
@@ -115,7 +118,7 @@ class LiveTest : UiTest() {
             style, LiveColor.MODE, LiveBackground.entries[i % LiveBackground.entries.size],
             readings = listOf(Reading.FPS, Reading.CPU, Reading.CPU_TEMP, Reading.GPU, Reading.NETWORK),
           )
-          Canvas(Modifier.fillMaxWidth().height(170.dp)) {
+          Canvas(Modifier.fillMaxWidth().height(150.dp)) {
             val cells = look.cells(samples.last())
             val board = LiveBoard(measurer, this) { it.key.take(4).uppercase() }
             val colors = look.paint(profiles[i % profiles.size], night = true)
@@ -126,6 +129,41 @@ class LiveTest : UiTest() {
       }
     }
     shoot("26-overlay-styles")
+  }
+
+  @Test fun aWidgetIsChangedOnItsOwn() {
+    state = state.copy(settings = state.settings.adopt(listOf(4, 9)), placed = mapOf(4 to true, 9 to false), editing = 4)
+    open()
+    compose.onNodeWithText("Poster").performSemanticsAction(SemanticsActions.OnClick)
+    assertEquals(LivePreset.POSTER.look, state.settings.lookOf(4))
+    assertEquals(LivePreset.RINGS.look, state.settings.lookOf(9))
+    assertEquals(LivePreset.RINGS.look, state.settings.widgetLook)
+    state = state.copy(editing = 9)
+    compose.waitForIdle()
+    assertEquals(0, compose.onAllNodesWithText("Poster").fetchSemanticsNodes().size)
+  }
+
+  /** Every preset, in a wide and in a square place. */
+  @Test fun presetsAreFinished() {
+    show {
+      val measurer = rememberTextMeasurer()
+      Column(Modifier.background(Color(0xFF6B7F8A)).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        LivePreset.entries.chunked(2).forEach { pair ->
+          Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            pair.forEach { preset ->
+              listOf(120, 60).forEach { width ->
+                Canvas(Modifier.weight(width.toFloat()).height(80.dp)) {
+                  val cells = preset.look.cells(samples.last())
+                  val history = samples.map { preset.look.cells(it).first().value.share }
+                  LiveBoard(measurer, this) { it.key.take(4).uppercase() }.fit(size, cells, preset.look, preset.look.paint(Profile.BALANCED, true), history).draw(this)
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    shoot("28-presets")
   }
 
   @Test fun widgetsFillAnyPlace() {

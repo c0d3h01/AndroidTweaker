@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="com.c0d3h01.androidtweaker.WidgetSetupActivity"
     android:description="@string/widget_live_desc"
     android:initialLayout="@layout/widget_loading"
     android:previewImage="@drawable/widget_live_preview"
@@ -12,4 +13,5 @@
     android:targetCellWidth="4"
     android:targetCellHeight="2"
     android:updatePeriodMillis="1800000"
-    android:widgetCategory="home_screen|keyguard" />
+    android:widgetCategory="home_screen|keyguard"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

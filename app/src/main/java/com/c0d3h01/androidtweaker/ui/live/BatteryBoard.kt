@@ -25,7 +25,7 @@ import com.c0d3h01.androidtweaker.ui.theme.Type
 
 /** The battery widget: the flower of Home with one seed for each percent, and words beside or below it. */
 fun DrawScope.drawBatteryFlower(level: Int?, status: String, details: String, profile: Profile?, trait: BloomTrait, paint: BoardPaint, measurer: TextMeasurer) {
-  paint.page?.let { drawRoundRect(it, cornerRadius = CornerRadius(26.dp.toPx())) }
+  paint.page?.let { drawRoundRect(it, cornerRadius = CornerRadius(paint.corners.toPx())) }
   val ink = paint.base.ink
   val quiet = paint.base.ink2
   val hue = paint.of(if (level == null || level > 20) LiveLevel.CALM else if (level > 10) LiveLevel.WARM else LiveLevel.HOT)

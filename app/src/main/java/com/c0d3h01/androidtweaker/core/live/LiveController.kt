@@ -15,6 +15,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 
 /** Turns the overlay and live widgets on and off. */
@@ -25,6 +26,9 @@ class LiveController @Inject constructor(
   private val access: ShellAccess,
   @param:IoDispatcher private val io: CoroutineDispatcher,
 ) {
+  /** The widget that the user wants to change, by its number. Null: the next one. */
+  val editing = MutableStateFlow<Int?>(null)
+
   fun mayDraw(): Boolean = Settings.canDrawOverlays(context)
 
   suspend fun update(change: (LiveSettings) -> LiveSettings) {
