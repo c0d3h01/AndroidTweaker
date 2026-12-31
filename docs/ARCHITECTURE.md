@@ -164,6 +164,10 @@ measure/src/
 ├── meter.rs       units, signs, drain and capacity from raw battery values
 ├── nodes.rs       first lines of many kernel files in one call
 ├── battery.rs     drain, time left, health, charge quality, screen time
+├── monitor.rs     charge sessions, alarms, reports, when to read again
+├── automatic.rs   which profile Automatic picks
+├── settings.rs    what the settings allow
+├── units.rs       battery values in the same units on every phone
 ├── live.rs        the engine's live lines as values, units and levels
 ├── ask.rs         answers questions from Kotlin by name, in JSON
 └── jni.rs         the border to `Native` in :domain

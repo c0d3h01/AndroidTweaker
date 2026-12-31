@@ -252,13 +252,12 @@ class BatteryMonitorService : Service() {
   }
 
   private suspend fun reports(reading: BatteryReading, settings: BatterySettings, now: Long) {
-    val clock = LocalDateTime.now()
-    val marks = markers.current()
-    ReportSchedule.overnightDue(settings, clock, marks.overnightDay)?.let { day ->
+    val due = ReportSchedule.due(settings, LocalDateTime.now(), markers.current())
+    due.overnightDay?.let { day ->
       markers.update { it.copy(overnightDay = day) }
       overnightDrain(history.samplesSince(now - OVERNIGHT_WINDOW_MS), now)?.let(notifier::overnight)
     }
-    ReportSchedule.weeklyDue(settings, clock, marks.weeklyWeek)?.let { week ->
+    due.weeklyWeek?.let { week ->
       markers.update { it.copy(weeklyWeek = week) }
       notifier.weekly(summarySince(history.sessionsNow(), now - 7 * 24 * 3_600_000L))
     }

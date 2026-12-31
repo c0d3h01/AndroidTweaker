@@ -4,6 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
+use crate::units;
+
 const HOUR: i64 = 3_600_000;
 
 /// How far back the drain rates look.
@@ -44,6 +46,7 @@ pub struct Live {
     now_per_hour: Option<f32>,
     screen_on: Option<Counted>,
     screen_off: Option<Counted>,
+    capacity_mah: Option<i32>,
 }
 
 /// Drain in percent per hour, or nothing while it isn't known. A rough one is a first estimate.
@@ -126,20 +129,66 @@ fn level_drain(samples: &[Sample], screen_on: bool, now: i64) -> Option<Drain> {
     Some(Drain { per_hour: (drop as f32 / hours).min(60.0), rough: drop < SETTLED_DROP })
 }
 
-/// The parts of a battery reading that say how long it lasts.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "UPPERCASE")]
+pub enum Plugged {
+    None,
+    Ac,
+    Usb,
+    Wireless,
+    Dock,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(rename_all = "UPPERCASE")]
+pub enum Status {
+    Charging,
+    Discharging,
+    Full,
+    Idle,
+    Unknown,
+}
+
+/// One battery reading. The app sends more than is needed here.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Reading {
-    level: Option<i32>,
-    plugged: bool,
-    screen_on: bool,
-    current_ma: Option<i32>,
-    capacity_mah: Option<i32>,
+    pub at: i64,
+    pub level: Option<i32>,
+    pub status: Status,
+    pub plugged: Plugged,
+    pub current_ma: Option<i32>,
+    pub voltage_mv: Option<i32>,
+    pub temp_c: Option<f32>,
+    pub charge_counter_uah: Option<i64>,
+    pub screen_on: bool,
+    design_mah: Option<i32>,
+    full_mah: Option<i32>,
     live: Option<Live>,
     system_to_full_ms: Option<i64>,
 }
 
 impl Reading {
+    pub fn is_plugged(&self) -> bool {
+        self.plugged != Plugged::None
+    }
+
+    pub fn charging(&self) -> bool {
+        self.status == Status::Charging
+    }
+
+    pub fn power(&self) -> Option<f32> {
+        units::power(self.current_ma, self.voltage_mv)
+    }
+
+    fn capacity(&self) -> Option<i32> {
+        let known = |mah: &i32| *mah > 0;
+        self.full_mah
+            .filter(known)
+            .or(self.live.and_then(|live| live.capacity_mah))
+            .or(self.design_mah.filter(known))
+    }
+
     fn current(&self) -> Option<i32> {
         self.live.and_then(|live| live.average_ma).or(self.current_ma)
     }
@@ -147,23 +196,23 @@ impl Reading {
 
 /// Time left on battery, from measured drain or live current.
 pub fn remaining(rates: Rates, reading: &Reading) -> Option<i64> {
-    let level = reading.level.filter(|_| !reading.plugged)?;
+    let level = reading.level.filter(|_| !reading.is_plugged())?;
     let rates = rates.refined_by(reading.live.as_ref());
     let rate = if reading.screen_on { rates.screen_on } else { rates.screen_off };
     if let Some(rate) = rate.filter(|rate| *rate > 0.2) {
         return Some((level as f32 / rate * HOUR as f32) as i64);
     }
-    lasts(reading.capacity_mah?, level, reading.current()?.saturating_abs())
+    lasts(reading.capacity()?, level, reading.current()?.saturating_abs())
 }
 
 pub fn to_full(reading: &Reading) -> Option<i64> {
-    let level = reading.level.filter(|level| reading.plugged && *level < 100)?;
+    let level = reading.level.filter(|level| reading.is_plugged() && *level < 100)?;
     // Android knows how this phone slows down near full.
     if let Some(known) = reading.system_to_full_ms.filter(|ms| *ms > 0) {
         return Some(known);
     }
     // Below zero the charger can't keep up, so the battery never gets full.
-    lasts(reading.capacity_mah?, 100 - level, reading.current()?)
+    lasts(reading.capacity()?, 100 - level, reading.current()?)
 }
 
 /// How long `current` takes for some percent of the battery.
@@ -204,20 +253,23 @@ pub fn overnight(samples: &[Sample], now: i64) -> Option<Overnight> {
     })
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Session {
-    start: i64,
-    end: i64,
-    charging: bool,
-    start_level: i32,
-    end_level: i32,
-    added_mah: i32,
-    quality: i32,
-    capacity_mah: Option<i32>,
-    screen_on_ms: i64,
-    screen_off_ms: i64,
-    deep_sleep_ms: i64,
+    pub start: i64,
+    pub end: i64,
+    pub charging: bool,
+    pub start_level: i32,
+    pub end_level: i32,
+    pub added_mah: i32,
+    pub peak_power_w: f32,
+    pub peak_temp_c: Option<f32>,
+    pub charger: Plugged,
+    pub quality: i32,
+    pub capacity_mah: Option<i32>,
+    pub screen_on_ms: i64,
+    pub screen_off_ms: i64,
+    pub deep_sleep_ms: i64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
@@ -307,10 +359,10 @@ pub fn health(input: &HealthInput) -> Health {
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Charge {
-    start_level: i32,
-    end_level: i32,
-    peak_temp_c: Option<f32>,
-    peak_power_w: Option<f32>,
+    pub start_level: i32,
+    pub end_level: i32,
+    pub peak_temp_c: Option<f32>,
+    pub peak_power_w: Option<f32>,
 }
 
 /// What share of a charge was easy on the battery. A high end level, heat and extreme power
@@ -428,4 +480,25 @@ pub fn screen_time(events: &[Event], since: i64, now: i64) -> BTreeMap<&str, i64
     }
     open.into_iter().for_each(|(name, (from, _))| close(name, from, now));
     total
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum Speed {
+    NotCharging,
+    Slow,
+    Standard,
+    Fast,
+    SuperFast,
+}
+
+pub fn charge_speed(current_ma: Option<i32>, power_w: Option<f32>, plugged: Plugged) -> Speed {
+    let (ma, watts) = (current_ma.unwrap_or(0), power_w.unwrap_or(0.0));
+    match plugged {
+        Plugged::None => Speed::NotCharging,
+        _ if watts >= 15.0 || ma >= 3_000 => Speed::SuperFast,
+        _ if watts >= 7.0 || ma >= 1_500 => Speed::Fast,
+        _ if watts >= 2.0 || ma >= 500 => Speed::Standard,
+        _ => Speed::Slow,
+    }
 }

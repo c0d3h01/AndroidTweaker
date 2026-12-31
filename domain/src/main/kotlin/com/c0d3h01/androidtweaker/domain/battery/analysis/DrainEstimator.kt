@@ -36,26 +36,19 @@ private data class Refine(val rates: DrainRates, val live: LiveMeasure)
 @Serializable
 private data class History(val samples: List<BatterySample>, val now: Long)
 
-/** The parts of a [BatteryReading] that say how long it lasts. */
 @Serializable
-private data class Lasting(
-  val level: Int?, val plugged: Boolean, val screenOn: Boolean, val currentMa: Int?, val capacityMah: Int?, val live: LiveMeasure?, val systemToFullMs: Long?,
-) {
-  constructor(of: BatteryReading) : this(of.level, of.isPlugged, of.screenOn, of.currentMa, of.capacityMah, of.live, of.systemToFullMs)
-}
+private data class Remaining(val rates: DrainRates, val reading: BatteryReading)
 
-@Serializable
-private data class Remaining(val rates: DrainRates, val reading: Lasting)
-
-/** Drain over the last six hours, split by screen state. */
-fun drainRates(samples: List<BatterySample>, now: Long): DrainRates = History(samples, now).asked("drainRates")
+/** Drain over the last six hours, split by screen state. The rest of a long history stays here. */
+fun drainRates(samples: List<BatterySample>, now: Long): DrainRates =
+  History(samples.filter { now - it.at <= DRAIN_WINDOW_MS }, now).asked("drainRates")
 
 fun drainRate(samples: List<BatterySample>, screenOn: Boolean, now: Long): Float? = drainRates(samples, now).of(screenOn)
 
 /** Time left on battery, from measured drain or live current. */
-fun estimateRemaining(rates: DrainRates, reading: BatteryReading): Long? = Remaining(rates, Lasting(reading)).asked("remaining")
+fun estimateRemaining(rates: DrainRates, reading: BatteryReading): Long? = Remaining(rates, reading).asked("remaining")
 
-fun estimateToFull(reading: BatteryReading): Long? = Lasting(reading).asked("toFull")
+fun estimateToFull(reading: BatteryReading): Long? = reading.asked("toFull")
 
 /** Overnight discharge between two levels. */
 @Serializable

@@ -8,6 +8,7 @@ enum class Plugged { NONE, AC, USB, WIRELESS, DOCK }
 enum class BatteryStatus { CHARGING, DISCHARGING, FULL, IDLE, UNKNOWN }
 
 /** One live reading, normalised across the many ways Android reports battery data. */
+@Serializable
 data class BatteryReading(
   val at: Long,
   val level: Int?,
@@ -31,7 +32,6 @@ data class BatteryReading(
   val isCharging: Boolean get() = status == BatteryStatus.CHARGING
   val isFull: Boolean get() = status == BatteryStatus.FULL || (level == 100 && isPlugged)
   val powerW: Float? get() = batteryPowerWatts(currentMa, voltageMv)
-  val capacityMah: Int? get() = fullMah?.takeIf { it > 0 } ?: live?.capacityMah ?: designMah?.takeIf { it > 0 }
 
   fun toSample(): BatterySample? = level?.let {
     BatterySample(at, it, tempC, currentMa, voltageMv, charging = isPlugged, screenOn = screenOn)
