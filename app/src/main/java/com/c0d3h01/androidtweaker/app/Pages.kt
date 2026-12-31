@@ -4,9 +4,11 @@ import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -59,10 +61,13 @@ import kotlin.math.hypot
 import kotlin.math.max
 
 /** Which way the user goes, and where they touched. Each page opens from that spot and closes into it. */
-private class Journey {
-  enum class Way { SWITCH, OPEN, BACK }
+internal class Journey {
+  /** [SWITCH] to another tab, [RETURN] from a tab to Home, [OPEN] a page and go [BACK] from it. */
+  enum class Way { SWITCH, RETURN, OPEN, BACK }
 
   var way by mutableStateOf(Way.SWITCH)
+  /** The finger of the back gesture, or Android's back button, drives the motion. */
+  var led by mutableStateOf(false)
   var touch = Offset.Unspecified
   private val origins = mutableMapOf<String, Offset>()
 
@@ -70,7 +75,10 @@ private class Journey {
 }
 
 @Composable
-internal fun Pages(nav: NavHostController) {
+internal fun Pages(nav: NavHostController) = PageHost(nav) { journey -> pages(nav, journey) }
+
+@Composable
+internal fun PageHost(nav: NavHostController, build: NavGraphBuilder.(Journey) -> Unit) {
   val journey = remember { Journey() }
   Box(
     Modifier.fillMaxSize().pointerInput(journey) {
@@ -82,8 +90,10 @@ internal fun Pages(nav: NavHostController) {
       }
     },
   ) {
-    fun way(from: NavBackStackEntry, to: NavBackStackEntry, back: Boolean) {
-      journey.way = if (from.isTopLevel() && to.isTopLevel()) Journey.Way.SWITCH else if (back) Journey.Way.BACK else Journey.Way.OPEN
+    fun way(from: NavBackStackEntry, to: NavBackStackEntry, back: Boolean, led: Boolean = false) {
+      val tabs = from.isTopLevel() && to.isTopLevel()
+      journey.way = if (tabs) if (back) Journey.Way.RETURN else Journey.Way.SWITCH else if (back) Journey.Way.BACK else Journey.Way.OPEN
+      journey.led = led
     }
     // The pages move themselves. These only say which way, and keep both until the last one is at rest.
     NavHost(
@@ -92,7 +102,10 @@ internal fun Pages(nav: NavHostController) {
       exitTransition = { way(initialState, targetState, back = false); ExitTransition.KeepUntilTransitionsFinished },
       popEnterTransition = { way(initialState, targetState, back = true); EnterTransition.None },
       popExitTransition = { way(initialState, targetState, back = true); ExitTransition.KeepUntilTransitionsFinished },
-    ) { pages(nav, journey) }
+      // Android's back gesture asks for these instead. Without them the page that closes keeps the motion it opened with and stays on top.
+      predictivePopEnterTransition = { way(initialState, targetState, back = true, led = true); EnterTransition.None },
+      predictivePopExitTransition = { way(initialState, targetState, back = true, led = true); ExitTransition.KeepUntilTransitionsFinished },
+    ) { build(journey) }
   }
 }
 
@@ -122,22 +135,24 @@ private fun NavGraphBuilder.pages(nav: NavHostController, journey: Journey) {
   page<Route.Diagnostics>(journey) { DiagnosticsScreen(nav::popBackStack) }
 }
 
-private inline fun <reified T : Any> NavGraphBuilder.page(journey: Journey, noinline content: @Composable (NavBackStackEntry) -> Unit) =
+internal inline fun <reified T : Any> NavGraphBuilder.page(journey: Journey, noinline content: @Composable (NavBackStackEntry) -> Unit) =
   composable<T> { entry -> Moving(journey, entry) { content(entry) } }
 
 /**
  * Moves a page. One that opens grows as a flower out of the spot that was touched, in the color of
  * the mode at first, and the page below steps back a little. Back runs the same way in reverse, and
- * with the back gesture it follows the finger. Between tabs the new page fades in.
+ * with the back gesture it follows the finger. Between tabs the new page fades in, or the old one out on the way back.
  */
 @Composable
-private fun AnimatedContentScope.Moving(journey: Journey, entry: NavBackStackEntry, content: @Composable () -> Unit) {
+internal fun AnimatedContentScope.Moving(journey: Journey, entry: NavBackStackEntry, content: @Composable () -> Unit) {
   val still = LocalReduceMotion.current
   val color = LocalPaint.current.mode.fill
   val away by transition.animateFloat(
     {
       when {
         still -> snap()
+        // A finger needs an even way. A spring would do most of it in the first few millimeters.
+        journey.led -> tween(380, easing = led)
         journey.way == Journey.Way.OPEN -> spring(stiffness = 130f, visibilityThreshold = 0.002f)
         journey.way == Journey.Way.BACK -> spring(stiffness = 170f, visibilityThreshold = 0.002f)
         else -> Motion.fade(300)
@@ -159,6 +174,8 @@ private fun AnimatedContentScope.Moving(journey: Journey, entry: NavBackStackEnt
             scaleX = 1 - 0.015f * q
             scaleY = scaleX
           }
+          // Home lies below the tab that closes, so only the tab has to fade.
+          journey.way == Journey.Way.RETURN -> if (!entering) alpha = 1 - q
           !above -> {
             scaleX = 1 - 0.05f * q
             scaleY = scaleX
@@ -167,9 +184,12 @@ private fun AnimatedContentScope.Moving(journey: Journey, entry: NavBackStackEnt
       }
       .drawWithContent {
         val q = away.coerceIn(0f, 1f)
-        if (!above || q == 0f || journey.way == Journey.Way.SWITCH) return@drawWithContent drawContent()
+        if (!above || q == 0f) return@drawWithContent drawContent()
+        // A spring creeps at its end. The flower is closed before that, so that no dot of it stays behind.
+        val left = 1 - q / CLOSED
+        if (left <= 0f) return@drawWithContent
         val from = if (origin.isValid()) origin else Offset(size.center.x, size.height * 0.45f)
-        val radius = hypot(max(from.x, size.width - from.x), max(from.y, size.height - from.y)) * 1.18f * (1 - q)
+        val radius = hypot(max(from.x, size.width - from.x), max(from.y, size.height - from.y)) * 1.18f * left
         path.rewind()
         path.flower(from, radius, 13, 0.07f, q * 3)
         clipPath(path) {
@@ -179,6 +199,9 @@ private fun AnimatedContentScope.Moving(journey: Journey, entry: NavBackStackEnt
       },
   ) { content() }
 }
+
+private const val CLOSED = 0.96f
+private val led = CubicBezierEasing(0.3f, 0.4f, 0.5f, 1f)
 
 private fun Offset.isValid() = this != Offset.Unspecified
 
