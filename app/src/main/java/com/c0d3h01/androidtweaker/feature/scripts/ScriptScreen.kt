@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -18,15 +17,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,7 +31,6 @@ import com.c0d3h01.androidtweaker.core.scripts.ScriptOrigin
 import com.c0d3h01.androidtweaker.core.scripts.ScriptRun
 import com.c0d3h01.androidtweaker.domain.logs.LogQuery
 import com.c0d3h01.androidtweaker.domain.scripts.ScriptMoment
-import com.c0d3h01.androidtweaker.domain.scripts.ScriptReview
 import com.c0d3h01.androidtweaker.domain.scripts.ScriptText
 import com.c0d3h01.androidtweaker.ui.components.Icons
 import com.c0d3h01.androidtweaker.ui.components.controls.Note
@@ -50,14 +44,8 @@ import com.c0d3h01.androidtweaker.ui.components.page.Section
 import com.c0d3h01.androidtweaker.ui.components.page.Sub
 import com.c0d3h01.androidtweaker.ui.components.page.pageEnd
 import com.c0d3h01.androidtweaker.ui.components.rows.ActionRow
-import com.c0d3h01.androidtweaker.ui.components.rows.InfoRow
 import com.c0d3h01.androidtweaker.ui.components.rows.LogText
 import com.c0d3h01.androidtweaker.ui.components.rows.SwitchRow
-import com.c0d3h01.androidtweaker.ui.components.sheets.Ask
-import com.c0d3h01.androidtweaker.ui.components.sheets.Lead
-import com.c0d3h01.androidtweaker.ui.components.sheets.Sheet
-import com.c0d3h01.androidtweaker.ui.text.body
-import com.c0d3h01.androidtweaker.ui.text.label
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Type
 
@@ -67,7 +55,6 @@ private const val STOPPED = 143
 
 /** More text than this is too much for a text field. It still runs. */
 private const val MOST_EDITABLE = 64 * 1024
-private const val MOST_FILES = 12
 
 /** The log has the others. */
 private const val MOST_LINES = 60
@@ -187,79 +174,5 @@ private fun ended(run: ScriptRun, code: Int): String {
     code != 0 -> stringResource(R.string.script_failed, code)
     report != null && report.written + report.unchanged > 0 -> stringResource(R.string.script_done_report, report.written, report.unchanged)
     else -> stringResource(R.string.script_done)
-  }
-}
-
-/** The risks with their lines, and the kernel files. */
-@Composable
-private fun Finds(review: ScriptReview) = Section(stringResource(R.string.script_finds)) {
-  review.program?.let { Foot(stringResource(R.string.script_program, it)) }
-  Risks(review)
-  if (review.files.isNotEmpty()) {
-    val more = review.files.size - MOST_FILES
-    Foot(stringResource(R.string.script_files))
-    review.files.take(MOST_FILES).forEach { Text(it, Modifier.padding(vertical = 3.dp), style = Type.code) }
-    if (more > 0) Foot(pluralStringResource(R.plurals.script_files_more, more, more))
-  }
-}
-
-@Composable
-private fun Risks(review: ScriptReview) {
-  if (review.risks.isEmpty()) Foot(stringResource(R.string.script_finds_none), Modifier.padding(bottom = 6.dp))
-  review.risks.forEach { (risk, line) ->
-    InfoRow(stringResource(risk.label), stringResource(R.string.script_line, line), description = stringResource(risk.body), color = LocalPaint.current.bad)
-  }
-}
-
-/** One line of a script, with its number. */
-@Composable
-private fun CodeLine(number: Int, line: String, count: Int) {
-  val paint = LocalPaint.current
-  val wide = (count.toString().length * 8 + 12) * LocalDensity.current.fontScale
-  Row(Modifier.fillMaxWidth()) {
-    Text("$number", Modifier.width(wide.dp).padding(end = 12.dp).clearAndSetSemantics {}, style = Type.code, color = paint.ink3, textAlign = TextAlign.End, maxLines = 1)
-    Text(line, Modifier.weight(1f), style = Type.code, color = if (line.trimStart().startsWith("#")) paint.ink2 else paint.ink)
-  }
-}
-
-/** Before a text that the user didn't agree to yet runs: what it touches. */
-@Composable
-private fun QuestionSheet(question: ScriptQuestion, page: ScriptPage, model: ScriptActions, onFix: () -> Unit) {
-  val mistake = question.review?.mistake
-  val save = question.wish is ScriptWish.Save
-  var agreed by remember { mutableStateOf(false) }
-  Sheet(
-    stringResource(
-      when (question.wish) {
-        ScriptWish.Run -> R.string.script_ask_run
-        is ScriptWish.At -> R.string.script_ask_moment
-        is ScriptWish.Save -> R.string.script_ask_save
-      },
-    ),
-    onDismiss = { model.answer(agreed) },
-    foot = {
-      if (mistake != null) PetalButton(stringResource(R.string.script_ask_fix)) { close(onFix) }
-      else PetalButton(stringResource(if (question.wish == ScriptWish.Run) R.string.script_run else if (save) R.string.script_save else R.string.script_ask_allow)) {
-        agreed = true
-        close()
-      }
-    },
-  ) {
-    if (mistake != null) return@Sheet Lead(stringResource(R.string.script_mistake_body, mistake))
-    Lead(stringResource(R.string.script_ask_root))
-    if (save && page.script.origin == ScriptOrigin.MODE) Lead(stringResource(R.string.script_ask_mode))
-    question.review?.let { Finds(it) }
-  }
-}
-
-@Composable
-private fun RemoveQuestion(page: ScriptPage, onDismiss: () -> Unit, onRemove: () -> Unit) {
-  val edited = page.script.edited
-  Ask(
-    if (edited) stringResource(R.string.script_restore_title) else stringResource(R.string.script_delete_title, page.script.name),
-    stringResource(if (edited) R.string.script_restore_body else R.string.script_delete_body), onDismiss,
-  ) { close ->
-    PetalButton(stringResource(if (edited) R.string.script_restore else R.string.script_delete_short), weight = Weight.SOLID_DANGER, height = 50.dp) { close(onRemove) }
-    PetalButton(stringResource(R.string.action_cancel), weight = Weight.QUIET, height = 50.dp) { close {} }
   }
 }

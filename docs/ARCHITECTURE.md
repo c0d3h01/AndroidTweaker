@@ -60,8 +60,9 @@ One file holds one page or one kind of component. Look here first, and put new c
 | Limits and groups of a mode | `feature/tune/advanced/`: `AdvancedScreen`, `GroupsScreen` |
 | Overlay and widget settings | `feature/live/`: `LiveScreen` (the page and the overlay), `WidgetsTab` (widgets in groups), `WidgetScreen` (one widget), `LiveOptions` (what both share), `LiveStyles` and `LivePreviews` (pictures to choose from) |
 | How the overlay and widgets look | `ui/live/`: `LiveBoard` (layout and drawing), `ButtonBoard` (widgets with buttons), `BoardPaint` (colors) |
-| Ready-made designs | `LivePreset` and `WidgetGroup` in `:domain` |
-| Battery, scripts | `feature/` folder of the same name |
+| Ready-made designs | `LivePreset.kt` in `:domain` |
+| Battery | `feature/battery/`: one file for each tab, `LivePanel`, `HealthPanel`, `UsagePanel` and `HistoryPanel`; the alarms in `BatteryAlertsScreen` |
+| Scripts | `feature/scripts/`: `ScriptsScreen` (the list), `ScriptScreen` (one script), `ScriptEditor`, `ScriptReview` (what the check found), `ScriptSheets` (questions), `ScriptsState` (what the screens show and ask for) |
 | Settings | `feature/settings/`; the icon and the pattern in `look/`, logs and diagnostics in `logs/` |
 | Device, the guide | `feature/device`, `feature/guide` |
 | Page frame, top bar, tabs in a page, headings | `ui/components/page/`: `Page`, `PageTabs`, `LevelHeader`, `Section` |
@@ -71,7 +72,7 @@ One file holds one page or one kind of component. Look here first, and put new c
 | Charts, numbers and meters | `ui/components/charts/`: `Charts`, `Stats`, `DotMeter` |
 | Flowers and seeds | `ui/components/flower/`: `Bloom`, `BatteryFlower`, `DrawSeed`, `SeedIcon` |
 | Colors, type, shapes, motion | `ui/theme` |
-| Names of modes, states and units | `ui/text/Labels.kt` |
+| Names of modes, states and units | `ui/text/`: `TuningLabels`, `BatteryLabels`, `LiveLabels`, `ScriptLabels`, and `Labels` for the rest |
 
 Services, receivers and tiles stay in the root package, because installed copies know them by that name.
 
