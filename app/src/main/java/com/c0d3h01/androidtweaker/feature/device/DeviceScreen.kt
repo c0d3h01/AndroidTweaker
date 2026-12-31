@@ -18,7 +18,6 @@ import com.c0d3h01.androidtweaker.ui.components.Section
 import com.c0d3h01.androidtweaker.ui.components.Stat
 import com.c0d3h01.androidtweaker.ui.components.StatGrid
 import com.c0d3h01.androidtweaker.ui.components.Sub
-import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 
 @Composable
 fun DeviceScreen(onBack: () -> Unit, onOpenMonitor: () -> Unit, model: DeviceViewModel = hiltViewModel()) {
@@ -110,4 +109,3 @@ private fun networkLabel(state: NetworkState?, transport: NetworkTransport?): St
     },
   )
 }
-

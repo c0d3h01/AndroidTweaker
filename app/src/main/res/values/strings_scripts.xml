@@ -120,7 +120,6 @@
     <string name="script_delete_title">Delete %1$s?</string>
     <string name="script_delete_body">What it changed on the phone stays until you undo it or restart.</string>
     <string name="script_delete_short">Delete</string>
-    <string name="script_gone">This script is gone</string>
 
     <string name="start_scripts_running">Running your start scripts…</string>
     <string name="start_scripts_done">Your start scripts ran</string>

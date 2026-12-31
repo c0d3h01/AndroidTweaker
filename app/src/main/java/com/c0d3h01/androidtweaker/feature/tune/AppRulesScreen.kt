@@ -45,7 +45,6 @@ import com.c0d3h01.androidtweaker.ui.components.SearchField
 import com.c0d3h01.androidtweaker.ui.components.Section
 import com.c0d3h01.androidtweaker.ui.components.Spinner
 import com.c0d3h01.androidtweaker.ui.text.label
-import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Type
 
 @Composable

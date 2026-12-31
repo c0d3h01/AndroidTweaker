@@ -1,7 +1,6 @@
 package com.c0d3h01.androidtweaker.feature.device
 
 import android.os.SystemClock
-import com.c0d3h01.androidtweaker.domain.device.CpuTicks
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.c0d3h01.androidtweaker.core.common.IoDispatcher
@@ -10,10 +9,13 @@ import com.c0d3h01.androidtweaker.core.platform.HardwareReader
 import com.c0d3h01.androidtweaker.core.platform.SystemStatusReader
 import com.c0d3h01.androidtweaker.core.shell.ShellAccess
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
+import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
+import com.c0d3h01.androidtweaker.domain.device.CpuTicks
 import com.c0d3h01.androidtweaker.domain.device.SystemStatus
 import com.c0d3h01.androidtweaker.domain.device.TelemetrySnapshot
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
@@ -42,7 +44,7 @@ private data class Sample(
   val snapshot: TelemetrySnapshot?,
   val system: SystemStatus?,
   val usage: Float?,
-  val battery: com.c0d3h01.androidtweaker.domain.battery.BatteryReading?,
+  val battery: BatteryReading?,
 )
 
 /** Samples only while a screen collects, every two seconds. */
@@ -81,7 +83,7 @@ class DeviceViewModel @Inject constructor(
         lastReadFailed = false,
         comparisonSamples = (acc.comparisonSamples + ComparisonSample(
           snap.capturedAt, snap.cpu.peakKHz, s.battery?.tempC,
-          s.battery?.takeUnless { it.isPlugged }?.powerW?.let { kotlin.math.abs(it) },
+          s.battery?.takeUnless { it.isPlugged }?.powerW?.let { abs(it) },
         )).takeLast(10),
         system = s.system,
         loading = false,

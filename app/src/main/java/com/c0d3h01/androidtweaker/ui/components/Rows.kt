@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -28,9 +29,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
@@ -41,51 +40,6 @@ import com.c0d3h01.androidtweaker.ui.theme.Motion
 import com.c0d3h01.androidtweaker.ui.theme.Type
 import com.c0d3h01.androidtweaker.ui.theme.petal
 import com.c0d3h01.androidtweaker.ui.theme.upTo
-
-/** Rows that belong together, under an optional heading. */
-@Composable
-fun Section(
-  title: String? = null, modifier: Modifier = Modifier, foot: String? = null, action: String? = null, onAction: () -> Unit = {},
-  trailing: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
-) {
-  Column(modifier.fillMaxWidth().padding(bottom = PAGE_END)) {
-    if (title != null) {
-      Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f).semantics { heading() }, style = Type.section.upTo(1.5f))
-        trailing?.invoke()
-        if (action != null) WordButton(action, Modifier.besideHeading(10.dp), onClick = onAction)
-      }
-    }
-    content()
-    if (foot != null) Foot(foot)
-  }
-}
-
-/** A button beside a heading. Its words line up with the edge, and its height doesn't push the rows down. */
-private fun Modifier.besideHeading(by: Dp) = layout { measurable, constraints ->
-  val placeable = measurable.measure(constraints)
-  layout(placeable.width - by.roundToPx(), 0) { placeable.placeRelative(0, -placeable.height / 2) }
-}
-
-/** Something that is not a row, with the room that rows have. */
-@Composable
-fun Pad(content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), content = content)
-
-/** One sentence that explains the rows above it. */
-@Composable
-fun Foot(text: String, modifier: Modifier = Modifier) = Text(text, modifier.fillMaxWidth().padding(top = 6.dp), style = Type.label, color = LocalPaint.current.ink2)
-
-/** Text that starts at the edge of the page. */
-@Composable
-fun Sub(text: String, modifier: Modifier = Modifier) = Text(
-  text,
-  modifier.layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints)
-    // Closer to the title above it than the rows of a page are.
-    val up = 10.dp.roundToPx()
-    layout(placeable.width, placeable.height - up) { placeable.placeRelative(0, -up) }
-  }.padding(bottom = 20.dp),
-  style = Type.body, color = LocalPaint.current.ink2)
 
 /**
  * The first gets the room that the second leaves, and the second at most [most] of the line, so a long
@@ -111,7 +65,7 @@ private val RowShape = petal(20.dp, 6.dp)
 
 /** The frame of every row: it reaches 8 dp past the text on both sides, which shows only while it is pressed. */
 @Composable
-private fun RowFrame(modifier: Modifier, enabled: Boolean, icon: ImageVector?, lead: (@Composable () -> Unit)?, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) =
+private fun RowFrame(modifier: Modifier, enabled: Boolean, icon: ImageVector?, lead: (@Composable () -> Unit)?, content: @Composable RowScope.() -> Unit) =
   Row(
     modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp, vertical = 10.dp).alpha(if (enabled) 1f else 0.42f),
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -225,62 +179,6 @@ fun <T> ChoiceRow(
     )
   }
 }
-
-/** Numbers side by side, in fewer columns when a value would not fit on its line. */
-data class Stat(val label: String, val value: String, val unit: String = "", val color: Color? = null)
-
-@Composable
-fun StatGrid(stats: List<Stat>, columns: Int = 3, modifier: Modifier = Modifier) {
-  val paint = LocalPaint.current
-  val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-  fun words(stat: Stat) = androidx.compose.ui.text.buildAnnotatedString {
-    // The unit of a reading is small, whether it came apart from the number or behind it.
-    val number = stat.value.substringBefore('\u00A0')
-    val unit = listOf(stat.value.substringAfter('\u00A0', ""), stat.unit).filter { it.isNotEmpty() }.joinToString("\u00A0")
-    append(number)
-    if (unit.isNotEmpty()) {
-      pushStyle(Type.label.toSpanStyle().copy(color = paint.ink2))
-      append("\u00A0" + unit)
-      pop()
-    }
-  }
-  androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
-    val widest = with(androidx.compose.ui.platform.LocalDensity.current) { stats.maxOf { measurer.measure(words(it), Type.figure, softWrap = false).size.width }.toDp() }
-    val fitting = (columns downTo 2).firstOrNull { maxWidth / it - 8.dp >= widest } ?: 1
-    Column {
-      stats.chunked(fitting).forEach { row ->
-        Row {
-          row.forEach { stat ->
-            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}.padding(top = 9.dp, bottom = 9.dp, end = 8.dp)) {
-              Text(stat.label, style = Type.label, color = paint.ink2)
-              Text(words(stat), style = Type.figure, color = stat.color ?: paint.ink)
-            }
-          }
-          repeat(fitting - row.size) { Box(Modifier.weight(1f)) }
-        }
-      }
-    }
-  }
-}
-
-/** A name, its share as dots, and the number. */
-@Composable
-fun MeterRow(label: String, share: Float?, value: String, modifier: Modifier = Modifier, color: Color = LocalPaint.current.mode.fill, labelWidth: Dp = 72.dp, from: Float = 0f, valueWidth: Dp = 64.dp) {
-  // The words around the dots widen with the font, up to where the dots still say something.
-  val wider = LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
-  Row(modifier.fillMaxWidth().heightIn(min = 36.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-    Text(label, Modifier.width(labelWidth * wider), style = Type.value.upTo(1.4f))
-    DotMeter(share, Modifier.weight(1f), color, from)
-    Text(value, Modifier.width(valueWidth * wider), style = Type.value.upTo(1.4f), color = LocalPaint.current.ink2, textAlign = TextAlign.End)
-  }
-}
-
-/** The title and the main number of a chart. */
-@Composable
-fun ChartHead(title: String, value: String?) = Ends(
-  Modifier.fillMaxWidth().padding(bottom = 14.dp), start = { Text(title, Modifier.semantics { heading() }, style = Type.section.upTo(1.5f)) },
-  end = { if (value != null) Text(value, style = Type.value, color = LocalPaint.current.ink2, textAlign = TextAlign.End) },
-)
 
 /** Shows rows that depend on another one: they grow out of it. */
 @Composable

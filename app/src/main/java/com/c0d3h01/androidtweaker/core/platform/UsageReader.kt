@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Process
 import android.provider.Settings
 import com.c0d3h01.androidtweaker.core.shell.CommandRunner
 import com.c0d3h01.androidtweaker.core.shell.ShellAccess
@@ -29,10 +30,10 @@ class UsageReader @Inject constructor(@param:ApplicationContext private val cont
       // Still the only way to read this app-op without noting it on API 29+; its
       // replacement is not available back to the app's minimum SDK.
       @Suppress("DEPRECATION")
-      ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), context.packageName)
+      ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
     } else {
       @Suppress("DEPRECATION")
-      ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), context.packageName)
+      ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
     }
     return mode == AppOpsManager.MODE_ALLOWED
   }
@@ -51,7 +52,7 @@ class UsageReader @Inject constructor(@param:ApplicationContext private val cont
 
   /** Some phones refuse this to the ADB shell, so only the resulting access counts. */
   internal fun grant(runner: CommandRunner): Boolean {
-    val user = android.os.Process.myUid() / 100_000
+    val user = Process.myUid() / 100_000
     runCatching { runner.run("cmd appops set --user $user ${context.packageName} GET_USAGE_STATS allow") }
     return hasAccess()
   }

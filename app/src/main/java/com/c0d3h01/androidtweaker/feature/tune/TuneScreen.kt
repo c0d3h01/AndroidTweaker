@@ -1,6 +1,8 @@
 package com.c0d3h01.androidtweaker.feature.tune
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -135,8 +137,8 @@ private fun PlotCircle(plot: Plot, modifier: Modifier, onClick: () -> Unit) {
   val haptic = rememberHaptic()
   val interaction = rememberInteraction()
   val down by interaction.collectIsPressedAsState()
-  val pressed by androidx.compose.animation.core.animateFloatAsState(if (down) 1f else 0f, motionOrSnap(Motion.pop()), label = "plot")
-  val fill by androidx.compose.animation.animateColorAsState(if (plot.on) paint.tint else paint.soft, Motion.fade(500), label = "plotFill")
+  val pressed by animateFloatAsState(if (down) 1f else 0f, motionOrSnap(Motion.pop()), label = "plot")
+  val fill by animateColorAsState(if (plot.on) paint.tint else paint.soft, Motion.fade(500), label = "plotFill")
   Column(
     modifier.graphicsLayer { scaleX = 1 - 0.05f * pressed; scaleY = scaleX }.clip(CircleShape).background(fill)
       .clickable(interaction, indication = null, role = Role.Button) {

@@ -1,6 +1,5 @@
 package com.c0d3h01.androidtweaker.feature.battery
 
-import com.c0d3h01.androidtweaker.ui.components.Pad
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -56,6 +56,7 @@ import com.c0d3h01.androidtweaker.ui.components.LegendRow
 import com.c0d3h01.androidtweaker.ui.components.LevelHeader
 import com.c0d3h01.androidtweaker.ui.components.MeterRow
 import com.c0d3h01.androidtweaker.ui.components.NavRow
+import com.c0d3h01.androidtweaker.ui.components.Pad
 import com.c0d3h01.androidtweaker.ui.components.PetalButton
 import com.c0d3h01.androidtweaker.ui.components.Section
 import com.c0d3h01.androidtweaker.ui.components.SeedChart
@@ -174,7 +175,7 @@ private fun liveEstimate(state: BatteryUiState): String? {
 }
 
 @Composable
-private fun Flower(level: Int?, profile: Profile?, colors: ((Int) -> androidx.compose.ui.graphics.Color)? = null) =
+private fun Flower(level: Int?, profile: Profile?, colors: ((Int) -> Color)? = null) =
   Box(Modifier.fillMaxWidth().padding(bottom = 22.dp), contentAlignment = Alignment.Center) {
     BatteryFlower(level, profile, Modifier.widthIn(max = 330.dp), colors = colors)
   }

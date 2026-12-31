@@ -37,6 +37,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
@@ -166,7 +167,7 @@ fun Orbs(items: List<Triple<String, Float?, String>>, modifier: Modifier = Modif
 /** What one color stands for, and its share. */
 @Composable
 fun LegendRow(color: Color, name: String, value: String) = Row(
-  Modifier.fillMaxWidth().heightIn(min = 38.dp).clearAndSetSemantics { text = androidx.compose.ui.text.AnnotatedString("$name, $value") },
+  Modifier.fillMaxWidth().heightIn(min = 38.dp).clearAndSetSemantics { text = AnnotatedString("$name, $value") },
   verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
 ) {
   Canvas(Modifier.size(16.dp)) { drawCircle(color) }

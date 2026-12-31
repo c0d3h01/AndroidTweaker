@@ -39,6 +39,7 @@ import com.c0d3h01.androidtweaker.ui.components.Weight
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Motion
 import com.c0d3h01.androidtweaker.ui.theme.Type
+import java.util.Locale
 
 interface UpdateActions {
   fun check()
@@ -128,4 +129,4 @@ private fun Notes(info: UpdateInfo, current: String, actions: UpdateActions, onD
   NavRow(stringResource(R.string.update_on_github), Modifier.padding(top = 10.dp)) { actions.openPage(info.pageUrl) }
 }
 
-private fun sizeText(bytes: Long): String = if (bytes <= 0) "" else String.format(java.util.Locale.US, "%.1f MB", bytes / 1_048_576.0)
+private fun sizeText(bytes: Long): String = if (bytes <= 0) "" else String.format(Locale.US, "%.1f MB", bytes / 1_048_576.0)

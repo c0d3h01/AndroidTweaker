@@ -11,14 +11,15 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.horizontalDrag
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -171,7 +172,7 @@ fun SliderRow(
   val span = (range.last - range.first).coerceAtLeast(1)
   val place by animateFloatAsState((shown - range.first).toFloat() / span, motionOrSnap(Motion.settle(900f)), label = "slider")
   val path = remember { Path() }
-  androidx.compose.runtime.LaunchedEffect(value) { held = null }
+  LaunchedEffect(value) { held = null }
   Column(modifier.fillMaxWidth().padding(top = 4.dp, bottom = 13.dp).alpha(if (enabled) 1f else 0.42f)) {
     Row {
       Text(title, Modifier.weight(1f), style = Type.value, color = paint.ink2)

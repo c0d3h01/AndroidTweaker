@@ -14,8 +14,6 @@ data class Version(
   val patch: Int,
   val preRelease: List<String> = emptyList(),
 ) : Comparable<Version> {
-  val isStable: Boolean get() = preRelease.isEmpty()
-
   override fun compareTo(other: Version): Int = listOf(this, other).asked("compareVersions")
 
   override fun toString(): String =
