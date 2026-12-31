@@ -11,7 +11,9 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 - Scripts can use your own programs: import one built for Android and call it by its name.
 - Live overlay: FPS, CPU, GPU, temperatures, memory, power and network above any app. Pick one of ten styles, the readings, size, color and background, drag it where you want it and lock it so that touches go through. A Quick Settings tile shows and hides it.
 - A new home screen widget shows the same live values, and the battery widget is now a flower with a seed for each percent. Find both under Tweaks → Live values.
-- 36 ready-made widget designs, from rings and a flower to a poster and a clear one. Every widget has its own: style, readings, any color, background and corners. Hold a widget to change it.
+- Nine finished widget designs in three groups: everything at a glance, battery, and speed and heat. Pick one, change its style, colors and content next to a live preview, and add it to the home screen. Each widget keeps its own look: tap it in the app or hold it on the home screen to change it.
+- Widgets fit every size. A small one shows fewer values, never tiny ones, and they follow the light and dark theme.
+- Downloads for one processor type are about 40% smaller than the one for every phone. Updates pick the right one by themselves.
 - Settings → Your pattern grows a pattern of your own from a number.
 - Pages open as a flower from the spot you touch and close into it, with the app's back button and with Android's. Animations stop when Android's Remove animations is on.
 

@@ -19,7 +19,7 @@ Android 8.0+ · phones, tablets and foldables · open source, no ads, no trackin
 ## Features
 
 - **Battery stats.** Live power and temperature, a health estimate, and history you can export. The notification keeps the main readings in view.
-- **Live overlay and widgets.** FPS, CPU, GPU, temperatures, memory, power and network above any app or game and on your home screen, in five styles that you can size, color and fill as you like.
+- **Live overlay and widgets.** FPS, CPU, GPU, temperatures, memory, power and network above any app or game and on your home screen, in ten styles that you can size, color and fill as you like.
 - **Alerts.** Alarms for full, low, a target level, hot and cold, plus charge and weekly reports.
 - **Profiles** (root). Battery, Balanced, Performance or Gaming, fitted to your phone's CPU and reapplied after a restart. Adjust each one: CPU governor, CPU and GPU limits, swappiness and more.
 - **Charging care** (root). Charge limit, charging bypass and a temperature fuse.
@@ -55,7 +55,7 @@ Android 8.0+ · phones, tablets and foldables · open source, no ads, no trackin
 
 ## Install
 
-1. Download the APK from the [latest release](https://github.com/c0d3h01/AndroidTweaker/releases/latest) and open it.
+1. Download the APK from the [latest release](https://github.com/c0d3h01/AndroidTweaker/releases/latest) and open it. The one named `androidtweaker-…` works on every phone; `android-tweaker-…-arm64-v8a-…` is a smaller download for almost every current one.
 2. Allow your browser or file manager to install apps when Android asks.
 3. Optional: connect **root** (Magisk, KernelSU, APatch) or **[Shizuku](https://shizuku.rikka.app/)** from Home, or later under **Settings → Shell access**.
 
