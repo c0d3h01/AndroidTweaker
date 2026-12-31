@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.BufferedReader
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Method
 import java.util.concurrent.FutureTask
@@ -81,9 +82,11 @@ class ShizukuShell @Inject constructor(@param:ApplicationContext private val con
   private fun runnerExpecting(expected: AccessMode) = object : CommandRunner {
     override fun run(cmd: String): String = run(cmd, 30_000)
 
-    override fun run(cmd: String, timeoutMillis: Long): String {
+    override fun run(cmd: String, timeoutMillis: Long): String = run(cmd, timeoutMillis) {}
+
+    override fun run(cmd: String, timeoutMillis: Long, onLine: (String) -> Unit): String {
       check(mode() == expected) { "Shizuku connection changed" }
-      return execute(cmd, timeoutMillis)
+      return execute(cmd, timeoutMillis, onLine)
     }
   }
 
@@ -95,13 +98,13 @@ class ShizukuShell @Inject constructor(@param:ApplicationContext private val con
       .apply { isAccessible = true }
   }
 
-  private fun execute(cmd: String, timeoutMillis: Long): String {
+  private fun execute(cmd: String, timeoutMillis: Long, onLine: (String) -> Unit): String {
     val process = try {
       newProcess.invoke(null, arrayOf("sh", "-c", cmd), null, null) as ShizukuRemoteProcess
     } catch (e: InvocationTargetException) {
       throw IllegalStateException("Shizuku could not start a shell", e.cause ?: e)
     }
-    val stdout = FutureTask { process.inputStream.bufferedReader().use { it.readText() } }
+    val stdout = FutureTask { process.inputStream.bufferedReader().use { read(it, onLine) } }
     val stderr = FutureTask { process.errorStream.bufferedReader().use { it.readText() } }
     Thread(stdout, "AndroidTweaker-Shizuku-out").apply { isDaemon = true }.start()
     Thread(stderr, "AndroidTweaker-Shizuku-err").apply { isDaemon = true }.start()
@@ -122,6 +125,15 @@ class ShizukuShell @Inject constructor(@param:ApplicationContext private val con
       stdout.cancel(true)
       stderr.cancel(true)
       runCatching { if (process.alive()) process.destroy() }
+    }
+  }
+
+  /** Everything that comes, as it is. [onLine] gets the lines without their ends. */
+  private fun read(from: BufferedReader, onLine: (String) -> Unit): String = buildString {
+    while (true) {
+      val line = from.readLine() ?: break
+      appendLine(line)
+      onLine(line)
     }
   }
 

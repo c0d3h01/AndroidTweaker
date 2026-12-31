@@ -20,6 +20,18 @@ class RootProcessTest {
   }
 
   @Test
+  fun passesEachLineOnBeforeTheCommandEnds() {
+    RootProcess(listOf("sh")).use { runner ->
+      val seen = mutableListOf<Pair<String, Long>>()
+      val start = System.nanoTime()
+      val all = runner.run("echo one; sleep 1; printf two", 10_000) { seen += it to (System.nanoTime() - start) / 1_000_000 }
+      assertEquals(listOf("one", "two"), seen.map { it.first })
+      assertTrue(seen[1].second - seen[0].second > 700)
+      assertEquals("one\ntwo", all.trimEnd())
+    }
+  }
+
+  @Test
   fun timesOutAndLeavesTheSessionClosed() {
     RootProcess(listOf("sh"), timeoutMillis = 100, grantTimeoutMillis = 100).use { runner ->
       assertThrows(IllegalStateException::class.java) { runner.run("sleep 2") }

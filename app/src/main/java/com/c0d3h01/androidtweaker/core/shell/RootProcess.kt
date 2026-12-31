@@ -42,7 +42,9 @@ class RootProcess(
     }
   }
 
-  override fun run(cmd: String, timeoutMillis: Long): String = lock.withLock {
+  override fun run(cmd: String, timeoutMillis: Long): String = run(cmd, timeoutMillis) {}
+
+  override fun run(cmd: String, timeoutMillis: Long, onLine: (String) -> Unit): String = lock.withLock {
     check(!closed) { "Root session closed" }
     val first = process == null
     val started = process ?: try {
@@ -55,7 +57,7 @@ class RootProcess(
       throw IllegalStateException("su not available", e)
     }
     val out = checkNotNull(reader)
-    val response = executor.submit<String> { exchange(started, out, cmd) }
+    val response = executor.submit<String> { exchange(started, out, cmd, onLine) }
     try {
       response.get(if (first) maxOf(timeoutMillis, grantTimeoutMillis) else timeoutMillis, TimeUnit.MILLISECONDS)
     } catch (e: TimeoutException) {
@@ -68,7 +70,7 @@ class RootProcess(
     }
   }
 
-  private fun exchange(process: Process, out: BufferedReader, cmd: String): String {
+  private fun exchange(process: Process, out: BufferedReader, cmd: String, onLine: (String) -> Unit): String {
     val end = "__AT_${UUID.randomUUID()}__"
     val script = "'" + cmd.replace("'", "'\\''") + "'"
     process.outputStream.write("(eval $script </dev/null); printf '%s\\n' '$end'\n".toByteArray())
@@ -77,10 +79,13 @@ class RootProcess(
       while (true) {
         val line = out.readLine() ?: throw IOException("su exited before returning output")
         if (line.endsWith(end)) {
-          append(line.removeSuffix(end))
+          val last = line.removeSuffix(end)
+          append(last)
+          if (last.isNotEmpty()) onLine(last)
           return@buildString
         }
         appendLine(line)
+        onLine(line)
       }
     }
   }
