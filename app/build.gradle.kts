@@ -94,6 +94,8 @@ android {
       it.systemProperty("robolectric.graphicsMode", "NATIVE")
       it.systemProperty("roborazzi.test.record", System.getProperty("roborazzi.test.record") ?: "true")
       it.maxHeapSize = "2g"
+      // A failure on GitHub can then be read in its log, without the report.
+      it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
       // The screenshots come back too when Gradle takes the test results from its cache.
       it.outputs.dir(layout.buildDirectory.dir("outputs/roborazzi"))
       // `-PquickTests` (make check) skips the Robolectric tests that render screens or load
