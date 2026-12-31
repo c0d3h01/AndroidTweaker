@@ -114,10 +114,9 @@ class AutoProfilePolicyTest {
   @Test
   fun nightWindowCrossesMidnightAndChargingProfileIsLowestRule() {
     val night = rules.copy(night = true, nightStart = 23 * 60, nightEnd = 7 * 60, chargingProfile = Profile.PERFORMANCE.code)
-    assertTrue(night.inNight(23 * 60 + 30))
-    assertTrue(night.inNight(3 * 60))
-    assertFalse(night.inNight(7 * 60))
     val idle = AutoState(Tune(Profile.BALANCED), since = -60_000)
+    val reasons = listOf(23 * 60 + 30, 3 * 60, 7 * 60).map { AutoProfilePolicy.decide(night, Profile.BALANCED, inputs(0, minute = it), idle).reason }
+    assertEquals(listOf(AutoReason.NIGHT, AutoReason.NIGHT, AutoReason.BASE), reasons)
     val atNight = AutoProfilePolicy.decide(night, Profile.BALANCED, inputs(0, charging = true, minute = 2 * 60), idle)
     assertEquals(AutoReason.NIGHT, atNight.reason)
     val evening = AutoProfilePolicy.decide(night, Profile.BALANCED, inputs(0, charging = true, minute = 20 * 60), idle)

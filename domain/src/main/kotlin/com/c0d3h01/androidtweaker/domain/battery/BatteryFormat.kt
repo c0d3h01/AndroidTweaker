@@ -1,5 +1,7 @@
 package com.c0d3h01.androidtweaker.domain.battery
 
+import com.c0d3h01.androidtweaker.domain.measure.asked
+import kotlinx.serialization.Serializable
 import java.util.Locale
 
 private const val NBSP = ' '
@@ -38,14 +40,7 @@ fun formatTemp(c: Float?): String = c?.let { String.format(Locale.US, "%.1f$NBSP
 
 enum class ChargeSpeed { NOT_CHARGING, SLOW, STANDARD, FAST, SUPER_FAST }
 
-fun chargeSpeed(currentMa: Int?, powerW: Float?, plugged: Plugged): ChargeSpeed {
-  val w = powerW ?: 0f
-  val ma = currentMa ?: 0
-  return when {
-    plugged == Plugged.NONE -> ChargeSpeed.NOT_CHARGING
-    w >= 15f || ma >= 3_000 -> ChargeSpeed.SUPER_FAST
-    w >= 7f || ma >= 1_500 -> ChargeSpeed.FAST
-    w >= 2f || ma >= 500 -> ChargeSpeed.STANDARD
-    else -> ChargeSpeed.SLOW
-  }
-}
+@Serializable
+private data class Speed(val currentMa: Int?, val powerW: Float?, val plugged: Plugged)
+
+fun chargeSpeed(currentMa: Int?, powerW: Float?, plugged: Plugged): ChargeSpeed = Speed(currentMa, powerW, plugged).asked("chargeSpeed")

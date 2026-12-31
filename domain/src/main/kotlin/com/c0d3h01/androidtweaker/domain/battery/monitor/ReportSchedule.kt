@@ -1,29 +1,26 @@
 package com.c0d3h01.androidtweaker.domain.battery.monitor
 
 import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
-import java.time.DayOfWeek
+import com.c0d3h01.androidtweaker.domain.measure.asked
+import kotlinx.serialization.Serializable
 import java.time.LocalDateTime
-import java.time.temporal.WeekFields
+
+@Serializable
+private data class Today(val day: Long, val hour: Int, val overnightDay: Long?, val weeklyWeek: String?)
+
+@Serializable
+private data class Reports(val settings: BatterySettings, val today: Today)
 
 /** Opportunistic report windows; markers make each report fire at most once per period. */
 object ReportSchedule {
-  fun overnightDue(settings: BatterySettings, now: LocalDateTime, lastDay: Long?): Long? {
-    if (!settings.overnightReport || now.hour !in 6..10) return null
-    val today = now.toLocalDate().toEpochDay()
-    return today.takeIf { it != lastDay }
-  }
-
-  fun weeklyDue(settings: BatterySettings, now: LocalDateTime, lastWeek: String?): String? {
-    if (!settings.weeklySummary || now.dayOfWeek != DayOfWeek.MONDAY || now.hour < 8) return null
-    val date = now.toLocalDate()
-    val week = "${date.get(WeekFields.ISO.weekBasedYear())}-${date.get(WeekFields.ISO.weekOfWeekBasedYear())}"
-    return week.takeIf { it != lastWeek }
-  }
+  /** The reports to send [now], by the period that they are for. */
+  fun due(settings: BatterySettings, now: LocalDateTime, sent: ReportMarkers): ReportMarkers =
+    Reports(settings, Today(now.toLocalDate().toEpochDay(), now.hour, sent.overnightDay, sent.weeklyWeek)).asked("reportsDue")
 
   const val ANOMALY_COOLDOWN_MS = 6 * 3_600_000L
   const val ANOMALY_RATE = 8f
 }
 
 /** Once-per-period markers for opportunistic reports. */
-@kotlinx.serialization.Serializable
+@Serializable
 data class ReportMarkers(val overnightDay: Long? = null, val weeklyWeek: String? = null)

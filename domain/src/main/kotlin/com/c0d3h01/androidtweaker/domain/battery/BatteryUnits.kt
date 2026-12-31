@@ -1,52 +1,29 @@
 package com.c0d3h01.androidtweaker.domain.battery
 
-import kotlin.math.abs
+import com.c0d3h01.androidtweaker.domain.measure.asked
+import kotlinx.serialization.Serializable
 
-fun batteryPowerWatts(currentMa: Int?, voltageMv: Int?): Float? {
-  val current = currentMa ?: return null
-  val voltage = voltageMv?.takeIf { it > 0 } ?: return null
-  return abs(current.toDouble()).times(voltage).div(1_000_000).toFloat()
-}
+// The work is done in Rust, in `measure/src/units.rs`.
+
+@Serializable
+private data class Voltage(val told: Int?, val sysfs: List<Long>)
+
+@Serializable
+private data class Energy(val raw: Long, val voltageMv: Int?)
+
+fun batteryPowerWatts(currentMa: Int?, voltageMv: Int?): Float? = listOf(currentMa, voltageMv).asked("power")
 
 /** Broadcast voltage is mV; kernel voltage_now uses microvolts. */
-fun resolveBatteryVoltageMv(broadcastMv: Int?, sysfsMicrovolts: List<Long>): Int? =
-  broadcastMv?.takeIf { it > 1_000 }
-    ?: sysfsMicrovolts.asSequence().map { it / 1000 }.firstOrNull { it in 1_001..100_000 }?.toInt()
+fun resolveBatteryVoltageMv(broadcastMv: Int?, sysfsMicrovolts: List<Long>): Int? = Voltage(broadcastMv, sysfsMicrovolts).asked("voltage")
 
-/**
- * Converts a raw thermal reading to Celsius. Kernels report millidegrees most of
- * the time, but a few legacy drivers report deci-degrees or degrees.
- */
-fun normalizeTempC(raw: Long): Float? {
-  val c = when {
-    raw > 200_000 -> return null
-    raw >= 1_000 -> raw / 1000f
-    raw >= 200 -> raw / 10f
-    raw >= 20 -> raw.toFloat()
-    else -> return null
-  }
-  return c.takeIf { it in -20f..150f }
-}
+/** Raw kernel temperature to Celsius, whether it is in millidegrees, tenths or degrees. */
+fun normalizeTempC(raw: Long): Float? = raw.asked("celsius")
 
 /** Kernel counters come as mAh or µAh depending on the driver. */
-fun Long.toMahCapacity(): Int? =
-  when {
-    this <= 0 -> null
-    this <= 20_000 -> toInt()
-    else -> (this / 1000).toInt()
-  }?.takeIf { it in 1_000..20_000 }
+fun Long.toMahCapacity(): Int? = asked("chargeMah")
 
 /** `energy_full*` is µWh (mWh or Wh on a few drivers); µWh / mV = mAh. */
-fun Long.toEnergyCapacity(voltageMv: Int?): Int? {
-  if (this <= 0) return null
-  val mv = voltageMv ?: 3_800
-  val uwh = when {
-    this < 1_000 -> this * 1_000_000
-    this < 1_000_000 -> this * 1_000
-    else -> this
-  }
-  return (uwh / mv).toInt().takeIf { it in 1_000..20_000 }
-}
+fun Long.toEnergyCapacity(voltageMv: Int?): Int? = Energy(this, voltageMv).asked("energyMah")
 
 /** Both EXTRA_TEMPERATURE and Linux power_supply/temp use tenths of a degree Celsius. */
-fun batteryTempFromTenths(raw: Long): Float? = raw.takeIf { it in -500L..1_500L }?.let { it / 10f }
+fun batteryTempFromTenths(raw: Long): Float? = raw.asked("batteryCelsius")

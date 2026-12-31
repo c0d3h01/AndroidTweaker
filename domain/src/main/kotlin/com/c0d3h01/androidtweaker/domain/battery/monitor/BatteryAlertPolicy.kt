@@ -2,77 +2,62 @@ package com.c0d3h01.androidtweaker.domain.battery.monitor
 
 import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
 import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
-import com.c0d3h01.androidtweaker.domain.battery.BatteryStatus
-import kotlin.math.abs
+import com.c0d3h01.androidtweaker.domain.measure.asked
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /** A notification request; rendering text is the presentation layer's job. */
+@Serializable
 sealed interface BatteryAlert {
   val key: String
 
-  data class Full(val level: Int) : BatteryAlert { override val key = "full" }
-  data class Low(val level: Int) : BatteryAlert { override val key = "low" }
+  @Serializable @SerialName("full")
+  data class Full(val level: Int) : BatteryAlert { override val key get() = "full" }
+
+  @Serializable @SerialName("low")
+  data class Low(val level: Int) : BatteryAlert { override val key get() = "low" }
+
+  @Serializable @SerialName("level")
   data class LevelReached(val threshold: Int, val level: Int, val rising: Boolean) : BatteryAlert {
-    override val key = "level"
+    override val key get() = "level"
   }
-  data class Hot(val tempC: Float, val threshold: Int) : BatteryAlert { override val key = "highTemp" }
-  data class Cold(val tempC: Float, val threshold: Int) : BatteryAlert { override val key = "lowTemp" }
-  data class Anomaly(val ratePerHour: Float) : BatteryAlert { override val key = "anomaly" }
+
+  @Serializable @SerialName("highTemp")
+  data class Hot(val tempC: Float, val threshold: Int) : BatteryAlert { override val key get() = "highTemp" }
+
+  @Serializable @SerialName("lowTemp")
+  data class Cold(val tempC: Float, val threshold: Int) : BatteryAlert { override val key get() = "lowTemp" }
+
+  @Serializable @SerialName("anomaly")
+  data class Anomaly(val ratePerHour: Float) : BatteryAlert { override val key get() = "anomaly" }
 }
 
-/** Pure threshold and latch policy with explicitly supplied time. */
+@Serializable
+private data class LevelChange(val state: JsonElement, val level: Int?, val before: Int?)
+
+@Serializable
+private data class Check(val state: JsonElement, val reading: BatteryReading, val before: Int?, val settings: BatterySettings, val now: Long)
+
+@Serializable
+private data class Checked(val state: JsonElement, val alerts: List<BatteryAlert>)
+
+/** Remembers which alarms went off. When they do is decided in Rust, in `measure/src/monitor.rs`. */
 class BatteryAlertPolicy {
-  private val lastAlarmAt = mutableMapOf<String, Long>()
-  private var fullNotified = false
-  private var lowNotified = false
-  private var levelNotified: Int? = null
+  private var state: JsonElement = JsonObject(emptyMap())
 
   fun onChargeStarted() {
-    fullNotified = false
+    state = state.asked("alarmsCharge")
   }
 
   fun onLevelChange(reading: BatteryReading, previous: BatteryReading?) {
-    val level = reading.level ?: return
-    if (previous?.level == level) return
-    if (level > (previous?.level ?: level)) lowNotified = false
-    if (level < 100) fullNotified = false
-    levelNotified?.let { if (abs(level - it) >= 3) levelNotified = null }
+    state = LevelChange(state, reading.level, previous?.level).asked("alarmsLevel")
   }
 
   fun evaluate(reading: BatteryReading, previous: BatteryReading?, settings: BatterySettings, now: Long): List<BatteryAlert> {
-    val level = reading.level ?: return emptyList()
-    val result = mutableListOf<BatteryAlert>()
-    if (settings.notifyFull && !fullNotified &&
-      (reading.status == BatteryStatus.FULL || (level >= 100 && reading.isPlugged))
-    ) {
-      fullNotified = true
-      result += BatteryAlert.Full(level)
-    }
-    if (settings.notifyLow && !lowNotified && !reading.isPlugged && level <= settings.lowLevel) {
-      lowNotified = true
-      result += BatteryAlert.Low(level)
-    }
-    val before = previous?.level
-    if (settings.notifyLevel && levelNotified == null && before != null) {
-      val crossedUp = reading.isPlugged && before < settings.levelAlarm && level >= settings.levelAlarm
-      val crossedDown = !reading.isPlugged && before > settings.levelAlarm && level <= settings.levelAlarm
-      if (crossedUp || crossedDown) {
-        levelNotified = level
-        result += BatteryAlert.LevelReached(settings.levelAlarm, level, rising = crossedUp)
-      }
-    }
-    val temp = reading.tempC
-    if (settings.notifyHighTemp && temp != null && temp >= settings.highTempC && throttle("highTemp", now)) {
-      result += BatteryAlert.Hot(temp, settings.highTempC)
-    }
-    if (settings.notifyLowTemp && temp != null && temp <= settings.lowTempC && throttle("lowTemp", now)) {
-      result += BatteryAlert.Cold(temp, settings.lowTempC)
-    }
-    return result
-  }
-
-  private fun throttle(key: String, now: Long): Boolean {
-    if (now - (lastAlarmAt[key] ?: 0) < 30 * 60_000L) return false
-    lastAlarmAt[key] = now
-    return true
+    val checked: Checked = Check(state, reading, previous?.level, settings, now).asked("alarms")
+    state = checked.state
+    return checked.alerts
   }
 }
