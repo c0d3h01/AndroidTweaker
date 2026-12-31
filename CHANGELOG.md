@@ -7,6 +7,8 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 - A new look, drawn from one pattern of 100 seeds. On Home, each seed is one percent of your battery, and each mode has its own flower and color.
 - Tweaks are circles that take the color of your mode while they are on. Their pages read as sentences: tap a word to change it.
 - Smart switching is now called Automatic, and Maintenance is called Clean up. The detailed settings of a mode are under Tweaks → Advanced.
+- Every tweak is now a plain shell script. Tweaks → Scripts shows them all: read and edit them, restore the original, write your own or import a file. Your scripts run by hand with live output, with a mode, or when the phone starts, and the app can undo what it saw them change.
+- Scripts can use your own programs: import one built for Android and call it by its name.
 - Settings → Your pattern grows a pattern of your own from a number.
 - Pages open as a flower from the spot you touch and close into it, with the app's back button and with Android's. Animations stop when Android's Remove animations is on.
 
