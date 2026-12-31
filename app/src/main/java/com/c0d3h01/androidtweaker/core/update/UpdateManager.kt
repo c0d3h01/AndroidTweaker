@@ -1,6 +1,7 @@
 package com.c0d3h01.androidtweaker.core.update
 
 import android.content.Context
+import android.os.Build
 import com.c0d3h01.androidtweaker.BuildConfig
 import com.c0d3h01.androidtweaker.core.common.ApplicationScope
 import com.c0d3h01.androidtweaker.core.common.IoDispatcher
@@ -108,6 +109,7 @@ class UpdateManager @Inject constructor(
         releases,
         skipped = selected.skippedVersion.takeUnless { asked },
         currentVersionCode = BuildConfig.VERSION_CODE,
+        abis = Build.SUPPORTED_ABIS.orEmpty().asList(),
       )
       settings.update { it.copy(availableVersion = info?.version?.toString()) }
       mutableState.value = info?.let { UpdateState.Available(it) } ?: UpdateState.UpToDate(now)

@@ -115,12 +115,14 @@ pub struct Update {
 }
 
 /// The newest stable release above `current` with an APK. An APK that names its build number
-/// must have a higher one than `version_code`, because Android would refuse it.
+/// must have a higher one than `version_code`, because Android would refuse it. The phone runs
+/// `abis`, the best one first; without an APK for that one it gets the universal APK.
 pub fn newest(
     current: &Version,
     releases: Vec<Release>,
     skipped: Option<&str>,
     version_code: i32,
+    abis: &[String],
 ) -> Option<Update> {
     let mut newer: Vec<(Version, Release)> = releases
         .into_iter()
@@ -132,14 +134,19 @@ pub fn newest(
         })
         .collect();
     newer.sort_by(|(a, _), (b, _)| b.cmp(a));
-    newer.into_iter().find_map(|(version, release)| update(version, release, version_code))
+    newer.into_iter().find_map(|(version, release)| update(version, release, version_code, abis))
 }
 
-fn update(version: Version, release: Release, version_code: i32) -> Option<Update> {
+fn update(version: Version, release: Release, version_code: i32, abis: &[String]) -> Option<Update> {
     let prefix = format!("androidtweaker-{}-build.", version.name());
     let apks = || release.assets.iter().filter(|asset| asset.name.to_lowercase().ends_with(".apk"));
-    let apk = apks()
-        .find(|asset| asset.name.starts_with(&prefix) && build_number(&asset.name).is_some())
+    let own = abis.first().map(|abi| format!("android-tweaker-{}-{abi}-build.", version.name()));
+    let named = |prefix: &str| {
+        apks().find(|asset| asset.name.starts_with(prefix) && build_number(&asset.name).is_some())
+    };
+    let apk = own
+        .and_then(|own| named(&own))
+        .or_else(|| named(&prefix))
         .or_else(|| apks().find(|asset| asset.name.to_lowercase().contains("androidtweaker")))
         .or_else(|| apks().next())?
         .clone();
@@ -240,6 +247,45 @@ mod tests {
             assert_eq!(Version::parse(text), None, "{text}");
         }
         assert_eq!(Version::parse(" V3.1-rc.1+7 ").unwrap().name(), "3.1.0-rc.1");
+    }
+
+    #[test]
+    fn a_phone_gets_the_apk_for_its_processor() {
+        let asset = |name: &str| Asset {
+            name: name.to_string(),
+            browser_download_url: String::new(),
+            size: 1,
+            digest: None,
+            content_type: None,
+        };
+        let pick = |names: &[&str], abis: &[&str]| {
+            let release = Release {
+                tag_name: "v3.7.0".to_string(),
+                name: None,
+                body: None,
+                draft: false,
+                prerelease: false,
+                html_url: String::new(),
+                published_at: None,
+                assets: names.iter().map(|name| asset(name)).collect(),
+            };
+            let abis: Vec<String> = abis.iter().map(|abi| abi.to_string()).collect();
+            let current = Version::parse("3.6.0").unwrap();
+            newest(&current, vec![release], None, 353, &abis).map(|update| update.apk.name)
+        };
+        let all = [
+            "android-tweaker-3.7.0-arm64-v8a-build.360.apk",
+            "android-tweaker-3.7.0-x86-build.360.apk",
+            "android-tweaker-3.7.0-x86_64-build.360.apk",
+            "androidtweaker-3.7.0-build.360.apk",
+        ];
+        assert_eq!(pick(&all, &["arm64-v8a", "armeabi-v7a"]).as_deref(), Some(all[0]));
+        assert_eq!(pick(&all, &["x86"]).as_deref(), Some(all[1]));
+        assert_eq!(pick(&all, &["x86_64", "x86"]).as_deref(), Some(all[2]));
+        // Neither a processor without a file of its own nor an unknown one gets a wrong one.
+        assert_eq!(pick(&all, &["armeabi-v7a"]).as_deref(), Some(all[3]));
+        assert_eq!(pick(&all, &[]).as_deref(), Some(all[3]));
+        assert_eq!(pick(&all[3..], &["arm64-v8a"]).as_deref(), Some(all[3]));
     }
 
     #[test]
