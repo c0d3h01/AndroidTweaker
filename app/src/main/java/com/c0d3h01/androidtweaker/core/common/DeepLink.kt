@@ -2,7 +2,7 @@ package com.c0d3h01.androidtweaker.core.common
 
 import android.content.Context
 import android.content.Intent
-import com.c0d3h01.androidtweaker.MainActivity
+import com.c0d3h01.androidtweaker.AppActivity
 
 /**
  * Stable launch destinations used by notifications, the tile and the widget.
@@ -14,7 +14,7 @@ enum class DeepLink(val key: String) {
   TWEAKS("tweaks"), HARDWARE("hardware"), LOGS("logs"), TOOLS("tools"), LIVE("live"), WIDGET("widget");
 
   fun intent(context: Context): Intent =
-    Intent(context, MainActivity::class.java).putExtra(EXTRA_SCREEN, key).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    Intent(context, AppActivity::class.java).putExtra(EXTRA_SCREEN, key).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
   companion object {
     const val EXTRA_SCREEN = "com.c0d3h01.androidtweaker.extra.SCREEN"

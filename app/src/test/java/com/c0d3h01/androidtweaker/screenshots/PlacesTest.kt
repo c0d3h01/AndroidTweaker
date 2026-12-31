@@ -30,6 +30,7 @@ import com.c0d3h01.androidtweaker.domain.logs.LogLine
 import com.c0d3h01.androidtweaker.domain.logs.LogResult
 import com.c0d3h01.androidtweaker.domain.logs.LogSource
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
+import com.c0d3h01.androidtweaker.domain.settings.LauncherIcon
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.feature.battery.BatteryAlertsContent
 import com.c0d3h01.androidtweaker.feature.battery.BatteryContent
@@ -46,6 +47,7 @@ import com.c0d3h01.androidtweaker.feature.scripts.ScriptsUiState
 import com.c0d3h01.androidtweaker.feature.settings.DiagnosticsContent
 import com.c0d3h01.androidtweaker.feature.settings.LogState
 import com.c0d3h01.androidtweaker.feature.settings.LogsContent
+import com.c0d3h01.androidtweaker.feature.settings.IconContent
 import com.c0d3h01.androidtweaker.feature.settings.PatternContent
 import com.c0d3h01.androidtweaker.feature.settings.SettingsContent
 import com.c0d3h01.androidtweaker.feature.settings.SettingsUiState
@@ -89,6 +91,7 @@ class PlacesTest : UiTest() {
     "device" to { DeviceContent(Fixtures.device, {}) {} },
     "monitor" to { MonitorContent(Fixtures.device) {} },
     "pattern" to { PatternContent(AppSettings(), {}) {} },
+    "icon" to { IconContent(AppSettings(icon = LauncherIcon.NEON), {}) {} },
     "diagnostics" to { DiagnosticsContent(SettingsUiState(mode = AccessMode.ROOT), Fixtures.device.snapshot, null, {}, {}) {} },
     "settings" to {
       SettingsContent(SettingsUiState(mode = AccessMode.ROOT), { UpdateRow("3.6.0", UpdateState.Available(Fixtures.update), 0, quiet()) }, {}, {}, {}, {}, quiet())

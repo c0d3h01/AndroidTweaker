@@ -17,6 +17,7 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 - Downloads for one processor type are about 40% smaller than the one for every phone. Updates pick the right one by themselves.
 - App modes shows what each app got, and why when Android says no: the game has no such mode, Android doesn't count the app as a game, or it isn't installed. Before, every refusal read "doesn't support". The log has Android's own words.
 - Games without a performance mode can run with a lower resolution for more speed, on Android 14 and newer. If the phone ignores it, the app says so.
+- Settings → App icon has six new icons in a gaming style: Neon, Reactor, Target, Pixel, Inferno and Stealth.
 - Settings → Your pattern grows a pattern of your own from a number.
 - Pages open as a flower from the spot you touch and close into it, with the app's back button and with Android's. Animations stop when Android's Remove animations is on.
 

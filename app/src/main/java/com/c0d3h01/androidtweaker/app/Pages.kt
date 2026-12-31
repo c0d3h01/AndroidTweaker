@@ -48,6 +48,7 @@ import com.c0d3h01.androidtweaker.feature.scripts.ScriptScreen
 import com.c0d3h01.androidtweaker.feature.scripts.ScriptsScreen
 import com.c0d3h01.androidtweaker.feature.settings.DiagnosticsScreen
 import com.c0d3h01.androidtweaker.feature.settings.LogsScreen
+import com.c0d3h01.androidtweaker.feature.settings.IconScreen
 import com.c0d3h01.androidtweaker.feature.settings.PatternScreen
 import com.c0d3h01.androidtweaker.feature.settings.SettingsScreen
 import com.c0d3h01.androidtweaker.feature.tune.AdvancedScreen
@@ -157,6 +158,7 @@ private fun NavGraphBuilder.pages(nav: NavHostController, journey: Journey) {
   page<Route.Device>(journey) { DeviceScreen(nav::popBackStack, { nav.openTopLevelOrDetail(Route.Monitor) }) }
   page<Route.Monitor>(journey) { MonitorScreen(nav::popBackStack) }
   page<Route.Pattern>(journey) { PatternScreen(nav::popBackStack) }
+  page<Route.Icon>(journey) { IconScreen(nav::popBackStack) }
   page<Route.Logs>(journey) { LogsScreen(nav::popBackStack) }
   page<Route.Diagnostics>(journey) { DiagnosticsScreen(nav::popBackStack) }
 }

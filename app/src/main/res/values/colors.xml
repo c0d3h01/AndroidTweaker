@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#1D3C7F</color>
+    <color name="ic_icon_reactor">#04161A</color>
+    <color name="ic_icon_target">#16181D</color>
+    <color name="ic_icon_pixel">#1B2A1F</color>
+    <color name="ic_icon_inferno">#1C0503</color>
+    <color name="ic_icon_stealth">#101113</color>
     <color name="window_background">#FFFFFF</color>
     <color name="widget_ink">#5B666C</color>
 </resources>

@@ -19,6 +19,7 @@ import com.c0d3h01.androidtweaker.app.AppRoot
 import com.c0d3h01.androidtweaker.app.AppViewModel
 import com.c0d3h01.androidtweaker.core.common.DeepLink
 import com.c0d3h01.androidtweaker.core.live.LiveController
+import com.c0d3h01.androidtweaker.core.platform.LauncherIcons
 import com.c0d3h01.androidtweaker.ui.components.UserGuide
 import com.c0d3h01.androidtweaker.ui.theme.AppTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -28,7 +29,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class AppActivity : ComponentActivity() {
   @Inject lateinit var live: LiveController
   private val model: AppViewModel by viewModels()
   private val deepLinks = Channel<DeepLink>(Channel.BUFFERED)
@@ -59,6 +60,12 @@ class MainActivity : ComponentActivity() {
     super.onStart()
     // Android or the phone's maker may have ended the overlay since.
     lifecycleScope.launch { live.startIfActive() }
+  }
+
+  override fun onStop() {
+    super.onStop()
+    // Some phones close the app when its icon changes, so this waits until the user leaves.
+    if (!isChangingConfigurations) model.look.value?.let { LauncherIcons.show(this, it.settings.icon) }
   }
 
   private fun animateSplashExit(splash: SplashScreenViewProvider) {

@@ -39,7 +39,7 @@ flowchart TD
 | `core/shell` | `ShellAccess` picks root (`RootShell`) or Shizuku (`ShizukuShell`) |
 | `core/engine` | `TuningController` gates every change; `TweakEngine` runs the engine; `DeviceLedger` saves what still has to be undone |
 | `core/data` | Typed JSON DataStores and the Room battery history database |
-| `core/platform` | Battery, hardware, system status, usage and app readers |
+| `core/platform` | Battery, hardware, system status, usage and app readers, and the switch between launcher icons |
 | `core/automation` | Charging holds, screen-off automation and `SmartSwitching`, which the app calls Automatic |
 | `core/monitor`, `core/notify` | The foreground battery monitor and its notifications |
 | `core/live` | `LiveSource` reads live values; `OverlayWindow` and `WidgetPainter` show them above other apps and on the home screen; `WidgetButtons` runs what a widget button says |
@@ -227,7 +227,7 @@ The tests in `:domain` build the library for the computer they run on.
 3.x upgrades 2.x installs in place, so these must not change without a migration:
 
 - Application ID `com.c0d3h01.androidtweaker` and the signing certificate.
-- Component class names (`MainActivity`, `BootReceiver`, `BatteryMonitorService`, `TweakApplyService`, `BatteryTileService`, `BatteryWidgetProvider`, `OverlayTileService`, `LiveWidgetProvider`, `ModesWidgetProvider`, `BoostWidgetProvider`), the `extra.SCREEN` deep link and the monitor and boot intent actions.
+- Component names (`MainActivity`, which is an alias of `AppActivity` since the app icons, the `icon.*` aliases, `BootReceiver`, `BatteryMonitorService`, `TweakApplyService`, `BatteryTileService`, `BatteryWidgetProvider`, `OverlayTileService`, `LiveWidgetProvider`, `ModesWidgetProvider`, `BoostWidgetProvider`), the `extra.SCREEN` deep link and the monitor and boot intent actions.
 - Notification IDs and channel IDs.
 - Engine files: `tweaks.log`, `custom/features.conf`, `custom/<profile>.conf`, `custom/scripts/`, `custom/bin/`, the charging and refresh-rate restore files, and the names in the conf files. Conf files are rewritten before every command, so their text can change together with the engine.
 - CSV export and JSON backup formats.

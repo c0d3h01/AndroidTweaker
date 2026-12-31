@@ -37,6 +37,15 @@
     <string name="settings_help">Help</string>
     <string name="logs_show">Show</string>
     <string name="settings_general">General</string>
+    <string name="icon_title">App icon</string>
+    <string name="icon_flower">Flower</string>
+    <string name="icon_neon">Neon</string>
+    <string name="icon_reactor">Reactor</string>
+    <string name="icon_target">Target</string>
+    <string name="icon_pixel">Pixel</string>
+    <string name="icon_inferno">Inferno</string>
+    <string name="icon_stealth">Stealth</string>
+    <string name="icon_foot">The icon changes when you leave the app. Some home screens then remove it or move it: add it again from the list of all apps. With themed icons on, only the shape changes.</string>
     <string name="pattern_title">Your pattern</string>
     <string name="pattern_number">Number %1$d. Tap to grow another.</string>
     <string name="pattern_more">Grow six more</string>

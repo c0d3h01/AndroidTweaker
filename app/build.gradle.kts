@@ -126,7 +126,7 @@ android {
       // `-PquickTests` (make check) skips the Robolectric tests that render screens or load
       // other Android versions; each needs a few hundred MB of Android system images on first run.
       if (providers.gradleProperty("quickTests").isPresent) {
-        it.exclude("**/screenshots/**", "**/SplashScreenTest*", "**/StateRecoveryTest*", "**/UpdateManagerTest*", "**/ApkVerifierTest*")
+        it.exclude("**/screenshots/**", "**/SplashScreenTest*", "**/StateRecoveryTest*", "**/UpdateManagerTest*", "**/ApkVerifierTest*", "**/LauncherIconsTest*")
       }
       // README and docs images are only rendered on request (make docs-screenshots).
       if (!providers.gradleProperty("docsScreenshots").isPresent) {
