@@ -110,6 +110,24 @@ impl Device {
         })
     }
 
+    /// Sets the GPU's limits, as shares of its range. False if it has no known ones.
+    pub fn set_gpu_limits(&self, e: &mut Engine, floor: u64, ceiling: u64) -> bool {
+        let Some(gpu) = self.gpu_limits(e) else {
+            return false;
+        };
+        let max = gpu.table.ceil(ceiling);
+        let min = gpu.table.floor(floor).min(max);
+        let mut nodes = [(&gpu.max_node, max), (&gpu.min_node, min)];
+        // Older kernels refuse a maximum below the current minimum.
+        if e.read(&gpu.min_node).and_then(|now| now.parse().ok()).is_some_and(|now: u64| now > max) {
+            nodes.reverse();
+        }
+        for (node, value) in nodes {
+            e.write(node, &value.to_string());
+        }
+        true
+    }
+
     /// Sets each cluster's limits, as shares of its own range.
     pub fn set_cpu_limits(&self, e: &mut Engine, floor: u64, ceiling: u64) {
         for folder in &self.clusters {

@@ -25,7 +25,7 @@ abstract class BuildEngine @Inject constructor(private val exec: ExecOperations)
 tasks.register<BuildEngine>("buildEngine") {
   val engine = rootProject.layout.projectDirectory.dir("engine")
   val measure = rootProject.layout.projectDirectory.dir("measure")
-  sources.from(engine.dir("src"), engine.files("Cargo.toml", "Cargo.lock", "build.sh", "rust-toolchain.toml"))
+  sources.from(engine.dir("src"), engine.dir("scripts"), engine.files("Cargo.toml", "Cargo.lock", "build.sh", "rust-toolchain.toml"))
   sources.from(measure.dir("src"), measure.files("Cargo.toml", "Cargo.lock"))
   script.set(engine.file("build.sh"))
 }
