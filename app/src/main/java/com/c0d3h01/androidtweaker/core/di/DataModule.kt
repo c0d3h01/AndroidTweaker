@@ -15,6 +15,7 @@ import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.battery.BatteryCodec
 import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
 import com.c0d3h01.androidtweaker.domain.engine.DeviceChanges
+import com.c0d3h01.androidtweaker.domain.live.LiveSettings
 import com.c0d3h01.androidtweaker.domain.scripts.ScriptSettings
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
 import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
@@ -118,6 +119,11 @@ object DataModule {
   @Provides @Singleton
   fun scriptSettings(@ApplicationContext context: Context): DataStore<ScriptSettings> = jsonStore(
     context, "scripts", ScriptSettings.serializer(), ScriptSettings(), storeScope(),
+  )
+
+  @Provides @Singleton
+  fun liveSettings(@ApplicationContext context: Context): DataStore<LiveSettings> = jsonStore(
+    context, "live", LiveSettings.serializer(), LiveSettings(), storeScope(),
   )
 
   @Provides @Singleton

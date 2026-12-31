@@ -19,7 +19,7 @@ AndroidTweaker's own source is released under the [MIT License](LICENSE). The AP
 
 | Component | License |
 | --- | --- |
-| AndroidX (Activity, Core, Compose UI/Foundation/Material 3, Lifecycle, Navigation, DataStore, Room, WorkManager, Glance, Hilt integration, SplashScreen) | Apache License 2.0 |
+| AndroidX (Activity, Core, Compose UI/Foundation/Material 3, Lifecycle, Navigation, DataStore, Room, WorkManager, Hilt integration, SplashScreen) | Apache License 2.0 |
 | Dagger / Hilt | Apache License 2.0 |
 | Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, kotlinx.collections.immutable | Apache License 2.0 |
 | [Shizuku API](https://github.com/RikkaApps/Shizuku-API) (`dev.rikka.shizuku:api`, `provider`) | Apache License 2.0 |

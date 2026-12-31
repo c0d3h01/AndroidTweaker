@@ -42,6 +42,7 @@ import com.c0d3h01.androidtweaker.app.Route
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.pattern.BloomShape
 import com.c0d3h01.androidtweaker.domain.pattern.Garden
+import com.c0d3h01.androidtweaker.feature.live.LiveShape
 import com.c0d3h01.androidtweaker.feature.scripts.ScriptsShape
 import com.c0d3h01.androidtweaker.ui.components.Glyph
 import com.c0d3h01.androidtweaker.ui.components.Icons
@@ -85,7 +86,9 @@ fun TuneContent(state: TuneUiState, onOpen: (Route) -> Unit) {
   ).filter { it.visible(state.features) }.map { page(it) } +
     plot(R.string.tune_advanced, resources.getString(R.string.sum_advanced), false, true, AdvancedShape, Route.Advanced) +
     // Reading and writing scripts needs no shell.
-    Plot(R.string.scripts_title, if (state.scripts == 0) resources.getString(R.string.scripts_read_and_edit) else resources.getQuantityString(R.plurals.scripts_yours, state.scripts, state.scripts), state.scripts > 0, ScriptsShape, Route.Scripts, 132.0)
+    Plot(R.string.scripts_title, if (state.scripts == 0) resources.getString(R.string.scripts_read_and_edit) else resources.getQuantityString(R.plurals.scripts_yours, state.scripts, state.scripts), state.scripts > 0, ScriptsShape, Route.Scripts, 132.0) +
+    // Neither do the readings that Android gives every app.
+    Plot(R.string.live_title, resources.getString(if (state.overlay) R.string.on else R.string.live_plot), state.overlay, LiveShape, Route.Live, 132.0)
 
   Page(stringResource(R.string.nav_tune)) {
     if (!state.mode.isRoot) item(key = "access") { AccessBanner(state.mode) }
