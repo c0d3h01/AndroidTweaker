@@ -102,10 +102,6 @@ pub fn doze_unlist(e: &mut Engine, packages: &[&str]) -> bool {
 
 // Power
 
-pub fn set_saver(e: &mut Engine, on: bool) {
-    e.put_setting("global", "low_power", if on { "1" } else { "0" });
-}
-
 pub fn power_saver(e: &mut Engine, on: bool) -> bool {
     e.cmd(&["settings", "put", "global", "low_power", if on { "1" } else { "0" }])
 }
@@ -258,46 +254,21 @@ pub fn phantom_reset(e: &mut Engine) -> bool {
     true
 }
 
-pub fn clean_ram(e: &mut Engine) -> bool {
-    e.cmd(&["activity", "kill-all"]);
-    e.write("/proc/sys/vm/drop_caches", "3");
-    e.write("/proc/sys/vm/compact_memory", "1");
-    e.log("clean: RAM reclaimed");
-    true
-}
-
-pub fn clean_cache(e: &mut Engine) -> bool {
-    // `cmd package` can't do this on Android 8.
-    e.tool("pm", &["trim-caches", "999G"]);
-    if !e.dry_run {
-        for folder in ["/data/anr", "/data/tombstones", "/data/dropbox", "/data/system/dropbox"] {
-            let entries = fs::read_dir(e.path(folder)).into_iter().flatten().flatten();
-            // Hidden entries belong to running tools.
-            for entry in entries.filter(|entry| !entry.file_name().as_encoded_bytes().starts_with(b".")) {
-                // Links are removed, not followed.
-                let _ = match entry.file_type() {
-                    Ok(kind) if kind.is_dir() => fs::remove_dir_all(entry.path()),
-                    _ => fs::remove_file(entry.path()),
-                };
-            }
-        }
+/// Removes what is in a folder, but not the folder.
+pub fn empty_folder(e: &mut Engine, folder: &str) {
+    if e.dry_run {
+        e.log(&format!("dry-run: empty {folder}"));
+        return;
     }
-    e.log("clean: caches and crash logs trimmed");
-    true
-}
-
-/// Tells the storage which blocks are free. Android does this too, when idle and charging.
-pub fn trim(e: &mut Engine) -> bool {
-    e.start("fstrim", &["/cache"]);
-    let ok = e.tool("fstrim", &["/data"]);
-    e.log(if ok { "clean: storage trimmed" } else { "clean: storage could not be trimmed" });
-    ok
-}
-
-pub fn clean_logs(e: &mut Engine) -> bool {
-    e.tool("logcat", &["-b", "all", "-c"]);
-    e.log("clean: log buffers cleared");
-    true
+    let entries = fs::read_dir(e.path(folder)).into_iter().flatten().flatten();
+    // Hidden entries belong to running tools.
+    for entry in entries.filter(|entry| !entry.file_name().as_encoded_bytes().starts_with(b".")) {
+        // Links are removed, not followed.
+        let _ = match entry.file_type() {
+            Ok(kind) if kind.is_dir() => fs::remove_dir_all(entry.path()),
+            _ => fs::remove_file(entry.path()),
+        };
+    }
 }
 
 /// Trims storage and lets Android compile everything while idle.
@@ -401,7 +372,7 @@ fn before_key(key: &str) -> String {
 }
 
 /// Changes a setting, after saving the value to go back to.
-fn hold_setting(e: &mut Engine, table: &str, key: &str, value: &str) -> bool {
+pub fn hold_setting(e: &mut Engine, table: &str, key: &str, value: &str) -> bool {
     let record = before_key(key);
     let saved = match e.setting("global", &record).as_deref() {
         Some("null") => e.setting(table, key).is_some_and(|before| {
@@ -422,7 +393,7 @@ fn hold_setting(e: &mut Engine, table: &str, key: &str, value: &str) -> bool {
 }
 
 /// Puts the user's value back, unless something else changed it in the meantime.
-fn release_setting(e: &mut Engine, table: &str, key: &str, value: &str) -> bool {
+pub fn release_setting(e: &mut Engine, table: &str, key: &str, value: &str) -> bool {
     let record = before_key(key);
     let (Some(before), Some(now)) = (e.setting("global", &record), e.setting(table, key)) else {
         return false;

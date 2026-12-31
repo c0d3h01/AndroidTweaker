@@ -7,41 +7,23 @@ use std::fs;
 
 use crate::engine::Engine;
 
-const RULES: [(&str, i32); 18] = [
-    ("system_server", -5),
-    ("com.miui.home", -5),
-    ("launcher", -5),
-    ("lawnchair", -5),
-    ("watchapp", -5),
-    ("trebuchet", -5),
-    ("dialer", -1),
-    ("keyboard", -1),
-    ("inputmethod", -1),
-    ("fluid", -9),
-    ("composer", -10),
-    ("com.android.phone", -1),
-    ("surfaceflinger", -10),
-    ("kswapd0", 1),
-    ("ksmd", 1),
-    ("msm_irqbalance", -6),
-    ("kgsl_worker", -9),
-    ("android.gms", 6),
-];
+/// Each rule is a part of the name and the priority. `scripts/tweaks/renice.sh` lists them.
+type Rules = [(String, i32)];
 
-pub fn apply(e: &mut Engine) {
+pub fn apply(e: &mut Engine, rules: &Rules) {
     for pid in e.list("/proc", |name| name.bytes().all(|b| b.is_ascii_digit())) {
         let Some((name, nice)) = process(e, &pid) else {
             continue;
         };
-        let target = target(&name, nice);
+        let target = target(rules, &name, nice);
         if target != nice {
             set(e, &pid, target);
         }
     }
 }
 
-fn target(name: &str, nice: i32) -> i32 {
-    RULES.iter().filter(|(part, _)| name.contains(part)).fold(nice, |nice, &(_, wanted)| {
+fn target(rules: &Rules, name: &str, nice: i32) -> i32 {
+    rules.iter().filter(|(part, _)| name.contains(part.as_str())).fold(nice, |nice, &(_, wanted)| {
         if wanted < 0 {
             nice.min(wanted)
         } else {

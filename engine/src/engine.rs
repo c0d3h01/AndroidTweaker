@@ -32,6 +32,10 @@ pub struct Engine {
     log: String,
     output: String,
     pub(crate) running: Vec<Child>,
+    /// Someone watches: output goes out while a script still runs.
+    pub live: bool,
+    /// While a script of the user runs: what it changed, for its undo.
+    pub touched: Option<Vec<String>>,
     /// In tests: what would have been run, instead of running it.
     pub trace: Option<Vec<String>>,
     /// In tests: the system properties.
@@ -171,6 +175,11 @@ impl Engine {
         std::mem::take(&mut self.log)
     }
 
+    #[cfg(test)]
+    pub fn take_output(&mut self) -> String {
+        std::mem::take(&mut self.output)
+    }
+
     // Groups
 
     /// Whether the profile being applied includes this group.
@@ -256,7 +265,34 @@ impl Engine {
         }
         self.counts.written += 1;
         self.log(&format!("write: {path} {old} -> {value}"));
+        if !is_trigger {
+            self.touch(format!("node\t{node}"));
+        }
         true
+    }
+
+    /// Notes a change of the script that runs.
+    pub fn touch(&mut self, line: String) {
+        if let Some(touched) = &mut self.touched {
+            if !touched.contains(&line) {
+                touched.push(line);
+            }
+        }
+    }
+
+    pub fn has_touched(&self, node: &str) -> bool {
+        self.touched.iter().flatten().any(|line| line.strip_prefix("node\t") == Some(node))
+    }
+
+    /// A script changed this node by itself, so its old value is saved now.
+    pub fn changed_outside(&mut self, node: &str, old: &str) {
+        let path = self.path(node);
+        let now = self.read(node).unwrap_or_default();
+        self.counts.written += 1;
+        self.log(&format!("write: {path} {old} -> {now}"));
+        if self.remember(&path, old) {
+            self.touch(format!("node\t{node}"));
+        }
     }
 
     /// For nodes that only some phones have: no "missing" line in the log.
@@ -329,13 +365,13 @@ impl Snapshot {
             replace(path, &format!("{header}\n"))?;
             lines = "".lines();
         }
-        Ok(Snapshot {
-            values: lines
-                .filter_map(|line| line.split_once('\t'))
-                .map(|(path, value)| (path.to_string(), value.to_string()))
-                .collect(),
-            file: OpenOptions::new().append(true).open(path)?,
-        })
+        // A script can run beside another command, and then both may note the same node.
+        // Only the first value is the phone's own.
+        let mut values = HashMap::new();
+        for (path, value) in lines.filter_map(|line| line.split_once('\t')) {
+            values.entry(path.to_string()).or_insert_with(|| value.to_string());
+        }
+        Ok(Snapshot { values, file: OpenOptions::new().append(true).open(path)? })
     }
 
     fn add(&mut self, path: &str, value: &str) -> io::Result<()> {
