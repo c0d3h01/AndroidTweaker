@@ -17,6 +17,7 @@ import com.c0d3h01.androidtweaker.ui.components.page.Page
 import com.c0d3h01.androidtweaker.ui.components.page.Section
 import com.c0d3h01.androidtweaker.ui.components.page.Sub
 import com.c0d3h01.androidtweaker.ui.components.rows.InfoRow
+import java.util.Locale
 
 @Composable
 fun DeviceScreen(onBack: () -> Unit, onOpenMonitor: () -> Unit, model: DeviceViewModel = hiltViewModel()) {
@@ -54,7 +55,7 @@ fun DeviceContent(state: DeviceUiState, onBack: () -> Unit, onOpenMonitor: () ->
         InfoRow(stringResource(R.string.device_android), "${device.android}, API ${device.sdk}")
         device.securityPatch?.let { InfoRow(stringResource(R.string.device_patch), it) }
         InfoRow(stringResource(R.string.device_abi), device.abi ?: "—")
-        InfoRow(stringResource(R.string.device_kernel), device.kernel ?: "—")
+        InfoRow(stringResource(R.string.device_kernel), device.kernel?.split('-')?.take(2)?.joinToString("-") ?: "—")
         InfoRow(stringResource(R.string.device_cores), snap.cpu.cores.size.toString())
         state.system?.resolution?.let { InfoRow(stringResource(R.string.device_display), "$it, ${state.system.refreshRateHz?.toInt() ?: "—"} Hz") }
         snap.memory?.zramBytes?.let { InfoRow(stringResource(R.string.device_zram), formatBytes(it)) }
@@ -69,10 +70,14 @@ private fun share(label: Int, used: Long?, total: Long?) =
   if (used == null || total == null) Stat(stringResource(label), "—")
   else Stat(stringResource(label), short(used, total), stringResource(R.string.device_of, whole(total)))
 
-/** The size without its unit if [total] has the same. */
+/** The size without its unit if [total] has the same. Gigabytes stay gigabytes: "0.2 of 8 GB". */
 internal fun short(used: Long, total: Long): String {
-  val unit = formatBytes(total).substringAfter('\u00A0')
-  return formatBytes(used).let { if (it.endsWith("\u00A0$unit")) it.substringBefore('\u00A0') else it }
+  val text = formatBytes(used)
+  return when {
+    text.substringAfter('\u00A0') == formatBytes(total).substringAfter('\u00A0') -> text.substringBefore('\u00A0')
+    total >= 1L shl 30 -> String.format(Locale.US, "%.1f", used / (1L shl 30).toDouble())
+    else -> text
+  }
 }
 
 /** "16 GB" for 16.0 GB. */

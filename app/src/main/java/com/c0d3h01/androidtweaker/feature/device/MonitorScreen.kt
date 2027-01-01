@@ -3,6 +3,7 @@ package com.c0d3h01.androidtweaker.feature.device
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -10,8 +11,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,7 +59,6 @@ import com.c0d3h01.androidtweaker.ui.components.rows.ActionRow
 import com.c0d3h01.androidtweaker.ui.components.rows.EmptyState
 import com.c0d3h01.androidtweaker.ui.components.rows.Ends
 import com.c0d3h01.androidtweaker.ui.components.rows.InfoRow
-import com.c0d3h01.androidtweaker.ui.components.rows.NavRow
 import com.c0d3h01.androidtweaker.ui.components.sheets.HelpSheet
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Motion
@@ -167,7 +170,14 @@ fun MonitorContent(state: DeviceUiState, onBack: () -> Unit) {
 @Composable
 private fun Hidden(text: Int) {
   val show = LocalShowAccess.current
-  NavRow(stringResource(text), icon = Icons.Lock, arrow = false) { show(Need.SHELL) }
+  val quiet = LocalPaint.current.ink2
+  Row(
+    Modifier.fillMaxWidth().clickable(role = Role.Button) { show(Need.SHELL) }.heightIn(min = 46.dp),
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp),
+  ) {
+    Icon(Icons.Lock, null, Modifier.size(17.dp), tint = quiet)
+    Text(stringResource(text), style = Type.row, color = quiet)
+  }
 }
 
 /** The sensors side by side, in one column where the names need the room. */

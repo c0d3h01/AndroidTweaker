@@ -84,7 +84,7 @@ fun Page(
   val paint = LocalPaint.current
   val tabs = LocalDock.current
   val cutout = WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
-  val top = WindowInsets.safeDrawing.only(WindowInsetsSides.Top).asPaddingValues().calculateTopPadding()
+  val top = WindowInsets.safeDrawing.only(WindowInsetsSides.Top).asPaddingValues().calculateTopPadding() + 6.dp
   var topped by remember(tabs) { mutableStateOf(tabs.toTop) }
   LaunchedEffect(tabs.toTop) {
     if (tabs.toTop != topped) {
