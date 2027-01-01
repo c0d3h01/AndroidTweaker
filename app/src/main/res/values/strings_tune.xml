@@ -4,12 +4,11 @@
     <string name="tune_apply_changes">Apply changes</string>
     <string name="tune_status_edited_note">You changed this mode. Apply it again to use the new settings.</string>
     <string name="tune_status_cleared_note">The restart cleared your mode. Apply it again, or turn on Keep after restart in Advanced.</string>
-    <string name="tune_group_restart_note">Recommended leaves thermal throttling alone. Turning a group off skips its tweaks on future applies. Restart to clear runtime changes.</string>
     <string name="tune_preset">Preset</string>
     <string name="tune_limits">Limits and kernel</string>
     <string name="tune_reset">Reset</string>
     <string name="tune_governor">CPU governor</string>
-    <string name="tune_governor_note">Decides how fast the CPU changes speed. Default keeps your phone maker\'s own one, or uses schedutil. performance holds the top speed and heats the phone; powersave holds the lowest and makes it slow. Works with the CPU group on.</string>
+    <string name="tune_governor_note">The governor decides how fast the CPU changes speed. performance heats the phone, powersave makes it slow.</string>
     <string name="tune_cpu_ceiling">CPU limit</string>
     <string name="tune_gpu_ceiling">GPU limit</string>
     <string name="tune_swappiness">Swappiness</string>
@@ -18,10 +17,10 @@
     <string name="tune_default_short">Default</string>
     <string name="tune_boot_reapply">Keep after restart</string>
     <string name="tune_boot_reapply_desc">Turns your mode back on when the phone starts</string>
-    <string name="tune_boot_reapply_locked">Apply a mode with root first</string>
+    <string name="tune_boot_reapply_locked">Apply a mode first</string>
 
     <string name="auto_enable">Automatic</string>
-    <string name="auto_needs_profile">Apply a mode with root first. Automatic returns to it when no rule fits.</string>
+    <string name="auto_needs_profile">Pick a mode on Home first. Automatic returns to it when no rule fits.</string>
     <string name="auto_status_title">Now</string>
     <string name="auto_reason_thermal">because the phone is hot</string>
     <string name="auto_reason_low_battery">because the battery is low</string>
@@ -38,7 +37,7 @@
     <string name="app_rule_remove">Remove rule</string>
     <string name="auto_keep">Keep mine</string>
     <string name="auto_usage_title">Usage access needed</string>
-    <string name="auto_usage_body">App rules need to know which app is on screen. Android asks for Usage access; nothing leaves your phone.</string>
+    <string name="auto_usage_body">App rules need to know which app is on screen. Nothing leaves your phone.</string>
     <string name="auto_usage_grant">Grant</string>
 
     <string name="feat_charging">Charging</string>
@@ -52,9 +51,8 @@
     <string name="feat_doze">Standby</string>
     <string name="feat_maintenance">Clean up</string>
     <string name="feat_logging">Reduce debug logging</string>
-    <string name="feat_logging_desc">Smaller log buffers, less kernel and ART tracing</string>
+    <string name="feat_logging_desc">Smaller log buffers, less tracing</string>
     <string name="feat_low_memory">When memory runs low</string>
-    <string name="feat_low_memory_note">Keeping more apps means fewer reloads, but the phone may stutter when memory is full. Not every phone supports this. Logs tells you.</string>
     <string name="low_memory_keep">Keep more apps open</string>
     <string name="low_memory_free">Free memory sooner</string>
     <string name="feat_phantom">Phantom process limit</string>
@@ -67,14 +65,14 @@
     <string name="feat_display">Display</string>
     <string name="feat_network">Network</string>
     <string name="feat_app_profiles">App modes</string>
-    <string name="feat_heavy_desc">Performance game mode, for games that support it</string>
-    <string name="feat_light_desc">Battery mode: power-saving hints for these apps</string>
+    <string name="feat_heavy_desc">Performance mode, for games that support it</string>
+    <string name="feat_light_desc">Power-saving hints for these apps</string>
     <string name="feat_apps_apply">Apply app modes</string>
     <string name="app_modes_now">What they get</string>
-    <string name="app_modes_lower">Lower resolution for more speed</string>
-    <string name="app_modes_lower_foot">For games without a performance mode. The picture gets a little less sharp, and it can\'t unlock higher frame rates in the game. Restart the game after a change.</string>
+    <string name="app_modes_lower">Lower resolution</string>
+    <string name="app_modes_lower_foot">Lower resolution gives more speed and a less sharp picture. Restart the game after a change.</string>
     <string name="app_modes_rules">Gaming mode while a game is open</string>
-    <string name="app_modes_rules_desc">Set a rule for the game. It works without support from the game.</string>
+    <string name="app_modes_rules_desc">A rule works without support from the game</string>
     <string name="app_mode_performance">Performance mode is on</string>
     <string name="app_mode_battery">Battery mode is on</string>
     <string name="app_mode_lowered">Lower resolution is on</string>
@@ -123,7 +121,7 @@
     <string name="warn_throttle">Throttling is off</string>
     <string name="warn_throttle_body">The phone no longer slows down when hot. Watch its temperature.</string>
     <string name="warn_gpu_lock">GPU lock is on</string>
-    <string name="warn_gpu_lock_body">Some phones then ignore heat and battery limits. A low battery may shut the phone down.</string>
+    <string name="warn_gpu_lock_body">Some phones then ignore heat and battery limits.</string>
     <string name="heat_guard_needs_smart">Turn on Automatic to use Battery mode when hot.</string>
     <string name="feat_reapply_desc">Applies every switch on these pages again</string>
     <string name="auto_night_window">%1$d:%2$02d to %3$d:%4$02d</string>
@@ -134,7 +132,7 @@
     <string name="sum_picked">%1$d picked</string>
     <string name="sum_advanced">For experts</string>
     <string name="tune_advanced">Advanced</string>
-    <string name="tune_expert_note">These are expert settings. The defaults suit most people.</string>
+    <string name="tune_expert_note">Expert settings. The defaults suit most people.</string>
     <string name="tune_mode">Mode to adjust</string>
     <string name="tune_last_result">Last result</string>
     <string name="tune_done">Done</string>
@@ -179,7 +177,7 @@
     <string name="display_foot">Higher rates look smoother and use more battery.</string>
     <string name="say_wifi">Keep Wi-Fi awake</string>
     <string name="network_foot">Both can use a little more battery.</string>
-    <string name="feat_bloat_note">Apps are removed for the main user and Android keeps their data. You can restore them here.</string>
+    <string name="feat_bloat_note">Only for the main user. Android keeps their data and you can restore them here.</string>
     <string name="feat_selected">Selected</string>
     <string name="clean_recompile">Recompile apps…</string>
     <string name="clean_background">Background limits</string>
@@ -221,4 +219,9 @@
     <string name="network_scan">Always look for networks</string>
     <string name="network_scan_desc">Wi-Fi and Bluetooth nearby</string>
     <string name="app_rule_add">Add</string>
+    <string name="live_placed">%1$d placed</string>
+    <string name="clean_once">Once</string>
+    <string name="help_smart">Automatic changes the mode when a rule fits: a hot phone, a low battery, an app on screen, night hours or charging. Your own mode returns when no rule fits.</string>
+    <string name="help_groups">Recommended leaves thermal throttling alone. Turning a group off skips its tweaks the next time you apply the mode. Restart to clear what already changed.</string>
+    <string name="help_groups_title">These groups</string>
 </resources>

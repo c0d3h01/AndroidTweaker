@@ -34,9 +34,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import com.c0d3h01.androidtweaker.ui.components.charts.PITCH
-import com.c0d3h01.androidtweaker.ui.components.controls.OFF
 import com.c0d3h01.androidtweaker.ui.components.controls.rememberHaptic
+import com.c0d3h01.androidtweaker.ui.components.faded
 import com.c0d3h01.androidtweaker.ui.components.flower.seed
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Motion
@@ -44,9 +43,11 @@ import com.c0d3h01.androidtweaker.ui.theme.Type
 import com.c0d3h01.androidtweaker.ui.theme.motionOrSnap
 import kotlin.math.roundToInt
 
+private val SLIDER_PITCH = 12.dp
+
 /**
  * A whole number to slide. It ticks at each [step] and calls [onCommit] once, when the finger leaves,
- * so that nothing is stored on every frame.
+ * so that nothing is stored on every frame. Without [words] the row above it says what it is.
  */
 @Composable
 fun SliderRow(
@@ -57,11 +58,14 @@ fun SliderRow(
   modifier: Modifier = Modifier,
   step: Int = 1,
   enabled: Boolean = true,
+  words: Boolean = true,
+  onMove: (Int) -> Unit = {},
   format: (Int) -> String = { it.toString() },
 ) {
   val paint = LocalPaint.current
   val haptic = rememberHaptic()
   val commit by rememberUpdatedState(onCommit)
+  val moved by rememberUpdatedState(onMove)
   var held by remember { mutableStateOf<Int?>(null) }
   // The new value arrives a moment after the finger left. Until then the thumb stays where it was put.
   val shown = held ?: value
@@ -69,13 +73,13 @@ fun SliderRow(
   val place by animateFloatAsState((shown - range.first).toFloat() / span, motionOrSnap(Motion.settle(900f)), label = "slider")
   val path = remember { Path() }
   LaunchedEffect(value) { held = null }
-  Column(modifier.fillMaxWidth().padding(top = 2.dp).alpha(if (enabled) 1f else OFF)) {
-    Row {
+  Column(modifier.fillMaxWidth().padding(top = 2.dp).alpha(faded(enabled))) {
+    if (words) Row {
       Text(title, Modifier.weight(1f), style = Type.value, color = paint.ink2)
       Text(format(shown), style = Type.value.copy(fontWeight = Type.strong.fontWeight), color = paint.ink)
     }
     Canvas(
-      Modifier.fillMaxWidth().height(40.dp)
+      Modifier.fillMaxWidth().height(36.dp)
         .semantics(mergeDescendants = true) {
           contentDescription = title
           stateDescription = format(shown)
@@ -95,7 +99,10 @@ fun SliderRow(
           }
           fun move(x: Float) {
             val next = at(x)
-            if (next != held) haptic(HapticFeedbackType.SegmentFrequentTick)
+            if (next != held) {
+              haptic(HapticFeedbackType.SegmentFrequentTick)
+              moved(next)
+            }
             held = next
           }
           awaitEachGesture {
@@ -115,7 +122,7 @@ fun SliderRow(
     ) {
       val edge = 15.dp.toPx()
       val thumb = edge + (size.width - 2 * edge) * place
-      val count = (size.width / PITCH.toPx()).toInt()
+      val count = (size.width / SLIDER_PITCH.toPx()).roundToInt()
       val pitch = size.width / count
       repeat(count) { i ->
         val x = (i + 0.5f) * pitch

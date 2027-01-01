@@ -59,7 +59,6 @@ class AppViewModel @Inject constructor(
   val connecting: StateFlow<Boolean> = mutableConnecting.asStateFlow()
 
   val shizukuRunning: Boolean get() = access.shizukuRunning
-  val shizukuInstalled: Boolean get() = access.shizukuInstalled
 
   private val mutableAccessEvents = MutableSharedFlow<AccessEvent>(extraBufferCapacity = 4)
   val accessEvents: SharedFlow<AccessEvent> = mutableAccessEvents.asSharedFlow()

@@ -34,8 +34,6 @@ class ShizukuShell @Inject constructor(@param:ApplicationContext private val con
 
   fun running(): Boolean = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
 
-  fun installed(): Boolean = runCatching { context.packageManager.getPackageInfo(MANAGER_PACKAGE, 0) }.isSuccess
-
   fun mode(): AccessMode = runCatching {
     if (!running() || Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) AccessMode.NONE
     else AccessMode.forShizukuUid(Shizuku.getUid())

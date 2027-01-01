@@ -131,7 +131,6 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
       mode = mode,
       connecting = connecting,
       shizukuRunning = model.shizukuRunning,
-      shizukuInstalled = model.shizukuInstalled,
       onRoot = { model.connectRoot() },
       onShizuku = { model.connectShizuku() },
       onOpenShizuku = model::openShizuku,

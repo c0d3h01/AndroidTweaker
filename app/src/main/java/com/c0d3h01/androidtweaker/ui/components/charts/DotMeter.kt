@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Motion
 import com.c0d3h01.androidtweaker.ui.theme.motionOrSnap
+import kotlin.math.roundToInt
 
 internal val PITCH = 10.dp
 
@@ -24,11 +25,11 @@ fun DotMeter(share: Float?, modifier: Modifier = Modifier, color: Color = LocalP
   val off = LocalPaint.current.off
   val end by animateFloatAsState((share ?: 0f).coerceIn(0f, 1f), motionOrSnap(Motion.settle(60f)), label = "meter")
   Canvas(modifier.fillMaxWidth().height(10.dp)) {
-    val count = (size.width / PITCH.toPx()).toInt().coerceAtLeast(1)
+    val count = (size.width / PITCH.toPx()).roundToInt().coerceAtLeast(1)
     val pitch = size.width / count
     repeat(count) { i ->
       val lit = if (share == null) 0f else ((end - i.toFloat() / count) * count).coerceIn(0f, 1f) * if ((i + 0.5f) / count < from) 0f else 1f
-      drawCircle(lerp(off, color, lit), (2.1f + 2.1f * lit).dp.toPx(), Offset((i + 0.5f) * pitch, size.height / 2))
+      drawCircle(lerp(off, color, lit), (2.5f + 1.7f * lit).dp.toPx(), Offset((i + 0.5f) * pitch, size.height / 2))
     }
   }
 }

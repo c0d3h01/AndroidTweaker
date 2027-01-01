@@ -61,7 +61,7 @@ class SettingsTest : UiTest() {
   }
 
   private fun settings(update: UpdateState = UpdateState.UpToDate(0)) = show {
-    SettingsContent(SettingsUiState(app = app), { UpdateRow("3.6.0", update, 0, updates) }, { opened += it }, {}, { guides++ }, {}, model)
+    SettingsContent(SettingsUiState(app = app), { UpdateRow("3.6.0", update, updates) }, { opened += it }, {}, { guides++ }, {}, model)
   }
 
   @Test fun upToDateIsOneRow() {
@@ -86,7 +86,7 @@ class SettingsTest : UiTest() {
       compose.onNode(hasScrollAction()).performScrollToNode(hasText(name))
       return compose.onNodeWithText(name).assertIsDisplayed()
     }
-    listOf("Source code", "Uninstall AndroidTweaker…").forEach(::find)
+    listOf("Source code", "Uninstall…").forEach(::find)
     listOf("Battery alerts", "Device details", "App icon", "Logs", "Diagnostics", "Quick guide", "Sponsor on GitHub").forEach { find(it).performClick() }
     assertEquals(listOf(Route.BatteryAlerts, Route.Device, Route.Icon, Route.Logs, Route.Diagnostics), opened)
     assertEquals(1 to 1, guides to sponsors)

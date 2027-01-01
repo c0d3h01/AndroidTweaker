@@ -2,14 +2,13 @@
 <resources>
     <string name="scripts_title">Scripts</string>
     <string name="scripts_own">Yours</string>
-    <string name="scripts_own_none">Nothing yet. Write a script with +, or import one from a file. Programs built for Android work too.</string>
+    <string name="scripts_own_none">Nothing yet. Write a script here, or import one from a file.</string>
     <string name="scripts_new">New script</string>
     <string name="scripts_import">Import a file</string>
     <string name="scripts_mode">Part of the modes</string>
     <string name="scripts_mode_foot">Every tweak of this app is a plain shell script. A mode runs these when their group is on in Advanced.</string>
     <string name="scripts_clean">Clean up</string>
     <string name="scripts_tools">Your programs</string>
-    <string name="scripts_tools_foot">Your scripts call them by name. This needs root.</string>
     <string name="scripts_edited">Edited</string>
     <string name="scripts_running">Running</string>
     <plurals name="scripts_yours">
@@ -37,7 +36,7 @@
     <string name="script_import_bad_name">Rename the file first. Only letters, digits, dots, dashes and underscores work.</string>
     <string name="script_import_name_taken">You have a program with this name. Remove it first.</string>
 
-    <string name="tool_body">%1$s, %2$s. Write its name in a script to use it.</string>
+    <string name="tool_body">%1$s, %2$s. Write its name in a script to use it. Programs need root.</string>
     <string name="tool_make_script">Make a script for it</string>
     <string name="tool_script_about">Runs %1$s</string>
     <string name="tool_remove">Remove</string>
@@ -56,12 +55,10 @@
     <string name="script_stopped">Stopped</string>
     <string name="script_timed_out">Stopped after ten minutes</string>
     <string name="script_undo">Undo its changes</string>
-    <string name="script_undo_desc">Puts back kernel values and settings that the app saw it change. Other changes stay.</string>
 
     <string name="script_when">Runs by itself</string>
     <string name="script_when_start">When the phone starts</string>
     <string name="script_when_mode">With %1$s</string>
-    <string name="script_when_foot">After the tweaks of the mode, also when Automatic changes it. This needs root.</string>
 
     <string name="script_finds">What it touches</string>
     <string name="script_line">Line %1$d</string>
@@ -107,7 +104,7 @@
     <string name="script_ask_run">Run this script?</string>
     <string name="script_ask_save">Use this text?</string>
     <string name="script_ask_moment">Let it run by itself?</string>
-    <string name="script_ask_root">It runs with root, so it can change anything on the phone. Only go on if you trust where it comes from.</string>
+    <string name="script_ask_root">It can change anything that your access allows. Only go on if you trust where it comes from.</string>
     <string name="script_ask_mode">Your modes will use it from now on.</string>
     <string name="script_ask_allow">Allow</string>
     <string name="script_ask_fix">Back to the text</string>

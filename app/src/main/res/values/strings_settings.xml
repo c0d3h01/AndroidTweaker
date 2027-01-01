@@ -2,22 +2,20 @@
 <resources>
     <string name="settings_theme">Theme</string>
     <string name="settings_black">Pure black</string>
-    <string name="settings_black_desc">True black surfaces in dark theme for OLED panels</string>
     <string name="settings_animations">Animations</string>
     <string name="settings_animations_desc">Turn off for a smoother app on slower phones</string>
     <string name="settings_haptics">Haptic feedback</string>
     <string name="settings_notifications_blocked">Notifications are blocked</string>
     <string name="settings_notifications_blocked_desc">Open system settings to allow activity updates</string>
-    <string name="settings_engine">Engine %1$s. Free and open source.</string>
+    <string name="settings_engine">AndroidTweaker %1$s, engine %2$s. Free and open source.</string>
     <string name="settings_source">Source code</string>
 
     <string name="logs_title">Logs</string>
-    <string name="logs_count">%1$d lines</string>
     <string name="logs_all">All</string>
     <string name="logs_issues">Warnings</string>
     <string name="logs_errors">Errors</string>
     <string name="logs_missing">No engine log yet</string>
-    <string name="logs_missing_body">Apply a profile or feature to start one.</string>
+    <string name="logs_missing_body">It starts when you use a tweak.</string>
     <string name="logs_unavailable">Log unavailable</string>
     <string name="logs_needs_shell">Kernel and system logs need root or Shizuku.</string>
     <string name="logs_empty">Nothing matches</string>
@@ -29,7 +27,7 @@
     <string name="diag_manager">Manager</string>
     <string name="diag_error">Last error</string>
     <string name="diag_engine">Engine</string>
-    <string name="diag_profile">Profile</string>
+    <string name="diag_profile">Mode</string>
     <string name="diag_model">Model</string>
     <string name="diag_thermal_zones">Thermal zones</string>
     <string name="settings_help">Help and about</string>
@@ -43,7 +41,7 @@
     <string name="icon_pixel">Pixel</string>
     <string name="icon_inferno">Inferno</string>
     <string name="icon_stealth">Stealth</string>
-    <string name="icon_foot">The icon changes when you leave the app. Some home screens then remove it or move it: add it again from the list of all apps. With themed icons on, only the shape changes.</string>
+    <string name="icon_foot">The icon changes when you leave the app. Some home screens then remove it: add it again from the list of all apps. With themed icons on, only the shape changes.</string>
     <string name="pattern_title">Your pattern</string>
     <string name="pattern_number">Number %1$d</string>
     <string name="pattern_more">Grow six more</string>
@@ -53,6 +51,9 @@
     <string name="logs_clear">Clear tweaks log</string>
     <string name="diag_yes">Yes</string>
     <string name="diag_no">No</string>
-    <string name="diag_last">Last command finished, exit %1$d, %2$s</string>
+    <string name="diag_last">Last command finished, exit %1$d.</string>
     <string name="settings_phone">App and phone</string>
+    <string name="diag_hidden">Hidden</string>
+    <string name="diag_no_shell">No shell</string>
+    <string name="diag_report">%1$d written, %2$d unchanged, %3$d unavailable, %4$d failed.</string>
 </resources>

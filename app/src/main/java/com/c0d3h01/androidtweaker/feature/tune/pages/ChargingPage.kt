@@ -26,6 +26,7 @@ import com.c0d3h01.androidtweaker.ui.components.rememberNotificationPermission
 import com.c0d3h01.androidtweaker.ui.components.rows.Sentence
 import com.c0d3h01.androidtweaker.ui.components.rows.SentenceScope
 import com.c0d3h01.androidtweaker.ui.components.rows.SwitchRow
+import com.c0d3h01.androidtweaker.ui.text.batteryEstimate
 import com.c0d3h01.androidtweaker.ui.text.statusLabel
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 
@@ -36,10 +37,10 @@ internal fun Charging(state: TuneUiState, model: TuneActions) {
   val enabled = state.canUse(TuningFeature.CHARGING)
   val reading = state.reading
   fun set(change: (ChargingSettings) -> ChargingSettings) = model.updateFeatures { it.copy(charging = change(it.charging)) }
-  Hero({ BatteryFlower(reading?.level, state.selection.profile, it, charging = reading?.isCharging == true, chargeLimit = if (need == null) charging.chargeLimit else 0) }) {
+  Hero({ BatteryFlower(reading?.level, state.selection.profile, it, charging = reading?.isCharging == true, chargeLimit = if (need != null) 0 else charging.chargeLimit.takeIf { limit -> limit != 0 } ?: 100) }) {
     Percent(
-      reading?.level, reading?.let { stringResource(it.statusLabel) } ?: stringResource(R.string.status_reading),
-      if (need != null) null else if (charging.chargeLimit in 1..99) stringResource(R.string.sum_limit, charging.chargeLimit) else stringResource(R.string.sum_no_limit),
+      reading?.level, batteryEstimate(reading, state.estimateMs),
+      if (need != null) reading?.let { stringResource(it.statusLabel) } else if (charging.chargeLimit in 1..99) stringResource(R.string.sum_limit, charging.chargeLimit) else stringResource(R.string.sum_no_limit),
     )
     if (charging.active && need == null) {
       val paint = LocalPaint.current

@@ -12,7 +12,6 @@
     <string name="warmth_cool">cool</string>
     <string name="warmth_warm">warm</string>
     <string name="warmth_hot">hot</string>
-    <string name="home_free_memory">Free up memory</string>
     <string name="home_battery_heat">Battery heat</string>
     <string name="home_per_second">%1$s/s</string>
     <string name="home_widgets">%1$d on home screen</string>

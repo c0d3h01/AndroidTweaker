@@ -8,6 +8,7 @@ import com.c0d3h01.androidtweaker.core.automation.ChargingStatus
 import com.c0d3h01.androidtweaker.core.automation.SmartStatus
 import com.c0d3h01.androidtweaker.core.automation.SmartSwitching
 import com.c0d3h01.androidtweaker.core.common.IoDispatcher
+import com.c0d3h01.androidtweaker.core.data.history.BatteryHistoryRepository
 import com.c0d3h01.androidtweaker.core.data.store.AutoProfileStore
 import com.c0d3h01.androidtweaker.core.data.store.BatterySettingsStore
 import com.c0d3h01.androidtweaker.core.data.store.LiveSettingsStore
@@ -29,6 +30,9 @@ import com.c0d3h01.androidtweaker.core.shell.ShellAccess
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
 import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
+import com.c0d3h01.androidtweaker.domain.battery.analysis.DrainRates
+import com.c0d3h01.androidtweaker.domain.battery.analysis.estimateRemaining
+import com.c0d3h01.androidtweaker.domain.battery.analysis.estimateToFull
 import com.c0d3h01.androidtweaker.domain.device.ThermalZone
 import com.c0d3h01.androidtweaker.domain.engine.AppMode
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
@@ -71,6 +75,7 @@ data class TuneUiState(
   val governors: List<String> = emptyList(),
   /** Read only while a page shows them. */
   val reading: BatteryReading? = null,
+  val estimateMs: Long? = null,
   val thermal: List<ThermalZone> = emptyList(),
   /** How many scripts the user wrote, imported or edited. */
   val scripts: Int = 0,
@@ -98,6 +103,7 @@ class TuneViewModel @Inject constructor(
   private val usage: UsageReader,
   ledger: DeviceLedger,
   private val battery: BatteryReader,
+  private val history: BatteryHistoryRepository,
   private val hardware: HardwareReader,
   private val library: ScriptLibrary,
   live: LiveSettingsStore,
@@ -140,7 +146,10 @@ class TuneViewModel @Inject constructor(
         delay(2_500)
       }
     }.flowOn(io)
-    return combine(state, readings.onStart { emit(null to emptyList()) }) { s, (reading, thermal) -> s.copy(reading = reading, thermal = thermal) }
+    return combine(state, readings.onStart { emit(null to emptyList()) }, history.drain.onStart { emit(DrainRates()) }) { s, (reading, thermal), drain ->
+      val estimate = reading?.let { if (it.isCharging) estimateToFull(it) else estimateRemaining(drain, it) }
+      s.copy(reading = reading, estimateMs = estimate, thermal = thermal)
+    }
   }
 
   private suspend fun temperatures(): List<ThermalZone> = try {

@@ -33,20 +33,24 @@ fun LiveLook.paint(profile: Profile?, night: Boolean): BoardPaint {
     LiveBackground.PHONE -> night
   }
   val base = if (dark) DarkPaint else LightPaint
+  // A widget in the color follows the phone, so that it has the blue that is on its page.
+  val hues = if (background == LiveBackground.COLOR && !night) LightPaint else base
   val shade = when (color) {
-    LiveColor.MODE -> base.of(profile).fill
-    LiveColor.TEAL -> base.battery.fill
-    LiveColor.BLUE -> base.balanced.fill
-    LiveColor.OCHRE -> base.performance.fill
-    LiveColor.RED -> base.gaming.fill
+    LiveColor.MODE -> hues.of(profile).fill
+    LiveColor.TEAL -> hues.battery.fill
+    LiveColor.BLUE -> hues.balanced.fill
+    LiveColor.OCHRE -> hues.performance.fill
+    LiveColor.RED -> hues.gaming.fill
     LiveColor.PLAIN -> base.ink
     LiveColor.OWN -> Color.hsl(hue.toFloat(), 0.72f, 0.7f).let { if (dark) it else it.darkerThan(0.25f) }
   }
+  val seeds = base.copy(off = if (dark) Color.White.copy(alpha = 0.19f) else base.ink.copy(alpha = 0.15f))
   if (background == LiveBackground.COLOR) {
-    val onColor = base.copy(ink = Color.White, ink2 = Color.White.copy(alpha = 0.8f), off = Color.White.copy(alpha = 0.24f), warn = Color(0xFFFFD36B), bad = Color(0xFFFFB4A9))
-    return BoardPaint(onColor, Color.White, shade.darkerThan(0.15f).copy(alpha = opacity / 100f), warn, corners.dp)
+    val onColor = seeds.copy(warn = Color(0xFFFFD36B), bad = Color(0xFFFFB4A9))
+    // Seeds in the color itself would not show on it.
+    return BoardPaint(onColor, lerp(shade, Color.White, 0.45f), lerp(shade, Color(0xFF10141A), 0.28f).darkerThan(0.2f).copy(alpha = opacity / 100f), warn, corners.dp)
   }
-  return BoardPaint(base, shade, base.page.copy(alpha = opacity / 100f).takeUnless { background == LiveBackground.NONE }, warn, corners.dp)
+  return BoardPaint(seeds, shade, base.page.copy(alpha = opacity / 100f).takeUnless { background == LiveBackground.NONE }, warn, corners.dp)
 }
 
 /** Dark enough to stand out from white, or to carry white text. */

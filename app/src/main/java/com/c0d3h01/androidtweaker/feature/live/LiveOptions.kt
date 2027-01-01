@@ -1,8 +1,7 @@
 package com.c0d3h01.androidtweaker.feature.live
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -29,13 +28,12 @@ internal fun Colors(look: LiveLook, change: (LiveLook) -> Unit) {
     if (title == R.string.live_color) PickCell(stringResource(title), LiveColor.entries, look.color, { stringResource(it.label) }, { change(look.copy(color = it)) }, modifier)
     else PickCell(stringResource(title), LiveBackground.entries, look.background, { stringResource(it.label) }, { change(look.copy(background = it)) }, modifier)
   }
-  Spacer(Modifier.height(6.dp))
-  if (look.color == LiveColor.OWN) SliderRow(stringResource(R.string.live_hue), look.hue, LiveLook.HUE, { change(look.copy(hue = it)) }, step = 5)
+  if (look.color == LiveColor.OWN) SliderRow(stringResource(R.string.live_hue), look.hue, LiveLook.HUE, { change(look.copy(hue = it)) }, Modifier.padding(top = 6.dp), step = 5) { "$it°" }
 }
 
 @Composable
-internal fun Opacity(look: LiveLook, modifier: Modifier = Modifier, change: (LiveLook) -> Unit) {
-  if (look.background != LiveBackground.NONE) SliderRow(stringResource(R.string.live_opacity), look.opacity, LiveLook.OPACITY, { change(look.copy(opacity = it)) }, modifier, step = 5, format = percent())
+internal fun Opacity(look: LiveLook, modifier: Modifier = Modifier, title: Int = R.string.live_opacity, change: (LiveLook) -> Unit) {
+  if (look.background != LiveBackground.NONE) SliderRow(stringResource(title), look.opacity, LiveLook.OPACITY, { change(look.copy(opacity = it)) }, modifier, step = 5, format = percent())
 }
 
 @Composable
@@ -46,7 +44,7 @@ internal fun Warn(look: LiveLook, change: (LiveLook) -> Unit) {
 @Composable
 internal fun Names(look: LiveLook, change: (LiveLook) -> Unit) = SwitchRow(stringResource(R.string.live_names), look.names, { change(look.copy(names = it)) })
 
-/** Every reading with the value that it has now, or why there is none. */
+/** Every reading with the value that it has now, or a lock. */
 @Composable
 internal fun Readings(state: LiveUiState, look: LiveLook, change: (LiveLook) -> Unit) {
   val showAccess = LocalShowAccess.current
@@ -54,17 +52,12 @@ internal fun Readings(state: LiveUiState, look: LiveLook, change: (LiveLook) -> 
   Section(stringResource(R.string.live_readings), action = if (hidden) stringResource(R.string.live_unlock_more) else null, onAction = { showAccess(Need.SHELL) }) {
     val now = state.samples.lastOrNull()
     val hz = screenHz()
-    CellGrid(Reading.entries) { reading, modifier ->
+    CellGrid(Reading.entries, dense = true) { reading, modifier ->
+      val locked = reading.needsShell && hidden
       val value = now?.let { reading.of(it, hz) }
-      CheckCell(
-        stringResource(reading.label), when {
-          value != null -> if (value.unit.length > 1) "${value.number} ${value.unit}" else value.number + value.unit
-          reading.needsShell && hidden -> stringResource(R.string.needs_access)
-          now == null -> stringResource(R.string.status_reading)
-          else -> stringResource(R.string.live_missing)
-        },
-        reading in look.readings, modifier,
-      ) { change(look.with(reading, it)) }
+      CheckCell(stringResource(reading.label), if (locked) null else value?.number ?: "–", reading in look.readings && !locked, modifier, value?.unit.orEmpty()) {
+        if (locked) showAccess(Need.SHELL) else change(look.with(reading, it))
+      }
     }
   }
 }

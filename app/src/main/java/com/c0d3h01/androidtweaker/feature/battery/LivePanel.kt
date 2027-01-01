@@ -30,7 +30,7 @@ private fun rate(value: Float?, rough: Boolean) = value?.let { String.format(Loc
 internal fun LivePanel(state: BatteryUiState, onMonitor: (Boolean) -> Unit) {
   val reading = state.reading
   Hero({ BatteryFlower(reading?.level, LocalProfile.current, it, charging = reading?.isCharging == true) }) {
-    Percent(reading?.level, reading?.let { liveStatus(it) } ?: stringResource(R.string.status_reading), liveEstimate(state))
+    Percent(reading?.level, liveEstimate(state) ?: stringResource(R.string.status_reading), reading?.let { liveStatus(it) })
   }
   DayChart(state.samples, heat = true)
   val rough = state.drainOnRough || state.drainOffRough

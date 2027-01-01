@@ -16,6 +16,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
@@ -125,7 +126,7 @@ class LiveTest : UiTest() {
     open()
     compose.onNodeWithText("Allow").performClick()
     assertEquals(listOf("allow"), asked)
-    assertEquals(6, compose.onAllNodesWithText("Needs access").fetchSemanticsNodes().size)
+    assertEquals(6, compose.onAllNodesWithContentDescription("Needs access").fetchSemanticsNodes().size)
   }
 
   /** Every style in every surrounding, as the overlay and the widgets draw it. */
@@ -156,8 +157,8 @@ class LiveTest : UiTest() {
     state = state.copy(settings = state.settings.adopt(listOf(4, 9)), placed = mapOf(4 to WidgetPlace(401, 208), 9 to WidgetPlace(180, 95, LivePreset.FLOWER)), editing = 4)
     design()
     shoot("33-widget-placed")
-    compose.onNodeWithText("Big number").performSemanticsAction(SemanticsActions.OnClick)
-    assertEquals(LivePreset.NUMBER.look, state.settings.lookOf(4))
+    compose.onNodeWithText("Dots").performSemanticsAction(SemanticsActions.OnClick)
+    assertEquals(LivePreset.RINGS.look.copy(style = LiveStyle.DOTS), state.settings.lookOf(4))
     assertEquals(LivePreset.RINGS.look, state.settings.lookOf(9))
     assertEquals(LivePreset.RINGS.look, state.settings.widgetLook)
     assertEquals(0, compose.onAllNodesWithText("Add to home screen").fetchSemanticsNodes().size)

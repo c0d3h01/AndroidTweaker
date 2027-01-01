@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -72,14 +71,14 @@ private fun SessionRow(session: BatterySession) {
   val title = stringResource(if (session.charging) R.string.battery_session_charge else R.string.battery_session_discharge, session.startLevel, session.endLevel)
   val time = "${TimeText.dayClock(LocalContext.current, session.start)}, ${formatDuration(session.durationMs)}"
   Row(
-    Modifier.rowOut().fillMaxWidth().press(petal(16.dp, 5.dp)) { open = true }.heightIn(min = 46.dp).padding(horizontal = 8.dp, vertical = 5.dp),
-    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    Modifier.rowOut().fillMaxWidth().press(petal(16.dp, 5.dp)) { open = true }.heightIn(min = 46.dp).padding(horizontal = 8.dp, vertical = 6.dp),
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp),
   ) {
     Column(Modifier.weight(1f)) {
       Text(title, style = Type.row)
       Text(time, style = Type.second, color = LocalPaint.current.ink2)
     }
-    SeedStrip(session.startLevel, session.endLevel, Modifier.width(112.dp))
+    SeedStrip(session.startLevel, session.endLevel, Modifier.fillMaxWidth(0.42f))
   }
   if (open) Sheet(title, { open = false }) {
     Lead(time)

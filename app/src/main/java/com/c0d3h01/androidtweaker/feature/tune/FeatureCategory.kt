@@ -64,4 +64,4 @@ enum class FeatureCategory(@param:StringRes val label: Int, @param:StringRes val
 
 val SmartShape = BloomShape(137.508f, 0.9f, 0.58f, 0.5f)
 val AdvancedShape = BloomShape(144.75f, 0.5f, 0.5f, 0.3f)
-val ModesShape = BloomShape(137.508f, 0.5f, 0.5f, 1f)
+val ModesShape = BloomShape(142f, 2f, 0.42f, 0.9f)

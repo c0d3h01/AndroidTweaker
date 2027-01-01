@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
@@ -34,6 +35,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.domain.pattern.bloom
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
@@ -59,16 +61,13 @@ private val pages = listOf(
   GuidePage(R.string.guide_tune, R.string.guide_tune_body, listOf(
     R.string.guide_profiles_title to R.string.guide_profiles_detail,
     R.string.tune_boot_reapply to R.string.guide_reapply_detail,
-    R.string.clean_art to R.string.guide_art_detail,
   )),
   GuidePage(R.string.guide_battery, R.string.guide_battery_body, listOf(
     R.string.battery_tab_usage to R.string.guide_usage_detail,
     R.string.battery_monitor to R.string.guide_history_detail,
-    R.string.feat_charging to R.string.help_feat_charging,
   )),
   GuidePage(R.string.guide_monitor, R.string.guide_monitor_body, listOf(
-    R.string.monitor_cpu_usage to R.string.monitor_cpu_help,
-    R.string.monitor_comparison to R.string.monitor_comparison_note,
+    R.string.monitor_comparison to R.string.guide_comparison_detail,
     R.string.logs_title to R.string.guide_logs_detail,
   )),
 )
@@ -98,12 +97,12 @@ fun UserGuide(onClose: () -> Unit) {
       val page = pages[shown]
       val profile = Profile.entries[shown]
       Column {
-        Hero({ Bloom(profile.bloom, LocalPaint.current.of(profile).fill, it, count = 100, lit = 25f * (shown + 1)) }) {
-          Text(stringResource(page.title), Modifier.semantics { heading() }, style = Type.sheetTitle)
+        Hero({ Bloom(profile.bloom, LocalPaint.current.of(profile).fill, it, count = 100, lit = 25f * (shown + 1)) }, size = 92.dp) {
+          Text(stringResource(page.title), Modifier.semantics { heading() }, style = Type.name.copy(fontSize = 19.sp, lineHeight = 22.8.sp))
         }
         Lead(stringResource(page.summary), color = LocalPaint.current.ink)
         page.topics.forEach { (topic, detail) ->
-          Column(Modifier.padding(vertical = 5.dp).semantics(mergeDescendants = true) {}) {
+          Column(Modifier.heightIn(min = 46.dp).padding(vertical = 6.dp).semantics(mergeDescendants = true) {}, Arrangement.Center) {
             Text(stringResource(topic), style = Type.row)
             Text(stringResource(detail), style = Type.second, color = LocalPaint.current.ink2)
           }

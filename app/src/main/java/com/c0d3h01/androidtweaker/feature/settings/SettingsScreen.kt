@@ -3,8 +3,8 @@ package com.c0d3h01.androidtweaker.feature.settings
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.c0d3h01.androidtweaker.BuildConfig
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.app.Route
 import com.c0d3h01.androidtweaker.core.engine.TweakEngine
@@ -77,7 +78,7 @@ fun SettingsScreen(onOpen: (Route) -> Unit, model: SettingsViewModel = hiltViewM
   }
 
   SettingsContent(
-    state, updates = { UpdateRow(model.updates.currentVersion, update, state.app.lastUpdateCheck, updateActions) },
+    state, updates = { UpdateRow(model.updates.currentVersion, update, updateActions) },
     onOpen, onAutoCheck = updateActions::setAutoCheck, onGuide = { guide = true }, onUninstall = { uninstall = true }, model,
   )
 
@@ -114,9 +115,9 @@ internal fun SettingsContent(
       Section {
         NavRow(
           stringResource(R.string.pattern_title), description = stringResource(R.string.pattern_number, state.app.patternSeed),
-          lead = { Bloom((LocalProfile.current ?: Profile.BALANCED).bloom, LocalPaint.current.mode.fill, Modifier.size(38.dp), count = 100) },
+          lead = { Bloom((LocalProfile.current ?: Profile.BALANCED).bloom, LocalPaint.current.mode.fill, Modifier.width(20.dp).requiredSize(30.dp), count = 100) },
         ) { onOpen(Route.Pattern) }
-        NavRow(stringResource(R.string.icon_title), value = stringResource(state.app.icon.label), lead = { IconImage(state.app.icon, 34.dp, Modifier.padding(horizontal = 2.dp)) }) { onOpen(Route.Icon) }
+        NavRow(stringResource(R.string.icon_title), value = stringResource(state.app.icon.label), lead = { IconImage(state.app.icon, 30.dp) }) { onOpen(Route.Icon) }
       }
     }
     item(key = "theme") {
@@ -127,7 +128,7 @@ internal fun SettingsContent(
         )
         // Only the dark theme has a black to choose.
         Reveal(LocalPaint.current.dark) {
-          SwitchRow(stringResource(R.string.settings_black), state.app.pureBlack, { value -> model.update { it.copy(pureBlack = value) } }, description = stringResource(R.string.settings_black_desc))
+          SwitchRow(stringResource(R.string.settings_black), state.app.pureBlack, { value -> model.update { it.copy(pureBlack = value) } })
         }
       }
     }
@@ -168,7 +169,7 @@ internal fun SettingsContent(
       }
     }
     item(key = "help") {
-      Section(stringResource(R.string.settings_help), foot = stringResource(R.string.settings_engine, TweakEngine.ENGINE_VERSION)) {
+      Section(stringResource(R.string.settings_help), foot = stringResource(R.string.settings_engine, BuildConfig.VERSION_NAME.substringBefore('-'), TweakEngine.ENGINE_VERSION)) {
         CellGrid(listOf(R.string.guide_title, R.string.logs_title, R.string.diag_title, R.string.settings_source, R.string.settings_support_title, R.string.remove_title)) { title, modifier ->
           val danger = title == R.string.remove_title
           ActionCell(stringResource(title), modifier, plain = true, danger = danger, enabled = !danger || !state.engine.busy) {

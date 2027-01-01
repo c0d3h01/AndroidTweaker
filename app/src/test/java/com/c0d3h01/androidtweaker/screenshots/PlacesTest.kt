@@ -102,7 +102,7 @@ class PlacesTest : UiTest() {
     "icon" to { IconContent(AppSettings(icon = LauncherIcon.NEON), {}) {} },
     "diagnostics" to { DiagnosticsContent(SettingsUiState(mode = AccessMode.ROOT), Fixtures.device.snapshot, null, {}, {}) {} },
     "settings" to {
-      SettingsContent(SettingsUiState(mode = AccessMode.ROOT), { UpdateRow("3.6.0", UpdateState.Available(Fixtures.update), 0, quiet()) }, {}, {}, {}, {}, quiet())
+      SettingsContent(SettingsUiState(mode = AccessMode.ROOT), { UpdateRow("3.6.0", UpdateState.Available(Fixtures.update), quiet()) }, {}, {}, {}, {}, quiet())
     },
     "logs" to { LogsContent(LogState(LogResult.Lines(LogSource.TWEAKS, List(30) { LogLine("set /sys/block/sda/queue/read_ahead_kb $it", LogLevel.OK) })), {}, {}, { _, _ -> }) {} },
     "scripts" to { ScriptsContent(scripts, quiet(), {}, {}) {} },

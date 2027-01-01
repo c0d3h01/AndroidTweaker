@@ -147,7 +147,7 @@ class ScriptsTest : UiTest() {
     val broken = ScriptReview(FileKind.SHELL, mistake = "line 9: syntax error: unexpected 'done'")
     show { ScriptContent(page.copy(review = broken), state, actions, {}) }
     compose.onNodeWithText("Run").assertIsNotEnabled()
-    compose.onNodeWithText("line 9: syntax error: unexpected 'done'. None of it runs until this is fixed.").assertIsDisplayed()
+    compose.onNodeWithText("line 9: syntax error: unexpected 'done'. None of it runs until this is fixed.", substring = true).assertIsDisplayed()
   }
 
   @Test fun theEditorSavesAndClosesWithTheNewText() {

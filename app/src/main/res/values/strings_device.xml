@@ -3,7 +3,7 @@
     <string name="device_live_monitor">Live monitor</string>
     <string name="device_memory">Memory</string>
     <string name="device_storage">Storage</string>
-    <string name="device_hottest">Hottest sensor</string>
+    <string name="device_hottest">Hottest</string>
     <string name="device_thermal_state">Thermal state</string>
     <string name="device_battery_saver">Battery saver</string>
     <string name="device_network">Network</string>
@@ -43,7 +43,7 @@
     <string name="monitor_cpu_title">CPU</string>
     <string name="device_of">of %1$s</string>
     <string name="monitor_in_use">%1$s in use</string>
-    <string name="monitor_span">%1$s to %2$s</string>
+    <string name="monitor_span">%1$s–%2$s</string>
     <string name="monitor_load">%1$s load</string>
     <string name="monitor_clock">Clock</string>
     <string name="monitor_memory_used">%1$s of %2$s used</string>
@@ -52,4 +52,7 @@
     <string name="monitor_gpu_needs">Load and speed need Shizuku or root</string>
     <string name="monitor_thermal_needs">Sensors need Shizuku or root</string>
     <string name="monitor_swap_line">Swap %1$s of %2$s</string>
+    <string name="monitor_heat">Heat</string>
+    <string name="monitor_zram">zRAM %1$s</string>
+    <string name="monitor_others_need">Other sensors need Shizuku or root</string>
 </resources>

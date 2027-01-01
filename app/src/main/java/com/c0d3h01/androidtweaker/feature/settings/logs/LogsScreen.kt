@@ -39,7 +39,6 @@ import com.c0d3h01.androidtweaker.ui.components.controls.Spinner
 import com.c0d3h01.androidtweaker.ui.components.controls.anchor
 import com.c0d3h01.androidtweaker.ui.components.controls.rememberHaptic
 import com.c0d3h01.androidtweaker.ui.components.controls.rememberPicker
-import com.c0d3h01.androidtweaker.ui.components.page.Foot
 import com.c0d3h01.androidtweaker.ui.components.page.Page
 import com.c0d3h01.androidtweaker.ui.components.page.PageTabs
 import com.c0d3h01.androidtweaker.ui.components.page.pageEnd
@@ -100,8 +99,7 @@ internal fun LogsContent(state: LogState, onBack: () -> Unit, onLoad: (LogSource
       is LogResult.Lines -> {
         item(key = "search") { SearchField(query, stringResource(R.string.search_log)) { query = it } }
         item(key = "filter") {
-          Chips(stringResource(R.string.logs_show), LevelFilter.entries, filter, { stringResource(it.label) }, { filter = it })
-          Foot(stringResource(R.string.logs_count, lines.size), Modifier.padding(bottom = 6.dp))
+          Chips(stringResource(R.string.logs_show), LevelFilter.entries, filter, { stringResource(it.label) }, { filter = it }, Modifier.padding(bottom = 10.dp))
         }
         if (lines.isEmpty()) item(key = "none") { EmptyState(Icons.Search, stringResource(R.string.logs_empty)) }
         items(lines.takeLast(400).reversed(), key = null) { line ->

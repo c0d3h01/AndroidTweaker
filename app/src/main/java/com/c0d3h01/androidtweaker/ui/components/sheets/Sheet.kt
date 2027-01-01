@@ -57,6 +57,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.ui.components.Icons
 import com.c0d3h01.androidtweaker.ui.components.controls.RoundButton
@@ -202,8 +203,8 @@ fun Ask(title: String, text: String, onDismiss: () -> Unit, buttons: @Composable
         .clip(petal(32.dp, 10.dp)).background(paint.pop).semantics { paneTitle = title }
         .verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 20.dp, bottom = 16.dp),
     ) {
-      Text(title, Modifier.semantics { heading() }, style = Type.figure.copy(lineHeight = Type.figure.fontSize * 1.2f))
-      Text(text, Modifier.padding(top = 6.dp, bottom = 14.dp), style = Type.value, color = paint.ink2)
+      Text(title, Modifier.semantics { heading() }, style = Type.figure.copy(fontSize = 19.sp, lineHeight = 22.8.sp))
+      Text(text, Modifier.padding(top = 6.dp, bottom = 14.dp), style = Type.value.copy(fontSize = 14.5.sp, lineHeight = 19.4.sp), color = paint.ink2)
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { buttons(close) }
     }
   }

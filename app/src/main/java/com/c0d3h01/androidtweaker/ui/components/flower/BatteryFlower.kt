@@ -6,18 +6,14 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,7 +26,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -39,10 +34,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import com.c0d3h01.androidtweaker.domain.pattern.BloomFrame
 import com.c0d3h01.androidtweaker.domain.pattern.FIT
 import com.c0d3h01.androidtweaker.domain.pattern.SeedPart
@@ -53,9 +45,7 @@ import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.LocalReduceMotion
 import com.c0d3h01.androidtweaker.ui.theme.LocalTrait
 import com.c0d3h01.androidtweaker.ui.theme.Motion
-import com.c0d3h01.androidtweaker.ui.theme.Type
 import com.c0d3h01.androidtweaker.ui.theme.motionOrSnap
-import com.c0d3h01.androidtweaker.ui.theme.petal
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -79,7 +69,7 @@ private class Life {
 /**
  * The battery as a flower: 100 seeds, one for each percent. The [profile] decides the pattern, and a
  * swipe to the side goes to the next one, which [onSelect] gets. Seeds lean away from a finger, and
- * new ones come out of the center while [charging]. A marker shows where a [chargeLimit] stops them;
+ * new ones come out of the center while [charging]. A ring shows where a [chargeLimit] stops them;
  * 0 is no limit. [colors] paints seeds by their number instead.
  * The caller says all of it in words too, so screen readers skip it.
  */
@@ -134,7 +124,7 @@ fun BatteryFlower(
     }
   }
 
-  val ringed = chargeLimit in 1..99
+  val ringed = chargeLimit in 1..100
   val limit by animateFloatAsState(if (chargeLimit == 0) 100f else chargeLimit.toFloat(), settle, label = "flowerLimit")
   val path = remember { Path() }
   BoxWithConstraints(modifier.aspectRatio(1f).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
@@ -179,34 +169,22 @@ fun BatteryFlower(
       val heart = lerp(seeds.resting, seeds.heart, color)
       drawBloom(
         BloomFrame(
-          shape, trait, lit, limit = if (ringed) limit else 100f, time = life.time, breath = life.breath, growth = life.growth, turn = life.turn,
+          shape, trait, lit, limit = if (chargeLimit in 1..99) limit else 100f, time = life.time, breath = life.breath, growth = life.growth, turn = life.turn,
           touchX = finger.x - size.width / 2, touchY = finger.y - size.height / 2, touch = touch,
         ),
         path, seeds.off,
       ) { index, part -> colors?.invoke(index) ?: if (part == SeedPart.HEART) heart else petals }
       if (ringed) {
-        val ring = size.minDimension / 2 * FIT * sqrt(limit / 100f) + 3.dp.toPx()
-        val dots = (2 * PI * ring / 6.dp.toPx()).toInt()
+        val ring = size.minDimension / 2 * FIT * sqrt(limit / 100f) + 2.dp.toPx()
+        val dots = (2 * PI * ring / 5.dp.toPx()).toInt()
         repeat(dots) { i ->
           val angle = i * 2 * PI.toFloat() / dots
-          drawCircle(seeds.ink, 1.1.dp.toPx(), center + Offset(ring * cos(angle), ring * sin(angle)))
+          drawCircle(seeds.ink, 1.dp.toPx(), center + Offset(ring * cos(angle), ring * sin(angle)))
         }
       }
     }
-    if (ringed) {
-      val marker = (side * 0.2f).coerceIn(24.dp, 54.dp)
-      val style = Type.strong.copy(fontSize = with(LocalDensity.current) { (marker * 0.5f).toSp() }, fontWeight = FontWeight.ExtraBold, lineHeight = 1.2.em)
-      Box(
-        Modifier.offset { (side / 2 * FIT * sqrt(limit / 100f) + 2.dp).roundToPx().let { IntOffset((it * cos(MARKER)).roundToInt(), (it * sin(MARKER)).roundToInt()) } }
-          .size(marker).clip(petal(marker / 2, marker / 7)).background(seeds.ink),
-        contentAlignment = Alignment.Center,
-      ) { Text("${limit.roundToInt()}", style = style, color = seeds.page) }
-    }
   }
 }
-
-/** The direction from the center to the marker of the limit, in radians. */
-private const val MARKER = -0.85f
 
 private fun shapeAt(place: Float) = place.toInt().coerceIn(0, Profile.entries.lastIndex - 1).let { at ->
   Profile.entries[at].bloom.toward(Profile.entries[at + 1].bloom, place - at)

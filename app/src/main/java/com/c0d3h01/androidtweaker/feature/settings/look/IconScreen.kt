@@ -1,5 +1,9 @@
 package com.c0d3h01.androidtweaker.feature.settings.look
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.Drawable
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -12,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,7 +49,6 @@ import com.c0d3h01.androidtweaker.ui.components.controls.rememberInteraction
 import com.c0d3h01.androidtweaker.ui.components.page.Foot
 import com.c0d3h01.androidtweaker.ui.components.page.PAGE_END
 import com.c0d3h01.androidtweaker.ui.components.page.Page
-import com.c0d3h01.androidtweaker.ui.components.rows.rowOut
 import com.c0d3h01.androidtweaker.ui.text.label
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Type
@@ -72,7 +77,7 @@ fun IconContent(settings: AppSettings, update: ((AppSettings) -> AppSettings) ->
   val haptic = rememberHaptic()
   Page(stringResource(R.string.icon_title), onBack = onBack) {
     item(key = "icons") {
-      Column(Modifier.rowOut().padding(bottom = 4.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+      Column(Modifier.padding(bottom = 8.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         LauncherIcon.entries.chunked(4).forEach { row ->
           Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             row.forEach { icon ->
@@ -90,17 +95,16 @@ fun IconContent(settings: AppSettings, update: ((AppSettings) -> AppSettings) ->
   }
 }
 
-/** One icon in the shape that this phone gives to icons. */
 @Composable
 private fun Choice(icon: LauncherIcon, chosen: Boolean, modifier: Modifier, onClick: () -> Unit) {
   val paint = LocalPaint.current
   val interaction = rememberInteraction()
   Column(
-    modifier.pressScale(interaction, 0.94f).clip(petal(24.dp, 7.dp)).background(if (chosen) paint.tint else Color.Transparent)
-      .selectable(chosen, interaction, indication = null, role = Role.RadioButton, onClick = onClick).padding(top = 9.dp, bottom = 7.dp),
-    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp),
+    modifier.pressScale(interaction, 0.94f).clip(petal(22.dp, 7.dp)).background(if (chosen) paint.tint else Color.Transparent)
+      .selectable(chosen, interaction, indication = null, role = Role.RadioButton, onClick = onClick).padding(top = 8.dp, bottom = 6.dp),
+    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
   ) {
-    IconImage(icon, 56.dp)
+    IconImage(icon, 54.dp)
     Text(
       stringResource(icon.label), style = Type.label.copy(fontWeight = if (chosen) FontWeight.ExtraBold else FontWeight.SemiBold),
       color = if (chosen) paint.mode.text else paint.ink2,
@@ -108,11 +112,24 @@ private fun Choice(icon: LauncherIcon, chosen: Boolean, modifier: Modifier, onCl
   }
 }
 
-/** The icon itself, as this phone cuts it. */
+/** The icon itself, with corners of the same share at every [size]. The home screen cuts it in its own shape. */
 @Composable
 internal fun IconImage(icon: LauncherIcon, size: Dp, modifier: Modifier = Modifier) {
   val context = LocalContext.current
   val pixels = with(LocalDensity.current) { size.roundToPx() }
-  val image = remember(icon, pixels) { ContextCompat.getDrawable(context, icon.image)!!.toBitmap(pixels, pixels).asImageBitmap() }
-  Image(image, null, modifier.size(size))
+  val image = remember(icon, pixels) { ContextCompat.getDrawable(context, icon.image)!!.whole(pixels).asImageBitmap() }
+  Image(image, null, modifier.size(size).clip(RoundedCornerShape(size * 0.3f)))
+}
+
+/** Both layers of an adaptive icon without the mask of the phone. A launcher shows the middle two thirds of them. */
+private fun Drawable.whole(pixels: Int): Bitmap {
+  if (this !is AdaptiveIconDrawable) return toBitmap(pixels, pixels)
+  val bitmap = createBitmap(pixels, pixels)
+  val canvas = Canvas(bitmap)
+  val more = pixels / 4
+  listOfNotNull(background, foreground).forEach {
+    it.setBounds(-more, -more, pixels + more, pixels + more)
+    it.draw(canvas)
+  }
+  return bitmap
 }

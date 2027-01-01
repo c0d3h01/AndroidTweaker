@@ -97,7 +97,7 @@ private fun LazyListScope.rows(apps: List<InstalledApp>, rules: Map<String, AppR
     val rule = rules[app.packageName]?.let { summary(it) }
     NavRow(
       app.label, description = rule, colored = rule != null, lead = { AppIcon(app.packageName, app.label, load = icon) },
-      value = if (rule == null) stringResource(R.string.app_rule_add) else null, accent = true, arrow = rule != null,
+      value = if (rule == null) stringResource(R.string.app_rule_add) else null, accent = true, arrow = false,
     ) { onOpen(app.packageName) }
   }
 

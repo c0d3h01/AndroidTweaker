@@ -54,9 +54,9 @@ object Type {
   val strong = figtree(15.5f, 700, line = 1.3f)
   val button = figtree(16f, 700, line = 1.3f)
   val action = figtree(14.5f, 700, line = 1.3f)
-  val value = figtree(14.5f, 500, line = 1.35f)
+  val value = figtree(14f, 500, line = 1.35f)
   val second = figtree(13f, 500, line = 1.3f).even()
-  val label = figtree(13f, 500, line = 1.35f).even()
+  val label = figtree(13f, 500, line = 1.38f).even()
   val tab = figtree(13f, 600, line = 1.3f)
   val code = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 12.5.sp, lineHeight = 19.4.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
 }

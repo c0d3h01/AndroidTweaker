@@ -38,6 +38,7 @@ import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.feature.settings.SettingsViewModel
 import com.c0d3h01.androidtweaker.ui.components.Icons
 import com.c0d3h01.androidtweaker.ui.components.controls.PetalButton
+import com.c0d3h01.androidtweaker.ui.components.controls.RoundButton
 import com.c0d3h01.androidtweaker.ui.components.controls.Weight
 import com.c0d3h01.androidtweaker.ui.components.controls.pressScale
 import com.c0d3h01.androidtweaker.ui.components.controls.rememberHaptic
@@ -46,7 +47,6 @@ import com.c0d3h01.androidtweaker.ui.components.flower.Bloom
 import com.c0d3h01.androidtweaker.ui.components.page.Foot
 import com.c0d3h01.androidtweaker.ui.components.page.PAGE_END
 import com.c0d3h01.androidtweaker.ui.components.page.Page
-import com.c0d3h01.androidtweaker.ui.components.rows.rowOut
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.LocalProfile
 import com.c0d3h01.androidtweaker.ui.theme.LocalReduceMotion
@@ -70,9 +70,14 @@ fun PatternContent(settings: AppSettings, update: ((AppSettings) -> AppSettings)
   var seeds by rememberSaveable { mutableStateOf(if (settings.patternSeed in FIRST) FIRST else listOf(settings.patternSeed) + FIRST.dropLast(1)) }
   var grown by remember { mutableStateOf(false) }
   val haptic = rememberHaptic()
-  Page(stringResource(R.string.pattern_title), onBack = onBack) {
+  fun grow() {
+    grown = true
+    val fresh = generateSequence { Random.nextInt(1, 10_000) }.distinct().filter { it != settings.patternSeed }.take(5)
+    seeds = listOf(settings.patternSeed) + fresh
+  }
+  Page(stringResource(R.string.pattern_title), onBack = onBack, actions = { RoundButton(Icons.Refresh, stringResource(R.string.pattern_more), onClick = ::grow) }) {
     item(key = "seeds") {
-      Column(Modifier.rowOut().padding(bottom = 8.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+      Column(Modifier.padding(bottom = 10.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         seeds.chunked(3).forEachIndexed { y, row ->
           Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             row.forEachIndexed { x, seed ->
@@ -88,12 +93,8 @@ fun PatternContent(settings: AppSettings, update: ((AppSettings) -> AppSettings)
       }
     }
     item(key = "more") {
-      PetalButton(stringResource(R.string.pattern_more), weight = Weight.QUIET, icon = Icons.Refresh) {
-        grown = true
-        val fresh = generateSequence { Random.nextInt(1, 10_000) }.distinct().filter { it != settings.patternSeed }.take(5)
-        seeds = listOf(settings.patternSeed) + fresh
-      }
-      Foot(stringResource(R.string.pattern_foot), Modifier.padding(top = 4.dp, bottom = PAGE_END))
+      PetalButton(stringResource(R.string.pattern_more), weight = Weight.QUIET, icon = Icons.Refresh, onClick = ::grow)
+      Foot(stringResource(R.string.pattern_foot), Modifier.padding(bottom = PAGE_END))
     }
   }
 }
@@ -112,9 +113,9 @@ private fun Choice(seed: Int, chosen: Boolean, order: Int, modifier: Modifier, o
     }
   }
   Column(
-    modifier.pressScale(interaction, 0.94f).clip(petal(24.dp, 7.dp)).background(if (chosen) paint.tint else Color.Transparent)
-      .selectable(chosen, interaction, indication = null, role = Role.RadioButton, onClick = onClick).padding(top = 7.dp, bottom = 6.dp),
-    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp),
+    modifier.pressScale(interaction, 0.94f).clip(petal(26.dp, 8.dp)).background(if (chosen) paint.tint else Color.Transparent)
+      .selectable(chosen, interaction, indication = null, role = Role.RadioButton, onClick = onClick).padding(vertical = 6.dp),
+    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp),
   ) {
     Bloom(
       (LocalProfile.current ?: Profile.BALANCED).bloom, paint.mode.fill,

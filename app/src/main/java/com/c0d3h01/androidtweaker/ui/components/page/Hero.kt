@@ -17,8 +17,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import com.c0d3h01.androidtweaker.ui.components.controls.press
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Type
@@ -27,10 +30,10 @@ import com.c0d3h01.androidtweaker.ui.theme.upTo
 
 /** The top of a page: a small flower with [words] beside it. */
 @Composable
-fun Hero(flower: @Composable (Modifier) -> Unit, modifier: Modifier = Modifier, words: @Composable ColumnScope.() -> Unit) = Row(
-  modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+fun Hero(flower: @Composable (Modifier) -> Unit, modifier: Modifier = Modifier, size: Dp = if (LocalConfiguration.current.screenWidthDp < 375) 116.dp else 132.dp, words: @Composable ColumnScope.() -> Unit) = Row(
+  modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
 ) {
-  flower(Modifier.offset(x = (-6).dp).width(if (LocalConfiguration.current.screenWidthDp < 375) 116.dp else 132.dp))
+  flower(Modifier.offset(x = (-6).dp).width(size))
   Column(Modifier.weight(1f), content = words)
 }
 
@@ -43,10 +46,15 @@ fun Percent(percent: Int?, title: String, text: String?, onClick: (() -> Unit)? 
   ) {
     Text(
       buildAnnotatedString {
-        append(percent?.toString() ?: "—")
-        if (percent != null) withStyle(SpanStyle(fontSize = Type.level.fontSize * 0.55f, fontWeight = FontWeight.Bold, color = paint.mode.text)) { append("%") }
+        val digits = percent?.toString() ?: "—"
+        append(digits.dropLast(1))
+        // A hair of room before the sign, without a space that a screen reader would meet.
+        withStyle(SpanStyle(letterSpacing = 0.05.em)) { append(digits.takeLast(1)) }
+        if (percent != null) withStyle(
+          SpanStyle(fontSize = Type.level.fontSize * 0.55f, fontWeight = FontWeight.Bold, color = paint.mode.fill, letterSpacing = 0.em, baselineShift = BaselineShift(0.5f)),
+        ) { append("%") }
       },
-      style = Type.level.upTo(1.3f),
+      Modifier.padding(bottom = 3.dp), style = Type.level.upTo(1.3f),
     )
     Text(title, style = Type.strong)
     if (text != null) Text(text, style = Type.value, color = paint.ink2)

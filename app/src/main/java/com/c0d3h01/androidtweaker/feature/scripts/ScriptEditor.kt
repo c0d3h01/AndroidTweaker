@@ -47,6 +47,7 @@ import com.c0d3h01.androidtweaker.ui.components.sheets.Ask
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Type
 import com.c0d3h01.androidtweaker.ui.theme.petal
+import com.c0d3h01.androidtweaker.ui.theme.upTo
 
 /** The text of a script on the whole page. It keeps what was typed when the screen turns or Android ends the app. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -64,11 +65,10 @@ internal fun ScriptEditor(name: String, text: String, onClose: () -> Unit, onSav
     Column(Modifier.widthIn(max = PAGE_WIDTH).fillMaxSize()) {
       Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         RoundButton(Icons.Left, stringResource(R.string.action_back), onClick = leave)
-        Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
-          Text(name, Modifier.semantics { heading() }, style = Type.strong, maxLines = 1, overflow = TextOverflow.Ellipsis)
-          Text(stringResource(R.string.script_line, line), style = Type.label, color = paint.ink2, maxLines = 1)
-        }
-        RoundButton(Icons.Undo, stringResource(R.string.script_undo_typing), enabled = field.undoState.canUndo) { field.undoState.undo() }
+        Text(name, Modifier.weight(1f).padding(start = 4.dp).semantics { heading() }, style = Type.pageTitle.upTo(1.3f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Both stay away until there is something to say or to take back.
+        if (line > 1) Text(stringResource(R.string.script_line, line), style = Type.label, color = paint.ink2, maxLines = 1)
+        if (field.undoState.canUndo) RoundButton(Icons.Undo, stringResource(R.string.script_undo_typing)) { field.undoState.undo() }
         WordButton(stringResource(R.string.script_save), enabled = changed) { onSave(field.text.toString()) }
       }
       val label = stringResource(R.string.script_text)
@@ -78,7 +78,7 @@ internal fun ScriptEditor(name: String, text: String, onClose: () -> Unit, onSav
         // Corrections would change commands.
         keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false),
         decorator = { inner ->
-          Box(Modifier.fillMaxSize().padding(horizontal = 12.dp).padding(bottom = 8.dp).clip(petal(24.dp, 7.dp)).background(paint.soft).padding(horizontal = 14.dp, vertical = 12.dp)) { inner() }
+          Box(Modifier.fillMaxSize().padding(horizontal = 12.dp).padding(top = 2.dp, bottom = 4.dp).clip(petal(18.dp, 6.dp)).background(paint.soft).padding(12.dp)) { inner() }
         },
       )
     }

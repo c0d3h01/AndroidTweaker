@@ -15,7 +15,7 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 - A new home screen widget shows the same live values, and the battery widget is now a flower with a seed for each percent. Find both under Tweaks → Live values.
 - Widgets with buttons: Modes switches the mode with one tap, RAM boost frees memory and says how much, and Control panel has both and more: close background apps, clear the cache and show the overlay. You choose which buttons a widget has. The mode that runs is lit, also when you changed it in the app.
 - Twelve finished widget designs in four groups: everything at a glance, buttons, battery, and speed and heat. Pick one, change its style, colors and content next to a live preview, and add it to the home screen. Each widget keeps its own look: tap it in the app or hold it on the home screen to change it.
-- Widgets fit every size. A small one shows fewer values, never tiny ones, and they follow the light and dark theme.
+- Widgets fit every size. A small one shows fewer values or buttons, never tiny ones, and they follow the light and dark theme.
 - Downloads for one processor type are about 40% smaller than the one for every phone. Updates pick the right one by themselves.
 - App modes shows what each app got, and why when Android says no: the game has no such mode, Android doesn't count the app as a game, or it isn't installed. Before, every refusal read "doesn't support". The log has Android's own words.
 - Games without a performance mode can run with a lower resolution for more speed, on Android 14 and newer. If the phone ignores it, the app says so.

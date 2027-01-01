@@ -35,7 +35,7 @@ internal fun Heat(state: TuneUiState, model: TuneActions, onOpen: (Route) -> Uni
   Section(foot = if (!state.mode.hasShell && cpu == null && gpu == null) stringResource(R.string.heat_hidden) else null) {
     StatGrid(
       listOf(R.string.nav_battery to state.reading?.tempC, R.string.group_cpu to cpu, R.string.group_gpu to gpu).map { (name, celsius) ->
-        Stat(stringResource(name), formatTemp(celsius), color = celsius?.takeIf { it >= 42f }?.let { heatColor(it) })
+        Stat(stringResource(name), formatTemp(celsius), color = heatColor(55f).takeIf { celsius != null && name == R.string.group_cpu && celsius >= 55f })
       },
     )
   }

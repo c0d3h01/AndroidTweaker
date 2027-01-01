@@ -6,8 +6,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalResources
@@ -25,16 +30,20 @@ import com.c0d3h01.androidtweaker.feature.tune.TuneActions
 import com.c0d3h01.androidtweaker.feature.tune.TuneUiState
 import com.c0d3h01.androidtweaker.feature.tune.TuneViewModel
 import com.c0d3h01.androidtweaker.feature.tune.pages.pluralApps
+import com.c0d3h01.androidtweaker.ui.components.Icons
 import com.c0d3h01.androidtweaker.ui.components.Locked
 import com.c0d3h01.androidtweaker.ui.components.Need
 import com.c0d3h01.androidtweaker.ui.components.NeedTag
 import com.c0d3h01.androidtweaker.ui.components.controls.Note
+import com.c0d3h01.androidtweaker.ui.components.controls.RoundButton
 import com.c0d3h01.androidtweaker.ui.components.flower.Bloom
 import com.c0d3h01.androidtweaker.ui.components.page.Foot
 import com.c0d3h01.androidtweaker.ui.components.page.PAGE_END
 import com.c0d3h01.androidtweaker.ui.components.page.Page
+import com.c0d3h01.androidtweaker.ui.components.page.dottedAbove
 import com.c0d3h01.androidtweaker.ui.components.rows.Sentence
 import com.c0d3h01.androidtweaker.ui.components.rows.SentenceScope
+import com.c0d3h01.androidtweaker.ui.components.sheets.HelpSheet
 import com.c0d3h01.androidtweaker.ui.text.label
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Motion
@@ -67,10 +76,17 @@ fun SmartContent(state: TuneUiState, model: TuneActions, onBack: () -> Unit, onO
   fun set(change: (AutoProfileSettings) -> AutoProfileSettings) = model.updateSmart(change)
 
   val need = Need.ROOT.unmet(state.mode)
-  Page(stringResource(R.string.auto_enable), onBack = onBack, actions = { NeedTag(need) }) {
+  var help by remember { mutableStateOf(false) }
+  Page(
+    stringResource(R.string.auto_enable), onBack = onBack,
+    actions = {
+      NeedTag(need)
+      RoundButton(Icons.Info, stringResource(R.string.help_page)) { help = true }
+    },
+  ) {
     item(key = "switch") {
       Locked(need) {
-        Sentence(gap = if (canEdit && !hasBase) 0.dp else 8.dp) {
+        Sentence(gap = if (canEdit && !hasBase) 0.dp else 4.dp) {
           switch(stringResource(R.string.auto_switch), auto.enabled, enabled = canEdit && (hasBase || auto.enabled)) { on -> set { it.copy(enabled = on) } }
         }
       }
@@ -120,15 +136,16 @@ fun SmartContent(state: TuneUiState, model: TuneActions, onBack: () -> Unit, onO
       Foot(stringResource(R.string.auto_rules), Modifier.padding(bottom = PAGE_END))
     }
   }
+  if (help) HelpSheet(R.string.auto_enable, R.string.help_smart, named = true) { help = false }
 }
 
 /** One rule, beside the pattern of the [profile] it leads to. */
 @Composable
 private fun Rule(profile: Profile, on: Boolean, content: @Composable SentenceScope.() -> Unit) {
   val paint = LocalPaint.current
-  val strength by animateFloatAsState(if (on) 1f else 0.45f, Motion.fade(), label = "rule")
-  Row(Modifier.fillMaxWidth()) {
-    Bloom(profile.bloom, paint.of(profile).fill, Modifier.padding(end = 10.dp, top = 8.dp).size(28.dp).alpha(strength), count = 34)
-    Sentence(Modifier.weight(1f), gap = 0.dp, content = content)
+  val strength by animateFloatAsState(if (on) 1f else 0.4f, Motion.fade(), label = "rule")
+  Row(Modifier.dottedAbove().fillMaxWidth().padding(vertical = 1.dp)) {
+    Bloom(profile.bloom, paint.of(profile).fill, Modifier.padding(end = 10.dp, top = 7.dp).size(28.dp).alpha(strength), count = 34)
+    CompositionLocalProvider(LocalContentColor provides if (on) paint.ink else paint.ink2) { Sentence(Modifier.weight(1f), gap = 0.dp, content = content) }
   }
 }

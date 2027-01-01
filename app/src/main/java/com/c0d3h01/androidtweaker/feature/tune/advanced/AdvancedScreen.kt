@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +47,7 @@ import com.c0d3h01.androidtweaker.ui.components.controls.Note
 import com.c0d3h01.androidtweaker.ui.components.controls.PetalButton
 import com.c0d3h01.androidtweaker.ui.components.controls.RoundButton
 import com.c0d3h01.androidtweaker.ui.components.page.Foot
+import com.c0d3h01.androidtweaker.ui.components.page.PAGE_END
 import com.c0d3h01.androidtweaker.ui.components.page.Page
 import com.c0d3h01.androidtweaker.ui.components.page.Section
 import com.c0d3h01.androidtweaker.ui.components.rows.ActionRow
@@ -93,7 +95,7 @@ fun AdvancedContent(state: TuneUiState, model: TuneActions, onBack: () -> Unit, 
       Chips(stringResource(R.string.tune_mode), Profile.entries, profile, { stringResource(it.label) }, { selected = it }, Modifier.padding(bottom = 8.dp), enabled = state.engine.pendingProfile == null)
       if (profile == Profile.GAMING) Note(stringResource(R.string.profile_gaming_warning), stringResource(R.string.profile_gaming_warning_body))
       val speed = profile.speedRange(settings)
-      Column(Modifier.padding(bottom = 12.dp)) {
+      Column(Modifier.padding(top = 4.dp, bottom = PAGE_END)) {
         SpeedRow(stringResource(R.string.group_cpu), speed.cpu)
         SpeedRow(stringResource(R.string.group_gpu), speed.gpu)
       }
@@ -110,11 +112,13 @@ fun AdvancedContent(state: TuneUiState, model: TuneActions, onBack: () -> Unit, 
           else -> stringResource(R.string.tune_expert_note)
         },
       ) {
-        Locked(need) {
           CellGrid(
             listOf(R.string.tune_cpu_ceiling, R.string.tune_gpu_ceiling, R.string.tune_governor, R.string.tune_swappiness, R.string.tune_read_ahead, R.string.tune_groups),
-          ) { title, modifier ->
-            when (title) {
+          ) { title, place ->
+            // What a mode changes can be read without access.
+            Locked(need.takeIf { title != R.string.tune_groups }, place) {
+              val modifier = Modifier.fillMaxWidth()
+              when (title) {
               R.string.tune_cpu_ceiling -> LimitCell(title, settings.cpuCeiling, ProfileSettings.CEILING_OPTIONS, "%", enabled, modifier) { v -> set { it.copy(cpuCeiling = v) } }
               R.string.tune_gpu_ceiling -> LimitCell(title, settings.gpuCeiling, ProfileSettings.CEILING_OPTIONS, "%", enabled, modifier) { v -> set { it.copy(gpuCeiling = v) } }
               R.string.tune_governor -> PickCell(
@@ -130,9 +134,9 @@ fun AdvancedContent(state: TuneUiState, model: TuneActions, onBack: () -> Unit, 
                   modifier, changed = settings.enabledCount < all,
                 ) { onOpen(Route.Groups(profile.code)) }
               }
+              }
             }
           }
-        }
       }
     }
     item(key = "boot") {
@@ -199,7 +203,7 @@ private fun ApplyDock(state: TuneUiState, profile: Profile, status: ProfileStatu
 private fun SpeedRow(name: String, range: IntRange?) {
   val held = range != null && range.first == range.last
   MeterRow(
-    name, range?.let { it.last / 100f }, labelWidth = 40.dp, valueWidth = 104.dp, from = if (held || range == null) 0f else range.first / 100f,
+    name, range?.let { it.last / 100f }, labelWidth = 34.dp, valueWidth = 92.dp, from = if (held || range == null) 0f else range.first / 100f,
     value = when {
       range == null -> stringResource(R.string.speed_unchanged)
       held -> stringResource(R.string.speed_held, range.last)

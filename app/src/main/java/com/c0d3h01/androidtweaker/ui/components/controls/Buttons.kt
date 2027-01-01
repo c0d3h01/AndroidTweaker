@@ -8,7 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -30,10 +29,15 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.c0d3h01.androidtweaker.ui.components.Icons
+import com.c0d3h01.androidtweaker.ui.components.LocalLocked
+import com.c0d3h01.androidtweaker.ui.components.faded
 import com.c0d3h01.androidtweaker.ui.components.flower.seed
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Motion
@@ -45,40 +49,41 @@ internal const val OFF = 0.55f
 
 enum class Weight { MAIN, QUIET, DANGER, SOLID_DANGER }
 
-/** A wide petal. Under a finger its soft and tight corners change places. */
+/** A wide petal. Under a finger its soft and tight corners change places. [busy] waits, and [turning] shows that what it can stop still runs. */
 @Composable
 fun PetalButton(
-  text: String, modifier: Modifier = Modifier, weight: Weight = Weight.MAIN, enabled: Boolean = true, busy: Boolean = false,
+  text: String, modifier: Modifier = Modifier, weight: Weight = Weight.MAIN, enabled: Boolean = true, busy: Boolean = false, turning: Boolean = false,
   height: Dp = 46.dp, wide: Boolean = true, icon: ImageVector? = null, onClick: () -> Unit,
 ) {
   val paint = LocalPaint.current
+  val locked = LocalLocked.current
   val haptic = rememberHaptic()
   val interaction = rememberInteraction()
   val down by interaction.collectIsPressedAsState()
   val soft = height / 2
   val corners by animateDpAsState(if (down) 8.dp else soft, Motion.fade(220), label = "petal")
-  val color = when (weight) {
+  val color = if (locked) paint.soft else when (weight) {
     Weight.MAIN -> paint.mode.text
     Weight.QUIET -> paint.tint
     Weight.DANGER -> paint.bad.copy(alpha = 0.11f).compositeOver(paint.page)
     Weight.SOLID_DANGER -> paint.bad
   }
-  val on = when (weight) {
+  val on = if (locked) paint.ink2 else when (weight) {
     Weight.MAIN, Weight.SOLID_DANGER -> paint.onInk
     Weight.QUIET -> paint.mode.text
     Weight.DANGER -> paint.bad
   }
   Row(
-    modifier.then(if (wide) Modifier.fillMaxWidth() else Modifier).pressScale(interaction).alpha(if (enabled || busy) 1f else OFF)
+    modifier.then(if (wide) Modifier.fillMaxWidth() else Modifier).pressScale(interaction).alpha(faded(enabled || busy))
       .clip(petal(corners, soft + 8.dp - corners)).background(color)
       .clickable(interaction, indication = null, enabled = enabled && !busy, role = Role.Button) {
         haptic(HapticFeedbackType.ContextClick)
         onClick()
       }
       .heightIn(min = height).padding(horizontal = if (wide) 16.dp else 14.dp, vertical = 5.dp),
-    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally),
   ) {
-    if (busy) Spinner(color = on) else if (icon != null) Icon(icon, null, Modifier.size(20.dp), tint = on)
+    if (busy || turning) Spinner(color = on) else if (icon != null) Icon(icon, null, Modifier.size(20.dp), tint = on)
     Text(text, style = if (height < 46.dp) Type.action else Type.button, color = on, textAlign = TextAlign.Center)
   }
 }
@@ -111,10 +116,13 @@ fun Note(title: String, text: String?, modifier: Modifier = Modifier, icon: Imag
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
   ) {
     Icon(icon, null, Modifier.size(19.dp), tint = paint.mode.text)
-    Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-      Text(title, style = Type.action)
-      if (text != null) Text(text, style = Type.label, color = paint.ink2)
-    }
+    Text(
+      buildAnnotatedString {
+        withStyle(Type.action.toSpanStyle().copy(color = paint.ink)) { append(if (text == null || title.last() in ".!?") title else "$title.") }
+        if (text != null) append(" $text")
+      },
+      Modifier.weight(1f).padding(vertical = 9.dp), style = Type.value.copy(fontSize = 13.5.sp, lineHeight = 18.2.sp), color = paint.ink2,
+    )
     if (action != null) WordButton(action, onClick = onAction)
   }
 }

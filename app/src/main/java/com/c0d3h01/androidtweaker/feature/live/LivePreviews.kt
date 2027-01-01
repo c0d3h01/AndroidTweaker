@@ -8,19 +8,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -32,7 +32,6 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.domain.live.ButtonState
-import com.c0d3h01.androidtweaker.domain.live.LiveBackground
 import com.c0d3h01.androidtweaker.domain.live.LiveHistory
 import com.c0d3h01.androidtweaker.domain.live.LiveLook
 import com.c0d3h01.androidtweaker.domain.live.LiveSample
@@ -76,22 +75,18 @@ internal class Boards(val names: Map<Reading, String>, val measurer: TextMeasure
     }
   }
 
-  /** A widget of [width] by [height] dp as it stands on a home screen, as large as fits. */
-  fun DrawScope.showWidget(look: LiveLook, samples: List<LiveSample>, width: Int, height: Int, edge: Color? = null) {
+  /** A widget of [width] by [height] dp as it stands on a home screen, as large as fits but not larger than [most]. */
+  fun DrawScope.showWidget(look: LiveLook, samples: List<LiveSample>, width: Int, height: Int, most: Float = 1f) {
     val real = Size(width.dp.toPx(), height.dp.toPx())
-    val fits = minOf(1f, size.width / real.width, size.height / real.height)
+    val fits = minOf(most, size.width / real.width, size.height / real.height)
     translate((size.width - real.width * fits) / 2, (size.height - real.height * fits) / 2) {
       scale(fits, Offset.Zero) {
-        // Something to see through, as the wallpaper is.
-        if (edge != null && (look.background == LiveBackground.NONE || look.opacity < 100)) drawRoundRect(WALLPAPER, size = real, cornerRadius = CornerRadius(look.corners.dp.toPx()))
         inset(0f, 0f, size.width - real.width, size.height - real.height) { show(look, samples, fill = true) }
-        if (edge != null) drawRoundRect(edge, size = real, cornerRadius = CornerRadius(look.corners.dp.toPx()), style = Stroke(2.dp.toPx()))
+
       }
     }
   }
 }
-
-private val WALLPAPER = Color(0xFF5E7C8C)
 
 @Composable
 internal fun rememberBoards(): Boards {
@@ -105,12 +100,12 @@ internal fun rememberBoards(): Boards {
   return remember(names, measurer, profile, trait, night, hz, resources) { Boards(names, measurer, profile, trait, night, hz, resources) }
 }
 
-/** The widget in its place, above the color of a wallpaper. */
+/** The widget as it will stand on the home screen. */
 @Composable
 internal fun WidgetPreview(look: LiveLook, samples: List<LiveSample>, width: Int, height: Int) {
   val boards = rememberBoards()
-  Canvas(Modifier.padding(bottom = 8.dp).fillMaxWidth().height(150.dp).clip(petal(26.dp, 8.dp)).background(WALLPAPER).padding(10.dp).clearAndSetSemantics {}) {
-    with(boards) { showWidget(look, samples, width, height) }
+  Canvas(Modifier.padding(bottom = 8.dp).fillMaxWidth().height(136.dp).clip(petal(26.dp, 8.dp)).background(LocalPaint.current.tint).padding(4.dp).clearAndSetSemantics {}) {
+    with(boards) { showWidget(look, samples, width, height, most = 0.82f) }
   }
 }
 
@@ -120,10 +115,10 @@ internal fun Preview(look: LiveLook, samples: List<LiveSample>) {
   val boards = rememberBoards()
   val shape = LocalProfile.current ?: Profile.BALANCED
   Box(
-    Modifier.padding(bottom = 8.dp).fillMaxWidth().height(118.dp).clip(petal(26.dp, 8.dp)).background(LocalPaint.current.tint).clearAndSetSemantics {},
+    Modifier.padding(bottom = 6.dp).fillMaxWidth().height(118.dp).clip(petal(26.dp, 8.dp)).background(LocalPaint.current.tint).clearAndSetSemantics {},
     contentAlignment = Alignment.Center,
   ) {
-    Bloom(shape.bloom, LocalPaint.current.mode.fill, Modifier.size(108.dp), count = 100)
+    Bloom(shape.bloom, LocalPaint.current.mode.fill, Modifier.align(Alignment.TopEnd).offset(60.dp, (-60).dp).requiredSize(250.dp).alpha(0.28f), count = 100)
     Canvas(Modifier.fillMaxSize().padding(8.dp)) { with(boards) { show(look, samples, fill = false) } }
   }
 }

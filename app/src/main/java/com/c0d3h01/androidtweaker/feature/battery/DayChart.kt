@@ -1,12 +1,15 @@
 package com.c0d3h01.androidtweaker.feature.battery
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -18,7 +21,6 @@ import com.c0d3h01.androidtweaker.domain.battery.BatterySample
 import com.c0d3h01.androidtweaker.domain.battery.formatTemp
 import com.c0d3h01.androidtweaker.ui.components.charts.ChartColumn
 import com.c0d3h01.androidtweaker.ui.components.charts.SeedChart
-import com.c0d3h01.androidtweaker.ui.components.controls.Pill
 import com.c0d3h01.androidtweaker.ui.components.page.Section
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Type
@@ -34,7 +36,12 @@ internal fun DayChart(samples: List<BatterySample>, heat: Boolean) {
   val slots = remember(samples) { slots(samples) }
   val temps = slots.mapNotNull { it?.tempC }
   val warm = heat && temps.size >= 2
-  Section(stringResource(R.string.battery_day), trailing = { Pill(stringResource(R.string.battery_day_key), paint.heart) }) {
+  Section(stringResource(R.string.battery_day), trailing = {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+      Canvas(Modifier.size(9.dp)) { drawCircle(paint.heart) }
+      Text(stringResource(R.string.battery_day_key), style = Type.label, color = paint.ink2)
+    }
+  }) {
     SeedChart(slots.map { slot -> ChartColumn(slot?.let { it.level / 100f }, slot?.let { "${it.level}%, ${TimeText.clock(context, it.at)}" } ?: "—", bright = slot?.charging == true) }, rows = 5)
     if (warm) {
       // The span of a normal day, so that a tenth of a degree doesn't look like heat.

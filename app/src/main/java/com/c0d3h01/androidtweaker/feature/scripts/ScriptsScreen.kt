@@ -100,7 +100,7 @@ internal fun ScriptsContent(state: ScriptsUiState, model: ScriptsActions, onImpo
       }
     }
     if (shelf.tools.isNotEmpty()) item(key = "tools") {
-      Section(stringResource(R.string.scripts_tools), foot = stringResource(R.string.scripts_tools_foot)) {
+      Section(stringResource(R.string.scripts_tools)) {
         shelf.tools.forEach { NavRow(it.name, value = formatBytes(it.bytes)) { tool = it } }
       }
     }

@@ -72,9 +72,9 @@ class FeaturesTest : UiTest() {
     var state by mutableStateOf(Fixtures.tune)
     show { FeatureContent(HEAT, state, null, tune, {}, {}) }
     compose.onNodeWithText("A low battery may shut the phone down.", substring = true).assertExists()
-    compose.onNodeWithText("GPU lock is on").assertDoesNotExist()
+    compose.onNodeWithText("GPU lock is on", substring = true).assertDoesNotExist()
     state = state.copy(features = state.features.copy(gpuLock = true))
-    compose.onNodeWithText("GPU lock is on").assertExists()
+    compose.onNodeWithText("GPU lock is on", substring = true).assertExists()
   }
 
   @Test fun heatGuardOnTheHeatPageEditsSmartSwitching() {
@@ -119,7 +119,7 @@ class FeaturesTest : UiTest() {
     compose.onNodeWithText("This app has no performance mode").assertExists()
     compose.onNodeWithText("Android doesn't count this app as a game, so it has no modes").assertExists()
     // Only the game that can have it.
-    compose.onNodeWithText("Lower resolution for more speed").performScrollTo().performClick()
+    compose.onNodeWithText("Lower resolution").performScrollTo().performClick()
     assertEquals(setOf("com.game.one"), tune.features.scaledApps)
     compose.onNodeWithText("Gaming mode while a game is open").performScrollTo().performClick()
     assertEquals(listOf<Route>(Route.AppRules), opened)

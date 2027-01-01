@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.c0d3h01.androidtweaker.R
@@ -126,13 +127,13 @@ fun MonitorContent(state: DeviceUiState, onBack: () -> Unit) {
       Section(stringResource(R.string.monitor_gpu), foot = gpu?.governor?.let { "${stringResource(R.string.monitor_governor)} $it" }) {
         if (gpu != null) {
           PartHead(gpu.model ?: "—", gpu.busyPercent?.let { stringResource(R.string.monitor_load, "$it%") })
-          gpu.busyPercent?.let { DotMeter(it / 100f) }
+          gpu.busyPercent?.let { DotMeter(it / 100f, Modifier.padding(bottom = 6.dp)) }
         }
         if (gpu?.curHz != null || gpu?.tempC != null) StatGrid(
           listOf(
             Stat(stringResource(R.string.monitor_clock), formatHz(gpu.curHz)),
             Stat(stringResource(R.string.monitor_range), span(formatHz(gpu.minHz), formatHz(gpu.maxHz))),
-            Stat(stringResource(R.string.battery_temperature), formatTemp(gpu.tempC)),
+            Stat(stringResource(R.string.monitor_heat), formatTemp(gpu.tempC)),
           ),
         ) else if (!state.mode.hasShell) Hidden(R.string.monitor_gpu_needs)
       }
@@ -140,8 +141,8 @@ fun MonitorContent(state: DeviceUiState, onBack: () -> Unit) {
     item(key = "thermal") {
       Section(stringResource(R.string.monitor_thermal)) {
         if (snap.thermal.isNotEmpty()) ThermalGrid(snap.thermal)
-        else if (!state.mode.hasShell) Hidden(R.string.monitor_thermal_needs)
-        else Foot(stringResource(R.string.monitor_thermal_hidden))
+        if (!state.mode.hasShell) Hidden(if (snap.thermal.isEmpty()) R.string.monitor_thermal_needs else R.string.monitor_others_need)
+        else if (snap.thermal.isEmpty()) Foot(stringResource(R.string.monitor_thermal_hidden))
       }
     }
     snap.memory?.let { memory ->
@@ -150,7 +151,10 @@ fun MonitorContent(state: DeviceUiState, onBack: () -> Unit) {
           val swap = memory.swapTotalBytes?.takeIf { it > 0 }
           PartHead(
             stringResource(R.string.monitor_memory_used, short(memory.usedBytes, memory.totalBytes), whole(memory.totalBytes)),
-            swap?.let { stringResource(R.string.monitor_swap_line, formatBytes(memory.swapFreeBytes?.let { free -> it - free }), formatBytes(it)) },
+            listOfNotNull(
+              swap?.let { total -> stringResource(R.string.monitor_swap_line, memory.swapFreeBytes?.let { free -> short(total - free, total) } ?: "—", whole(total)) },
+              memory.zramBytes?.takeIf { it > 0 }?.let { stringResource(R.string.monitor_zram, formatBytes(it)) },
+            ).joinToString(", ").ifEmpty { null },
           )
           DotMeter(memory.usedFraction)
         }
@@ -174,14 +178,14 @@ private fun ThermalGrid(zones: List<ThermalZone>) = BoxWithConstraints {
   Column {
     zones.chunked(columns).forEach { row ->
       Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-        row.forEach { MeterRow(it.name, (it.tempC - 20f) / 70f, "${it.tempC.roundToInt()}°", Modifier.weight(1f), heatColor(it.tempC), labelWidth = 58.dp, valueWidth = 28.dp) }
+        row.forEach { MeterRow(it.name, (it.tempC - 20f) / 70f, "${it.tempC.roundToInt()}°", Modifier.weight(1f), heatColor(it.tempC), labelWidth = 58.dp, valueWidth = 30.dp) }
         repeat(columns - row.size) { Box(Modifier.weight(1f)) }
       }
     }
   }
 }
 
-/** Such as "220 to 719 MHz". The unit stands once if both ends share it. */
+/** Such as "220–719 MHz". The unit stands once if both ends share it. */
 @Composable
 private fun span(from: String, to: String): String =
   stringResource(R.string.monitor_span, if (from.substringAfter('\u00A0', "-") == to.substringAfter('\u00A0', "")) from.substringBefore('\u00A0') else from, to)
@@ -189,8 +193,8 @@ private fun span(from: String, to: String): String =
 /** The main reading of a part, and a second one at the end of the line. */
 @Composable
 private fun PartHead(title: String, value: String?) = Ends(
-  Modifier.fillMaxWidth().padding(bottom = 4.dp), start = { Text(title, style = Type.strong) },
-  end = { if (value != null) Text(value, style = Type.second, color = LocalPaint.current.ink2, textAlign = TextAlign.End) },
+  Modifier.fillMaxWidth().padding(bottom = 8.dp), start = { Text(title, style = Type.strong.copy(fontSize = 14.5.sp)) },
+  end = { if (value != null) Text(value, style = Type.value.copy(fontSize = 13.5.sp), color = LocalPaint.current.ink2, textAlign = TextAlign.End) },
 )
 
 @Composable
@@ -200,14 +204,14 @@ internal fun heatColor(temp: Float): Color = with(LocalPaint.current) { if (temp
 @Composable
 private fun Cores(cores: List<CoreSample>) {
   val paint = LocalPaint.current
-  Column(Modifier.padding(bottom = 4.dp)) {
+  Column(Modifier.padding(bottom = 6.dp)) {
     cores.chunked(8).forEach { row ->
       Row(Modifier.fillMaxWidth()) {
         row.forEach { core ->
           val load by animateFloatAsState(if (core.online) core.load ?: 0f else 0f, motionOrSnap(Motion.fade(700)), label = "core")
           val color by animateColorAsState(if (core.online) paint.mode.fill else paint.off, Motion.fade(), label = "coreColor")
           Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Canvas(Modifier.fillMaxWidth().height(28.dp)) { drawCircle(color, minOf(14.dp.toPx(), size.width / 2) * (0.25f + 0.75f * load)) }
+            Canvas(Modifier.fillMaxWidth().height(30.dp)) { drawCircle(color, minOf(15.dp.toPx(), size.width / 2) * (0.25f + 0.75f * load)) }
             Text("${core.index}", style = Type.label, color = paint.ink2)
           }
         }

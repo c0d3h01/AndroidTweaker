@@ -68,7 +68,7 @@ import com.c0d3h01.androidtweaker.domain.tuning.Profile
 
 @get:StringRes val WidgetAction.label: Int
   get() = when (this) {
-    WidgetAction.MEMORY -> R.string.home_free_memory
+    WidgetAction.MEMORY -> R.string.clean_ram
     WidgetAction.APPS -> R.string.widget_action_apps
     WidgetAction.CACHE -> R.string.clean_cache
     WidgetAction.OVERLAY -> R.string.live_tile
@@ -82,7 +82,7 @@ import com.c0d3h01.androidtweaker.domain.tuning.Profile
     WidgetAction.BALANCED -> Profile.BALANCED.label
     WidgetAction.PERFORMANCE -> Profile.PERFORMANCE.label
     WidgetAction.GAMING -> Profile.GAMING.label
-    WidgetAction.MEMORY -> R.string.widget_boost_name
+    WidgetAction.MEMORY -> R.string.clean_ram
     WidgetAction.APPS -> R.string.widget_short_apps
     WidgetAction.CACHE -> R.string.clean_cache
     WidgetAction.OVERLAY -> R.string.widget_short_overlay

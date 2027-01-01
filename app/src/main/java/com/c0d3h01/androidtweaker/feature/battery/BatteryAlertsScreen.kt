@@ -3,6 +3,9 @@ package com.c0d3h01.androidtweaker.feature.battery
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -19,6 +22,7 @@ import com.c0d3h01.androidtweaker.ui.components.rows.PickCell
 import com.c0d3h01.androidtweaker.ui.components.rows.Reveal
 import com.c0d3h01.androidtweaker.ui.components.rows.SliderRow
 import com.c0d3h01.androidtweaker.ui.components.rows.SwitchRow
+import com.c0d3h01.androidtweaker.ui.components.rows.pullUp
 import com.c0d3h01.androidtweaker.ui.text.label
 
 @Composable
@@ -55,18 +59,10 @@ fun BatteryAlertsContent(s: BatterySettings, model: BatteryActions, onBack: () -
     item(key = "alarms") {
       Section(stringResource(R.string.alerts_alarms)) {
         SwitchRow(stringResource(R.string.alert_full_title), s.notifyFull, { v -> update { it.copy(notifyFull = v) } })
-        Alarm(R.string.alert_low_title, s.notifyLow, stringResource(R.string.alerts_at, "${s.lowLevel}%"), { v -> update { it.copy(notifyLow = v) } }) {
-          SliderRow(stringResource(R.string.alerts_low_at), s.lowLevel, 5..50, { v -> update { it.copy(lowLevel = v) } }, format = { "$it%" })
-        }
-        Alarm(R.string.alerts_target, s.notifyLevel, stringResource(R.string.alerts_at, "${s.levelAlarm}%"), { v -> update { it.copy(notifyLevel = v) } }) {
-          SliderRow(stringResource(R.string.alerts_target_at), s.levelAlarm, 5..100, { v -> update { it.copy(levelAlarm = v) } }, step = 5, format = { "$it%" })
-        }
-        Alarm(R.string.alert_hot_title, s.notifyHighTemp, "${stringResource(R.string.alerts_above)} ${s.highTempC} °C", { v -> update { it.copy(notifyHighTemp = v) } }) {
-          SliderRow(stringResource(R.string.alerts_above), s.highTempC, 35..70, { v -> update { it.copy(highTempC = v) } }, format = { "$it °C" })
-        }
-        Alarm(R.string.alert_cold_title, s.notifyLowTemp, "${stringResource(R.string.alerts_below)} ${s.lowTempC} °C", { v -> update { it.copy(notifyLowTemp = v) } }) {
-          SliderRow(stringResource(R.string.alerts_below), s.lowTempC, -20..20, { v -> update { it.copy(lowTempC = v) } }, format = { "$it °C" })
-        }
+        Alarm(R.string.alert_low_title, R.string.alerts_at, "%", s.notifyLow, { v -> update { it.copy(notifyLow = v) } }, s.lowLevel, 5..50) { v -> update { it.copy(lowLevel = v) } }
+        Alarm(R.string.alerts_target, R.string.alerts_at, "%", s.notifyLevel, { v -> update { it.copy(notifyLevel = v) } }, s.levelAlarm, 5..100, step = 5) { v -> update { it.copy(levelAlarm = v) } }
+        Alarm(R.string.alert_hot_title, R.string.alerts_above, " °C", s.notifyHighTemp, { v -> update { it.copy(notifyHighTemp = v) } }, s.highTempC, 35..70) { v -> update { it.copy(highTempC = v) } }
+        Alarm(R.string.alert_cold_title, R.string.alerts_below, " °C", s.notifyLowTemp, { v -> update { it.copy(notifyLowTemp = v) } }, s.lowTempC, -20..20) { v -> update { it.copy(lowTempC = v) } }
       }
     }
     item(key = "reports") {
@@ -82,9 +78,10 @@ fun BatteryAlertsContent(s: BatterySettings, model: BatteryActions, onBack: () -
 
 private val REFRESH = listOf(15, 30, 45, 60)
 
-/** One alarm. Its [limit] can be changed while it is on, and is said in words while it is not. */
+/** One alarm, and where it rings: [limit] says it, and a slider changes it while the alarm is on. */
 @Composable
-private fun Alarm(title: Int, on: Boolean, limit: String, onChange: (Boolean) -> Unit, slider: @Composable () -> Unit) {
-  SwitchRow(stringResource(title), on, onChange, description = limit.takeIf { !on })
-  Reveal(on) { slider() }
+private fun Alarm(title: Int, limit: Int, unit: String, on: Boolean, onChange: (Boolean) -> Unit, value: Int, range: IntRange, step: Int = 1, onValue: (Int) -> Unit) {
+  var held by remember(value) { mutableStateOf(value) }
+  SwitchRow(stringResource(title), on, onChange, description = stringResource(limit, "$held$unit"))
+  Reveal(on) { SliderRow(stringResource(title), value, range, onValue, Modifier.pullUp(8.dp), step = step, words = false, onMove = { held = it }, format = { "$it$unit" }) }
 }

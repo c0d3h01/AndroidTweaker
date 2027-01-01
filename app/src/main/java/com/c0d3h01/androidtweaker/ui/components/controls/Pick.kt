@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.ui.components.Icons
+import com.c0d3h01.androidtweaker.ui.components.LocalLocked
 import com.c0d3h01.androidtweaker.ui.components.sheets.Anchor
 import com.c0d3h01.androidtweaker.ui.components.sheets.Menu
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
@@ -145,11 +146,12 @@ internal fun MenuItem(text: String, chosen: Boolean?, hovered: Boolean, onPlaced
 @Composable
 internal fun PetalWord(text: String, modifier: Modifier, style: TextStyle, height: Dp, side: Dp, shape: Shape, busy: Boolean = false, done: Boolean = false) {
   val paint = LocalPaint.current
+  val locked = LocalLocked.current
   Row(
-    modifier.clip(shape).background(paint.tint).heightIn(min = height).padding(horizontal = side, vertical = 2.dp),
+    modifier.clip(shape).background(if (locked) paint.soft else paint.tint).heightIn(min = height).padding(horizontal = side, vertical = 2.dp),
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
   ) {
     if (busy) Spinner(size = 16.dp) else if (done) DrawnCheck(size = 16.dp)
-    Box { Text(text, style = style.copy(fontWeight = FontWeight.Bold), color = paint.mode.text) }
+    Box { Text(text, style = style.copy(fontWeight = FontWeight.Bold), color = if (locked) paint.ink2 else paint.mode.text) }
   }
 }

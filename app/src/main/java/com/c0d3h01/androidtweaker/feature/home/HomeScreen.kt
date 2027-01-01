@@ -25,13 +25,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.app.Route
 import com.c0d3h01.androidtweaker.app.route
-import com.c0d3h01.androidtweaker.domain.battery.formatDuration
 import com.c0d3h01.androidtweaker.domain.battery.formatPower
 import com.c0d3h01.androidtweaker.domain.battery.formatTemp
 import com.c0d3h01.androidtweaker.domain.device.formatBytes
@@ -69,6 +69,7 @@ import com.c0d3h01.androidtweaker.ui.components.rows.CellGrid
 import com.c0d3h01.androidtweaker.ui.components.rows.Sentence
 import com.c0d3h01.androidtweaker.ui.components.rows.SentenceScope
 import com.c0d3h01.androidtweaker.ui.components.rows.rowOut
+import com.c0d3h01.androidtweaker.ui.text.batteryEstimate
 import com.c0d3h01.androidtweaker.ui.text.description
 import com.c0d3h01.androidtweaker.ui.text.label
 import com.c0d3h01.androidtweaker.ui.text.statusLabel
@@ -104,13 +105,13 @@ fun HomeContent(state: HomeUiState, onOpen: (Route) -> Unit, model: HomeActions)
       Hero({
         BatteryFlower(
           reading?.level, shown, it, charging = reading?.isCharging == true,
-          chargeLimit = if (state.mode.isRoot) state.chargeLimit else 0, onSelect = if (state.mode.isRoot) model::apply else null,
+          chargeLimit = if (state.mode.isRoot && reading?.isCharging == true) state.chargeLimit else 0, onSelect = if (state.mode.isRoot) model::apply else null,
         )
-      }) { Percent(reading?.level, estimate(state), status(state)) { onOpen(Route.Battery()) } }
+      }) { Percent(reading?.level, batteryEstimate(reading, state.estimateMs), status(state)) { onOpen(Route.Battery()) } }
     }
     if (state.mode.isRoot) item(key = "modes") { Modes(state, shown, model) }
     else if (state.mode.hasShell) item(key = "actions") {
-      Sentence(gap = 12.dp) {
+      Sentence(gap = PAGE_END) {
         Command(EngineCommand.BackgroundKill, R.string.widget_action_apps, state, model)
         Command(EngineCommand.DozeNow, R.string.home_doze_now, state, model)
       }
@@ -118,18 +119,6 @@ fun HomeContent(state: HomeUiState, onOpen: (Route) -> Unit, model: HomeActions)
     item(key = "readings") { Readings(state) }
     item(key = "day") { DayChart(state.samples, heat = false) }
     item(key = "pages") { Shortcuts(state, onOpen) }
-  }
-}
-
-@Composable
-private fun estimate(state: HomeUiState): String {
-  val reading = state.reading
-  return when {
-    reading == null -> stringResource(R.string.status_reading)
-    reading.isCharging && (reading.level ?: 0) >= 100 -> stringResource(R.string.battery_topped_up)
-    state.estimateMs == null -> stringResource(R.string.home_estimate_pending)
-    reading.isCharging -> stringResource(R.string.time_to_full, formatDuration(state.estimateMs))
-    else -> stringResource(R.string.time_left, formatDuration(state.estimateMs))
   }
 }
 
@@ -152,16 +141,18 @@ private fun profileNote(state: HomeUiState, shown: Profile?): String = when {
 
 /** The mode that runs, all four to choose from, and what people with root change most. */
 @Composable
-private fun Modes(state: HomeUiState, shown: Profile?, model: HomeActions) = Column(Modifier.padding(bottom = 12.dp)) {
-  FlowRow(Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-    Text(stringResource(shown?.label ?: R.string.home_no_profile), style = Type.name, color = LocalPaint.current.mode.text)
-    Text(profileNote(state, shown), style = Type.value, color = LocalPaint.current.ink2)
+private fun Modes(state: HomeUiState, shown: Profile?, model: HomeActions) = Column(Modifier.padding(bottom = PAGE_END)) {
+  FlowRow(Modifier.padding(bottom = 4.dp).semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text(stringResource(shown?.label ?: R.string.home_no_profile), Modifier.alignByBaseline(), style = Type.name, color = LocalPaint.current.mode.text)
+    Text(profileNote(state, shown), Modifier.alignByBaseline(), style = Type.value.copy(fontSize = 13.5.sp), color = LocalPaint.current.ink2)
   }
   ProfileFlowers(shown, model::apply)
-  Sentence(gap = 0.dp) {
-    words(stringResource(R.string.say_stop_charging))
-    LimitWord(state.chargeLimit, !state.engine.busy, model::setChargeLimit)
-    Command(EngineCommand.Clean(CleanTarget.RAM), R.string.clean_ram, state, model)
+  FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+    Sentence(gap = 0.dp) {
+      words(stringResource(R.string.say_stop_charging))
+      LimitWord(state.chargeLimit, !state.engine.busy, model::setChargeLimit)
+    }
+    Sentence(gap = 0.dp) { Command(EngineCommand.Clean(CleanTarget.RAM), R.string.clean_ram, state, model) }
   }
 }
 
@@ -177,7 +168,7 @@ private fun ProfileFlowers(selected: Profile?, onSelect: (Profile) -> Unit) {
   val measurer = rememberTextMeasurer()
   val names = Profile.entries.associateWith { stringResource(it.label) }
   val widest = with(LocalDensity.current) { names.values.maxOf { measurer.measure(it, Type.tab, softWrap = false).size.width }.toDp() }
-  BoxWithConstraints(Modifier.rowOut().fillMaxWidth().padding(vertical = 2.dp)) {
+  BoxWithConstraints(Modifier.rowOut(4.dp).fillMaxWidth().padding(bottom = 8.dp)) {
     val perRow = listOf(4, 2).firstOrNull { maxWidth / it >= widest + 2.dp } ?: 1
     Column(Modifier.selectableGroup()) {
       Profile.entries.chunked(perRow).forEach { row ->
@@ -193,8 +184,8 @@ private fun ProfileFlowers(selected: Profile?, onSelect: (Profile) -> Unit) {
                   haptic(HapticFeedbackType.SegmentTick)
                   onSelect(profile)
                 }
-                .padding(vertical = 5.dp),
-              horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp),
+                .padding(vertical = 4.dp),
+              horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp),
             ) {
               Bloom(profile.bloom, paint.of(profile).fill.takeIf { active }, Modifier.size(42.dp).graphicsLayer { scaleX = scale; scaleY = scale })
               Text(names.getValue(profile), style = Type.tab, color = color, maxLines = 1)
@@ -243,5 +234,5 @@ private fun Shortcuts(state: HomeUiState, onOpen: (Route) -> Unit) {
       state.battery.monitorEnabled, AlertsShape, Route.BatteryAlerts,
     ),
   )
-  CellGrid(pages, Modifier.padding(bottom = PAGE_END)) { page, modifier -> Cell(stringResource(page.title), page.state, page.shape, page.on, modifier) { onOpen(page.route) } }
+  CellGrid(pages, Modifier.padding(bottom = PAGE_END), fill = false) { page, modifier -> Cell(stringResource(page.title), page.state, page.shape, page.on, modifier) { onOpen(page.route) } }
 }

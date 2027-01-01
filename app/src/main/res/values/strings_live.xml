@@ -7,7 +7,7 @@
     <string name="live_tab_widgets">Widgets</string>
 
     <string name="live_show">Show above every app</string>
-    <string name="live_show_desc">Drag to move it, tap to fold it, hold to open this page</string>
+    <string name="live_show_desc">Drag to move it, tap to fold it</string>
     <string name="live_allow">Allow it to show above other apps</string>
     <string name="live_allow_body">Android asks for this once. Turn it on for AndroidTweaker and come back.</string>
     <string name="live_allow_action">Allow</string>
@@ -22,15 +22,14 @@
     <string name="live_opacity">Background strength</string>
     <string name="live_names">Show names</string>
     <string name="live_warn">Warn with color</string>
-    <string name="live_warn_desc">Orange when a value is high, red when it is very high</string>
+    <string name="live_warn_desc">Orange when high, red when very high</string>
     <string name="live_percent">%1$d%%</string>
 
     <string name="live_readings">What to show</string>
-    <string name="live_missing">Your phone doesn\'t give this right now</string>
     <string name="live_refresh">Refresh every</string>
     <string name="live_every">%1$s s</string>
     <string name="live_widget_refresh_tap">When tapped</string>
-    <string name="live_widget_refresh_foot">Shorter times count only while the screen is on, need a notification and use some battery.</string>
+    <string name="live_widget_refresh_foot">Shorter times count only while the screen is on and use some battery.</string>
     <string name="live_preset_rings">Rings</string>
     <string name="live_preset_tiles">Tiles</string>
     <string name="live_preset_orbit">Orbit</string>
@@ -48,7 +47,7 @@
     <string name="widget_boost_desc">Free up memory with one tap, and see how much is in use.</string>
     <string name="widget_group_controls">Buttons</string>
     <string name="widget_buttons">Buttons</string>
-    <string name="widget_buttons_foot">A small widget shows only the first ones. Make it larger on the home screen to see them all.</string>
+    <string name="widget_buttons_foot">A small widget shows only the first ones.</string>
     <string name="widget_action_apps">Close background apps</string>
     <string name="widget_short_apps">Close apps</string>
     <string name="widget_short_overlay">Overlay</string>
@@ -64,10 +63,8 @@
     <string name="widget_group_battery">Battery</string>
     <string name="widget_group_speed">Speed and heat</string>
     <string name="widget_placed">On your home screen</string>
-    <string name="widget_placed_foot">Tap one to change it. You can also hold it on the home screen and open its settings there.</string>
     <string name="widget_new">New widget</string>
     <string name="widget_yours">Your widget</string>
-    <string name="widget_yours_foot">Changes show on your home screen right away. Hold the widget there to resize or remove it.</string>
     <string name="widget_add">Add to home screen</string>
     <string name="widget_size">Preview size</string>
     <string name="widget_size_large">Large</string>
@@ -86,14 +83,14 @@
     <string name="live_reading_fps">FPS</string>
     <string name="live_reading_cpu">CPU use</string>
     <string name="live_reading_cpu_clock">CPU speed</string>
-    <string name="live_reading_cpu_temp">CPU temperature</string>
+    <string name="live_reading_cpu_temp">CPU temp</string>
     <string name="live_reading_gpu">GPU use</string>
     <string name="live_reading_gpu_clock">GPU speed</string>
-    <string name="live_reading_gpu_temp">GPU temperature</string>
+    <string name="live_reading_gpu_temp">GPU temp</string>
     <string name="live_reading_ram">Memory in use</string>
     <string name="live_reading_power">Battery power</string>
     <string name="live_reading_battery">Battery level</string>
-    <string name="live_reading_battery_temp">Battery temperature</string>
+    <string name="live_reading_battery_temp">Battery temp</string>
     <string name="live_reading_network">Network speed</string>
 
     <string name="live_short_fps" translatable="false">FPS</string>
