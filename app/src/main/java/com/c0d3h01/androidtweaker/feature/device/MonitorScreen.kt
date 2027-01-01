@@ -35,7 +35,6 @@ import com.c0d3h01.androidtweaker.domain.battery.formatPower
 import com.c0d3h01.androidtweaker.domain.battery.formatTemp
 import com.c0d3h01.androidtweaker.domain.device.CoreSample
 import com.c0d3h01.androidtweaker.domain.device.ThermalZone
-import com.c0d3h01.androidtweaker.domain.device.formatBytes
 import com.c0d3h01.androidtweaker.domain.device.formatHz
 import com.c0d3h01.androidtweaker.domain.device.formatKHz
 import com.c0d3h01.androidtweaker.ui.components.Icons
@@ -153,7 +152,7 @@ fun MonitorContent(state: DeviceUiState, onBack: () -> Unit) {
             stringResource(R.string.monitor_memory_used, short(memory.usedBytes, memory.totalBytes), whole(memory.totalBytes)),
             listOfNotNull(
               swap?.let { total -> stringResource(R.string.monitor_swap_line, memory.swapFreeBytes?.let { free -> short(total - free, total) } ?: "—", whole(total)) },
-              memory.zramBytes?.takeIf { it > 0 }?.let { stringResource(R.string.monitor_zram, formatBytes(it)) },
+              memory.zramBytes?.takeIf { it > 0 }?.let { stringResource(R.string.monitor_zram, whole(it)) },
             ).joinToString(", ").ifEmpty { null },
           )
           DotMeter(memory.usedFraction)

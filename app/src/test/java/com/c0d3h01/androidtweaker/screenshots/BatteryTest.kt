@@ -6,6 +6,7 @@ import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
 import com.c0d3h01.androidtweaker.domain.battery.BatteryStatus
 import com.c0d3h01.androidtweaker.domain.battery.Plugged
 import com.c0d3h01.androidtweaker.feature.battery.BatteryContent
@@ -46,9 +47,13 @@ class BatteryTest : UiTest() {
   }
 
   @Test fun withoutHistoryTheLevelStillShows() {
-    battery(Fixtures.battery.copy(samples = emptyList()))
+    val asked = mutableListOf<Boolean>()
+    val model = object : QuietBattery() { override fun setMonitoring(on: Boolean) { asked += on } }
+    show { BatteryContent(Fixtures.battery.copy(samples = emptyList(), settings = BatterySettings()), {}, model) }
     compose.onNodeWithText("76%").assertExists()
-    compose.onNodeWithText("Turn on the background monitor", substring = true).assertExists()
+    compose.onNodeWithText("Last 24 hours").assertExists()
+    compose.onNodeWithText("Turn on").performClick()
+    assertEquals(listOf(true), asked)
   }
 
   @Test fun theChargerIsNamedWhileCharging() {

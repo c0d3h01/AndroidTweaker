@@ -162,4 +162,13 @@ class HomeTest : UiTest() {
     }
     assertTrue(top("Performance") > top("Battery"))
   }
+
+  @Test fun aFreshInstallOffersToRecordTheDay() {
+    val model = RecordingHome()
+    show { HomeContent(HomeUiState(reading = Fixtures.reading), {}, model) }
+    compose.onNodeWithText("76%").assertExists()
+    compose.onNodeWithText("Last 24 hours").assertExists()
+    compose.onNodeWithText("Turn on").performClick()
+    assertTrue(model.monitored)
+  }
 }

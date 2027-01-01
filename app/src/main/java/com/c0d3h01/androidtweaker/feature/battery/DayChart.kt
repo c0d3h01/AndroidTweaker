@@ -17,26 +17,35 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.core.common.TimeText
+import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
 import com.c0d3h01.androidtweaker.domain.battery.BatterySample
 import com.c0d3h01.androidtweaker.domain.battery.formatTemp
 import com.c0d3h01.androidtweaker.ui.components.charts.ChartColumn
 import com.c0d3h01.androidtweaker.ui.components.charts.SeedChart
 import com.c0d3h01.androidtweaker.ui.components.page.Section
+import com.c0d3h01.androidtweaker.ui.components.rememberNotificationPermission
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Type
 
 private const val COLUMNS = 24
 
-/** The recorded level of a day as a low chart, and with [heat] the temperature as a line of dots below it. */
+private const val DAY_MS = 24 * 3_600_000L
+
+/**
+ * The level over the last 24 hours as a low chart, and with [heat] the temperature as a line of dots
+ * below it. The dots stay unlit where nothing was recorded, and while the monitor is off a button turns it on.
+ */
 @Composable
-internal fun DayChart(samples: List<BatterySample>, heat: Boolean) {
-  if (samples.size < 2) return
+internal fun DayChart(samples: List<BatterySample>, reading: BatteryReading?, heat: Boolean, monitored: Boolean, onMonitor: () -> Unit) {
   val context = LocalContext.current
   val paint = LocalPaint.current
-  val slots = remember(samples) { slots(samples) }
+  val askNotifications = rememberNotificationPermission()
+  val now = reading?.at ?: remember { System.currentTimeMillis() }
+  // The level now is known without the monitor, so the last column is always lit.
+  val slots = remember(samples, reading) { slots(samples + listOfNotNull(reading?.toSample()), now) }
   val temps = slots.mapNotNull { it?.tempC }
-  val warm = heat && temps.size >= 2
-  Section(stringResource(R.string.battery_day), trailing = {
+  val warm = heat && temps.isNotEmpty()
+  Section(stringResource(R.string.battery_day), action = if (monitored) null else stringResource(R.string.scripts_paused_resume), onAction = { askNotifications(); onMonitor() }, trailing = if (!monitored) null else { ->
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
       Canvas(Modifier.size(9.dp)) { drawCircle(paint.heart) }
       Text(stringResource(R.string.battery_day_key), style = Type.label, color = paint.ink2)
@@ -56,18 +65,16 @@ internal fun DayChart(samples: List<BatterySample>, heat: Boolean) {
       )
     }
     Row(Modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      Text(TimeText.clock(context, samples.first().at), style = Type.label, color = paint.ink2)
+      Text(TimeText.clock(context, now - DAY_MS), style = Type.label, color = paint.ink2)
       Text(if (warm) stringResource(R.string.battery_warmth_note) else "", Modifier.weight(1f), style = Type.label, color = paint.ink2, textAlign = TextAlign.Center)
       Text(stringResource(R.string.auto_status_title), style = Type.label, color = paint.ink2)
     }
   }
 }
 
-/** The last sample in each of [COLUMNS] equal parts of the time. Null where the monitor was off. */
-private fun slots(samples: List<BatterySample>): List<BatterySample?> {
-  val start = samples.first().at
-  val span = (samples.last().at - start).coerceAtLeast(1)
+/** The last sample in each of [COLUMNS] equal parts of the day before [now]. Null where the monitor was off. */
+private fun slots(samples: List<BatterySample>, now: Long): List<BatterySample?> {
   val slots = arrayOfNulls<BatterySample>(COLUMNS)
-  samples.forEach { slots[((it.at - start) * COLUMNS / span).toInt().coerceAtMost(COLUMNS - 1)] = it }
+  samples.forEach { slots[((it.at - now + DAY_MS) * COLUMNS / DAY_MS).toInt().coerceIn(0, COLUMNS - 1)] = it }
   return slots.asList()
 }

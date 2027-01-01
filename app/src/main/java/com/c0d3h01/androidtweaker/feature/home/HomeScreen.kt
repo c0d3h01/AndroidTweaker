@@ -117,7 +117,7 @@ fun HomeContent(state: HomeUiState, onOpen: (Route) -> Unit, model: HomeActions)
       }
     }
     item(key = "readings") { Readings(state) }
-    item(key = "day") { DayChart(state.samples, heat = false) }
+    item(key = "day") { DayChart(state.samples, state.reading, heat = false, monitored = state.battery.monitorEnabled, onMonitor = model::startMonitor) }
     item(key = "pages") { Shortcuts(state, onOpen) }
   }
 }
@@ -227,8 +227,8 @@ private fun Shortcuts(state: HomeUiState, onOpen: (Route) -> Unit) {
   val alarms = state.battery.alarms
   val pages = listOf(
     Shortcut(R.string.live_tile, stringResource(if (state.overlay) R.string.on else R.string.off), state.overlay, LiveShape, Route.Live()),
-    Shortcut(R.string.live_tab_widgets, stringResource(R.string.home_widgets, state.widgets), state.widgets > 0, WidgetsShape, Route.Live(widgets = true)),
-    Shortcut(R.string.home_battery_health, state.health?.let { "$it%" } ?: stringResource(R.string.home_learning), state.health != null, HealthShape, Route.Battery(showHealth = true)),
+    Shortcut(R.string.live_tab_widgets, stringResource(R.string.home_widgets, state.widgets), true, WidgetsShape, Route.Live(widgets = true)),
+    Shortcut(R.string.home_battery_health, state.health?.let { "$it%" } ?: stringResource(R.string.home_learning), true, HealthShape, Route.Battery(showHealth = true)),
     Shortcut(
       R.string.battery_alerts, stringResource(if (state.battery.monitorEnabled) R.string.sum_on else R.string.home_alerts_ready, alarms),
       state.battery.monitorEnabled, AlertsShape, Route.BatteryAlerts,

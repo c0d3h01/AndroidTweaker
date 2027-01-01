@@ -12,13 +12,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.BaselineShift
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -44,18 +45,16 @@ fun Percent(percent: Int?, title: String, text: String?, onClick: (() -> Unit)? 
   Column(
     (if (onClick == null) Modifier else Modifier.press(petal(20.dp, 6.dp), shrink = 0.97f, onClick = onClick)).fillMaxWidth().semantics(mergeDescendants = true) {}.padding(vertical = 4.dp),
   ) {
-    Text(
-      buildAnnotatedString {
-        val digits = percent?.toString() ?: "—"
-        append(digits.dropLast(1))
-        // A hair of room before the sign, without a space that a screen reader would meet.
-        withStyle(SpanStyle(letterSpacing = 0.05.em)) { append(digits.takeLast(1)) }
-        if (percent != null) withStyle(
-          SpanStyle(fontSize = Type.level.fontSize * 0.55f, fontWeight = FontWeight.Bold, color = paint.mode.fill, letterSpacing = 0.em, baselineShift = BaselineShift(0.5f)),
-        ) { append("%") }
-      },
-      Modifier.padding(bottom = 3.dp), style = Type.level.upTo(1.3f),
-    )
+    val level = Type.level.upTo(1.3f)
+    val words = percent?.let { "$it%" } ?: "—"
+    Row(Modifier.padding(bottom = 3.dp).clearAndSetSemantics { this.text = AnnotatedString(words) }) {
+      Text(percent?.toString() ?: "—", Modifier.alignByBaseline(), style = level)
+      if (percent != null) {
+        val sign = level.copy(fontSize = level.fontSize * 0.55f, fontWeight = FontWeight.Bold, letterSpacing = 0.em)
+        val raise = with(LocalDensity.current) { (sign.fontSize * 0.5f).roundToPx() }
+        Text("%", Modifier.alignBy { it[FirstBaseline] + raise }, style = sign, color = paint.mode.fill)
+      }
+    }
     Text(title, style = Type.strong)
     if (text != null) Text(text, style = Type.value, color = paint.ink2)
   }

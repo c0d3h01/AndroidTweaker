@@ -17,6 +17,7 @@ import com.c0d3h01.androidtweaker.core.engine.DeviceLedger
 import com.c0d3h01.androidtweaker.core.engine.EngineActivity
 import com.c0d3h01.androidtweaker.core.engine.TuningController
 import com.c0d3h01.androidtweaker.core.live.WidgetPainter
+import com.c0d3h01.androidtweaker.core.monitor.MonitorLauncher
 import com.c0d3h01.androidtweaker.core.platform.BatteryReader
 import com.c0d3h01.androidtweaker.core.platform.HardwareReader
 import com.c0d3h01.androidtweaker.core.shell.ShellAccess
@@ -37,8 +38,6 @@ import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSelection
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileStatus
 import com.c0d3h01.androidtweaker.domain.update.UpdateInfo
-import com.c0d3h01.androidtweaker.feature.live.percent
-import com.c0d3h01.androidtweaker.ui.components.page.Percent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -51,6 +50,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class HomeUiState(
   val reading: BatteryReading? = null,
@@ -110,6 +110,7 @@ class HomeViewModel @Inject constructor(
   selection: ProfileSelectionStore,
   overrides: ProfileOverridesStore,
   tuning: TuningStore,
+  private val monitor: MonitorLauncher,
   ledger: DeviceLedger,
   private val controller: TuningController,
   smart: SmartSwitching,
@@ -180,6 +181,10 @@ class HomeViewModel @Inject constructor(
     controller.run(command)
   }
 
+  override fun startMonitor() {
+    viewModelScope.launch { monitor.enable() }
+  }
+
   override fun setChargeLimit(limit: Int) {
     controller.updateFeatures { it.copy(charging = it.charging.copy(chargeLimit = limit)) }
   }
@@ -189,4 +194,5 @@ interface HomeActions {
   fun apply(profile: Profile)
   fun run(command: EngineCommand)
   fun setChargeLimit(limit: Int)
+  fun startMonitor()
 }

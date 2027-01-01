@@ -24,13 +24,14 @@ internal fun HealthPanel(state: BatteryUiState) {
   Hero({ BatteryFlower(percent ?: 0, LocalProfile.current, it) }) {
     Percent(percent, stringResource(R.string.home_battery_health), if (percent == null) stringResource(R.string.battery_seeds_unknown) else stringResource(health.grade.label))
   }
-  val design = health?.designMah
+  // What the phone says about itself is known before the first charge.
+  val design = health?.designMah ?: state.reading?.designMah
   Section(foot = if (percent != null && design != null) stringResource(R.string.battery_seeds_note, formatMah(Math.round(design / 100f)), 100 - percent) else null) {
     StatGrid(
       listOf(
         Stat(stringResource(R.string.battery_capacity_now), formatMah(health?.capacityMah)),
         Stat(stringResource(R.string.battery_capacity_design), formatMah(design)),
-        Stat(stringResource(R.string.battery_cycles), health?.cycles?.toString() ?: "—"),
+        Stat(stringResource(R.string.battery_cycles), (health?.cycles ?: state.reading?.cycles)?.toString() ?: "—"),
       ),
     )
   }

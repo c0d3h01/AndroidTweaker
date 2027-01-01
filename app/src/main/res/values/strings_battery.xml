@@ -18,7 +18,6 @@
     <string name="battery_temperature">Temperature</string>
     <string name="battery_current">Current</string>
     <string name="battery_voltage">Voltage</string>
-    <string name="battery_chart_empty_body">Turn on the background monitor; charts fill in over the next hour.</string>
     <string name="battery_drain_rough">≈ is a first estimate. It settles after a few minutes of use.</string>
     <string name="battery_capacity_now">Now</string>
     <string name="battery_capacity_design">When new</string>

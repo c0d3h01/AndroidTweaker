@@ -54,7 +54,7 @@ fun TuneContent(state: TuneUiState, onOpen: (Route) -> Unit) {
   val cleanUp = page(FeatureCategory.MAINTENANCE, R.string.what_clean_up)
   val advanced = Plot(R.string.tune_advanced, resources.getString(R.string.sum_advanced), false, AdvancedShape, Route.Advanced, Need.ROOT, R.string.what_advanced)
   val live = Plot(R.string.live_title, if (state.overlay) onOff(true) else resources.getString(if (state.mode.hasShell) R.string.live_plot else R.string.live_plot_open), state.overlay, LiveShape, Route.Live(), null)
-  val widgets = Plot(R.string.live_tab_widgets, resources.getString(R.string.live_placed, state.widgets), state.widgets > 0, WidgetsShape, Route.Live(widgets = true), null)
+  val widgets = Plot(R.string.live_tab_widgets, resources.getString(R.string.live_placed, state.widgets), true, WidgetsShape, Route.Live(widgets = true), null)
   val alerts = Plot(R.string.battery_alerts, onOff(state.alerts.monitorEnabled), state.alerts.monitorEnabled, AlertsShape, Route.BatteryAlerts, null)
   // Reading and writing scripts needs no shell.
   val scripts = Plot(

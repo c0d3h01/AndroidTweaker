@@ -44,7 +44,6 @@ import com.c0d3h01.androidtweaker.ui.components.controls.rememberHaptic
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.LocalReduceMotion
 import com.c0d3h01.androidtweaker.ui.theme.LocalTrait
-import com.c0d3h01.androidtweaker.ui.theme.Motion
 import com.c0d3h01.androidtweaker.ui.theme.motionOrSnap
 import kotlin.math.PI
 import kotlin.math.abs
@@ -67,7 +66,7 @@ private class Life {
 }
 
 /**
- * The battery as a flower: 100 seeds, one for each percent. The [profile] decides the pattern, and a
+ * The battery as a flower: 100 seeds, one for each percent. The [profile] decides the pattern and color, Balanced without one, and a
  * swipe to the side goes to the next one, which [onSelect] gets. Seeds lean away from a finger, and
  * new ones come out of the center while [charging]. A ring shows where a [chargeLimit] stops them;
  * 0 is no limit. [colors] paints seeds by their number instead.
@@ -94,7 +93,6 @@ fun BatteryFlower(
   LaunchedEffect(Unit) { opened = true }
   val lit by animateFloatAsState(if (opened) (level ?: 0).toFloat() else 0f, settle, label = "flowerLit")
   val open by animateFloatAsState(if (opened) 1f else 0.5f, settle, label = "flowerOpen")
-  val color by animateFloatAsState(if (profile == null) 0f else 1f, motionOrSnap(Motion.fade(500)), label = "flowerColor")
 
   val life = remember { Life() }
   var touches by remember { mutableIntStateOf(0) }
@@ -165,15 +163,13 @@ fun BatteryFlower(
       val shape = shapeAt(place.value).let { it.copy(size = it.size * open) }
       val at = place.value.toInt().coerceIn(0, Profile.entries.lastIndex - 1)
       val fill = lerp(seeds.of(Profile.entries[at]).fill, seeds.of(Profile.entries[at + 1]).fill, place.value - at)
-      val petals = lerp(seeds.resting, fill, color)
-      val heart = lerp(seeds.resting, seeds.heart, color)
       drawBloom(
         BloomFrame(
           shape, trait, lit, limit = if (chargeLimit in 1..99) limit else 100f, time = life.time, breath = life.breath, growth = life.growth, turn = life.turn,
           touchX = finger.x - size.width / 2, touchY = finger.y - size.height / 2, touch = touch,
         ),
         path, seeds.off,
-      ) { index, part -> colors?.invoke(index) ?: if (part == SeedPart.HEART) heart else petals }
+      ) { index, part -> colors?.invoke(index) ?: if (part == SeedPart.HEART) seeds.heart else fill }
       if (ringed) {
         val ring = size.minDimension / 2 * FIT * sqrt(limit / 100f) + 2.dp.toPx()
         val dots = (2 * PI * ring / 5.dp.toPx()).toInt()

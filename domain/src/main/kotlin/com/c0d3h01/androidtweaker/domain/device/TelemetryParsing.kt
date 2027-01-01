@@ -49,6 +49,8 @@ fun formatKHz(khz: Long?): String =
 fun formatBytes(bytes: Long?): String =
   when {
     bytes == null -> "—"
+    // Storage has no use for tenths.
+    bytes >= 100L shl 30 -> String.format(Locale.US, "%.0f\u00A0GB", bytes / (1L shl 30).toDouble())
     bytes >= 1L shl 30 -> String.format(Locale.US, "%.1f\u00A0GB", bytes / (1L shl 30).toDouble())
     bytes >= 1L shl 20 -> String.format(Locale.US, "%.0f\u00A0MB", bytes / (1L shl 20).toDouble())
     else -> String.format(Locale.US, "%.0f\u00A0KB", bytes / 1024.0)

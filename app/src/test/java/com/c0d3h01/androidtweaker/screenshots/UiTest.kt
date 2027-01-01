@@ -83,7 +83,9 @@ class RecordingHome : HomeActions {
   val applied = mutableListOf<Profile>()
   val commands = mutableListOf<EngineCommand>()
   val limits = mutableListOf<Int>()
+  var monitored = false
   override fun apply(profile: Profile) { applied += profile }
   override fun run(command: EngineCommand) { commands += command }
   override fun setChargeLimit(limit: Int) { limits += limit }
+  override fun startMonitor() { monitored = true }
 }
