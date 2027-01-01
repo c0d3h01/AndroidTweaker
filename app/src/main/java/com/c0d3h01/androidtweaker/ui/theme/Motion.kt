@@ -8,7 +8,12 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.MotionDurationScale
 
 /** The physics of the app: things that move are springs, things that change color or fade are short curves. */
 object Motion {
@@ -24,7 +29,16 @@ object Motion {
   fun <T> settle(stiffness: Float = 260f): SpringSpec<T> = spring(dampingRatio = 1f, stiffness = stiffness)
 }
 
-/** True when the system "Remove animations" setting is on. */
+/** The speed of everything that Compose animates in a window. At 0 each animation is at its end at once, and no frame is drawn for it. */
+class MotionSpeed(system: Float) : MotionDurationScale {
+  /** What the phone asks for. */
+  var system by mutableFloatStateOf(system)
+  /** What the user chose in the app. */
+  var enabled by mutableStateOf(true)
+  override val scaleFactor get() = if (enabled) system else 0f
+}
+
+/** True when the user turned animations off, in the app or with Android's "Remove animations". */
 val LocalReduceMotion = staticCompositionLocalOf { false }
 
 /** Picks [spec] unless the user removed animations, in which case values jump. */

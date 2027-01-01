@@ -11,6 +11,9 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.splashscreen.SplashScreenViewProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -22,6 +25,9 @@ import com.c0d3h01.androidtweaker.core.live.LiveController
 import com.c0d3h01.androidtweaker.core.platform.LauncherIcons
 import com.c0d3h01.androidtweaker.feature.guide.UserGuide
 import com.c0d3h01.androidtweaker.ui.theme.AppTheme
+import com.c0d3h01.androidtweaker.ui.theme.MotionSpeed
+import com.c0d3h01.androidtweaker.ui.theme.animate
+import com.c0d3h01.androidtweaker.ui.theme.animatorScale
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
@@ -32,6 +38,7 @@ import kotlinx.coroutines.launch
 class AppActivity : ComponentActivity() {
   @Inject lateinit var live: LiveController
   private val model: AppViewModel by viewModels()
+  private val motion by lazy { MotionSpeed(animatorScale()) }
   private val deepLinks = Channel<DeepLink>(Channel.BUFFERED)
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,9 +53,10 @@ class AppActivity : ComponentActivity() {
     if (savedInstanceState == null) DeepLink.from(intent)?.let(deepLinks::trySend)
     // Created here, so that the settings load while the window is being set up.
     val saved = model.look
-    setContent {
+    setContent(motionRecomposer()) {
       // The splash screen covers this: building the screens with the wrong theme first costs time.
       val (settings, profile) = saved.collectAsStateWithLifecycle().value ?: return@setContent
+      SideEffect { motion.enabled = settings.animate(this) }
       AppTheme(settings, profile) {
         AppRoot(model, deepLinks.receiveAsFlow())
         if (!settings.onboarded) UserGuide(onClose = model::finishGuide)
@@ -56,8 +64,13 @@ class AppActivity : ComponentActivity() {
     }
   }
 
+  /** Compose asks [motion] for the speed of every animation in this window. */
+  @OptIn(ExperimentalComposeUiApi::class)
+  private fun motionRecomposer() = window.decorView.createLifecycleAwareWindowRecomposer(motion, lifecycle)
+
   override fun onStart() {
     super.onStart()
+    motion.system = animatorScale()
     // Android or the phone's maker may have ended the overlay since.
     lifecycleScope.launch { live.startIfActive() }
   }
@@ -69,7 +82,7 @@ class AppActivity : ComponentActivity() {
   }
 
   private fun animateSplashExit(splash: SplashScreenViewProvider) {
-    if (!ValueAnimator.areAnimatorsEnabled()) {
+    if (!ValueAnimator.areAnimatorsEnabled() || model.look.value?.settings?.animate(this) == false) {
       splash.remove()
       return
     }

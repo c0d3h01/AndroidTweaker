@@ -1,16 +1,21 @@
 package com.c0d3h01.androidtweaker.screenshots
 
+import android.app.ActivityManager
+import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.test.core.app.ApplicationProvider
 import com.c0d3h01.androidtweaker.app.Route
 import com.c0d3h01.androidtweaker.core.update.UpdateState
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
@@ -23,8 +28,13 @@ import com.c0d3h01.androidtweaker.feature.settings.SettingsUiState
 import com.c0d3h01.androidtweaker.feature.settings.UpdateActions
 import com.c0d3h01.androidtweaker.feature.settings.UpdateRow
 import com.c0d3h01.androidtweaker.feature.settings.look.IconContent
+import com.c0d3h01.androidtweaker.ui.theme.MotionSpeed
+import com.c0d3h01.androidtweaker.ui.theme.animate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 
 class SettingsTest : UiTest() {
   private var checks = 0
@@ -87,6 +97,27 @@ class SettingsTest : UiTest() {
     compose.onNodeWithText("Theme").performClick()
     compose.onNodeWithText("Dark").performClick()
     assertEquals(ThemeMode.DARK, app.theme)
+  }
+
+  @Test fun animationsAreOnUntilTurnedOff() {
+    settings()
+    compose.onNode(hasScrollAction()).performScrollToNode(hasText("Animations"))
+    compose.onNodeWithText("Animations").assertIsOn().performClick().assertIsOff()
+    assertEquals(false, app.animations)
+  }
+
+  @Test fun slowPhonesStartWithoutAnimations() {
+    val context = ApplicationProvider.getApplicationContext<Application>()
+    shadowOf(context.getSystemService(ActivityManager::class.java)).setIsLowRamDevice(true)
+    assertFalse(AppSettings().animate(context))
+    assertTrue(AppSettings(animations = true).animate(context))
+  }
+
+  @Test fun turningAnimationsOffStopsEveryOne() {
+    val speed = MotionSpeed(1f)
+    assertEquals(1f, speed.scaleFactor)
+    speed.enabled = false
+    assertEquals(0f, speed.scaleFactor)
   }
 
   @Test fun pickingAnIconSavesIt() {

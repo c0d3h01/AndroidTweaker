@@ -59,6 +59,7 @@ import com.c0d3h01.androidtweaker.ui.text.label
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.LocalProfile
 import com.c0d3h01.androidtweaker.ui.theme.Type
+import com.c0d3h01.androidtweaker.ui.theme.animate
 import com.c0d3h01.androidtweaker.ui.theme.petal
 
 @Composable
@@ -167,6 +168,10 @@ internal fun SettingsContent(
           )
         }
         NavRow(stringResource(R.string.icon_title), value = stringResource(state.app.icon.label)) { onOpen(Route.Icon) }
+        SwitchRow(
+          stringResource(R.string.settings_animations), state.app.animate(LocalContext.current), { value -> model.update { it.copy(animations = value) } },
+          description = stringResource(R.string.settings_animations_desc),
+        )
         SwitchRow(stringResource(R.string.settings_haptics), state.app.haptics, { value -> model.update { it.copy(haptics = value) } })
         SwitchRow(stringResource(R.string.update_auto), state.app.autoUpdateCheck, onAutoCheck, description = stringResource(R.string.update_auto_desc))
       }
