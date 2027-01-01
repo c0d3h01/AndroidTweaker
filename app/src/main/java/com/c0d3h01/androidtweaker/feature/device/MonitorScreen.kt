@@ -3,12 +3,15 @@ package com.c0d3h01.androidtweaker.feature.device
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,43 +23,44 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.c0d3h01.androidtweaker.R
-import com.c0d3h01.androidtweaker.app.LocalShowAccess
 import com.c0d3h01.androidtweaker.domain.battery.formatPower
 import com.c0d3h01.androidtweaker.domain.battery.formatTemp
 import com.c0d3h01.androidtweaker.domain.device.CoreSample
+import com.c0d3h01.androidtweaker.domain.device.ThermalZone
 import com.c0d3h01.androidtweaker.domain.device.formatBytes
 import com.c0d3h01.androidtweaker.domain.device.formatHz
 import com.c0d3h01.androidtweaker.domain.device.formatKHz
 import com.c0d3h01.androidtweaker.ui.components.Icons
+import com.c0d3h01.androidtweaker.ui.components.LocalShowAccess
+import com.c0d3h01.androidtweaker.ui.components.Need
 import com.c0d3h01.androidtweaker.ui.components.charts.ChartColumn
 import com.c0d3h01.androidtweaker.ui.components.charts.DotMeter
 import com.c0d3h01.androidtweaker.ui.components.charts.MeterRow
 import com.c0d3h01.androidtweaker.ui.components.charts.SeedChart
+import com.c0d3h01.androidtweaker.ui.components.charts.Stat
+import com.c0d3h01.androidtweaker.ui.components.charts.StatGrid
 import com.c0d3h01.androidtweaker.ui.components.controls.Pill
 import com.c0d3h01.androidtweaker.ui.components.controls.Spinner
-import com.c0d3h01.androidtweaker.ui.components.page.Pad
+import com.c0d3h01.androidtweaker.ui.components.page.Foot
 import com.c0d3h01.androidtweaker.ui.components.page.Page
 import com.c0d3h01.androidtweaker.ui.components.page.Section
-import com.c0d3h01.androidtweaker.ui.components.page.Sub
 import com.c0d3h01.androidtweaker.ui.components.rows.ActionRow
 import com.c0d3h01.androidtweaker.ui.components.rows.EmptyState
 import com.c0d3h01.androidtweaker.ui.components.rows.Ends
 import com.c0d3h01.androidtweaker.ui.components.rows.InfoRow
+import com.c0d3h01.androidtweaker.ui.components.rows.NavRow
 import com.c0d3h01.androidtweaker.ui.components.sheets.HelpSheet
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Motion
 import com.c0d3h01.androidtweaker.ui.theme.Type
 import com.c0d3h01.androidtweaker.ui.theme.motionOrSnap
-import java.text.DateFormat
-import java.util.Date
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
@@ -97,80 +101,83 @@ fun MonitorContent(state: DeviceUiState, onBack: () -> Unit) {
       }
       return@Page
     }
-    item(key = "captured") { Sub(stringResource(R.string.monitor_captured, DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(snap.capturedAt)))) }
     item(key = "cpu") {
       var help by remember { mutableStateOf(false) }
       Section(
         stringResource(R.string.monitor_cpu_title), action = stringResource(R.string.about), onAction = { help = true },
-        foot = stringResource(if (snap.cpu.cores.isEmpty()) R.string.monitor_cpu_hidden else R.string.monitor_load_note),
+        foot = if (snap.cpu.cores.isEmpty()) stringResource(R.string.monitor_cpu_hidden) else null,
       ) {
-        Pad {
-          PartHead(
-            stringResource(R.string.monitor_in_use, state.cpuLoad.lastOrNull()?.let { "${it.roundToInt()}%" } ?: "—"),
-            stringResource(R.string.monitor_cores_online, snap.cpu.onlineCount, snap.cpu.cores.size),
-          )
-          if (snap.cpu.cores.isNotEmpty()) Cores(snap.cpu.cores)
-          if (state.cpuLoad.size >= 2) {
-            val shown = state.cpuLoad.takeLast(COLUMNS)
-            SeedChart(List(COLUMNS - shown.size) { ChartColumn(null, "—") } + shown.map { ChartColumn(it / 100f, "${it.roundToInt()}%") }, rows = 6)
-          }
+        PartHead(
+          state.cpuLoad.lastOrNull()?.let { stringResource(R.string.monitor_in_use, "${it.roundToInt()}%") } ?: stringResource(R.string.monitor_clocks),
+          stringResource(R.string.monitor_cores_online, snap.cpu.onlineCount, snap.cpu.cores.size),
+        )
+        if (snap.cpu.cores.isNotEmpty()) Cores(snap.cpu.cores)
+        if (state.cpuLoad.size >= 2) {
+          val shown = state.cpuLoad.takeLast(COLUMNS)
+          SeedChart(List(COLUMNS - shown.size) { ChartColumn(null, "—") } + shown.map { ChartColumn(it / 100f, "${it.roundToInt()}%") }, Modifier.padding(bottom = 6.dp), rows = 4)
         }
+        if (snap.cpu.clusters.isNotEmpty()) StatGrid(snap.cpu.clusters.map { Stat(it.label.lowercase().replaceFirstChar { c -> c.uppercase() }, formatKHz(it.curKHz)) })
+        if (state.cpuLoad.isEmpty() && !state.mode.hasShell) Hidden(R.string.monitor_cpu_needs)
       }
       if (help) HelpSheet(R.string.monitor_cpu_usage, R.string.monitor_cpu_help) { help = false }
     }
-    if (snap.cpu.clusters.isNotEmpty()) item(key = "clusters") {
-      Section(stringResource(R.string.monitor_clusters)) {
-        snap.cpu.clusters.forEach { cluster ->
-          val cores = pluralStringResource(R.plurals.monitor_core_count, cluster.cores.size, cluster.cores.size)
-          InfoRow(
-            cluster.label.lowercase().replaceFirstChar { it.uppercase() }, formatKHz(cluster.curKHz),
-            description = "${span(formatKHz(cluster.minKHz), formatKHz(cluster.maxKHz))}, $cores",
-          )
+    val gpu = snap.gpu
+    if (gpu != null || !state.mode.hasShell) item(key = "gpu") {
+      Section(stringResource(R.string.monitor_gpu), foot = gpu?.governor?.let { "${stringResource(R.string.monitor_governor)} $it" }) {
+        if (gpu != null) {
+          PartHead(gpu.model ?: "—", gpu.busyPercent?.let { stringResource(R.string.monitor_load, "$it%") })
+          gpu.busyPercent?.let { DotMeter(it / 100f) }
         }
-      }
-    }
-    snap.gpu?.let { gpu ->
-      item(key = "gpu") {
-        Section(stringResource(R.string.monitor_gpu)) {
-          Pad {
-            PartHead(gpu.model ?: "—", stringResource(R.string.monitor_load, gpu.busyPercent?.let { "$it%" } ?: "—"))
-            DotMeter(gpu.busyPercent?.div(100f))
-          }
-          InfoRow(stringResource(R.string.monitor_clock), formatHz(gpu.curHz))
-          InfoRow(stringResource(R.string.monitor_range), span(formatHz(gpu.minHz), formatHz(gpu.maxHz)))
-          gpu.governor?.let { InfoRow(stringResource(R.string.monitor_governor), it) }
-          gpu.tempC?.let { InfoRow(stringResource(R.string.battery_temperature), formatTemp(it)) }
-        }
+        if (gpu?.curHz != null || gpu?.tempC != null) StatGrid(
+          listOf(
+            Stat(stringResource(R.string.monitor_clock), formatHz(gpu.curHz)),
+            Stat(stringResource(R.string.monitor_range), span(formatHz(gpu.minHz), formatHz(gpu.maxHz))),
+            Stat(stringResource(R.string.battery_temperature), formatTemp(gpu.tempC)),
+          ),
+        ) else if (!state.mode.hasShell) Hidden(R.string.monitor_gpu_needs)
       }
     }
     item(key = "thermal") {
       Section(stringResource(R.string.monitor_thermal)) {
-        if (snap.thermal.isEmpty()) {
-          EmptyState(
-            Icons.Lock, stringResource(R.string.monitor_thermal_hidden), stringResource(R.string.monitor_thermal_hidden_body),
-            if (!state.mode.hasShell) stringResource(R.string.access_connect) else null, LocalShowAccess.current,
-          )
-        }
-        if (snap.thermal.isNotEmpty()) Pad {
-          snap.thermal.forEach { zone -> MeterRow(zone.name, (zone.tempC - 20f) / 70f, formatTemp(zone.tempC), color = heatColor(zone.tempC)) }
-        }
+        if (snap.thermal.isNotEmpty()) ThermalGrid(snap.thermal)
+        else if (!state.mode.hasShell) Hidden(R.string.monitor_thermal_needs)
+        else Foot(stringResource(R.string.monitor_thermal_hidden))
       }
     }
     snap.memory?.let { memory ->
       item(key = "memory") {
         Section(stringResource(R.string.device_memory)) {
-          Pad {
-            PartHead(stringResource(R.string.monitor_memory_used, short(memory.usedBytes, memory.totalBytes), whole(memory.totalBytes)), null)
-            DotMeter(memory.usedFraction)
-          }
-          memory.swapTotalBytes?.takeIf { it > 0 }?.let { swap ->
-            InfoRow(stringResource(R.string.monitor_swap), stringResource(R.string.monitor_swap_of, formatBytes(memory.swapFreeBytes?.let { swap - it }), formatBytes(swap)))
-          }
-          memory.zramBytes?.let { InfoRow(stringResource(R.string.device_zram), formatBytes(it)) }
+          val swap = memory.swapTotalBytes?.takeIf { it > 0 }
+          PartHead(
+            stringResource(R.string.monitor_memory_used, short(memory.usedBytes, memory.totalBytes), whole(memory.totalBytes)),
+            swap?.let { stringResource(R.string.monitor_swap_line, formatBytes(memory.swapFreeBytes?.let { free -> it - free }), formatBytes(it)) },
+          )
+          DotMeter(memory.usedFraction)
         }
       }
     }
     item(key = "compare") { WorkloadComparison(state.comparisonSamples, fresh) }
+  }
+}
+
+/** Something that Android hides from apps. A tap says how to see it. */
+@Composable
+private fun Hidden(text: Int) {
+  val show = LocalShowAccess.current
+  NavRow(stringResource(text), icon = Icons.Lock, arrow = false) { show(Need.SHELL) }
+}
+
+/** The sensors side by side, in one column where the names need the room. */
+@Composable
+private fun ThermalGrid(zones: List<ThermalZone>) = BoxWithConstraints {
+  val columns = (maxWidth / (150.dp * LocalDensity.current.fontScale)).toInt().coerceIn(1, 2)
+  Column {
+    zones.chunked(columns).forEach { row ->
+      Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        row.forEach { MeterRow(it.name, (it.tempC - 20f) / 70f, "${it.tempC.roundToInt()}°", Modifier.weight(1f), heatColor(it.tempC), labelWidth = 58.dp, valueWidth = 28.dp) }
+        repeat(columns - row.size) { Box(Modifier.weight(1f)) }
+      }
+    }
   }
 }
 
@@ -182,8 +189,8 @@ private fun span(from: String, to: String): String =
 /** The main reading of a part, and a second one at the end of the line. */
 @Composable
 private fun PartHead(title: String, value: String?) = Ends(
-  Modifier.fillMaxWidth().padding(bottom = 14.dp), start = { Text(title, style = Type.strong) },
-  end = { if (value != null) Text(value, style = Type.value.copy(fontSize = 15.sp), color = LocalPaint.current.ink2, textAlign = TextAlign.End) },
+  Modifier.fillMaxWidth().padding(bottom = 4.dp), start = { Text(title, style = Type.strong) },
+  end = { if (value != null) Text(value, style = Type.second, color = LocalPaint.current.ink2, textAlign = TextAlign.End) },
 )
 
 @Composable
@@ -193,15 +200,15 @@ internal fun heatColor(temp: Float): Color = with(LocalPaint.current) { if (temp
 @Composable
 private fun Cores(cores: List<CoreSample>) {
   val paint = LocalPaint.current
-  Column(Modifier.padding(bottom = 18.dp)) {
+  Column(Modifier.padding(bottom = 4.dp)) {
     cores.chunked(8).forEach { row ->
       Row(Modifier.fillMaxWidth()) {
         row.forEach { core ->
           val load by animateFloatAsState(if (core.online) core.load ?: 0f else 0f, motionOrSnap(Motion.fade(700)), label = "core")
           val color by animateColorAsState(if (core.online) paint.mode.fill else paint.off, Motion.fade(), label = "coreColor")
           Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Canvas(Modifier.fillMaxWidth().height(46.dp)) { drawCircle(color, minOf(21.dp.toPx(), size.width / 2) * (0.25f + 0.75f * load)) }
-            Text("${core.index}", Modifier.padding(top = 2.dp), style = Type.label.copy(fontSize = 12.5.sp), color = paint.ink2)
+            Canvas(Modifier.fillMaxWidth().height(28.dp)) { drawCircle(color, minOf(14.dp.toPx(), size.width / 2) * (0.25f + 0.75f * load)) }
+            Text("${core.index}", style = Type.label, color = paint.ink2)
           }
         }
         repeat(if (cores.size > 8) 8 - row.size else 0) { Box(Modifier.weight(1f)) }

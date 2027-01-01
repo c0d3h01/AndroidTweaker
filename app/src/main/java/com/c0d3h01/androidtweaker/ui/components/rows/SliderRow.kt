@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.ui.components.charts.PITCH
+import com.c0d3h01.androidtweaker.ui.components.controls.OFF
 import com.c0d3h01.androidtweaker.ui.components.controls.rememberHaptic
 import com.c0d3h01.androidtweaker.ui.components.flower.seed
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
@@ -68,13 +69,13 @@ fun SliderRow(
   val place by animateFloatAsState((shown - range.first).toFloat() / span, motionOrSnap(Motion.settle(900f)), label = "slider")
   val path = remember { Path() }
   LaunchedEffect(value) { held = null }
-  Column(modifier.fillMaxWidth().padding(top = 4.dp, bottom = 13.dp).alpha(if (enabled) 1f else 0.42f)) {
+  Column(modifier.fillMaxWidth().padding(top = 2.dp).alpha(if (enabled) 1f else OFF)) {
     Row {
       Text(title, Modifier.weight(1f), style = Type.value, color = paint.ink2)
       Text(format(shown), style = Type.value.copy(fontWeight = Type.strong.fontWeight), color = paint.ink)
     }
     Canvas(
-      Modifier.fillMaxWidth().height(44.dp)
+      Modifier.fillMaxWidth().height(40.dp)
         .semantics(mergeDescendants = true) {
           contentDescription = title
           stateDescription = format(shown)

@@ -1,7 +1,7 @@
 package com.c0d3h01.androidtweaker.domain.battery
 
-import com.c0d3h01.androidtweaker.domain.measure.asked
 import com.c0d3h01.androidtweaker.domain.battery.meter.LiveMeasure
+import com.c0d3h01.androidtweaker.domain.measure.asked
 import kotlinx.serialization.Serializable
 
 enum class Plugged { NONE, AC, USB, WIRELESS, DOCK }
@@ -127,6 +127,9 @@ data class BatterySettings(
   val anomalyAlert: Boolean = false,
 ) {
   val icon: StatusIconStyle get() = StatusIconStyle.fromCode(iconStyle)
+
+  /** How many of the alarms are on. */
+  val alarms: Int get() = listOf(notifyFull, notifyLow, notifyLevel, notifyHighTemp, notifyLowTemp).count { it }
 
   /** Anything that needs a periodic wake while the screen is off. */
   val needsIdleSample: Boolean

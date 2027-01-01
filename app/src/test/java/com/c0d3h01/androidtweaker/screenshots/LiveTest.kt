@@ -71,7 +71,7 @@ class LiveTest : UiTest() {
     compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/outputs/roborazzi/$name.png")
   }
 
-  private fun open() = show { AppNavigation(TopLevel.TUNE, {}) { LiveContent(state, actions, {}) { asked += "widget" } } }
+  private fun open() = show { AppNavigation(TopLevel.TUNE, {}) { LiveContent(state, actions, {}, { asked += "widget" }) } }
 
   private fun design() = show { AppNavigation(TopLevel.TUNE, {}) { WidgetContent(state, actions, {}) } }
 
@@ -85,7 +85,7 @@ class LiveTest : UiTest() {
     assertEquals(LiveStyle.RINGS, state.settings.overlayLook.style)
     assertTrue(state.settings.locked)
     assertTrue(Reading.RAM in state.settings.overlayLook.readings)
-    compose.onNodeWithText("Show the overlay").performSemanticsAction(SemanticsActions.OnClick)
+    compose.onNodeWithText("Show above every app").performSemanticsAction(SemanticsActions.OnClick)
     assertEquals(listOf("show false"), asked)
   }
 
@@ -125,7 +125,7 @@ class LiveTest : UiTest() {
     open()
     compose.onNodeWithText("Allow").performClick()
     assertEquals(listOf("allow"), asked)
-    assertEquals(6, compose.onAllNodesWithText("Needs root or Shizuku", substring = true).fetchSemanticsNodes().size)
+    assertEquals(6, compose.onAllNodesWithText("Needs access").fetchSemanticsNodes().size)
   }
 
   /** Every style in every surrounding, as the overlay and the widgets draw it. */

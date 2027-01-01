@@ -31,7 +31,7 @@
     <string name="access_root">Root</string>
     <string name="access_shizuku_root">Shizuku · root</string>
     <string name="access_shizuku">Shizuku · ADB</string>
-    <string name="access_none">No shell</string>
+    <string name="access_none">None</string>
 
     <!-- Battery status -->
     <string name="status_reading">Reading…</string>
@@ -111,7 +111,7 @@
     <string name="preset_all">All</string>
     <string name="preset_recommended">Recommended</string>
     <string name="preset_none">None</string>
-    <string name="resolution_native">full</string>
+    <string name="resolution_native">Full</string>
     <string name="resolution_low" formatted="false">75%</string>
     <string name="resolution_wide">16:9</string>
     <string name="clean_ram">Free RAM</string>

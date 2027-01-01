@@ -94,7 +94,6 @@ class SettingsTest : UiTest() {
 
   @Test fun pickingAThemeSavesIt() {
     settings()
-    compose.onNodeWithText("Theme").performClick()
     compose.onNodeWithText("Dark").performClick()
     assertEquals(ThemeMode.DARK, app.theme)
   }

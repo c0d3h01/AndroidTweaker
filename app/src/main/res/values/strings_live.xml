@@ -2,22 +2,20 @@
 <resources>
     <string name="live_title">Live values</string>
     <string name="live_plot">CPU, GPU, FPS</string>
-    <string name="live_intro">What your phone is doing right now, above every app and on your home screen.</string>
     <string name="live_tile">Live overlay</string>
     <string name="live_tab_overlay">Overlay</string>
     <string name="live_tab_widgets">Widgets</string>
 
-    <string name="live_show">Show the overlay</string>
+    <string name="live_show">Show above every app</string>
     <string name="live_show_desc">Drag to move it, tap to fold it, hold to open this page</string>
     <string name="live_allow">Allow it to show above other apps</string>
     <string name="live_allow_body">Android asks for this once. Turn it on for AndroidTweaker and come back.</string>
     <string name="live_allow_action">Allow</string>
     <string name="live_locked">Lock it in place</string>
-    <string name="live_locked_desc">Touches reach the app below, so it can\'t get in the way of a game</string>
+    <string name="live_locked_desc">Touches reach the app below</string>
     <string name="live_reset">Put it back in the corner</string>
 
     <string name="live_style">Style</string>
-    <string name="live_look">Look</string>
     <string name="live_size">Size</string>
     <string name="live_color">Color</string>
     <string name="live_background">Background</string>
@@ -28,17 +26,11 @@
     <string name="live_percent">%1$d%%</string>
 
     <string name="live_readings">What to show</string>
-    <string name="live_needs_shell">Needs root or Shizuku</string>
     <string name="live_missing">Your phone doesn\'t give this right now</string>
-    <string name="live_fps_note">Counts the pictures of the app on the screen</string>
-    <string name="live_refresh">Refresh</string>
-    <string name="live_every">Every %1$s s</string>
+    <string name="live_refresh">Refresh every</string>
+    <string name="live_every">%1$s s</string>
     <string name="live_widget_refresh_tap">When tapped</string>
-    <plurals name="live_widget_refresh">
-        <item quantity="one">Every %1$d second</item>
-        <item quantity="other">Every %1$d seconds</item>
-    </plurals>
-    <string name="live_widget_refresh_foot">When tapped, a widget also updates by itself about every 30 minutes. Shorter times only count while the screen is on, need a notification and use some battery.</string>
+    <string name="live_widget_refresh_foot">Shorter times count only while the screen is on, need a notification and use some battery.</string>
     <string name="live_preset_rings">Rings</string>
     <string name="live_preset_tiles">Tiles</string>
     <string name="live_preset_orbit">Orbit</string>
@@ -78,7 +70,6 @@
     <string name="widget_yours_foot">Changes show on your home screen right away. Hold the widget there to resize or remove it.</string>
     <string name="widget_add">Add to home screen</string>
     <string name="widget_size">Preview size</string>
-    <string name="widget_size_desc">Resize it on the home screen. A small one shows less.</string>
     <string name="widget_size_large">Large</string>
     <string name="widget_size_medium">Square</string>
     <string name="widget_size_wide">Wide</string>
@@ -87,7 +78,6 @@
     <string name="widget_tab_colors">Colors</string>
     <string name="widget_tab_content">Content</string>
     <string name="widget_first">Main value</string>
-    <string name="widget_first_desc">Comes first and stays in the smallest size</string>
     <string name="widget_tap">When tapped</string>
     <string name="widget_tap_refresh">Refresh</string>
     <string name="widget_tap_open">Open the app</string>
@@ -153,4 +143,7 @@
 
     <string name="widget_live_name">Live values</string>
     <string name="widget_live_desc">CPU, memory, temperature and more. Choose what it shows in the app.</string>
+    <string name="live_plot_open">CPU, RAM, power</string>
+    <string name="live_unlock_more">Unlock more</string>
+    <string name="widget_every_phone">Every phone</string>
 </resources>

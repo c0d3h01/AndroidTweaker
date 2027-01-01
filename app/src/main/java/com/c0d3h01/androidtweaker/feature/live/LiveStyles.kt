@@ -2,6 +2,7 @@ package com.c0d3h01.androidtweaker.feature.live
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -43,9 +47,9 @@ import com.c0d3h01.androidtweaker.ui.theme.petal
 /** Pictures to choose from, [across] in a row. */
 @Composable
 internal fun <T> TileRows(items: List<T>, across: Int, tile: @Composable (T, Modifier) -> Unit) =
-  Column(Modifier.rowOut().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+  Column(Modifier.rowOut(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
     items.chunked(across).forEach { row ->
-      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         row.forEach { tile(it, Modifier.weight(1f)) }
         repeat(across - row.size) { Box(Modifier.weight(1f)) }
       }
@@ -57,14 +61,17 @@ internal fun <T> TileRows(items: List<T>, across: Int, tile: @Composable (T, Mod
 internal fun WidgetTile(name: String, look: LiveLook, width: Int, height: Int, boards: Boards, samples: List<LiveSample>, modifier: Modifier, chosen: Boolean = false, onClick: () -> Unit) =
   Tile(name, chosen, modifier, onClick) {
     val edge = LocalPaint.current.off
-    Canvas(Modifier.fillMaxWidth().height(96.dp).clearAndSetSemantics {}) { with(boards) { showWidget(look, if (look.style == LiveStyle.CHART) WAVE else samples, width, height, edge) } }
+    Canvas(Modifier.fillMaxWidth().height(if (width > 200) 92.dp else 88.dp).clearAndSetSemantics {}) { with(boards) { showWidget(look, if (look.style == LiveStyle.CHART) WAVE else samples, width, height, edge) } }
   }
 
 /** Each style as a small picture of itself. */
 @Composable
 internal fun Styles(styles: List<LiveStyle>, look: LiveLook, samples: List<LiveSample>, change: (LiveLook) -> Unit) = Section(stringResource(R.string.live_style)) {
   val boards = rememberBoards()
-  TileRows(styles, 3) { style, modifier -> StyleTile(style, look, boards, modifier) { change(look.copy(style = style)) } }
+  // One line of pictures, which scrolls to the side.
+  Row(Modifier.rowOut(16.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp).selectableGroup()) {
+    styles.forEach { style -> StyleTile(style, look, boards, Modifier.width(92.dp)) { change(look.copy(style = style)) } }
+  }
 }
 
 @Composable
@@ -81,7 +88,7 @@ private fun StyleTile(style: LiveStyle, look: LiveLook, boards: Boards, modifier
     },
   )
   Tile(stringResource(style.label), style == look.style, modifier, onClick) {
-    Canvas(Modifier.fillMaxWidth().height(72.dp).clearAndSetSemantics {}) { with(boards) { showWidget(small, WAVE, 170, 125) } }
+    Canvas(Modifier.fillMaxWidth().height(62.dp).clearAndSetSemantics {}) { with(boards) { showWidget(small, WAVE, 170, 125) } }
   }
 }
 
@@ -92,12 +99,12 @@ private fun Tile(name: String, chosen: Boolean, modifier: Modifier, onClick: () 
   val haptic = rememberHaptic()
   val interaction = rememberInteraction()
   Column(
-    modifier.pressScale(interaction, 0.94f).clip(petal(28.dp, 8.dp)).background(if (chosen) paint.tint else Color.Transparent)
+    modifier.pressScale(interaction, 0.94f).clip(petal(20.dp, 6.dp)).background(if (chosen) paint.tint else Color.Transparent)
       .selectable(chosen, interaction, indication = null, role = Role.RadioButton) {
         haptic(HapticFeedbackType.SegmentTick)
         onClick()
-      }.padding(top = 8.dp, bottom = 10.dp, start = 4.dp, end = 4.dp),
-    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
+      }.padding(top = 5.dp, bottom = 6.dp, start = 4.dp, end = 4.dp),
+    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp),
   ) {
     picture()
     Text(name, style = Type.label.copy(fontWeight = if (chosen) FontWeight.ExtraBold else FontWeight.SemiBold), color = if (chosen) paint.mode.text else paint.ink2)

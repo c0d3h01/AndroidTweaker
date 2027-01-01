@@ -6,7 +6,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.core.scripts.ScriptOrigin
 import com.c0d3h01.androidtweaker.ui.components.controls.PetalButton
@@ -52,7 +51,7 @@ internal fun RemoveQuestion(page: ScriptPage, onDismiss: () -> Unit, onRemove: (
     if (edited) stringResource(R.string.script_restore_title) else stringResource(R.string.script_delete_title, page.script.name),
     stringResource(if (edited) R.string.script_restore_body else R.string.script_delete_body), onDismiss,
   ) { close ->
-    PetalButton(stringResource(if (edited) R.string.script_restore else R.string.script_delete_short), weight = Weight.SOLID_DANGER, height = 50.dp) { close(onRemove) }
-    PetalButton(stringResource(R.string.action_cancel), weight = Weight.QUIET, height = 50.dp) { close {} }
+    PetalButton(stringResource(if (edited) R.string.script_restore else R.string.script_delete_short), weight = Weight.SOLID_DANGER) { close(onRemove) }
+    PetalButton(stringResource(R.string.action_cancel), weight = Weight.QUIET) { close {} }
   }
 }

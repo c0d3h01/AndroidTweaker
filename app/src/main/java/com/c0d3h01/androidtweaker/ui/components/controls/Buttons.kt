@@ -40,13 +40,16 @@ import com.c0d3h01.androidtweaker.ui.theme.Motion
 import com.c0d3h01.androidtweaker.ui.theme.Type
 import com.c0d3h01.androidtweaker.ui.theme.petal
 
+/** How visible a control stays that can't be used now. Its words must still be readable. */
+internal const val OFF = 0.55f
+
 enum class Weight { MAIN, QUIET, DANGER, SOLID_DANGER }
 
 /** A wide petal. Under a finger its soft and tight corners change places. */
 @Composable
 fun PetalButton(
   text: String, modifier: Modifier = Modifier, weight: Weight = Weight.MAIN, enabled: Boolean = true, busy: Boolean = false,
-  height: Dp = 56.dp, wide: Boolean = true, icon: ImageVector? = null, onClick: () -> Unit,
+  height: Dp = 46.dp, wide: Boolean = true, icon: ImageVector? = null, onClick: () -> Unit,
 ) {
   val paint = LocalPaint.current
   val haptic = rememberHaptic()
@@ -66,17 +69,17 @@ fun PetalButton(
     Weight.DANGER -> paint.bad
   }
   Row(
-    modifier.then(if (wide) Modifier.fillMaxWidth() else Modifier).pressScale(interaction).alpha(if (enabled || busy) 1f else 0.42f)
+    modifier.then(if (wide) Modifier.fillMaxWidth() else Modifier).pressScale(interaction).alpha(if (enabled || busy) 1f else OFF)
       .clip(petal(corners, soft + 8.dp - corners)).background(color)
       .clickable(interaction, indication = null, enabled = enabled && !busy, role = Role.Button) {
         haptic(HapticFeedbackType.ContextClick)
         onClick()
       }
-      .heightIn(min = height).padding(horizontal = if (wide) 18.dp else 16.dp, vertical = 6.dp),
+      .heightIn(min = height).padding(horizontal = if (wide) 16.dp else 14.dp, vertical = 5.dp),
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
   ) {
     if (busy) Spinner(color = on) else if (icon != null) Icon(icon, null, Modifier.size(20.dp), tint = on)
-    Text(text, style = if (height < 56.dp) Type.strong else Type.button, color = on, textAlign = TextAlign.Center)
+    Text(text, style = if (height < 46.dp) Type.action else Type.button, color = on, textAlign = TextAlign.Center)
   }
 }
 
@@ -84,7 +87,7 @@ fun PetalButton(
 @Composable
 fun RoundButton(icon: ImageVector, label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
   Box(
-    modifier.size(44.dp).alpha(if (enabled) 1f else 0.42f).press(petal(22.dp, 6.dp), enabled, shrink = 0.9f, onClick = onClick),
+    modifier.size(44.dp).alpha(if (enabled) 1f else OFF).press(petal(22.dp, 6.dp), enabled, shrink = 0.9f, onClick = onClick),
     contentAlignment = Alignment.Center,
   ) { Icon(icon, label, Modifier.size(22.dp), tint = LocalPaint.current.ink) }
 }
@@ -94,9 +97,9 @@ fun RoundButton(icon: ImageVector, label: String, modifier: Modifier = Modifier,
 fun WordButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
   val paint = LocalPaint.current
   Box(
-    modifier.heightIn(min = 40.dp).widthIn(min = 40.dp).press(petal(18.dp, 6.dp), enabled, shrink = 0.94f, onClick = onClick).padding(horizontal = 10.dp),
+    modifier.heightIn(min = 44.dp).widthIn(min = 44.dp).press(petal(18.dp, 6.dp), enabled, shrink = 0.94f, onClick = onClick).padding(horizontal = 10.dp),
     contentAlignment = Alignment.Center,
-  ) { Text(text, Modifier.alpha(if (enabled) 1f else 0.42f), style = Type.action, color = paint.mode.text, maxLines = 1) }
+  ) { Text(text, Modifier.alpha(if (enabled) 1f else OFF), style = Type.action, color = paint.mode.text, maxLines = 1) }
 }
 
 /** Something that needs the user, or a state worth knowing: a tinted petal with one thing to do at most. */
@@ -104,15 +107,15 @@ fun WordButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = t
 fun Note(title: String, text: String?, modifier: Modifier = Modifier, icon: ImageVector = Icons.Warn, action: String? = null, onAction: () -> Unit = {}) {
   val paint = LocalPaint.current
   Row(
-    modifier.fillMaxWidth().padding(bottom = 26.dp).clip(petal(30.dp, 8.dp)).background(paint.tint).padding(16.dp),
-    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    modifier.fillMaxWidth().padding(bottom = 12.dp).clip(petal(20.dp, 6.dp)).background(paint.tint).padding(start = 12.dp, end = if (action == null) 12.dp else 4.dp).heightIn(min = 44.dp),
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
   ) {
-    Icon(icon, null, Modifier.size(22.dp).align(Alignment.Top), tint = paint.mode.text)
-    Column(Modifier.weight(1f)) {
-      Text(title, style = Type.strong)
-      if (text != null) Text(text, Modifier.padding(top = 1.dp), style = Type.value.copy(fontSize = Type.label.fontSize * 1.07f), color = paint.ink2)
+    Icon(icon, null, Modifier.size(19.dp), tint = paint.mode.text)
+    Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+      Text(title, style = Type.action)
+      if (text != null) Text(text, style = Type.label, color = paint.ink2)
     }
-    if (action != null) PetalButton(action, height = 44.dp, wide = false, onClick = onAction)
+    if (action != null) WordButton(action, onClick = onAction)
   }
 }
 

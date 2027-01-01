@@ -24,7 +24,7 @@ class BatteryTest : UiTest() {
     override fun deleteHistory() { deleted = true }
   }
 
-  private fun battery(state: BatteryUiState = Fixtures.battery, usage: Boolean = false) = show { BatteryContent(state, {}, actions, usage) }
+  private fun battery(state: BatteryUiState = Fixtures.battery, health: Boolean = false) = show { BatteryContent(state, {}, actions, health) }
   private fun tab(name: String) = compose.onNode(hasText(name) and isSelectable()).performClick()
 
   @Test fun liveHoldsLevelNumbersAndMonitor() {
@@ -42,7 +42,7 @@ class BatteryTest : UiTest() {
     battery()
     tab("Health")
     compose.onNodeWithText("Background monitor").assertDoesNotExist()
-    compose.onNodeWithText("Full charge now").assertExists()
+    compose.onNodeWithText("When new").assertExists()
   }
 
   @Test fun withoutHistoryTheLevelStillShows() {
@@ -56,19 +56,21 @@ class BatteryTest : UiTest() {
     compose.onNodeWithText("Charging, ", substring = true).assertExists()
   }
 
-  @Test fun homeLinksStraightToUsage() {
-    battery(usage = true)
-    compose.onNodeWithText("Allow usage access").assertExists()
+  @Test fun homeLinksStraightToHealth() {
+    battery(health = true)
+    compose.onNodeWithText("When new").assertExists()
   }
 
   @Test fun aGreyedOutSwitchIsExplained() {
-    battery(usage = true)
+    battery()
+    tab("Usage")
     compose.onNodeWithText("Switch greyed out?").performClick()
     assertEquals(1, appInfo)
   }
 
   @Test @Config(sdk = [32]) fun olderAndroidNeverGreysItOut() {
-    battery(usage = true)
+    battery()
+    tab("Usage")
     compose.onNodeWithText("Allow usage access").assertExists()
     compose.onNodeWithText("Switch greyed out?").assertDoesNotExist()
   }

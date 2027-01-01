@@ -4,12 +4,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -99,40 +100,54 @@ class HomeTest : UiTest() {
 
   @Test fun aSwipeOnTheFlowerAppliesTheNextProfile() {
     home(quiet.copy(selection = Fixtures.selection.copy(code = Profile.BATTERY.code)))
-    compose.onRoot().performTouchInput { swipe(Offset(centerX + 300f, 900f), Offset(centerX - 200f, 900f), 400) }
+    compose.onRoot().performTouchInput { swipe(Offset(400f, 250f), Offset(80f, 250f), 400) }
     assertEquals(listOf(Profile.BALANCED), actions.applied)
   }
 
-  @Test fun theSentenceChangesTheLimitAndOpensHeat() {
+  @Test fun theSentenceChangesTheLimit() {
     home(quiet.copy(chargeLimit = 80))
     compose.onNodeWithText("80%").performClick()
     compose.onNodeWithText("90%").performClick()
     assertEquals(listOf(90), actions.limits)
-    compose.onNodeWithText("cool").performClick()
-    assertEquals(listOf<Route>(Route.Feature("HEAT")), opened)
   }
 
-  @Test fun withoutAccessHomeOffersToConnect() {
-    home(quiet.copy(mode = AccessMode.NONE, snapshot = null, reading = null))
-    compose.onNodeWithText("Connect").assertIsDisplayed()
-    compose.onNodeWithContentDescription("Charging stops at").assertDoesNotExist()
-    compose.onNodeWithText("cool").assertDoesNotExist()
+  @Test fun withoutAccessHomeAsksForNothingAndShowsWhatWorks() {
+    home(quiet.copy(mode = AccessMode.NONE, cpuUse = null))
+    listOf("Connect", "root", "Shizuku").forEach { compose.onNodeWithText(it, substring = true, ignoreCase = true).assertDoesNotExist() }
+    compose.onAllNodes(isSelectable()).assertCountEquals(0)
+    compose.onNodeWithText("CPU speed").assertIsDisplayed()
+    listOf("Live overlay", "Widgets", "Battery health", "Battery alerts").forEach { compose.onNodeWithText(it).assertIsDisplayed().performClick() }
+    assertEquals(listOf(Route.Live(), Route.Live(widgets = true), Route.Battery(showHealth = true), Route.BatteryAlerts), opened)
+  }
+
+  @Test fun shizukuAddsTheActionsItCanRun() {
+    home(quiet.copy(mode = AccessMode.SHIZUKU))
+    compose.onAllNodes(isSelectable()).assertCountEquals(0)
+    compose.onNodeWithText("Free RAM").assertDoesNotExist()
+    compose.onNodeWithText("Close background apps").performClick()
+    assertEquals(listOf<EngineCommand>(EngineCommand.BackgroundKill), actions.commands)
+  }
+
+  @Test fun theLevelOpensTheBatteryPage() {
+    home()
+    compose.onNodeWithText("76%", substring = true).performClick()
+    assertEquals(listOf<Route>(Route.Battery()), opened)
   }
 
   @Test fun missingReadingsShowDashes() {
     home(quiet.copy(reading = null, snapshot = null))
-    compose.onNodeWithText("—", substring = true).assertExists()
+    assertTrue(compose.onAllNodesWithText("—", substring = true).fetchSemanticsNodes().isNotEmpty())
   }
 
   @Test fun freeUpMemoryKeepsItsCommand() {
     home()
-    compose.onNodeWithText("Free up memory").performClick()
+    compose.onNodeWithText("Free RAM").performClick()
     assertEquals(listOf<EngineCommand>(EngineCommand.Clean(CleanTarget.RAM)), actions.commands)
   }
 
   @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi") fun homeFitsOnePhoneScreen() {
     home()
-    assertTrue(bounds(text("Free up memory")).bottom <= 800.dp)
+    assertTrue(bounds(text("Battery alerts")).bottom <= 829.dp)
     assertEquals(top("Battery"), top("Gaming"))
   }
 

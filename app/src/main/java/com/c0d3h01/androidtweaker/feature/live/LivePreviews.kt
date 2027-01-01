@@ -109,7 +109,7 @@ internal fun rememberBoards(): Boards {
 @Composable
 internal fun WidgetPreview(look: LiveLook, samples: List<LiveSample>, width: Int, height: Int) {
   val boards = rememberBoards()
-  Canvas(Modifier.padding(bottom = 14.dp).fillMaxWidth().height(230.dp).clip(petal(34.dp, 9.dp)).background(WALLPAPER).padding(14.dp).clearAndSetSemantics {}) {
+  Canvas(Modifier.padding(bottom = 8.dp).fillMaxWidth().height(150.dp).clip(petal(26.dp, 8.dp)).background(WALLPAPER).padding(10.dp).clearAndSetSemantics {}) {
     with(boards) { showWidget(look, samples, width, height) }
   }
 }
@@ -120,11 +120,11 @@ internal fun Preview(look: LiveLook, samples: List<LiveSample>) {
   val boards = rememberBoards()
   val shape = LocalProfile.current ?: Profile.BALANCED
   Box(
-    Modifier.padding(bottom = 22.dp).fillMaxWidth().height(200.dp).clip(petal(34.dp, 9.dp)).background(LocalPaint.current.tint).clearAndSetSemantics {},
+    Modifier.padding(bottom = 8.dp).fillMaxWidth().height(118.dp).clip(petal(26.dp, 8.dp)).background(LocalPaint.current.tint).clearAndSetSemantics {},
     contentAlignment = Alignment.Center,
   ) {
-    Bloom(shape.bloom, LocalPaint.current.mode.fill, Modifier.size(180.dp), count = 100)
-    Canvas(Modifier.fillMaxSize().padding(12.dp)) { with(boards) { show(look, samples, fill = false) } }
+    Bloom(shape.bloom, LocalPaint.current.mode.fill, Modifier.size(108.dp), count = 100)
+    Canvas(Modifier.fillMaxSize().padding(8.dp)) { with(boards) { show(look, samples, fill = false) } }
   }
 }
 

@@ -137,7 +137,7 @@ private fun AndroidBack(nav: NavHostController) {
 private fun NavGraphBuilder.pages(nav: NavHostController, journey: Journey) {
   page<Route.Home>(journey) { HomeScreen(nav::openTopLevelOrDetail) }
   page<Route.Tune>(journey) { TuneScreen(nav::openTopLevelOrDetail) }
-  page<Route.Battery>(journey) { BatteryScreen({ nav.openTopLevelOrDetail(Route.BatteryAlerts) }, it.toRoute<Route.Battery>().showUsage) }
+  page<Route.Battery>(journey) { BatteryScreen({ nav.openTopLevelOrDetail(Route.BatteryAlerts) }, it.toRoute<Route.Battery>().showHealth) }
   page<Route.Settings>(journey) { SettingsScreen(nav::openTopLevelOrDetail) }
 
   page<Route.Smart>(journey) { SmartScreen(nav::popBackStack, nav::openTopLevelOrDetail) }
@@ -146,7 +146,7 @@ private fun NavGraphBuilder.pages(nav: NavHostController, journey: Journey) {
   page<Route.Feature>(journey) { FeatureScreen(FeatureCategory.valueOf(it.toRoute<Route.Feature>().category), nav::popBackStack, nav::openTopLevelOrDetail) }
   page<Route.AppRules>(journey) { AppRulesScreen(nav::popBackStack, { name -> nav.openTopLevelOrDetail(Route.AppRule(name)) }) }
   page<Route.AppRule>(journey) { AppRuleScreen(it.toRoute<Route.AppRule>().packageName, nav::popBackStack) }
-  page<Route.Live>(journey) { LiveScreen(nav::popBackStack, { nav.openTopLevelOrDetail(Route.Widget) }) }
+  page<Route.Live>(journey) { LiveScreen(nav::popBackStack, { nav.openTopLevelOrDetail(Route.Widget) }, it.toRoute<Route.Live>().widgets) }
   page<Route.Widget>(journey) { WidgetScreen(nav::popBackStack) }
   page<Route.Scripts>(journey) { ScriptsScreen(nav::popBackStack, nav::openTopLevelOrDetail) }
   page<Route.Script>(journey) { entry ->

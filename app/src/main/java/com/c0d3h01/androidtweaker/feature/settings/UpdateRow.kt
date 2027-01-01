@@ -105,12 +105,12 @@ fun UpdateRow(current: String, state: UpdateState, lastChecked: Long, actions: U
 
 @Composable
 private fun Downloading(progress: Float, onCancel: () -> Unit) = Row(
-  Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 10.dp),
-  verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+  Modifier.fillMaxWidth().heightIn(min = 46.dp).padding(vertical = 4.dp),
+  verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp),
 ) {
-  Icon(Icons.Down, null, Modifier.size(22.dp), tint = LocalPaint.current.mode.text)
+  Icon(Icons.Down, null, Modifier.size(20.dp), tint = LocalPaint.current.mode.text)
   Column(Modifier.weight(1f)) {
-    Text(stringResource(R.string.update_downloading, (progress * 100).toInt()), Modifier.padding(bottom = 8.dp), style = Type.row)
+    Text(stringResource(R.string.update_downloading, (progress * 100).toInt()), Modifier.padding(bottom = 3.dp), style = Type.row)
     DotMeter(progress)
   }
   RoundButton(Icons.Close, stringResource(R.string.action_cancel), onClick = onCancel)

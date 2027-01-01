@@ -23,9 +23,12 @@ import com.c0d3h01.androidtweaker.domain.tuning.TuningFeature
 import com.c0d3h01.androidtweaker.feature.tune.TuneActions
 import com.c0d3h01.androidtweaker.feature.tune.TuneUiState
 import com.c0d3h01.androidtweaker.ui.components.Icons
+import com.c0d3h01.androidtweaker.ui.components.Locked
+import com.c0d3h01.androidtweaker.ui.components.Need
 import com.c0d3h01.androidtweaker.ui.components.controls.PetalButton
 import com.c0d3h01.androidtweaker.ui.components.controls.RoundButton
 import com.c0d3h01.androidtweaker.ui.components.controls.Weight
+import com.c0d3h01.androidtweaker.ui.components.page.PAGE_END
 import com.c0d3h01.androidtweaker.ui.components.page.Section
 import com.c0d3h01.androidtweaker.ui.components.rows.NavRow
 import com.c0d3h01.androidtweaker.ui.components.rows.SwitchRow
@@ -42,8 +45,10 @@ internal fun AppModes(state: TuneUiState, apps: List<InstalledApp>?, model: Tune
   // Again once the chosen apps are read, and after every change that reached the phone.
   LaunchedEffect(chosen.isEmpty(), state.mode, state.engine.pushes, state.engine.lastResult) { if (chosen.isNotEmpty()) model.loadAppModes() }
   Section {
-    AppsRow(PickerKind.HEAVY, state.features, stringResource(R.string.feat_heavy_desc), enabled, onPick)
-    AppsRow(PickerKind.LIGHT, state.features, stringResource(R.string.feat_light_desc), enabled, onPick)
+    Locked(Need.SHELL.unmet(state.mode)) {
+      AppsRow(PickerKind.HEAVY, state.features, stringResource(R.string.feat_heavy_desc), enabled, onPick)
+      AppsRow(PickerKind.LIGHT, state.features, stringResource(R.string.feat_light_desc), enabled, onPick)
+    }
   }
   if (chosen.isNotEmpty()) {
     Section(stringResource(R.string.app_modes_now), foot = if (state.appModes.values.any { it.canLower }) stringResource(R.string.app_modes_lower_foot) else null) {
@@ -95,7 +100,7 @@ internal fun RemoveApps(state: TuneUiState, apps: List<InstalledApp>?, model: Tu
   var confirm by remember { mutableStateOf(false) }
   LaunchedEffect(Unit) { if (bloat.isNotEmpty()) model.loadApps() }
   Section(foot = stringResource(R.string.feat_bloat_note)) {
-    NavRow(stringResource(R.string.feat_bloat_pick), value = pluralApps(bloat.size), enabled = enabled) { onPick(PickerKind.BLOAT) }
+    Locked(Need.SHELL.unmet(state.mode)) { NavRow(stringResource(R.string.feat_bloat_pick), value = pluralApps(bloat.size), enabled = enabled) { onPick(PickerKind.BLOAT) } }
   }
   if (bloat.isNotEmpty()) {
     Section(stringResource(R.string.feat_selected)) {
@@ -106,10 +111,10 @@ internal fun RemoveApps(state: TuneUiState, apps: List<InstalledApp>?, model: Tu
         }
       }
     }
-    PetalButton(stringResource(R.string.feat_bloat_remove, pluralApps(bloat.size)), Modifier.padding(bottom = 26.dp), Weight.DANGER, enabled = enabled) { confirm = true }
+    PetalButton(stringResource(R.string.feat_bloat_remove, pluralApps(bloat.size)), Modifier.padding(bottom = PAGE_END), Weight.DANGER, enabled = enabled) { confirm = true }
   }
   if (confirm) Ask(stringResource(R.string.feat_bloat_confirm, pluralApps(bloat.size)), stringResource(R.string.feat_bloat_confirm_body), { confirm = false }) { close ->
-    PetalButton(stringResource(R.string.feat_bloat_remove_short), weight = Weight.SOLID_DANGER, height = 50.dp) { close { model.run(EngineCommand.Bloat) } }
-    PetalButton(stringResource(R.string.action_cancel), weight = Weight.QUIET, height = 50.dp) { close {} }
+    PetalButton(stringResource(R.string.feat_bloat_remove_short), weight = Weight.SOLID_DANGER) { close { model.run(EngineCommand.Bloat) } }
+    PetalButton(stringResource(R.string.action_cancel), weight = Weight.QUIET) { close {} }
   }
 }

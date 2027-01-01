@@ -22,6 +22,7 @@ import com.c0d3h01.androidtweaker.feature.tune.TuneContent
 import com.c0d3h01.androidtweaker.feature.tune.TuneUiState
 import com.c0d3h01.androidtweaker.feature.tune.pages.FeatureContent
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -58,11 +59,13 @@ class FeaturesTest : UiTest() {
   @Test fun aBypassAloneIsShown() =
     assertEquals("Resting", CHARGING.summary(TuningSettings(charging = ChargingSettings(chargeBypass = true)), res))
 
-  @Test fun withoutRootThePageSaysWhyAndNothingChanges() {
+  @Test fun withoutRootThePageSaysWhyAndAnAlarmStandsIn() {
     page(CHARGING, Fixtures.tune.copy(mode = AccessMode.NONE))
-    compose.onNodeWithText("Connect").assertIsDisplayed()
+    compose.onNodeWithText("Needs root").assertIsDisplayed()
     compose.onNodeWithText("80%").assertIsNotEnabled()
     compose.onNodeWithText("rest the battery").assertIsNotEnabled()
+    compose.onNodeWithText("Tell me at", substring = true).performClick()
+    assertTrue(tune.alerts.notifyLevel && tune.alerts.monitorEnabled)
   }
 
   @Test fun gpuLockWarnsBeforeAndAfter() {

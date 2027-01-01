@@ -13,12 +13,12 @@ import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.app.Route
 import com.c0d3h01.androidtweaker.core.platform.InstalledApp
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
-import com.c0d3h01.androidtweaker.feature.tune.AccessBanner
 import com.c0d3h01.androidtweaker.feature.tune.FeatureCategory
 import com.c0d3h01.androidtweaker.feature.tune.TuneActions
 import com.c0d3h01.androidtweaker.feature.tune.TuneUiState
 import com.c0d3h01.androidtweaker.feature.tune.TuneViewModel
 import com.c0d3h01.androidtweaker.ui.components.Icons
+import com.c0d3h01.androidtweaker.ui.components.NeedTag
 import com.c0d3h01.androidtweaker.ui.components.controls.RoundButton
 import com.c0d3h01.androidtweaker.ui.components.page.Page
 import com.c0d3h01.androidtweaker.ui.components.sheets.HelpSheet
@@ -48,12 +48,14 @@ fun FeatureContent(
     picker = kind
     model.loadApps()
   }
+  val need = category.need.unmet(state.mode)
   Page(
-    // The flower of the battery stands on the first page, so it needs no other pattern.
-    stringResource(category.label), onBack = onBack, glyph = category.shape.takeIf { category != FeatureCategory.CHARGING },
-    actions = { RoundButton(Icons.Info, stringResource(R.string.help_page)) { help = true } },
+    stringResource(category.label), onBack = onBack,
+    actions = {
+      NeedTag(need)
+      RoundButton(Icons.Info, stringResource(R.string.help_page)) { help = true }
+    },
   ) {
-    if (if (category.needsRoot) !state.mode.isRoot else !state.mode.hasShell) item(key = "access") { AccessBanner(state.mode) }
     item(key = "page") {
       Column {
         when (category) {

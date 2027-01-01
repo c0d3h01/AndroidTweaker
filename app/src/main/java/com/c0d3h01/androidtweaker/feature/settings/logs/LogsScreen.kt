@@ -5,6 +5,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,23 +25,24 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.c0d3h01.androidtweaker.R
-import com.c0d3h01.androidtweaker.app.LocalShowAccess
 import com.c0d3h01.androidtweaker.domain.logs.LogLevel
 import com.c0d3h01.androidtweaker.domain.logs.LogResult
 import com.c0d3h01.androidtweaker.domain.logs.LogSource
 import com.c0d3h01.androidtweaker.feature.settings.SettingsViewModel
 import com.c0d3h01.androidtweaker.ui.components.Icons
+import com.c0d3h01.androidtweaker.ui.components.LocalShowAccess
+import com.c0d3h01.androidtweaker.ui.components.Need
+import com.c0d3h01.androidtweaker.ui.components.controls.Chips
 import com.c0d3h01.androidtweaker.ui.components.controls.RoundButton
 import com.c0d3h01.androidtweaker.ui.components.controls.SearchField
 import com.c0d3h01.androidtweaker.ui.components.controls.Spinner
 import com.c0d3h01.androidtweaker.ui.components.controls.anchor
 import com.c0d3h01.androidtweaker.ui.components.controls.rememberHaptic
 import com.c0d3h01.androidtweaker.ui.components.controls.rememberPicker
+import com.c0d3h01.androidtweaker.ui.components.page.Foot
 import com.c0d3h01.androidtweaker.ui.components.page.Page
 import com.c0d3h01.androidtweaker.ui.components.page.PageTabs
-import com.c0d3h01.androidtweaker.ui.components.page.Section
 import com.c0d3h01.androidtweaker.ui.components.page.pageEnd
-import com.c0d3h01.androidtweaker.ui.components.rows.ChoiceRow
 import com.c0d3h01.androidtweaker.ui.components.rows.EmptyState
 import com.c0d3h01.androidtweaker.ui.components.rows.LogText
 import com.c0d3h01.androidtweaker.ui.text.label
@@ -63,6 +65,7 @@ internal fun LogsContent(state: LogState, onBack: () -> Unit, onLoad: (LogSource
   val clipboard = LocalClipboard.current
   val scope = rememberCoroutineScope()
   val haptic = rememberHaptic()
+  val showAccess = LocalShowAccess.current
   LaunchedEffect(source) { onLoad(source) }
 
   val lines = remember(log, filter, query) { (log as? LogResult.Lines)?.lines.orEmpty().filter { line ->
@@ -91,18 +94,14 @@ internal fun LogsContent(state: LogState, onBack: () -> Unit, onLoad: (LogSource
       is LogResult.Failed -> item(key = "failed") {
         EmptyState(
           Icons.Lock, stringResource(R.string.logs_unavailable), log.reason.ifBlank { stringResource(R.string.logs_needs_shell) },
-          stringResource(R.string.access_connect), LocalShowAccess.current,
+          stringResource(R.string.access_connect), { showAccess(Need.SHELL) },
         )
       }
       is LogResult.Lines -> {
         item(key = "search") { SearchField(query, stringResource(R.string.search_log)) { query = it } }
         item(key = "filter") {
-          Section {
-            ChoiceRow(
-              stringResource(R.string.logs_show), LevelFilter.entries, filter, { stringResource(it.label) }, { filter = it },
-              description = stringResource(R.string.logs_count, lines.size),
-            )
-          }
+          Chips(stringResource(R.string.logs_show), LevelFilter.entries, filter, { stringResource(it.label) }, { filter = it })
+          Foot(stringResource(R.string.logs_count, lines.size), Modifier.padding(bottom = 6.dp))
         }
         if (lines.isEmpty()) item(key = "none") { EmptyState(Icons.Search, stringResource(R.string.logs_empty)) }
         items(lines.takeLast(400).reversed(), key = null) { line ->

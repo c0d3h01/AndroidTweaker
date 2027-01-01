@@ -62,7 +62,7 @@ internal fun ScriptEditor(name: String, text: String, onClose: () -> Unit, onSav
   BackHandler(onBack = leave)
   Box(Modifier.fillMaxSize().background(paint.page).statusBarsPadding().padding(bottom = LocalDock.current.height), contentAlignment = Alignment.TopCenter) {
     Column(Modifier.widthIn(max = PAGE_WIDTH).fillMaxSize()) {
-      Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+      Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         RoundButton(Icons.Left, stringResource(R.string.action_back), onClick = leave)
         Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
           Text(name, Modifier.semantics { heading() }, style = Type.strong, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -84,7 +84,7 @@ internal fun ScriptEditor(name: String, text: String, onClose: () -> Unit, onSav
     }
   }
   if (leaving) Ask(stringResource(R.string.script_discard_title), stringResource(R.string.script_discard_body), { leaving = false }) { close ->
-    PetalButton(stringResource(R.string.script_keep_editing), weight = Weight.QUIET, height = 50.dp) { close {} }
-    PetalButton(stringResource(R.string.script_discard), weight = Weight.SOLID_DANGER, height = 50.dp) { close(onClose) }
+    PetalButton(stringResource(R.string.script_keep_editing), weight = Weight.QUIET) { close {} }
+    PetalButton(stringResource(R.string.script_discard), weight = Weight.SOLID_DANGER) { close(onClose) }
   }
 }

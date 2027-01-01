@@ -28,8 +28,8 @@ import org.junit.Test
 class RowsTest : UiTest() {
   @Test fun rowsAreCompactButEasyToTap() {
     show { Section { NavRow("Swappiness", Modifier.testTag("row"), value = "Default") {} } }
-    val row = compose.onNodeWithTag("row").assertHeightIsAtLeast(56.dp)
-    assertTrue(bounds(row).let { it.bottom - it.top } <= 60.dp)
+    val row = compose.onNodeWithTag("row").assertHeightIsAtLeast(46.dp)
+    assertTrue(bounds(row).let { it.bottom - it.top } <= 50.dp)
   }
 
   @Test fun theTitleTakesOneLineAndIsTheOnlyHeading() {

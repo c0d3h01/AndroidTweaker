@@ -9,6 +9,7 @@ import com.c0d3h01.androidtweaker.core.automation.SmartStatus
 import com.c0d3h01.androidtweaker.core.automation.SmartSwitching
 import com.c0d3h01.androidtweaker.core.common.IoDispatcher
 import com.c0d3h01.androidtweaker.core.data.store.AutoProfileStore
+import com.c0d3h01.androidtweaker.core.data.store.BatterySettingsStore
 import com.c0d3h01.androidtweaker.core.data.store.LiveSettingsStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileOverridesStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileSelectionStore
@@ -16,6 +17,8 @@ import com.c0d3h01.androidtweaker.core.data.store.TuningStore
 import com.c0d3h01.androidtweaker.core.engine.DeviceLedger
 import com.c0d3h01.androidtweaker.core.engine.EngineActivity
 import com.c0d3h01.androidtweaker.core.engine.TuningController
+import com.c0d3h01.androidtweaker.core.live.WidgetPainter
+import com.c0d3h01.androidtweaker.core.monitor.MonitorLauncher
 import com.c0d3h01.androidtweaker.core.platform.AppCatalog
 import com.c0d3h01.androidtweaker.core.platform.BatteryReader
 import com.c0d3h01.androidtweaker.core.platform.HardwareReader
@@ -25,6 +28,7 @@ import com.c0d3h01.androidtweaker.core.scripts.ScriptLibrary
 import com.c0d3h01.androidtweaker.core.shell.ShellAccess
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
+import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
 import com.c0d3h01.androidtweaker.domain.device.ThermalZone
 import com.c0d3h01.androidtweaker.domain.engine.AppMode
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
@@ -74,6 +78,8 @@ data class TuneUiState(
   val overlay: Boolean = false,
   /** What Android says about the apps under App modes, by package. Read only while that page shows it. */
   val appModes: Map<String, AppMode> = emptyMap(),
+  val widgets: Int = 0,
+  val alerts: BatterySettings = BatterySettings(),
 ) {
   fun statusOf(profile: Profile): ProfileStatus = selection.statusOf(profile, overrides[profile], boot)
 }
@@ -95,9 +101,13 @@ class TuneViewModel @Inject constructor(
   private val hardware: HardwareReader,
   private val library: ScriptLibrary,
   live: LiveSettingsStore,
+  private val painter: WidgetPainter,
+  private val batterySettings: BatterySettingsStore,
+  private val monitor: MonitorLauncher,
   @param:IoDispatcher private val io: CoroutineDispatcher,
 ) : ViewModel(), TuneActions {
   private val appModes = MutableStateFlow<Map<String, AppMode>>(emptyMap())
+  private val widgets = MutableStateFlow(painter.placed().size)
 
   private val base = combine(
     access.mode, selectionStore.data, overridesStore.data, tuning.data, controller.state,
@@ -109,10 +119,16 @@ class TuneViewModel @Inject constructor(
     .combine(library.shelf) { s, shelf -> s.copy(scripts = shelf?.foreign ?: 0) }
     .combine(live.data) { s, live -> s.copy(overlay = live.overlay) }
     .combine(appModes) { s, modes -> s.copy(appModes = modes) }
+    .combine(combine(widgets, batterySettings.data, ::Pair)) { s, (widgets, alerts) -> s.copy(widgets = widgets, alerts = alerts) }
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TuneUiState(mode = access.mode.value))
 
   init {
     viewModelScope.launch { library.refresh() }
+  }
+
+  /** The user may come back from the home screen. */
+  fun refreshWidgets() {
+    widgets.value = painter.placed().size
   }
 
   /** [state] with the battery and temperatures a page shows, for as long as it is collected. */
@@ -160,6 +176,13 @@ class TuneViewModel @Inject constructor(
     controller.updateSmartSwitching(change)
   }
 
+  override fun updateAlerts(on: Boolean, change: (BatterySettings) -> BatterySettings) {
+    viewModelScope.launch {
+      batterySettings.update { change(it).sanitized() }
+      if (on) monitor.enable()
+    }
+  }
+
   override fun openUsageAccess() {
     viewModelScope.launch { if (usage.request(access)) smart.usageGranted() }
   }
@@ -193,6 +216,8 @@ interface TuneActions {
   fun updateFeatures(change: (TuningSettings) -> TuningSettings)
   fun setBootReapply(enabled: Boolean)
   fun updateSmart(change: (AutoProfileSettings) -> AutoProfileSettings)
+  /** The alerts that every phone has, instead of the rules that need root. [on] starts the monitor that gives them. */
+  fun updateAlerts(on: Boolean, change: (BatterySettings) -> BatterySettings)
   fun openUsageAccess()
   fun loadApps()
   fun loadAppModes()

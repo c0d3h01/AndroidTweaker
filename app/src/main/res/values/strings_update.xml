@@ -21,11 +21,9 @@
     <string name="update_auto">Check for updates automatically</string>
     <string name="update_auto_desc">Once a day. You confirm every install.</string>
     <string name="home_update_title">Version %1$s is ready</string>
-    <string name="home_update_body">See what\'s new.</string>
     <string name="home_update_action">View</string>
 
     <string name="settings_support_title">Sponsor on GitHub</string>
-    <string name="settings_support_body">AndroidTweaker is free and open source. Sponsorship keeps updates and device support coming.</string>
     <string name="diag_crash">Last crash</string>
     <string name="diag_crash_clear">Clear</string>
     <string name="update_version">Version %1$s</string>

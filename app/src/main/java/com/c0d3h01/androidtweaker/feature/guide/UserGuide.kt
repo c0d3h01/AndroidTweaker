@@ -10,11 +10,10 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
@@ -24,6 +23,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.lerp
@@ -34,13 +34,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.domain.pattern.bloom
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.ui.components.controls.PetalButton
 import com.c0d3h01.androidtweaker.ui.components.flower.Bloom
 import com.c0d3h01.androidtweaker.ui.components.flower.seed
+import com.c0d3h01.androidtweaker.ui.components.page.Hero
 import com.c0d3h01.androidtweaker.ui.components.sheets.Lead
 import com.c0d3h01.androidtweaker.ui.components.sheets.Sheet
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
@@ -82,8 +82,10 @@ fun UserGuide(onClose: () -> Unit) {
   Sheet(
     stringResource(R.string.guide_title), onClose,
     foot = {
-      Dots(step + 1, pages.size)
-      PetalButton(stringResource(if (step == pages.lastIndex) R.string.guide_done else R.string.guide_next)) { if (step == pages.lastIndex) close() else step++ }
+      Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { Dots(step + 1, pages.size) }
+        PetalButton(stringResource(if (step == pages.lastIndex) R.string.guide_done else R.string.guide_next), wide = false) { if (step == pages.lastIndex) close() else step++ }
+      }
     },
   ) {
     AnimatedContent(
@@ -96,16 +98,16 @@ fun UserGuide(onClose: () -> Unit) {
       val page = pages[shown]
       val profile = Profile.entries[shown]
       Column {
-        Bloom(profile.bloom, LocalPaint.current.of(profile).fill, Modifier.padding(bottom = 14.dp).offset(x = (-8).dp).size(150.dp), count = 100, lit = 25f * (shown + 1))
-        Text(stringResource(page.title), Modifier.padding(bottom = 8.dp).semantics { heading() }, style = Type.sheetTitle.copy(fontSize = 28.sp, lineHeight = 31.4.sp))
-        Lead(stringResource(page.summary), small = true)
+        Hero({ Bloom(profile.bloom, LocalPaint.current.of(profile).fill, it, count = 100, lit = 25f * (shown + 1)) }) {
+          Text(stringResource(page.title), Modifier.semantics { heading() }, style = Type.sheetTitle)
+        }
+        Lead(stringResource(page.summary), color = LocalPaint.current.ink)
         page.topics.forEach { (topic, detail) ->
-          Column(Modifier.padding(vertical = 10.dp).semantics(mergeDescendants = true) {}) {
+          Column(Modifier.padding(vertical = 5.dp).semantics(mergeDescendants = true) {}) {
             Text(stringResource(topic), style = Type.row)
-            Text(stringResource(detail), Modifier.padding(top = 1.dp), style = Type.second, color = LocalPaint.current.ink2)
+            Text(stringResource(detail), style = Type.second, color = LocalPaint.current.ink2)
           }
         }
-        Spacer(Modifier.height(30.dp))
       }
     }
   }
@@ -115,7 +117,7 @@ fun UserGuide(onClose: () -> Unit) {
 private fun Dots(step: Int, steps: Int) {
   val paint = LocalPaint.current
   val label = stringResource(R.string.guide_progress, step, steps)
-  Row(Modifier.padding(top = 2.dp, bottom = 8.dp).clearAndSetSemantics { contentDescription = label }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+  Row(Modifier.clearAndSetSemantics { contentDescription = label }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     repeat(steps) { index ->
       val on by animateFloatAsState(if (index < step) 1f else 0f, motionOrSnap(Motion.pop(450)), label = "dot")
       val path = remember { Path() }

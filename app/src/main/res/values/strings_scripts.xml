@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="scripts_title">Scripts</string>
-    <string name="scripts_intro">Every tweak of this app is a plain shell script. Read them, change them, or add your own.</string>
     <string name="scripts_own">Yours</string>
-    <string name="scripts_own_none">Nothing yet. Write a script here, or import one from a file. Programs built for Android work too.</string>
+    <string name="scripts_own_none">Nothing yet. Write a script with +, or import one from a file. Programs built for Android work too.</string>
     <string name="scripts_new">New script</string>
     <string name="scripts_import">Import a file</string>
     <string name="scripts_mode">Part of the modes</string>
-    <string name="scripts_mode_foot">A mode runs these when their group is on in Advanced.</string>
+    <string name="scripts_mode_foot">Every tweak of this app is a plain shell script. A mode runs these when their group is on in Advanced.</string>
     <string name="scripts_clean">Clean up</string>
     <string name="scripts_tools">Your programs</string>
     <string name="scripts_tools_foot">Your scripts call them by name. This needs root.</string>
@@ -124,4 +123,5 @@
     <string name="start_scripts_running">Running your start scripts…</string>
     <string name="start_scripts_done">Your start scripts ran</string>
     <string name="start_scripts_failed">A start script failed. The log has the details.</string>
+    <string name="script_when_phone">Phone starts</string>
 </resources>

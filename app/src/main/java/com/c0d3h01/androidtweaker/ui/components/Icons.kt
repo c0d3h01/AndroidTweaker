@@ -14,6 +14,7 @@ object Icons {
   val Left by icon("M15 18l-6-6 6-6")
   val Check by icon("M20 6 9 17l-5-5")
   val Close by icon("M18 6 6 18 M6 6l12 12")
+  val Plus by icon("M5 12h14 M12 5v14")
   val Bell by icon("M10.268 21a2 2 0 0 0 3.464 0 M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326")
   val More by icon("M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0")
   val Phone by icon("M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2z M12 18h.01")

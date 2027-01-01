@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.domain.pattern.BloomShape
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
+import com.c0d3h01.androidtweaker.ui.components.Need
 
 /** The feature pages, each with a [shape] of its own. [needsRoot]: Shizuku is not enough for everything on it. */
 enum class FeatureCategory(@param:StringRes val label: Int, @param:StringRes val help: Int, val shape: BloomShape, val needsRoot: Boolean = false) {
@@ -18,6 +19,8 @@ enum class FeatureCategory(@param:StringRes val label: Int, @param:StringRes val
   REMOVE_APPS(R.string.picker_bloat, R.string.help_picker_bloat, BloomShape(85f, 1.3f, 0.48f, 0.8f)),
   MAINTENANCE(R.string.feat_maintenance, R.string.help_feat_maintenance, BloomShape(138.4f, 0.9f, 0.52f, 0.4f)),
   ;
+
+  val need: Need get() = if (needsRoot) Need.ROOT else Need.SHELL
 
   /** Game modes came with Android 12. Lists chosen before this check stay visible, so they can be emptied. */
   fun visible(features: TuningSettings): Boolean =
@@ -61,3 +64,4 @@ enum class FeatureCategory(@param:StringRes val label: Int, @param:StringRes val
 
 val SmartShape = BloomShape(137.508f, 0.9f, 0.58f, 0.5f)
 val AdvancedShape = BloomShape(144.75f, 0.5f, 0.5f, 0.3f)
+val ModesShape = BloomShape(137.508f, 0.5f, 0.5f, 1f)

@@ -8,10 +8,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -29,6 +27,8 @@ import com.c0d3h01.androidtweaker.core.engine.TuningEvent
 import com.c0d3h01.androidtweaker.domain.engine.CleanTarget
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.engine.EngineResult
+import com.c0d3h01.androidtweaker.ui.components.LocalShowAccess
+import com.c0d3h01.androidtweaker.ui.components.Need
 import com.c0d3h01.androidtweaker.ui.components.controls.PetalButton
 import com.c0d3h01.androidtweaker.ui.components.controls.Weight
 import com.c0d3h01.androidtweaker.ui.components.sheets.Ask
@@ -38,9 +38,6 @@ import com.c0d3h01.androidtweaker.ui.text.label
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 
-/** Opens the shell access sheet from any screen. */
-val LocalShowAccess = staticCompositionLocalOf<() -> Unit> { {} }
-
 @Composable
 fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
   val nav = rememberNavController()
@@ -49,6 +46,8 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
   val connecting by model.connecting.collectAsStateWithLifecycle()
   val stage = LocalStage.current
   var showAccess by rememberSaveable { mutableStateOf(false) }
+  // What the tweak that was tapped needs. Null when the user came to look.
+  var need by rememberSaveable { mutableStateOf<Need?>(null) }
   var failure by remember { mutableStateOf<Pair<String, EngineResult>?>(null) }
   val resources = LocalResources.current
 
@@ -98,8 +97,14 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
           },
         )
       }
-      val connect = event is TuningEvent.Refused && event.reason == TuningEvent.Reason.NO_SHELL
-      stage.say(Message(text, good, if (connect) resources.getString(R.string.access_connect) else null) { showAccess = true })
+      val missing = (event as? TuningEvent.Refused)?.let {
+        when (it.reason) {
+          TuningEvent.Reason.NO_SHELL -> Need.SHELL
+          TuningEvent.Reason.ROOT_REQUIRED -> Need.ROOT
+          else -> null
+        }
+      }
+      stage.say(Message(text, good, if (missing != null) resources.getString(R.string.access_connect) else null) { need = missing; showAccess = true })
     }
   }
 
@@ -116,12 +121,13 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
     }
   }
 
-  CompositionLocalProvider(LocalShowAccess provides { showAccess = true }) {
+  CompositionLocalProvider(LocalShowAccess provides { need = it; showAccess = true }) {
     AppNavigation(TopLevel.entries.firstOrNull { backStack.isOn(it) }, nav::selectTopLevel) { Pages(nav) }
   }
 
   if (showAccess) {
     AccessSheet(
+      need = need?.unmet(mode),
       mode = mode,
       connecting = connecting,
       shizukuRunning = model.shizukuRunning,
@@ -136,8 +142,8 @@ fun AppRoot(model: AppViewModel, deepLinks: Flow<DeepLink>) {
   failure?.let { (title, result) ->
     val reason = result.output.trim().takeLast(600).ifBlank { stringResource(R.string.event_apply_failed_body, result.exitCode) }
     Ask(title, reason, { failure = null }) { close ->
-      PetalButton(stringResource(R.string.action_view_log), weight = Weight.QUIET, height = 50.dp) { close { nav.navigate(Route.Logs) { launchSingleTop = true } } }
-      PetalButton(stringResource(R.string.action_ok), weight = Weight.QUIET, height = 50.dp) { close {} }
+      PetalButton(stringResource(R.string.action_view_log), weight = Weight.QUIET) { close { nav.navigate(Route.Logs) { launchSingleTop = true } } }
+      PetalButton(stringResource(R.string.action_ok), weight = Weight.QUIET) { close {} }
     }
   }
 }
@@ -158,7 +164,7 @@ fun NavHostController.openTopLevel(route: Route) {
   navigate(route) {
     popUpTo(graph.findStartDestination().id) { saveState = true }
     launchSingleTop = true
-    restoreState = route !is Route.Battery || !route.showUsage
+    restoreState = route !is Route.Battery || !route.showHealth
   }
 }
 

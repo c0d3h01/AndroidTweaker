@@ -5,7 +5,9 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 ## [Unreleased]
 
 - A new look, drawn from one pattern of 100 seeds. On Home, each seed is one percent of your battery, and each mode has its own flower and color.
-- Tweaks are circles that take the color of your mode while they are on. Their pages read as sentences: tap a word to change it.
+- Tweaks are small tiles that take the color of your mode while they are on. Tap a word, a tile or a choice on their pages to change it.
+- Every page is more compact, so much less scrolling is needed. Home fits one screen: the battery beside its flower, your modes, six live readings, the last 24 hours and four shortcuts.
+- The app no longer asks you to connect your phone. Tweaks lists first what works on your phone as it is, then what Shizuku or root would add. Where a tweak needs root, an alert that works on every phone is offered instead.
 - Smart switching is now called Automatic, and Maintenance is called Clean up. The detailed settings of a mode are under Tweaks → Advanced.
 - Every tweak is now a plain shell script. Tweaks → Scripts shows them all: read and edit them, restore the original, write your own or import a file. Your scripts run by hand with live output, with a mode, or when the phone starts, and the app can undo what it saw them change.
 - Scripts can use your own programs: import one built for Android and call it by its name.
@@ -20,6 +22,7 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 - Settings → App icon has six new icons in a gaming style: Neon, Reactor, Target, Pixel, Inferno and Stealth.
 - Settings → Your pattern grows a pattern of your own from a number.
 - Pages open as a flower from the spot you touch and close into it, with the app's back button and with Android's. Animations stop when Android's Remove animations is on.
+- Settings → Animations turns them all off, for a smoother app on slower phones. Phones that Android marks as low on memory start with them off.
 
 ## [3.6.0] — 2026-12-28
 

@@ -203,7 +203,6 @@ pub fn ask(name: &str, q: &[u8]) -> Answer {
 
         // Patterns
         "trait" => whole(q, pattern::Trait::of),
-        "garden" => fields!(q, |sizes: Vec<f64>, width: f64| pattern::pack(&sizes, width)),
         _ => panic!("nobody answers {name}"),
     }
 }

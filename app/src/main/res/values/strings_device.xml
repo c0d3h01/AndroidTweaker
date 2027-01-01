@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="device_live_monitor">Live monitor</string>
-    <string name="device_live_monitor_desc">CPU, GPU, thermals and memory in real time</string>
     <string name="device_memory">Memory</string>
     <string name="device_storage">Storage</string>
     <string name="device_hottest">Hottest sensor</string>
@@ -36,25 +35,21 @@
     <string name="monitor_live">Live</string>
     <string name="monitor_cores_online">%1$d of %2$d cores online</string>
     <string name="monitor_cpu_hidden">CPU nodes are hidden on this device. Connect root to read them.</string>
-    <string name="monitor_load_note">Bigger circles are cores running faster.</string>
     <string name="monitor_gpu">GPU</string>
     <string name="monitor_range">Range</string>
     <string name="monitor_governor">Governor</string>
     <string name="monitor_thermal">Thermal zones</string>
     <string name="monitor_thermal_hidden">Sensors are hidden</string>
-    <string name="monitor_thermal_hidden_body">SELinux blocks thermal zones for apps here. A shell backend can read them.</string>
-    <string name="monitor_swap">Swap used</string>
     <string name="monitor_cpu_title">CPU</string>
-    <plurals name="monitor_core_count">
-        <item quantity="one">%1$d core</item>
-        <item quantity="other">%1$d cores</item>
-    </plurals>
     <string name="device_of">of %1$s</string>
     <string name="monitor_in_use">%1$s in use</string>
-    <string name="monitor_clusters">Clusters</string>
     <string name="monitor_span">%1$s to %2$s</string>
     <string name="monitor_load">%1$s load</string>
     <string name="monitor_clock">Clock</string>
     <string name="monitor_memory_used">%1$s of %2$s used</string>
-    <string name="monitor_swap_of">%1$s of %2$s</string>
+    <string name="monitor_clocks">Clock speeds</string>
+    <string name="monitor_cpu_needs">CPU use needs Shizuku or root</string>
+    <string name="monitor_gpu_needs">Load and speed need Shizuku or root</string>
+    <string name="monitor_thermal_needs">Sensors need Shizuku or root</string>
+    <string name="monitor_swap_line">Swap %1$s of %2$s</string>
 </resources>

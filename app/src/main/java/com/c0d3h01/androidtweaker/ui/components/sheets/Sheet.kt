@@ -57,7 +57,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.ui.components.Icons
 import com.c0d3h01.androidtweaker.ui.components.controls.RoundButton
@@ -136,31 +135,31 @@ fun Sheet(
         Modifier.widthIn(max = 560.dp).fillMaxWidth().heightIn(max = maxHeight)
           .onSizeChanged { height = it.height.toFloat() }
           .graphicsLayer { translationY = away.value * size.height }
-          .clip(petal(48.dp, 12.dp).copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize))
+          .clip(petal(34.dp, 10.dp).copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize))
           .background(paint.page)
           .semantics { paneTitle = title }
           .nestedScroll(pull)
           .draggable(rememberDraggableState { drag(it) }, Orientation.Vertical, onDragStopped = { release(it) }),
       ) {
-        Canvas(Modifier.padding(start = 28.dp, top = 10.dp).size(48.dp, 8.dp)) {
-          repeat(4) { drawCircle(paint.off, 4.dp.toPx(), Offset((6 + it * 12).dp.toPx(), size.height / 2)) }
+        Canvas(Modifier.padding(start = 20.dp, top = 8.dp).size(36.dp, 6.dp)) {
+          repeat(4) { drawCircle(paint.off, 3.dp.toPx(), Offset((4.5f + it * 9).dp.toPx(), size.height / 2)) }
         }
-        Row(Modifier.fillMaxWidth().padding(start = 28.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
           Text(title, Modifier.weight(1f).semantics { heading() }, style = Type.sheetTitle)
           RoundButton(Icons.Close, stringResource(R.string.action_close)) { sheet.close() }
         }
         Column(
           Modifier.weight(1f, fill = false).then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-            .padding(start = 28.dp, end = 28.dp, top = 14.dp, bottom = 18.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 14.dp),
         ) { sheet.content(this) }
         if (foot != null) {
           Column(
-            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
           ) { sheet.foot() }
         }
         val bar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        Spacer(Modifier.imePadding().height(if (foot == null) bar else maxOf(24.dp, bar + 8.dp)))
+        Spacer(Modifier.imePadding().height(if (foot == null) bar else maxOf(16.dp, bar + 8.dp)))
       }
     }
   }
@@ -168,9 +167,8 @@ fun Sheet(
 
 /** The text that opens a sheet. */
 @Composable
-fun Lead(text: String, small: Boolean = false, color: Color = LocalPaint.current.ink2, bottom: Dp = 18.dp) {
-  val size = if (small) 16.sp else Type.body.fontSize
-  Text(text, Modifier.padding(bottom = bottom), style = Type.body.copy(fontSize = size, lineHeight = size * 1.45f), color = color)
+fun Lead(text: String, color: Color = LocalPaint.current.ink2, bottom: Dp = 10.dp) {
+  Text(text, Modifier.padding(bottom = bottom), style = Type.body, color = color)
 }
 
 /** A question or a notice that needs an answer. The first of the [buttons] is the main one. */
@@ -200,12 +198,12 @@ fun Ask(title: String, text: String, onDismiss: () -> Unit, buttons: @Composable
           scaleX = 0.86f + 0.14f * shown.value
           scaleY = scaleX
         }
-        .shadow(if (paint.dark) 0.dp else 24.dp, petal(44.dp, 12.dp), ambientColor = paint.ink.copy(alpha = 0.4f), spotColor = paint.ink.copy(alpha = 0.4f))
-        .clip(petal(44.dp, 12.dp)).background(paint.pop).semantics { paneTitle = title }
-        .verticalScroll(rememberScrollState()).padding(start = 22.dp, end = 22.dp, top = 28.dp, bottom = 22.dp),
+        .shadow(if (paint.dark) 0.dp else 24.dp, petal(32.dp, 10.dp), ambientColor = paint.ink.copy(alpha = 0.4f), spotColor = paint.ink.copy(alpha = 0.4f))
+        .clip(petal(32.dp, 10.dp)).background(paint.pop).semantics { paneTitle = title }
+        .verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 20.dp, bottom = 16.dp),
     ) {
       Text(title, Modifier.semantics { heading() }, style = Type.figure.copy(lineHeight = Type.figure.fontSize * 1.2f))
-      Text(text, Modifier.padding(top = 8.dp, bottom = 20.dp), style = Type.value.copy(lineHeight = Type.value.fontSize * 1.42f), color = paint.ink2)
+      Text(text, Modifier.padding(top = 6.dp, bottom = 14.dp), style = Type.value, color = paint.ink2)
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { buttons(close) }
     }
   }

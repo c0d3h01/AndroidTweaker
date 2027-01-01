@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 /** Type-safe navigation destinations. */
 sealed interface Route {
   @Serializable data object Home : Route
-  @Serializable data class Battery(val showUsage: Boolean = false) : Route
+  @Serializable data class Battery(val showHealth: Boolean = false) : Route
   @Serializable data object Tune : Route
   @Serializable data object Smart : Route
   @Serializable data object Advanced : Route
@@ -23,8 +23,8 @@ sealed interface Route {
   @Serializable data object Scripts : Route
   /** One script by its id. [edit]: with its text open. */
   @Serializable data class Script(val id: String, val edit: Boolean = false) : Route
-  /** The overlay and the widgets. */
-  @Serializable data object Live : Route
+  /** The overlay and the widgets. [widgets]: with those open. */
+  @Serializable data class Live(val widgets: Boolean = false) : Route
   /** The design of one widget. */
   @Serializable data object Widget : Route
   @Serializable data object Device : Route
@@ -54,6 +54,6 @@ fun DeepLink.route(): Route = when (this) {
   DeepLink.TWEAKS -> Route.Tune
   DeepLink.LOGS -> Route.Logs
   DeepLink.TOOLS -> Route.Diagnostics
-  DeepLink.LIVE -> Route.Live
+  DeepLink.LIVE -> Route.Live()
   DeepLink.WIDGET -> Route.Widget
 }

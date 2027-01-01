@@ -2,7 +2,6 @@ package com.c0d3h01.androidtweaker.feature.tune.automatic
 
 import android.content.res.Resources
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,9 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -25,12 +21,13 @@ import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.pattern.bloom
 import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
-import com.c0d3h01.androidtweaker.feature.tune.AccessBanner
-import com.c0d3h01.androidtweaker.feature.tune.SmartShape
 import com.c0d3h01.androidtweaker.feature.tune.TuneActions
 import com.c0d3h01.androidtweaker.feature.tune.TuneUiState
 import com.c0d3h01.androidtweaker.feature.tune.TuneViewModel
 import com.c0d3h01.androidtweaker.feature.tune.pages.pluralApps
+import com.c0d3h01.androidtweaker.ui.components.Locked
+import com.c0d3h01.androidtweaker.ui.components.Need
+import com.c0d3h01.androidtweaker.ui.components.NeedTag
 import com.c0d3h01.androidtweaker.ui.components.controls.Note
 import com.c0d3h01.androidtweaker.ui.components.flower.Bloom
 import com.c0d3h01.androidtweaker.ui.components.page.Foot
@@ -69,19 +66,21 @@ fun SmartContent(state: TuneUiState, model: TuneActions, onBack: () -> Unit, onO
   val never = stringResource(R.string.auto_never)
   fun set(change: (AutoProfileSettings) -> AutoProfileSettings) = model.updateSmart(change)
 
-  Page(stringResource(R.string.auto_enable), onBack = onBack, glyph = SmartShape) {
-    if (!canEdit) item(key = "access") { AccessBanner(state.mode) }
+  val need = Need.ROOT.unmet(state.mode)
+  Page(stringResource(R.string.auto_enable), onBack = onBack, actions = { NeedTag(need) }) {
     item(key = "switch") {
-      Sentence(gap = if (canEdit && !hasBase) 4.dp else 26.dp) {
-        switch(stringResource(R.string.auto_switch), auto.enabled, enabled = canEdit && (hasBase || auto.enabled)) { on -> set { it.copy(enabled = on) } }
+      Locked(need) {
+        Sentence(gap = if (canEdit && !hasBase) 0.dp else 8.dp) {
+          switch(stringResource(R.string.auto_switch), auto.enabled, enabled = canEdit && (hasBase || auto.enabled)) { on -> set { it.copy(enabled = on) } }
+        }
       }
-      if (canEdit && !hasBase) Foot(stringResource(R.string.auto_needs_profile), Modifier.padding(bottom = 20.dp))
+      if (canEdit && !hasBase) Foot(stringResource(R.string.auto_needs_profile), Modifier.padding(bottom = 10.dp))
     }
     if (auto.enabled && auto.hasAppRules && !state.smart.usageAccess) item(key = "usage") {
       Note(stringResource(R.string.auto_usage_title), stringResource(R.string.auto_usage_body), action = stringResource(R.string.auto_usage_grant), onAction = model::openUsageAccess)
     }
     item(key = "rules") {
-      Column(Modifier.padding(bottom = 26.dp)) {
+      Locked(need) {
         Rule(Profile.BATTERY, enabled && auto.thermalLimit != 0) {
           words(stringResource(R.string.rule_above))
           pick(AutoProfileSettings.THERMAL_OPTIONS, auto.thermalLimit, { if (it == 0) never else "$it °C" }, { v -> set { it.copy(thermalLimit = v) } }, enabled = enabled)
@@ -123,18 +122,13 @@ fun SmartContent(state: TuneUiState, model: TuneActions, onBack: () -> Unit, onO
   }
 }
 
-/** One rule under a dotted line, beside the pattern of the [profile] it leads to. */
+/** One rule, beside the pattern of the [profile] it leads to. */
 @Composable
 private fun Rule(profile: Profile, on: Boolean, content: @Composable SentenceScope.() -> Unit) {
   val paint = LocalPaint.current
   val strength by animateFloatAsState(if (on) 1f else 0.45f, Motion.fade(), label = "rule")
-  Row(
-    Modifier.fillMaxWidth().drawBehind {
-      val pitch = 5.dp.toPx()
-      repeat((size.width / pitch).toInt()) { drawLine(paint.off, Offset((it + 0.5f) * pitch, 0f), Offset((it + 0.5f) * pitch + 0.1f, 0f), 1.5.dp.toPx(), StrokeCap.Round) }
-    }.padding(top = 7.5.dp, bottom = 6.dp),
-  ) {
-    Bloom(profile.bloom, paint.of(profile).fill, Modifier.padding(end = 16.dp, top = 6.dp).size(40.dp).alpha(strength), count = 34)
-    Sentence(Modifier.weight(1f), small = true, content = content)
+  Row(Modifier.fillMaxWidth()) {
+    Bloom(profile.bloom, paint.of(profile).fill, Modifier.padding(end = 10.dp, top = 8.dp).size(28.dp).alpha(strength), count = 34)
+    Sentence(Modifier.weight(1f), gap = 0.dp, content = content)
   }
 }

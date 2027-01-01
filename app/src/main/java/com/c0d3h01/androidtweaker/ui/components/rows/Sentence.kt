@@ -28,6 +28,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.c0d3h01.androidtweaker.ui.components.controls.OFF
 import com.c0d3h01.androidtweaker.ui.components.controls.PetalWord
 import com.c0d3h01.androidtweaker.ui.components.controls.SwitchSeed
 import com.c0d3h01.androidtweaker.ui.components.controls.anchor
@@ -43,14 +44,12 @@ import com.c0d3h01.androidtweaker.ui.theme.petal
 /** A setting or a state that reads as a sentence. Its petal words can be pressed. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun Sentence(modifier: Modifier = Modifier, small: Boolean = false, gap: Dp = if (small) 0.dp else 26.dp, content: @Composable SentenceScope.() -> Unit) {
-  val scope = if (small) SmallWords else LargeWords
-  FlowRow(modifier.padding(bottom = gap), horizontalArrangement = Arrangement.spacedBy(if (small) 5.dp else 6.dp)) { scope.content() }
+fun Sentence(modifier: Modifier = Modifier, gap: Dp = 4.dp, content: @Composable SentenceScope.() -> Unit) {
+  FlowRow(modifier.padding(bottom = gap), horizontalArrangement = Arrangement.spacedBy(5.dp)) { Words.content() }
 }
 
-private val SmallWords = SentenceScope(Type.smallSentence, 44.dp)
-private val LargeWords = SentenceScope(Type.sentence, 48.dp)
-private val WordShape = petal(19.dp, 6.dp)
+private val Words = SentenceScope(Type.sentence, 44.dp)
+private val WordShape = petal(16.dp, 5.dp)
 
 class SentenceScope internal constructor(private val style: TextStyle, private val line: Dp) {
   /** Each word wraps on its own; a screen reader still gets the [text] in one piece. */
@@ -107,7 +106,7 @@ class SentenceScope internal constructor(private val style: TextStyle, private v
           haptic(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
           onChange(it)
         }
-        .heightIn(min = 38.dp).padding(horizontal = 14.dp, vertical = 3.dp),
+        .heightIn(min = 32.dp).padding(horizontal = 11.dp, vertical = 2.dp),
       verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
       SwitchSeed(on)
@@ -117,7 +116,7 @@ class SentenceScope internal constructor(private val style: TextStyle, private v
 
   @Composable
   private fun Word(after: String, enabled: Boolean, content: @Composable () -> Unit) =
-    Row(Modifier.padding(horizontal = 2.dp).heightIn(min = line).alpha(if (enabled) 1f else 0.45f), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.padding(horizontal = 2.dp).heightIn(min = line).alpha(if (enabled) 1f else OFF), verticalAlignment = Alignment.CenterVertically) {
       content()
       if (after.isNotEmpty()) Text(after, Modifier.padding(start = 1.dp).clearAndSetSemantics {}, style = style)
     }

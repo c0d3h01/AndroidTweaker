@@ -3,7 +3,6 @@ package com.c0d3h01.androidtweaker.feature.live
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.domain.live.LiveLook
@@ -11,9 +10,9 @@ import com.c0d3h01.androidtweaker.domain.live.LivePreset
 import com.c0d3h01.androidtweaker.domain.live.LiveSample
 import com.c0d3h01.androidtweaker.domain.live.LiveSettings
 import com.c0d3h01.androidtweaker.domain.live.WidgetGroup
+import com.c0d3h01.androidtweaker.ui.components.controls.Chips
 import com.c0d3h01.androidtweaker.ui.components.page.Section
 import com.c0d3h01.androidtweaker.ui.components.rememberNotificationPermission
-import com.c0d3h01.androidtweaker.ui.components.rows.ChoiceRow
 import com.c0d3h01.androidtweaker.ui.text.label
 import com.c0d3h01.androidtweaker.ui.text.short
 
@@ -39,10 +38,10 @@ internal fun Widgets(state: LiveUiState, model: LiveActions, onWidget: () -> Uni
       model.update { it.withLook(null, preset.look) }
       open(null)
     }
-    Section(foot = stringResource(R.string.live_widget_refresh_foot)) {
-      ChoiceRow(
+    Section(stringResource(R.string.live_refresh), foot = stringResource(R.string.live_widget_refresh_foot)) {
+      Chips(
         stringResource(R.string.live_refresh), LiveSettings.WIDGET_SECONDS, state.settings.widgetSeconds,
-        { if (it == 0) stringResource(R.string.live_widget_refresh_tap) else pluralStringResource(R.plurals.live_widget_refresh, it, it) },
+        { if (it == 0) stringResource(R.string.live_widget_refresh_tap) else stringResource(R.string.live_every, "$it") },
         { seconds -> if (seconds > 0) askNotifications(); model.update { it.copy(widgetSeconds = seconds) } },
       )
     }

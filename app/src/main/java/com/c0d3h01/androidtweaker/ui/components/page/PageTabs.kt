@@ -68,15 +68,15 @@ fun PageTabs(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
   LaunchedEffect(target) { before = target }
   val start by animateDpAsState(target, if (still) snap() else if (right) late else quick, label = "tabStart")
   val end by animateDpAsState(target, if (still) snap() else if (right) quick else late, label = "tabEnd")
-  Box(Modifier.padding(bottom = 20.dp).height(46.dp).horizontalScroll(rememberScrollState())) {
+  Box(Modifier.padding(bottom = 6.dp).height(44.dp).horizontalScroll(rememberScrollState())) {
     if (places.isNotEmpty()) {
       Canvas(Modifier.matchParentSize()) {
-        val seed = 7.dp.toPx()
+        val seed = 6.dp.toPx()
         val from = minOf(start, end).toPx()
-        drawRoundRect(paint.mode.fill, Offset(from, 38.dp.toPx()), Size(maxOf(start, end).toPx() - from + seed, seed), CornerRadius(seed / 2))
+        drawRoundRect(paint.mode.fill, Offset(from, 35.dp.toPx()), Size(maxOf(start, end).toPx() - from + seed, seed), CornerRadius(seed / 2))
       }
     }
-    Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+    Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
       labels.forEachIndexed { index, label ->
         val active = index == selected
         val color by animateColorAsState(if (active) paint.ink else paint.ink2, Motion.fade(), label = "tab")

@@ -30,7 +30,7 @@ import com.c0d3h01.androidtweaker.ui.theme.petal
 
 @Composable
 fun SearchField(query: String, hint: String, modifier: Modifier = Modifier, onChange: (String) -> Unit) =
-  Field(query, hint, modifier.padding(bottom = 22.dp), Icons.Search, KeyboardOptions(imeAction = ImeAction.Search), onChange)
+  Field(query, hint, modifier.padding(bottom = 12.dp), Icons.Search, KeyboardOptions(imeAction = ImeAction.Search), onChange)
 
 /** A line of text to fill in. */
 @Composable
@@ -46,7 +46,7 @@ private fun Field(text: String, hint: String, modifier: Modifier, icon: ImageVec
     keyboardOptions = keyboard,
     decorationBox = { field ->
       Row(
-        Modifier.clip(petal(24.dp, 7.dp)).background(paint.soft).heightIn(min = 50.dp).padding(horizontal = 16.dp),
+        Modifier.clip(petal(20.dp, 6.dp)).background(paint.soft).heightIn(min = 44.dp).padding(horizontal = 13.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
       ) {
         if (icon != null) Icon(icon, null, Modifier.size(19.dp), tint = paint.ink2)

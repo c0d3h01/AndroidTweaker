@@ -33,19 +33,23 @@ import com.c0d3h01.androidtweaker.domain.logs.LogQuery
 import com.c0d3h01.androidtweaker.domain.scripts.ScriptMoment
 import com.c0d3h01.androidtweaker.domain.scripts.ScriptText
 import com.c0d3h01.androidtweaker.ui.components.Icons
+import com.c0d3h01.androidtweaker.ui.components.Locked
+import com.c0d3h01.androidtweaker.ui.components.Need
+import com.c0d3h01.androidtweaker.ui.components.controls.CheckChips
 import com.c0d3h01.androidtweaker.ui.components.controls.Note
 import com.c0d3h01.androidtweaker.ui.components.controls.PetalButton
 import com.c0d3h01.androidtweaker.ui.components.controls.RoundButton
 import com.c0d3h01.androidtweaker.ui.components.controls.Weight
 import com.c0d3h01.androidtweaker.ui.components.controls.WordButton
 import com.c0d3h01.androidtweaker.ui.components.page.Foot
+import com.c0d3h01.androidtweaker.ui.components.page.PAGE_END
 import com.c0d3h01.androidtweaker.ui.components.page.Page
 import com.c0d3h01.androidtweaker.ui.components.page.Section
 import com.c0d3h01.androidtweaker.ui.components.page.Sub
 import com.c0d3h01.androidtweaker.ui.components.page.pageEnd
 import com.c0d3h01.androidtweaker.ui.components.rows.ActionRow
 import com.c0d3h01.androidtweaker.ui.components.rows.LogText
-import com.c0d3h01.androidtweaker.ui.components.rows.SwitchRow
+import com.c0d3h01.androidtweaker.ui.text.label
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Type
 
@@ -112,10 +116,10 @@ private fun ScriptDetails(page: ScriptPage, state: ScriptsUiState, model: Script
     } else {
       item(key = "run") {
         if (run?.running == true) {
-          PetalButton(stringResource(if (run.stopping) R.string.script_stopping else R.string.script_stop), Modifier.padding(bottom = 26.dp), Weight.DANGER, busy = run.stopping, onClick = model::stop)
+          PetalButton(stringResource(if (run.stopping) R.string.script_stopping else R.string.script_stop), Modifier.padding(bottom = PAGE_END), Weight.DANGER, busy = run.stopping, onClick = model::stop)
         } else {
           PetalButton(
-            stringResource(if (run == null) R.string.script_run else R.string.script_run_again), Modifier.padding(bottom = 26.dp),
+            stringResource(if (run == null) R.string.script_run else R.string.script_run_again), Modifier.padding(bottom = PAGE_END),
             enabled = page.review?.mistake == null && state.run?.running != true, onClick = model::run,
           )
         }
@@ -127,14 +131,14 @@ private fun ScriptDetails(page: ScriptPage, state: ScriptsUiState, model: Script
     }
     if (script.origin != ScriptOrigin.MODE) item(key = "when") {
       Section(stringResource(R.string.script_when), foot = stringResource(R.string.script_when_foot)) {
-        ScriptMoment.entries.forEach { moment ->
-          SwitchRow(moment.name(), state.settings.runs(script.id, moment), { model.setMoment(moment, it) }, enabled = state.mode.isRoot)
+        Locked(Need.ROOT.unmet(state.mode)) {
+          CheckChips(stringResource(R.string.script_when), ScriptMoment.entries, { state.settings.runs(script.id, it) }, { it.short() }, model::setMoment, enabled = state.mode.isRoot)
         }
       }
     }
     page.review?.let { review -> item(key = "finds") { Finds(review) } }
     item(key = "text") {
-      Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+      Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.script_text), Modifier.weight(1f).semantics { heading() }, style = Type.section)
         if (!long) WordButton(stringResource(R.string.script_edit), onClick = onEdit)
       }
@@ -142,7 +146,7 @@ private fun ScriptDetails(page: ScriptPage, state: ScriptsUiState, model: Script
     }
     itemsIndexed(lines, key = { index, _ -> "line$index" }) { index, line -> CodeLine(index + 1, line, lines.size) }
     if (script.foreign) item(key = "remove") {
-      Section(modifier = Modifier.padding(top = 26.dp)) {
+      Section(modifier = Modifier.padding(top = PAGE_END)) {
         ActionRow(stringResource(if (script.edited) R.string.script_restore else R.string.script_delete), icon = null, danger = true, enabled = run?.running != true) { remove = true }
       }
     } else pageEnd()
@@ -176,3 +180,7 @@ private fun ended(run: ScriptRun, code: Int): String {
     else -> stringResource(R.string.script_done)
   }
 }
+
+/** Without "With", which the heading says already. */
+@Composable
+private fun ScriptMoment.short(): String = stringResource(profile?.label ?: R.string.script_when_phone)

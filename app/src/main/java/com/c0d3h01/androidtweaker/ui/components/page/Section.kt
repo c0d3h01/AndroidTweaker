@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -28,7 +29,7 @@ fun Section(
 ) {
   Column(modifier.fillMaxWidth().padding(bottom = PAGE_END)) {
     if (title != null) {
-      Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+      Row(Modifier.fillMaxWidth().heightIn(min = 20.dp).padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f).semantics { heading() }, style = Type.section.upTo(1.5f))
         trailing?.invoke()
         if (action != null) WordButton(action, Modifier.besideHeading(10.dp), onClick = onAction)
@@ -47,20 +48,12 @@ private fun Modifier.besideHeading(by: Dp) = layout { measurable, constraints ->
 
 /** Something that is not a row, with the room that rows have. */
 @Composable
-fun Pad(content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), content = content)
+fun Pad(content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), content = content)
 
 /** One sentence that explains the rows above it. */
 @Composable
-fun Foot(text: String, modifier: Modifier = Modifier) = Text(text, modifier.fillMaxWidth().padding(top = 6.dp), style = Type.label, color = LocalPaint.current.ink2)
+fun Foot(text: String, modifier: Modifier = Modifier) = Text(text, modifier.fillMaxWidth().padding(top = 5.dp), style = Type.label, color = LocalPaint.current.ink2)
 
 /** Text that starts at the edge of the page. */
 @Composable
-fun Sub(text: String, modifier: Modifier = Modifier) = Text(
-  text,
-  modifier.layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints)
-    // Closer to the title above it than the rows of a page are.
-    val up = 10.dp.roundToPx()
-    layout(placeable.width, placeable.height - up) { placeable.placeRelative(0, -up) }
-  }.padding(bottom = 20.dp),
-  style = Type.body, color = LocalPaint.current.ink2)
+fun Sub(text: String, modifier: Modifier = Modifier) = Text(text, modifier.padding(bottom = 10.dp), style = Type.label, color = LocalPaint.current.ink2)

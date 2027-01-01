@@ -54,7 +54,7 @@ One file holds one page or one kind of component. Look here first, and put new c
 | --- | --- |
 | Tabs, routes, page transitions | `app/Routes.kt`, `app/AppNavigation.kt`, `app/Pages.kt` |
 | Home | `feature/home` |
-| Tweaks: the circles | `feature/tune/TuneScreen.kt` |
+| Tweaks: the tiles and what each needs | `feature/tune/TuneScreen.kt` |
 | Tweaks: one page | `feature/tune/pages/`: `ChargingPage`, `HeatPage`, `PhonePages` (standby, display, network), `AppPages` (app modes, remove apps), `CleanupPage`. `FeatureScreen` frames them, `FeatureRows` holds the rows they share |
 | Automatic and app rules | `feature/tune/automatic/`: `SmartScreen`, `AppRulesScreen` |
 | Limits and groups of a mode | `feature/tune/advanced/`: `AdvancedScreen`, `GroupsScreen` |
@@ -65,9 +65,10 @@ One file holds one page or one kind of component. Look here first, and put new c
 | Scripts | `feature/scripts/`: `ScriptsScreen` (the list), `ScriptScreen` (one script), `ScriptEditor`, `ScriptReview` (what the check found), `ScriptSheets` (questions), `ScriptsState` (what the screens show and ask for) |
 | Settings | `feature/settings/`; the icon and the pattern in `look/`, logs and diagnostics in `logs/` |
 | Device, the guide | `feature/device`, `feature/guide` |
-| Page frame, top bar, tabs in a page, headings | `ui/components/page/`: `Page`, `PageTabs`, `LevelHeader`, `Section` |
-| Rows, sliders, sentences with choices | `ui/components/rows/`: `Rows`, `SliderRow`, `Sentence`, `AppIcon`, `LogText` |
-| Buttons, switches, choices, search, touch | `ui/components/controls/`: `Buttons`, `SeedControls`, `Pick`, `SearchField`, `Touch`, `Spinner`, `Done` |
+| Page frame, top bar, tabs in a page, headings, a picture beside numbers | `ui/components/page/`: `Page`, `PageTabs`, `Hero`, `Section` |
+| Rows, tiles, sliders, sentences with choices | `ui/components/rows/`: `Rows`, `Cells`, `SliderRow`, `Sentence`, `AppIcon`, `LogText` |
+| Buttons, switches, choices, search, touch | `ui/components/controls/`: `Buttons`, `SeedControls`, `Chips`, `Pick`, `SearchField`, `Touch`, `Spinner`, `Done` |
+| What a page needs: nothing, Shizuku or root | `ui/components/Access.kt`; the sheet that explains it is `app/AccessSheet.kt` |
 | Sheets, questions, menus, messages, help | `ui/components/sheets/`: `Sheet`, `Menu`, `Stage`, `HelpSheet` |
 | Charts, numbers and meters | `ui/components/charts/`: `Charts`, `Stats`, `DotMeter` |
 | Flowers and seeds | `ui/components/flower/`: `Bloom`, `BatteryFlower`, `DrawSeed`, `SeedIcon` |
@@ -217,7 +218,7 @@ measure/src/
 ├── history.rs     battery history as backup and CSV
 ├── logs.rs        which logs there are, and how serious a line is
 ├── updates.rs     versions, and the release to offer
-├── pattern.rs     the numbers behind the flowers and the garden
+├── pattern.rs     the numbers behind the flowers
 ├── units.rs       battery values in the same units on every phone
 ├── live.rs        the engine's live lines as values, units and levels
 ├── ask.rs         answers questions from Kotlin by name, in JSON

@@ -13,11 +13,11 @@ import com.c0d3h01.androidtweaker.domain.device.formatBytes
 import com.c0d3h01.androidtweaker.ui.components.Icons
 import com.c0d3h01.androidtweaker.ui.components.charts.Stat
 import com.c0d3h01.androidtweaker.ui.components.charts.StatGrid
+import com.c0d3h01.androidtweaker.ui.components.controls.RoundButton
 import com.c0d3h01.androidtweaker.ui.components.page.Page
 import com.c0d3h01.androidtweaker.ui.components.page.Section
 import com.c0d3h01.androidtweaker.ui.components.page.Sub
 import com.c0d3h01.androidtweaker.ui.components.rows.InfoRow
-import com.c0d3h01.androidtweaker.ui.components.rows.NavRow
 
 @Composable
 fun DeviceScreen(onBack: () -> Unit, onOpenMonitor: () -> Unit, model: DeviceViewModel = hiltViewModel()) {
@@ -29,11 +29,11 @@ fun DeviceScreen(onBack: () -> Unit, onOpenMonitor: () -> Unit, model: DeviceVie
 fun DeviceContent(state: DeviceUiState, onBack: () -> Unit, onOpenMonitor: () -> Unit) {
   val snap = state.snapshot
   val device = snap?.device
-  Page(device?.model ?: stringResource(R.string.nav_device), onBack = onBack) {
+  Page(
+    device?.model ?: stringResource(R.string.nav_device), onBack = onBack,
+    actions = { RoundButton(Icons.Activity, stringResource(R.string.device_live_monitor), onClick = onOpenMonitor) },
+  ) {
     device?.let { item(key = "maker") { Sub(listOfNotNull(it.manufacturer, it.soc).joinToString(", ")) } }
-    item(key = "live") {
-      Section { NavRow(stringResource(R.string.device_live_monitor), description = stringResource(R.string.device_live_monitor_desc), icon = Icons.Activity, onClick = onOpenMonitor) }
-    }
     item(key = "status") {
       val system = state.system
       val hottest = snap?.thermal?.maxByOrNull { it.tempC }
@@ -42,12 +42,11 @@ fun DeviceContent(state: DeviceUiState, onBack: () -> Unit, onOpenMonitor: () ->
           listOf(
             share(R.string.device_memory, snap?.memory?.usedBytes, snap?.memory?.totalBytes),
             share(R.string.device_storage, snap?.storage?.usedBytes, snap?.storage?.totalBytes),
+            Stat(stringResource(R.string.device_network), networkLabel(system?.network?.state, system?.network?.transport)),
             Stat(stringResource(R.string.device_hottest), formatTemp(hottest?.tempC), color = hottest?.let { heatColor(it.tempC) }.takeIf { (hottest?.tempC ?: 0f) >= 42f }),
             Stat(stringResource(R.string.device_thermal_state), thermalLabel(system?.thermalStatus)),
             Stat(stringResource(R.string.device_battery_saver), stringResource(if (system?.powerSaver == true) R.string.state_on else R.string.state_off)),
-            Stat(stringResource(R.string.device_network), networkLabel(system?.network?.state, system?.network?.transport)),
           ),
-          columns = 2,
         )
       }
     }

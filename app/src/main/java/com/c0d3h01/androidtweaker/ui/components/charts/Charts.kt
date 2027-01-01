@@ -1,7 +1,6 @@
 package com.c0d3h01.androidtweaker.ui.components.charts
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
@@ -45,9 +42,7 @@ import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.LocalReduceMotion
 import com.c0d3h01.androidtweaker.ui.theme.Motion
 import com.c0d3h01.androidtweaker.ui.theme.Type
-import com.c0d3h01.androidtweaker.ui.theme.motionOrSnap
 import com.c0d3h01.androidtweaker.ui.theme.petal
-import com.c0d3h01.androidtweaker.ui.theme.upTo
 
 /** One column of a chart. [share] is null where nothing was measured. */
 data class ChartColumn(val share: Float?, val label: String, val bright: Boolean = false)
@@ -113,7 +108,7 @@ fun SeedChart(columns: List<ChartColumn>, modifier: Modifier = Modifier, rows: I
       }
     }
     if (ends != null) {
-      Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+      Row(Modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(ends.first, style = Type.label, color = paint.ink2)
         Text(ends.second, style = Type.label, color = paint.ink2)
       }
@@ -125,7 +120,7 @@ fun SeedChart(columns: List<ChartColumn>, modifier: Modifier = Modifier, rows: I
 @Composable
 fun SeedStrip(from: Int, to: Int, modifier: Modifier = Modifier) {
   val paint = LocalPaint.current
-  Canvas(modifier.fillMaxWidth().padding(top = 8.dp).height(18.dp)) {
+  Canvas(modifier.fillMaxWidth().height(14.dp)) {
     val step = size.width / 20
     val unit = step / 20
     repeat(20) { i ->
@@ -140,38 +135,13 @@ fun SeedStrip(from: Int, to: Int, modifier: Modifier = Modifier) {
   }
 }
 
-/** Temperatures as circles side by side: the warmer, the bigger. */
-@Composable
-fun Orbs(items: List<Triple<String, Float?, String>>, modifier: Modifier = Modifier) {
-  val paint = LocalPaint.current
-  val sides = items.map { (_, celsius) -> (90 + ((celsius ?: 28f) - 28) * 2.1f).coerceIn(84f, 150f) }
-  BoxWithConstraints(modifier.fillMaxWidth().padding(bottom = 26.dp), Alignment.Center) {
-    val gap = 10.dp
-    // On a narrow screen every circle gives a little.
-    val fit = minOf(1f, (maxWidth - gap * (sides.size - 1)).value / sides.sum())
-    Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
-      items.forEachIndexed { i, (name, celsius, value) ->
-        val side by animateFloatAsState(sides[i] * fit, motionOrSnap(Motion.settle(60f)), label = "orb")
-        val hot = (celsius ?: 0f) >= 55
-        Column(
-          Modifier.size(side.dp).background(if (hot) lerp(paint.page, paint.bad, 0.16f) else paint.tint, CircleShape),
-          Arrangement.Center, Alignment.CenterHorizontally,
-        ) {
-          Text(value, style = Type.figure.upTo(1.25f), color = if (hot) paint.bad else paint.ink)
-          Text(name, style = Type.label.copy(fontSize = Type.label.fontSize * 0.96f).upTo(1.25f), color = paint.ink2)
-        }
-      }
-    }
-  }
-}
-
 /** What one color stands for, and its share. */
 @Composable
 fun LegendRow(color: Color, name: String, value: String) = Row(
-  Modifier.fillMaxWidth().heightIn(min = 38.dp).clearAndSetSemantics { text = AnnotatedString("$name, $value") },
-  verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+  Modifier.fillMaxWidth().heightIn(min = 25.dp).clearAndSetSemantics { text = AnnotatedString("$name, $value") },
+  verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
 ) {
-  Canvas(Modifier.size(16.dp)) { drawCircle(color) }
-  Text(name, Modifier.weight(1f), style = Type.body)
-  Text(value, style = Type.strong)
+  Canvas(Modifier.size(11.dp)) { drawCircle(color) }
+  Text(name, Modifier.weight(1f), style = Type.value, color = LocalPaint.current.ink2)
+  Text(value, style = Type.action)
 }

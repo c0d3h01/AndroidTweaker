@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="access_title">Shell access</string>
-    <string name="access_body">Monitoring works without a shell. Changing the phone needs one of these. AndroidTweaker asks only when you tap something that needs it, and reconnects by itself later.</string>
+    <string name="access_title">Phone access</string>
+    <string name="access_body">The app works without this. Some tweaks change Android itself, and those need one of these.</string>
     <string name="access_root_title">Root</string>
-    <string name="access_root_body">Magisk, KernelSU or APatch. Unlocks profiles, charging control and every tweak.</string>
+    <string name="access_root_body">Magisk, KernelSU or APatch. Also modes, charging and heat.</string>
     <string name="access_connect_root">Connect root</string>
     <string name="access_shizuku_title">Shizuku</string>
-    <string name="access_shizuku_body">No root needed. Runs settings, doze, network, display and app tweaks as ADB shell.</string>
+    <string name="access_shizuku_body">A free helper app, no root needed. Display, standby, network, apps and some cleaning.</string>
     <string name="access_grant_shizuku">Grant Shizuku access</string>
     <string name="access_start_shizuku">Open Shizuku to start it</string>
     <string name="access_get_shizuku">Get Shizuku</string>
@@ -33,4 +33,10 @@
     <string name="event_busy">Another action is still running</string>
     <string name="engine_running">Applying</string>
     <string name="event_memory_freed">Memory freed</string>
+    <string name="access_need_root">This needs root</string>
+    <string name="access_need_root_body">Android lets only root change this.</string>
+    <string name="access_need_shell">This needs phone access</string>
+    <string name="access_need_shell_body">Android lets apps change this only through Shizuku or root.</string>
+    <string name="access_not_now">Not now</string>
+    <string name="access_optional">Optional</string>
 </resources>

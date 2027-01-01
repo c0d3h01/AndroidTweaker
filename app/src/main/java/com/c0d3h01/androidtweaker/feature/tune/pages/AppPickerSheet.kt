@@ -64,7 +64,7 @@ fun AppPickerSheet(
     stringResource(kind.title), onDismiss, scrolls = false,
     foot = { PetalButton(stringResource(R.string.picker_save, picked.size), enabled = apps != null) { close { onSave(picked) } } },
   ) {
-    Lead(stringResource(kind.body), bottom = 12.dp)
+    Lead(stringResource(kind.body))
     SearchField(query, stringResource(R.string.search_apps)) { query = it }
     if (apps == null) {
       Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) { Spinner(size = 36.dp) }
@@ -73,12 +73,12 @@ fun AppPickerSheet(
         apps.filter { (system || !it.system || it.packageName in initial) && (query.isBlank() || it.label.contains(query, true) || it.packageName.contains(query, true)) }
       }
       LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp)) {
-        item(key = "system") { SwitchRow(stringResource(R.string.picker_show_system), system, { system = it }, Modifier.padding(bottom = 30.dp)) }
+        item(key = "system") { SwitchRow(stringResource(R.string.picker_show_system), system, { system = it }, Modifier.padding(bottom = 6.dp)) }
         if (shown.isEmpty()) item(key = "none") { EmptyState(Icons.Search, stringResource(R.string.search_none), stringResource(R.string.search_none_body)) }
         items(shown, key = { it.packageName }) { app ->
           CheckRow(
             app.label, app.packageName in picked, { on -> picked = if (on) picked + app.packageName else picked - app.packageName },
-            description = app.packageName, lead = { AppIcon(app.packageName, app.label, icon) },
+            description = app.packageName, lead = { AppIcon(app.packageName, app.label, load = icon) },
           )
         }
       }
@@ -95,10 +95,10 @@ internal fun AppRow(packageName: String, label: String, icon: (String) -> Drawab
 
 @Composable
 internal fun AppFrame(packageName: String, label: String, icon: (String) -> Drawable?, trailing: @Composable () -> Unit, content: @Composable ColumnScope.() -> Unit) = Row(
-  Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 10.dp).semantics(mergeDescendants = true) {},
-  verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+  Modifier.fillMaxWidth().heightIn(min = 46.dp).padding(vertical = 5.dp).semantics(mergeDescendants = true) {},
+  verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp),
 ) {
-  AppIcon(packageName, label, icon)
+  AppIcon(packageName, label, load = icon)
   Column(Modifier.weight(1f), content = content)
   trailing()
 }

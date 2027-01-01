@@ -53,7 +53,7 @@ fun StatGrid(stats: List<Stat>, columns: Int = 3, modifier: Modifier = Modifier)
       stats.chunked(fitting).forEach { row ->
         Row {
           row.forEach { stat ->
-            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}.padding(top = 9.dp, bottom = 9.dp, end = 8.dp)) {
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}.padding(top = 4.dp, bottom = 4.dp, end = 8.dp)) {
               Text(stat.label, style = Type.label, color = paint.ink2)
               Text(words(stat), style = Type.figure, color = stat.color ?: paint.ink)
             }
@@ -67,10 +67,10 @@ fun StatGrid(stats: List<Stat>, columns: Int = 3, modifier: Modifier = Modifier)
 
 /** A name, its share as dots, and the number. */
 @Composable
-fun MeterRow(label: String, share: Float?, value: String, modifier: Modifier = Modifier, color: Color = LocalPaint.current.mode.fill, labelWidth: Dp = 72.dp, from: Float = 0f, valueWidth: Dp = 64.dp) {
+fun MeterRow(label: String, share: Float?, value: String, modifier: Modifier = Modifier, color: Color = LocalPaint.current.mode.fill, labelWidth: Dp = 62.dp, from: Float = 0f, valueWidth: Dp = 48.dp) {
   // The words around the dots widen with the font, up to where the dots still say something.
   val wider = LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
-  Row(modifier.fillMaxWidth().heightIn(min = 36.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+  Row(modifier.fillMaxWidth().heightIn(min = 27.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     Text(label, Modifier.width(labelWidth * wider), style = Type.value.upTo(1.4f))
     DotMeter(share, Modifier.weight(1f), color, from)
     Text(value, Modifier.width(valueWidth * wider), style = Type.value.upTo(1.4f), color = LocalPaint.current.ink2, textAlign = TextAlign.End)
@@ -80,6 +80,6 @@ fun MeterRow(label: String, share: Float?, value: String, modifier: Modifier = M
 /** The title and the main number of a chart. */
 @Composable
 fun ChartHead(title: String, value: String?) = Ends(
-  Modifier.fillMaxWidth().padding(bottom = 14.dp), start = { Text(title, Modifier.semantics { heading() }, style = Type.section.upTo(1.5f)) },
+  Modifier.fillMaxWidth().padding(bottom = 8.dp), start = { Text(title, Modifier.semantics { heading() }, style = Type.section.upTo(1.5f)) },
   end = { if (value != null) Text(value, style = Type.value, color = LocalPaint.current.ink2, textAlign = TextAlign.End) },
 )

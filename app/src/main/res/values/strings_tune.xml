@@ -4,13 +4,9 @@
     <string name="tune_apply_changes">Apply changes</string>
     <string name="tune_status_edited_note">You changed this mode. Apply it again to use the new settings.</string>
     <string name="tune_status_cleared_note">The restart cleared your mode. Apply it again, or turn on Keep after restart in Advanced.</string>
-    <string name="tune_banner_none">No shell connected</string>
-    <string name="tune_banner_none_body">Connect root for everything, or Shizuku for non-root features.</string>
-    <string name="tune_banner_shizuku">Shizuku (ADB) connected</string>
-    <string name="tune_banner_shizuku_body">Profiles, charging and thermal controls need root.</string>
     <string name="tune_group_restart_note">Recommended leaves thermal throttling alone. Turning a group off skips its tweaks on future applies. Restart to clear runtime changes.</string>
     <string name="tune_preset">Preset</string>
-    <string name="tune_limits">Limits</string>
+    <string name="tune_limits">Limits and kernel</string>
     <string name="tune_reset">Reset</string>
     <string name="tune_governor">CPU governor</string>
     <string name="tune_governor_note">Decides how fast the CPU changes speed. Default keeps your phone maker\'s own one, or uses schedutil. performance holds the top speed and heats the phone; powersave holds the lowest and makes it slow. Works with the CPU group on.</string>
@@ -35,7 +31,7 @@
     <string name="auto_reason_base">your own</string>
     <string name="auto_rules">If several fit, the one nearest the top wins.</string>
     <string name="auto_apps">App rules</string>
-    <string name="app_rule_profile">Profile</string>
+    <string name="app_rule_profile">Mode</string>
     <string name="app_rule_refresh">Refresh rate</string>
     <string name="app_rule_hz">%1$d Hz</string>
     <string name="app_rule_cpu">CPU %1$d%%</string>
@@ -62,7 +58,6 @@
     <string name="low_memory_keep">Keep more apps open</string>
     <string name="low_memory_free">Free memory sooner</string>
     <string name="feat_phantom">Phantom process limit</string>
-    <string name="feat_phantom_desc">How many child processes apps may fork in the background</string>
     <string name="feat_bloat_pick">Choose apps to remove</string>
     <string name="feat_restore_pkg">Restore %1$s</string>
     <string name="feat_bloat_remove">Remove %1$s…</string>
@@ -111,9 +106,9 @@
     <string name="speed_up_to">Up to %1$d%%</string>
     <string name="speed_range">%1$d to %2$d%%</string>
     <string name="tune_groups">What it changes</string>
-    <string name="tune_groups_title">What %1$s changes</string>
+    <string name="tune_groups_title">%1$s changes</string>
     <string name="tune_groups_all">All %1$d groups</string>
-    <string name="tune_groups_some">%1$d of %2$d groups</string>
+    <string name="tune_groups_some">%1$d of %2$d</string>
     <string name="preset_custom">Custom</string>
     <string name="needs_root">Needs root</string>
     <string name="sum_limit">Stops at %1$d%%</string>
@@ -137,13 +132,10 @@
     <string name="sum_changed">Changed</string>
     <string name="sum_standard">Standard</string>
     <string name="sum_picked">%1$d picked</string>
-    <string name="sum_not_connected">Not connected</string>
     <string name="sum_advanced">For experts</string>
     <string name="tune_advanced">Advanced</string>
     <string name="tune_expert_note">These are expert settings. The defaults suit most people.</string>
     <string name="tune_mode">Mode to adjust</string>
-    <string name="tune_speed">Speed</string>
-    <string name="tune_kernel">Kernel</string>
     <string name="tune_last_result">Last result</string>
     <string name="tune_done">Done</string>
     <string name="auto_never">Never</string>
@@ -171,8 +163,7 @@
     <string name="say_any_heat">any heat</string>
     <string name="say_plugged_in">While plugged in,</string>
     <string name="say_rest">rest the battery</string>
-    <string name="charging_foot" formatted="false">Each seed is one percent. Pull the round marker in or out to move the limit. Charging starts again 2% below it. Resting runs the phone straight from the charger.</string>
-    <string name="charging_foot_locked" formatted="false">Each seed is one percent. Charging starts again 2% below the limit. Resting runs the phone straight from the charger.</string>
+    <string name="charging_foot" formatted="false">Charging starts again 2% below the limit. Resting runs the phone straight from the charger.</string>
     <string name="say_battery_mode_above">Use Battery mode above</string>
     <string name="say_pause_charging_above">Pause charging above</string>
     <string name="heat_risky">Risky</string>
@@ -184,22 +175,12 @@
     <string name="say_always_keep">Always keep</string>
     <string name="say_awake">awake.</string>
     <string name="standby_foot">Resting at once can delay messages. Keep chat apps awake to avoid that.</string>
-    <string name="say_refresh">Refresh at</string>
-    <string name="say_normal_speed">normal speed</string>
-    <string name="say_in">in</string>
-    <string name="say_resolution">resolution.</string>
     <string name="say_double_tap">Tap twice to wake</string>
-    <string name="display_foot">Higher rates look smoother and use more battery. Tapping twice to wake works only on some phones.</string>
+    <string name="display_foot">Higher rates look smoother and use more battery.</string>
     <string name="say_wifi">Keep Wi-Fi awake</string>
-    <string name="say_wifi_when">while plugged in.</string>
-    <string name="say_scan">Always look</string>
-    <string name="say_scan_what">for Wi-Fi and Bluetooth nearby.</string>
     <string name="network_foot">Both can use a little more battery.</string>
     <string name="feat_bloat_note">Apps are removed for the main user and Android keeps their data. You can restore them here.</string>
     <string name="feat_selected">Selected</string>
-    <string name="clean_title">Clean</string>
-    <string name="clean_doze_desc">Lets the phone rest right away</string>
-    <string name="clean_run">Run</string>
     <string name="clean_recompile">Recompile apps…</string>
     <string name="clean_background">Background limits</string>
     <string name="art_count">%1$d of %2$d</string>
@@ -208,4 +189,36 @@
     <string name="app_rules_foot">Your own settings return when you leave the app.</string>
     <string name="app_rule_foot">What %1$s gets while it is on screen. Each choice is saved at once.</string>
     <string name="picker_save">Save, %1$d selected</string>
+    <string name="needs_access">Needs access</string>
+    <string name="tune_group_power">Power</string>
+    <string name="tune_group_phone">Phone and apps</string>
+    <string name="tune_group_tools">Tools</string>
+    <string name="tune_group_ready">Ready to use</string>
+    <string name="tune_group_shell">With Shizuku or root</string>
+    <string name="tune_group_root">With root</string>
+    <string name="tune_unlock">Unlock</string>
+    <string name="what_modes">Battery to Gaming</string>
+    <string name="what_charging">Limit and heat stop</string>
+    <string name="what_automatic">Switches modes</string>
+    <string name="what_heat">Cooling rules</string>
+    <string name="what_standby">Saves while idle</string>
+    <string name="what_display">Refresh rate</string>
+    <string name="what_network">Wi-Fi, scanning</string>
+    <string name="what_app_modes">For games</string>
+    <string name="what_remove_apps">Preinstalled ones</string>
+    <string name="what_clean_up">Cache, logs</string>
+    <string name="what_advanced">CPU, GPU, kernel</string>
+    <string name="works_now">Works now</string>
+    <string name="charging_tell" formatted="false">Tell me at %1$d%% instead</string>
+    <string name="charging_tell_desc">An alert works on every phone. You unplug it yourself.</string>
+    <string name="heat_tell">Tell me above %1$d °C</string>
+    <string name="heat_tell_desc">An alert when the battery gets hot</string>
+    <string name="heat_hidden">Android hides CPU and GPU heat from apps on many phones.</string>
+    <string name="display_normal">Normal</string>
+    <string name="display_resolution">Resolution</string>
+    <string name="display_double_tap_desc">Works only on some phones</string>
+    <string name="network_wifi_desc">While plugged in</string>
+    <string name="network_scan">Always look for networks</string>
+    <string name="network_scan_desc">Wi-Fi and Bluetooth nearby</string>
+    <string name="app_rule_add">Add</string>
 </resources>

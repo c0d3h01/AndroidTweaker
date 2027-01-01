@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.ui.components.Icons
 import com.c0d3h01.androidtweaker.ui.components.controls.DrawnCheck
+import com.c0d3h01.androidtweaker.ui.components.controls.OFF
 import com.c0d3h01.androidtweaker.ui.components.controls.PetalButton
 import com.c0d3h01.androidtweaker.ui.components.controls.PetalWord
 import com.c0d3h01.androidtweaker.ui.components.controls.SeedCheck
@@ -75,24 +76,24 @@ internal fun Ends(modifier: Modifier, most: Float = 0.56f, start: @Composable ()
     }
   }
 
-private val RowShape = petal(20.dp, 6.dp)
+private val RowShape = petal(16.dp, 5.dp)
 
 /** The frame of every row: it reaches 8 dp past the text on both sides, which shows only while it is pressed. */
 @Composable
 private fun RowFrame(modifier: Modifier, enabled: Boolean, icon: ImageVector?, lead: (@Composable () -> Unit)?, content: @Composable RowScope.() -> Unit) =
   Row(
-    modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp, vertical = 10.dp).alpha(if (enabled) 1f else 0.42f),
-    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    modifier.fillMaxWidth().heightIn(min = 46.dp).padding(horizontal = 8.dp, vertical = 6.dp).alpha(if (enabled) 1f else OFF),
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp),
   ) {
     lead?.invoke()
-    if (icon != null) Icon(icon, null, Modifier.size(22.dp), tint = LocalPaint.current.mode.text)
+    if (icon != null) Icon(icon, null, Modifier.size(20.dp), tint = LocalPaint.current.mode.text)
     content()
   }
 
 @Composable
 private fun RowText(title: String, description: String?, color: Color = Color.Unspecified, strong: Boolean = false, second: Color = LocalPaint.current.ink2) = Column {
   Text(title, style = if (strong) Type.strong else Type.row, color = color)
-  if (description != null) Text(description, Modifier.padding(top = 1.dp), style = Type.second, color = second)
+  if (description != null) Text(description, style = Type.second, color = second)
 }
 
 /** Moves a list of rows out by the 8 dp that [RowFrame] adds. */
@@ -119,7 +120,7 @@ fun NavRow(
         if (value != null) Text(value, style = if (accent) Type.strong else Type.body, color = if (accent) paint.mode.text else paint.ink2, textAlign = TextAlign.End)
       },
     )
-    if (busy) Spinner() else if (arrow) Icon(Icons.Right, null, Modifier.size(16.dp), tint = paint.ink3)
+    if (busy) Spinner() else if (arrow) Icon(Icons.Right, null, Modifier.size(14.dp), tint = paint.ink3)
   }
 }
 
@@ -189,7 +190,7 @@ fun <T> ChoiceRow(
   ) {
     Ends(
       Modifier.weight(1f), start = { RowText(title, description) },
-      end = { PetalWord(label(selected), Modifier.then(picker.anchor(enabled)), Type.strong.upTo(1.4f), 40.dp, 13.dp, petal(20.dp, 6.dp)) },
+      end = { PetalWord(label(selected), Modifier.then(picker.anchor(enabled)), Type.strong.upTo(1.4f), 32.dp, 11.dp, petal(16.dp, 5.dp)) },
     )
   }
 }
@@ -203,10 +204,10 @@ fun Reveal(visible: Boolean, content: @Composable ColumnScope.() -> Unit) =
 @Composable
 fun EmptyState(icon: ImageVector, title: String, body: String? = null, action: String? = null, onAction: () -> Unit = {}) {
   val paint = LocalPaint.current
-  Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-    Icon(icon, null, Modifier.size(36.dp), tint = paint.mode.text)
-    Text(title, Modifier.padding(top = 14.dp), style = Type.section.copy(fontSize = Type.section.fontSize * 1.05f), textAlign = TextAlign.Center)
-    if (body != null) Text(body, Modifier.padding(top = 6.dp), style = Type.body, color = paint.ink2, textAlign = TextAlign.Center)
-    if (action != null) PetalButton(action, Modifier.padding(top = 18.dp), Weight.QUIET, height = 50.dp, wide = false, onClick = onAction)
+  Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Icon(icon, null, Modifier.size(26.dp), tint = paint.mode.text)
+    Text(title, Modifier.padding(top = 8.dp), style = Type.name, textAlign = TextAlign.Center)
+    if (body != null) Text(body, Modifier.padding(top = 3.dp), style = Type.value, color = paint.ink2, textAlign = TextAlign.Center)
+    if (action != null) PetalButton(action, Modifier.padding(top = 12.dp), Weight.QUIET, height = 44.dp, wide = false, onClick = onAction)
   }
 }

@@ -127,13 +127,13 @@ internal fun <T> Picker<T>.anchor(enabled: Boolean): Modifier {
 internal fun MenuItem(text: String, chosen: Boolean?, hovered: Boolean, onPlaced: (Anchor) -> Unit, onClick: () -> Unit) {
   val paint = LocalPaint.current
   val interaction = rememberInteraction()
-  val shape = petal(22.dp, 6.dp)
+  val shape = petal(17.dp, 5.dp)
   Row(
     Modifier.fillMaxWidth().onGloballyPositioned { val at = it.boundsInRoot(); onPlaced(Anchor(at.left, at.top, at.right, at.bottom)) }
       .wash(interaction, shape).then(if (hovered) Modifier.background(paint.tint, shape) else Modifier)
       .clickable(interaction, indication = null, role = if (chosen == null) Role.Button else Role.RadioButton, onClick = onClick)
       .semantics { if (chosen != null) selected = chosen }
-      .heightIn(min = 47.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+      .heightIn(min = 44.dp).padding(horizontal = 12.dp, vertical = 6.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     if (chosen != null) Icon(Icons.Check, null, Modifier.padding(end = 10.dp).size(18.dp).alpha(if (chosen) 1f else 0f), tint = paint.mode.text)
@@ -146,10 +146,10 @@ internal fun MenuItem(text: String, chosen: Boolean?, hovered: Boolean, onPlaced
 internal fun PetalWord(text: String, modifier: Modifier, style: TextStyle, height: Dp, side: Dp, shape: Shape, busy: Boolean = false, done: Boolean = false) {
   val paint = LocalPaint.current
   Row(
-    modifier.clip(shape).background(paint.tint).heightIn(min = height).padding(horizontal = side, vertical = 3.dp),
-    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    modifier.clip(shape).background(paint.tint).heightIn(min = height).padding(horizontal = side, vertical = 2.dp),
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
   ) {
-    if (busy) Spinner(size = 18.dp) else if (done) DrawnCheck(size = 18.dp)
+    if (busy) Spinner(size = 16.dp) else if (done) DrawnCheck(size = 16.dp)
     Box { Text(text, style = style.copy(fontWeight = FontWeight.Bold), color = paint.mode.text) }
   }
 }

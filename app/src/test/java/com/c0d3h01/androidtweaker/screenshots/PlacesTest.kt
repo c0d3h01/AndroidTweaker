@@ -34,6 +34,7 @@ import com.c0d3h01.androidtweaker.domain.settings.LauncherIcon
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.feature.battery.BatteryAlertsContent
 import com.c0d3h01.androidtweaker.feature.battery.BatteryContent
+import com.c0d3h01.androidtweaker.feature.battery.UsagePanel
 import com.c0d3h01.androidtweaker.feature.device.DeviceContent
 import com.c0d3h01.androidtweaker.feature.device.MonitorContent
 import com.c0d3h01.androidtweaker.feature.home.HomeContent
@@ -60,6 +61,7 @@ import com.c0d3h01.androidtweaker.feature.tune.automatic.AppRuleContent
 import com.c0d3h01.androidtweaker.feature.tune.automatic.AppRulesContent
 import com.c0d3h01.androidtweaker.feature.tune.automatic.SmartContent
 import com.c0d3h01.androidtweaker.feature.tune.pages.FeatureContent
+import com.c0d3h01.androidtweaker.ui.components.page.Page
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.lang.reflect.Proxy
 import org.junit.Assert.assertEquals
@@ -78,18 +80,24 @@ class PlacesTest : UiTest() {
   private val pages: List<Pair<String, @Composable () -> Unit>> = listOf<Pair<String, @Composable () -> Unit>>(
     "home" to { HomeContent(Fixtures.home, {}, RecordingHome()) },
     "home-no-access" to { HomeContent(Fixtures.home.copy(mode = AccessMode.NONE), {}, RecordingHome()) },
+    "home-shizuku" to { HomeContent(Fixtures.home.copy(mode = AccessMode.SHIZUKU), {}, RecordingHome()) },
     "tweaks" to { TuneContent(Fixtures.tune) {} },
+    "tweaks-shizuku" to { TuneContent(Fixtures.tune.copy(mode = AccessMode.SHIZUKU)) {} },
     "tweaks-no-access" to { TuneContent(Fixtures.tune.copy(mode = AccessMode.NONE)) {} },
     "advanced" to { AdvancedContent(Fixtures.tune, tune, {}) {} },
+    "advanced-no-access" to { AdvancedContent(Fixtures.tune.copy(mode = AccessMode.NONE), tune, {}) {} },
     "groups" to { GroupsContent(Profile.PERFORMANCE, Fixtures.tune, tune) {} },
     "automatic" to { SmartContent(Fixtures.tune, tune, {}) {} },
+    "automatic-no-access" to { SmartContent(Fixtures.tune.copy(mode = AccessMode.NONE), tune, {}) {} },
     "app-rules" to { AppRulesContent(Fixtures.tune.auto.apps, Fixtures.apps, { null }, {}) {} },
     "app-rule" to { AppRuleContent("com.game.one", "Game One", Fixtures.tune.auto.apps["com.game.one"], { null }, {}) {} },
     "battery" to { BatteryContent(Fixtures.battery, {}, QuietBattery()) },
-    "usage" to { BatteryContent(Fixtures.battery, {}, QuietBattery(), true) },
+    "usage" to { Page("Battery") { item { UsagePanel(Fixtures.battery, QuietBattery()) } } },
+    "health" to { BatteryContent(Fixtures.battery, {}, QuietBattery(), showHealth = true) },
     "alerts" to { BatteryAlertsContent(BatterySettings(), QuietBattery()) {} },
     "device" to { DeviceContent(Fixtures.device, {}) {} },
     "monitor" to { MonitorContent(Fixtures.device) {} },
+    "monitor-no-access" to { MonitorContent(Fixtures.device.copy(mode = AccessMode.NONE)) {} },
     "pattern" to { PatternContent(AppSettings(), {}) {} },
     "icon" to { IconContent(AppSettings(icon = LauncherIcon.NEON), {}) {} },
     "diagnostics" to { DiagnosticsContent(SettingsUiState(mode = AccessMode.ROOT), Fixtures.device.snapshot, null, {}, {}) {} },
@@ -99,10 +107,12 @@ class PlacesTest : UiTest() {
     "logs" to { LogsContent(LogState(LogResult.Lines(LogSource.TWEAKS, List(30) { LogLine("set /sys/block/sda/queue/read_ahead_kb $it", LogLevel.OK) })), {}, {}, { _, _ -> }) {} },
     "scripts" to { ScriptsContent(scripts, quiet(), {}, {}) {} },
     "script" to { ScriptContent(ScriptPage(scripts.shelf!!.scripts.first(), "#!/system/bin/sh\n" + "write /proc/sys/vm/swappiness 60\n".repeat(20), null), scripts, quiet(), {}) },
-    "live" to { LiveContent(LiveUiState(LiveSettings(overlay = true), AccessMode.ROOT, emptyList()), quiet(), {}) {} },
+    "live" to { LiveContent(LiveUiState(LiveSettings(overlay = true), AccessMode.ROOT, emptyList()), quiet(), {}, {}) },
+    "widgets" to { LiveContent(LiveUiState(LiveSettings(), AccessMode.NONE, emptyList()), quiet(), {}, {}, widgets = true) },
     "widget" to { WidgetContent(LiveUiState(LiveSettings(), AccessMode.ROOT, emptyList()), quiet()) {} },
     "widget-buttons" to { WidgetContent(LiveUiState(LiveSettings(widgetLook = LivePreset.PANEL.look), AccessMode.ROOT, emptyList()), quiet()) {} },
-  ) + FeatureCategory.entries.map { it.name.lowercase() to @Composable { FeatureContent(it, Fixtures.tune, Fixtures.apps, tune, {}) {} } }
+  ) + FeatureCategory.entries.map { it.name.lowercase() to @Composable { FeatureContent(it, Fixtures.tune, Fixtures.apps, tune, {}) {} } } +
+    FeatureCategory.entries.map { "${it.name.lowercase()}-no-access" to @Composable { FeatureContent(it, Fixtures.tune.copy(mode = AccessMode.NONE), Fixtures.apps, tune, {}) {} } }
 
   @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun smallPhone() = check("small")
   @Test @Config(qualifiers = "w411dp-h891dp-xhdpi") fun phone() = check("phone")
@@ -141,8 +151,8 @@ class PlacesTest : UiTest() {
     val root = compose.onRoot(useUnmergedTree = true).fetchSemanticsNode()
     val list = compose.onNode(scrolls, useUnmergedTree = true).fetchSemanticsNode()
     val words = texts(list)
-    // Up to 600 dp the tabs are at the bottom: 12 dp of space, 62 dp of tabs while they have labels, and 12 dp to the page.
-    val room = with(compose.density) { if (root.boundsInRoot.width < 600.dp.toPx()) 86.dp.toPx() else 12.dp.toPx() }
+    // Up to 600 dp the tabs are at the bottom: 10 dp where the page fades out, 48 dp of tabs and 4 dp under them.
+    val room = with(compose.density) { if (root.boundsInRoot.width < 600.dp.toPx()) 62.dp.toPx() else 12.dp.toPx() }
     val wide = root.boundsInRoot.width
     val found = mutableListOf<String>()
     words.forEach { (node, layout) ->
