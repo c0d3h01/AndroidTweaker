@@ -38,7 +38,7 @@
     <string name="guide_profiles_detail">Balanced is a starting point for everyday use. Battery favors lower power use. Performance can increase heat and power draw. Gaming holds full speed and makes the phone hot, so use it only while you play.</string>
     <string name="guide_reapply_detail">Turns the same mode on again after a restart. Turn it off before restarting to clear the tweaks.</string>
     <string name="guide_usage_detail">Shows screen activity and time spent in apps. Grant Usage access to see per-app activity since the last charge.</string>
-    <string name="guide_history_detail">Collects battery history and runs alerts. Time-to-empty estimates can shift when your workload changes.</string>
+    <string name="guide_history_detail">Collects history and runs alerts, with a silent notification. It starts after this guide; turn it off under Battery at any time.</string>
     <string name="guide_logs_detail">If a setting fails, open Settings, Logs to see which control was unavailable or rejected.</string>
     <string name="help_page">About this page</string>
     <string name="remove_ask">Uninstall AndroidTweaker?</string>

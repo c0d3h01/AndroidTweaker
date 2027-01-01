@@ -8,7 +8,7 @@ AndroidTweaker is an open-source app that runs entirely on your device. It has n
 
 | Data | Why | Where |
 | --- | --- | --- |
-| Battery samples (24 hours) and charge/discharge sessions | Charts, health, history, reports | App storage (`battery_history.db`) |
+| Battery samples (24 hours) and charge/discharge sessions | Charts, health, history, reports. The level is recorded every 15 minutes, also while the background monitor is off | App storage (`battery_history.db`) |
 | Your settings and tuning choices | Restore your configuration | App storage (`files/datastore/`) |
 | Engine log and the last crash report | Troubleshooting, shown in Logs and Diagnostics | App storage |
 | App usage time (only with the optional Usage access grant) | "Apps since last charge" | Read live from Android; not stored |

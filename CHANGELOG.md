@@ -6,6 +6,8 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 
 - A new look, drawn from one pattern of 100 seeds. On Home, each seed is one percent of your battery, and each mode has its own flower and color.
 - Tweaks are small tiles that take the color of your mode while they are on. Tap a word, a tile or a choice on their pages to change it.
+- Home and Battery show the last 24 hours without the background monitor too. The app writes down the level every 15 minutes, without a notification.
+- On a new install, the background monitor starts after the quick guide, so history, health and alerts work from the first day. Turn it off under Battery.
 - The time left is evened out over ten minutes, so it stays the same from page to page.
 - Every page is more compact, so much less scrolling is needed. Home fits one screen: the battery beside its flower, your modes, six live readings, the last 24 hours and four shortcuts.
 - The app no longer asks you to connect your phone. Tweaks lists first what works on your phone as it is, then what Shizuku or root would add. Where a tweak needs root, an alert that works on every phone is offered instead.

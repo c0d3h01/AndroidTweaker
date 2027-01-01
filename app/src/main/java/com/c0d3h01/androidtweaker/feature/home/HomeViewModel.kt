@@ -17,7 +17,6 @@ import com.c0d3h01.androidtweaker.core.engine.DeviceLedger
 import com.c0d3h01.androidtweaker.core.engine.EngineActivity
 import com.c0d3h01.androidtweaker.core.engine.TuningController
 import com.c0d3h01.androidtweaker.core.live.WidgetPainter
-import com.c0d3h01.androidtweaker.core.monitor.MonitorLauncher
 import com.c0d3h01.androidtweaker.core.platform.BatteryReader
 import com.c0d3h01.androidtweaker.core.platform.HardwareReader
 import com.c0d3h01.androidtweaker.core.shell.ShellAccess
@@ -50,7 +49,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 data class HomeUiState(
   val reading: BatteryReading? = null,
@@ -110,7 +108,6 @@ class HomeViewModel @Inject constructor(
   selection: ProfileSelectionStore,
   overrides: ProfileOverridesStore,
   tuning: TuningStore,
-  private val monitor: MonitorLauncher,
   ledger: DeviceLedger,
   private val controller: TuningController,
   smart: SmartSwitching,
@@ -181,10 +178,6 @@ class HomeViewModel @Inject constructor(
     controller.run(command)
   }
 
-  override fun startMonitor() {
-    viewModelScope.launch { monitor.enable() }
-  }
-
   override fun setChargeLimit(limit: Int) {
     controller.updateFeatures { it.copy(charging = it.charging.copy(chargeLimit = limit)) }
   }
@@ -194,5 +187,4 @@ interface HomeActions {
   fun apply(profile: Profile)
   fun run(command: EngineCommand)
   fun setChargeLimit(limit: Int)
-  fun startMonitor()
 }

@@ -2,9 +2,10 @@ package com.c0d3h01.androidtweaker
 
 import android.app.Application
 import android.os.StrictMode
-import com.c0d3h01.androidtweaker.core.common.CrashLog
 import com.c0d3h01.androidtweaker.core.common.ApplicationScope
+import com.c0d3h01.androidtweaker.core.common.CrashLog
 import com.c0d3h01.androidtweaker.core.live.WidgetButtons
+import com.c0d3h01.androidtweaker.core.monitor.BatterySampleWorker
 import com.c0d3h01.androidtweaker.core.update.UpdateCheckWorker
 import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
@@ -27,6 +28,9 @@ class AndroidTweakerApp : Application() {
     CrashLog.install(this)
     scope.launch { buttons.get().follow() }
     // The worker itself honours the "check automatically" setting.
-    thread(name = "schedule") { runCatching { UpdateCheckWorker.schedule(this) } }
+    thread(name = "schedule") {
+      runCatching { UpdateCheckWorker.schedule(this) }
+      runCatching { BatterySampleWorker.schedule(this) }
+    }
   }
 }

@@ -117,7 +117,7 @@ fun HomeContent(state: HomeUiState, onOpen: (Route) -> Unit, model: HomeActions)
       }
     }
     item(key = "readings") { Readings(state) }
-    item(key = "day") { DayChart(state.samples, state.reading, heat = false, monitored = state.battery.monitorEnabled, onMonitor = model::startMonitor) }
+    item(key = "day") { DayChart(state.samples, state.reading, heat = false) }
     item(key = "pages") { Shortcuts(state, onOpen) }
   }
 }

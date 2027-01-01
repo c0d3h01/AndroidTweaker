@@ -32,7 +32,7 @@ internal fun LivePanel(state: BatteryUiState, onMonitor: (Boolean) -> Unit) {
   Hero({ BatteryFlower(reading?.level, LocalProfile.current, it, charging = reading?.isCharging == true) }) {
     Percent(reading?.level, liveEstimate(state) ?: stringResource(R.string.status_reading), reading?.let { liveStatus(it) })
   }
-  DayChart(state.samples, reading, heat = true, monitored = state.settings.monitorEnabled, onMonitor = { onMonitor(true) })
+  DayChart(state.samples, reading, heat = true)
   val rough = state.drainOnRough || state.drainOffRough
   Section(foot = if (rough) stringResource(R.string.battery_drain_rough) else null) {
     StatGrid(

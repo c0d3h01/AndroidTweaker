@@ -24,6 +24,7 @@ import com.c0d3h01.androidtweaker.core.common.DeepLink
 import com.c0d3h01.androidtweaker.core.live.LiveController
 import com.c0d3h01.androidtweaker.core.platform.LauncherIcons
 import com.c0d3h01.androidtweaker.feature.guide.UserGuide
+import com.c0d3h01.androidtweaker.ui.components.rememberNotificationPermission
 import com.c0d3h01.androidtweaker.ui.theme.AppTheme
 import com.c0d3h01.androidtweaker.ui.theme.MotionSpeed
 import com.c0d3h01.androidtweaker.ui.theme.animate
@@ -59,7 +60,10 @@ class AppActivity : ComponentActivity() {
       SideEffect { motion.enabled = settings.animate(this) }
       AppTheme(settings, profile) {
         AppRoot(model, deepLinks.receiveAsFlow())
-        if (!settings.onboarded) UserGuide(onClose = model::finishGuide)
+        if (!settings.onboarded) {
+          val askNotifications = rememberNotificationPermission()
+          UserGuide(onClose = { askNotifications(); model.finishGuide() })
+        }
       }
     }
   }

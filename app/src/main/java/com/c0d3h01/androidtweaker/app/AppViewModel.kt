@@ -92,8 +92,12 @@ class AppViewModel @Inject constructor(
     if (running) mutableAccessEvents.tryEmit(if (granted) AccessEvent.ShizukuGranted else AccessEvent.ShizukuDenied)
   }
 
+  /** The first start ends with the battery monitor on, so that history, health and alerts have something to show. */
   fun finishGuide() {
-    viewModelScope.launch { settingsStore.update { it.copy(onboarded = true) } }
+    viewModelScope.launch {
+      settingsStore.update { it.copy(onboarded = true) }
+      monitor.enable()
+    }
   }
 
   fun openShizuku() = access.openShizukuManager()

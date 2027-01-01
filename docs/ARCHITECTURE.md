@@ -118,6 +118,8 @@ Feature switches are filtered against what the connected backend allows before t
 
 With app rules, `SmartSwitching` also runs alone every four seconds while the screen is on, to look at the app on screen.
 
+While the monitor is off, `BatterySampleWorker` writes down the level every 15 minutes, for the chart of the last 24 hours only: no notification, alarms or sessions.
+
 If the automation steps fail, they pause for a minute; the monitor itself goes on. Automatic applies profiles without confirming them, so the profile you picked stays the one restored at boot.
 
 **Live values.** While the overlay or live widgets are on and the screen is on, `LiveService` collects `LiveSource`, which keeps one engine process running: `watch` prints a line of values per interval. It runs through root or Shizuku, or as the app itself, and then leaves out what Android hides from apps. FPS comes from the counters SurfaceFlinger keeps per app; the engine skips the window called `TweakerOverlay`, so the overlay doesn't count itself. `LiveBoard` lays out the values and draws them for the overlay, the widgets (as pictures) and the preview in the app. It shows fewer values in a small place instead of tiny ones, and a single ring where nothing else fits. `WidgetPainter` draws a picture for each size and, from Android 12, for light and dark, and keeps them under the memory limit for widgets. Each widget keeps a look of its own in `LiveSettings.widgets`, by the number Android gave it; `LivePreset` holds the ready-made ones.

@@ -47,13 +47,9 @@ class BatteryTest : UiTest() {
   }
 
   @Test fun withoutHistoryTheLevelStillShows() {
-    val asked = mutableListOf<Boolean>()
-    val model = object : QuietBattery() { override fun setMonitoring(on: Boolean) { asked += on } }
-    show { BatteryContent(Fixtures.battery.copy(samples = emptyList(), settings = BatterySettings()), {}, model) }
+    battery(Fixtures.battery.copy(samples = emptyList(), settings = BatterySettings()))
     compose.onNodeWithText("76%").assertExists()
     compose.onNodeWithText("Last 24 hours").assertExists()
-    compose.onNodeWithText("Turn on").performClick()
-    assertEquals(listOf(true), asked)
   }
 
   @Test fun theChargerIsNamedWhileCharging() {
