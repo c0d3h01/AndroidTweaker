@@ -10,11 +10,16 @@ import android.app.Application
 import android.content.Context
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.room.Room
+import com.c0d3h01.androidtweaker.core.automation.AppMeter
 import com.c0d3h01.androidtweaker.core.automation.ScreenOffAutomation
 import com.c0d3h01.androidtweaker.core.automation.SmartSwitching
+import com.c0d3h01.androidtweaker.core.data.history.BatteryHistoryDatabase
+import com.c0d3h01.androidtweaker.core.data.history.BatteryHistoryRepository
 import com.c0d3h01.androidtweaker.core.data.store.AppSettingsStore
 import com.c0d3h01.androidtweaker.core.data.store.AutoProfileStore
 import com.c0d3h01.androidtweaker.core.data.store.BatterySettingsStore
+import com.c0d3h01.androidtweaker.core.data.store.DetectionStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileOverridesStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileSelectionStore
 import com.c0d3h01.androidtweaker.core.data.store.ScriptSettingsStore
@@ -46,6 +51,7 @@ import com.c0d3h01.androidtweaker.domain.scripts.ScriptMoment
 import com.c0d3h01.androidtweaker.domain.scripts.ScriptSettings
 import com.c0d3h01.androidtweaker.domain.settings.AppSettings
 import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
+import com.c0d3h01.androidtweaker.domain.tuning.Detection
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileOverrides
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSelection
@@ -56,6 +62,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -105,7 +112,7 @@ class StateRecoveryTest {
       EngineFiles(context), TuningStore(tuning), ProfileOverridesStore(Saved(ProfileOverrides())),
       ProfileSelectionStore(selection), ledger, ScriptSettingsStore(scripts), Dispatchers.Unconfined,
     )
-    val smart = SmartSwitching(AutoProfileStore(auto), ProfileSelectionStore(selection), engine, access, UsageReader(context), ledger)
+    val smart = SmartSwitching(AutoProfileStore(auto), ProfileSelectionStore(selection), engine, access, UsageReader(context), ledger, AppMeter(context, DetectionStore(Saved(Detection())), scope) { emptyFlow() }, BatteryHistoryRepository(context, Room.inMemoryDatabaseBuilder(context, BatteryHistoryDatabase::class.java).build().dao()))
     val controller = TuningController(
       context, scope, engine, access, TuningStore(tuning), ProfileOverridesStore(Saved(ProfileOverrides())), AutoProfileStore(auto),
       ActivityNotifier(context, AppSettingsStore(Saved(AppSettings()))),

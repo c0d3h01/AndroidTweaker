@@ -44,6 +44,10 @@ const USAGE: &str = "usage: tweaker <command>
   low-memory default          let Android decide again when to end apps
   phantom-reset               restore the stock phantom process limit
   bloat                       remove the selected bloatware for user 0
+  drain                       what each app used in the background
+  sleep <pkg>...              let apps work rarely in the background
+  deep-sleep <pkg>...         stop apps until the user opens them
+  wake <pkg>...               end both
   bg-kill | power-save on|off | datasaver on|off
   restore <pkg>               reinstall an app removed for the user
   resolution <default|low|high|16:9>
@@ -140,6 +144,10 @@ fn run(e: &mut Engine, args: &[&str]) -> i32 {
         ["low-memory", "default"] => actions::low_memory_default(e),
         ["phantom-reset"] => actions::phantom_reset(e),
         ["bloat"] => actions::remove_bloat(e),
+        ["drain"] => actions::drain(e),
+        ["sleep", ref packages @ ..] => actions::sleep(e, packages),
+        ["deep-sleep", ref packages @ ..] => actions::deep_sleep(e, packages),
+        ["wake", ref packages @ ..] => actions::wake(e, packages),
         ["bg-kill"] => e.cmd(&["activity", "kill-all"]),
         ["power-save", state @ ("on" | "off")] => actions::power_saver(e, state == "on"),
         ["datasaver", state @ ("on" | "off")] => actions::data_saver(e, state == "on"),

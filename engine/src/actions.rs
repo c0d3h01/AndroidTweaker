@@ -7,6 +7,7 @@ mod memory;
 mod network;
 mod power;
 mod settings;
+mod sleep;
 
 use crate::engine::Engine;
 pub use apps::{app_modes, apps, apps_standard, apps_unscale, remove_bloat, restore_app};
@@ -23,6 +24,7 @@ pub use power::{
     data_saver, doze, doze_force, doze_now, doze_unforce, doze_unlist, gaming_throttle, power_saver, throttle,
 };
 pub use settings::{hold_setting, release_setting};
+pub use sleep::{deep_sleep, drain, sleep, wake};
 
 /// The switches that go with every profile.
 pub fn apply_features(e: &mut Engine) {

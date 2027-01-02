@@ -5,6 +5,7 @@
 mod ask;
 pub mod automatic;
 pub mod battery;
+pub mod detect;
 pub mod device;
 pub mod engine;
 pub mod history;
@@ -17,5 +18,6 @@ pub mod nodes;
 pub mod pattern;
 pub mod scripts;
 pub mod settings;
+pub mod sleep;
 pub mod units;
 pub mod updates;

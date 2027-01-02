@@ -29,6 +29,8 @@ data class AppRule(
 @Serializable
 data class AutoProfileSettings(
   val enabled: Boolean = false,
+  /** Picks a mode for apps without a rule from how hard they make the phone work. */
+  val detect: Boolean = false,
   /** Rules for the app on screen, by package name. */
   val apps: Map<String, AppRule> = emptyMap(),
   /** The two lists that versions up to 3.6 had. [sanitized] turns them into [apps]. */
@@ -44,11 +46,15 @@ data class AutoProfileSettings(
   val nightEnd: Int = 7 * 60,
   /** Profile code to use while charging, or -1 to keep the base. */
   val chargingProfile: Int = -1,
+  /** When the battery won't last until this minute of the day, use Battery. -1 turns it off. */
+  val lastsUntil: Int = -1,
 ) {
   val charging: Profile? get() = Profile.fromCode(chargingProfile)
 
-  /** App rules need the foreground app, which needs Usage access. */
   val hasAppRules: Boolean get() = apps.isNotEmpty()
+
+  /** Needs to know the app on screen, which needs Usage access. */
+  val watchesApps: Boolean get() = hasAppRules || detect
 
   val hasLegacyApps: Boolean get() = performanceApps.isNotEmpty() || batteryApps.isNotEmpty()
 
@@ -62,11 +68,12 @@ data class AutoProfileSettings(
   companion object {
     val LOW_BATTERY_OPTIONS = listOf(0, 15, 20, 30)
     val THERMAL_OPTIONS = listOf(0, 40, 42, 45)
+    val LASTS_UNTIL_OPTIONS = listOf(-1, 18 * 60, 20 * 60, 22 * 60, 0)
   }
 }
 
 /** Why Smart switching chose a profile, highest priority first. */
-enum class AutoReason { THERMAL, LOW_BATTERY, APP, NIGHT, CHARGING, BASE }
+enum class AutoReason { THERMAL, LOW_BATTERY, APP, NIGHT, CHARGING, WONT_LAST, DETECTED, BASE }
 
 /** One observation of the phone. [foreground] is null when unknown or the screen is off. */
 @Serializable
@@ -77,6 +84,10 @@ data class AutoInputs(
   val foreground: String?,
   val minuteOfDay: Int,
   val now: Long,
+  /** What was found out about the app on screen. */
+  val detected: FoundApp? = null,
+  /** Drain in percent per hour over a usual day, if it is known. */
+  val pace: Float? = null,
 )
 
 /** What the policy remembers between observations. */
@@ -89,6 +100,8 @@ data class AutoState(
   val since: Long = 0L,
   val thermalHold: Boolean = false,
   val lowHold: Boolean = false,
+  /** The battery won't last. This saves until the charger or the chosen time. */
+  val lastHold: Boolean = false,
   /** A non-urgent change waiting to prove it is not a blip. */
   val pending: Tune? = null,
   val pendingSince: Long = 0L,

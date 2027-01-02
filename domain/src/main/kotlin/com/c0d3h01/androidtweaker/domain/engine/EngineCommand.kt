@@ -3,6 +3,7 @@ package com.c0d3h01.androidtweaker.domain.engine
 import com.c0d3h01.androidtweaker.domain.measure.asked
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.Resolution
+import com.c0d3h01.androidtweaker.domain.tuning.SleepCounters
 import com.c0d3h01.androidtweaker.domain.tuning.Tune
 import kotlinx.serialization.Serializable
 
@@ -43,6 +44,11 @@ sealed class EngineCommand(val args: String) {
   data object AppModes : EngineCommand("app-modes")
   data object Bloat : EngineCommand("bloat")
   data class Restore(val packageName: String) : EngineCommand("restore $packageName")
+  /** What each app used in the background. [SleepCounters.parse] reads the answer. */
+  data object Drain : EngineCommand("drain")
+  data class Sleep(val packages: List<String>) : EngineCommand("sleep ${packages.joinToString(" ")}")
+  data class DeepSleep(val packages: List<String>) : EngineCommand("deep-sleep ${packages.joinToString(" ")}")
+  data class Wake(val packages: List<String>) : EngineCommand("wake ${packages.joinToString(" ")}")
   data object BackgroundKill : EngineCommand("bg-kill")
   data class PowerSave(val on: Boolean) : EngineCommand("power-save ${if (on) "on" else "off"}")
   data class DataSaver(val on: Boolean) : EngineCommand("datasaver ${if (on) "on" else "off"}")
@@ -73,7 +79,7 @@ sealed class EngineCommand(val args: String) {
     }
 
   /** The app repeats these by itself; the engine logs them only when they change something. */
-  val isRoutine: Boolean get() = this == Charge || this == AppModes
+  val isRoutine: Boolean get() = this == Charge || this == AppModes || this == Drain
 
   /** Package removal acts on user 0 only. */
   val requiresPrimaryUser: Boolean get() = this is Bloat || this is Restore

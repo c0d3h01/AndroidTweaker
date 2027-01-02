@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::automatic;
 use crate::battery::{self, Live, Plugged, Rates, Reading, Sample, Session};
+use crate::detect;
 use crate::device::{self, Ticks};
 use crate::engine::{self, Changes};
 use crate::history;
@@ -17,6 +18,7 @@ use crate::monitor::{self, Alarms, Charging, Clock, Today, Tracker};
 use crate::pattern;
 use crate::scripts::{self, Choice};
 use crate::settings::{self, Limits, Profile, Tuning};
+use crate::sleep;
 use crate::units;
 use crate::updates::{self, Release, Version};
 
@@ -121,6 +123,28 @@ pub fn ask(name: &str, q: &[u8]) -> Answer {
                         state: automatic::State| {
                 automatic::decide(settings, base, &inputs, state)
             })
+        }
+        "detect" => {
+            fields!(q, |model: detect::Model,
+                        progress: detect::Progress,
+                        declared: Option<detect::Kind>,
+                        sample: live::Sample| {
+                detect::step(model, progress, declared, &sample)
+            })
+        }
+        "pace" => fields!(q, |rates: Rates, sessions: Vec<Session>| battery::pace(rates, &sessions)),
+        "sleepCounters" => whole(q, |text: String| sleep::counters(&text)),
+        "sleepMeasured" => {
+            fields!(q, |periods: Vec<sleep::Period>,
+                        before: sleep::Counters,
+                        after: sleep::Counters,
+                        now: i64| { sleep::measured(periods, &before, &after, now) })
+        }
+        "sleepJudge" => {
+            fields!(q, |apps: Vec<sleep::App>,
+                        asleep: BTreeMap<String, sleep::Sleeper>,
+                        periods: Vec<sleep::Period>,
+                        now: i64| { sleep::judge(&apps, &asleep, &periods, now) })
         }
         "cleanAutomatic" => whole(q, automatic::Settings::clean),
         "cleanTuning" => whole(q, Tuning::clean),

@@ -25,6 +25,8 @@ data class LiveSample(
   val network: Long? = null,
   /** The highest speed that the CPU has. */
   val cpuTopKHz: Long? = null,
+  /** The highest speed that the GPU has. */
+  val gpuTopHz: Long? = null,
 ) {
   @Transient private var known: Pair<Float, Map<Reading, LiveValue>>? = null
 

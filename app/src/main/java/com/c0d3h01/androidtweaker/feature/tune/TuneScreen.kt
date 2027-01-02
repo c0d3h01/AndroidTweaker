@@ -42,7 +42,7 @@ fun TuneContent(state: TuneUiState, onOpen: (Route) -> Unit) {
   val showAccess = LocalShowAccess.current
   fun onOff(on: Boolean) = resources.getString(if (on) R.string.on else R.string.off)
   fun page(category: FeatureCategory) =
-    Plot(category.label, category.summary(state.features, resources), category.isOn(state.features), category.shape, Route.Feature(category.name), category.need, category.missing(state.features))
+    Plot(category.label, category.summary(state.features, resources, state.sleep.enabled), category.isOn(state.features, state.sleep.enabled), category.shape, Route.Feature(category.name), category.need, category.missing(state.features))
   val charging = page(FeatureCategory.CHARGING)
   val automatic = Plot(R.string.auto_enable, onOff(state.auto.enabled), state.auto.enabled, SmartShape, Route.Smart, Need.ROOT)
   val heat = page(FeatureCategory.HEAT)

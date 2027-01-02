@@ -29,7 +29,7 @@ fn a_live_line_has_what_the_phone_shows() {
     phone.set("/proc/stat", "cpu  130 0 120 850 0 0 0 0 0 0");
     assert_eq!(
         watch.sample(&mut phone.e),
-        "cpu=50.0 clock=2841600 top=3000000 heat=61.2 gpu=42.0 gpuclock=587000000 gpuheat=55.0 ram=8000000 free=3000000 fps=59.9",
+        "cpu=50.0 clock=2841600 top=3000000 heat=61.2 gpu=42.0 gpuclock=587000000 gputop=840000000 gpuheat=55.0 ram=8000000 free=3000000 fps=59.9",
     );
 }
 

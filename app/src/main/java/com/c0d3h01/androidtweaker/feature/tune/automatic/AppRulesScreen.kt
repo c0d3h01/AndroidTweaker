@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.core.platform.InstalledApp
 import com.c0d3h01.androidtweaker.domain.tuning.AppRule
+import com.c0d3h01.androidtweaker.domain.tuning.FoundApp
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
@@ -52,12 +53,12 @@ fun AppRulesScreen(onBack: () -> Unit, onOpen: (String) -> Unit, model: TuneView
   val state by model.state.collectAsStateWithLifecycle()
   val apps by model.apps.collectAsStateWithLifecycle()
   LaunchedEffect(model) { model.loadApps() }
-  AppRulesContent(state.auto.apps, apps, model::icon, onOpen, onBack)
+  AppRulesContent(state.auto.apps, apps, model::icon, onOpen, state.detected.takeIf { state.auto.enabled && state.auto.detect }, onBack)
 }
 
-/** Every app: first those with a rule, then the rest. */
+/** Every app: first those with a rule, then the rest with what was [detected]. That is null while nothing looks for it. */
 @Composable
-internal fun AppRulesContent(rules: Map<String, AppRule>, apps: List<InstalledApp>?, icon: (String) -> Drawable?, onOpen: (String) -> Unit, onBack: () -> Unit) {
+internal fun AppRulesContent(rules: Map<String, AppRule>, apps: List<InstalledApp>?, icon: (String) -> Drawable?, onOpen: (String) -> Unit, detected: Map<String, FoundApp>? = null, onBack: () -> Unit) {
   var query by rememberSaveable { mutableStateOf("") }
   val shown = remember(apps, query, rules.keys) {
     val known = apps.orEmpty()
@@ -75,12 +76,12 @@ internal fun AppRulesContent(rules: Map<String, AppRule>, apps: List<InstalledAp
     } else {
       if (ruled.isNotEmpty()) {
         heading("ruled", R.string.app_rules_with)
-        rows(ruled, rules, icon, onOpen)
+        rows(ruled, rules, icon, onOpen, null)
         item(key = "foot") { Foot(stringResource(R.string.app_rules_foot), Modifier.padding(bottom = PAGE_END)) }
       }
       if (others.isNotEmpty()) {
         heading("others", R.string.app_rules_all)
-        rows(others, rules, icon, onOpen)
+        rows(others, rules, icon, onOpen, detected)
         pageEnd()
       }
       if (shown.isEmpty()) item(key = "none") { EmptyState(Icons.Search, stringResource(R.string.search_none), stringResource(R.string.search_none_body)) }
@@ -92,11 +93,12 @@ private fun LazyListScope.heading(key: String, title: Int) = item(key = key) {
   Text(stringResource(title), Modifier.padding(bottom = 6.dp).semantics { heading() }, style = Type.section)
 }
 
-private fun LazyListScope.rows(apps: List<InstalledApp>, rules: Map<String, AppRule>, icon: (String) -> Drawable?, onOpen: (String) -> Unit) =
+private fun LazyListScope.rows(apps: List<InstalledApp>, rules: Map<String, AppRule>, icon: (String) -> Drawable?, onOpen: (String) -> Unit, detected: Map<String, FoundApp>?) =
   items(apps, key = { it.packageName }) { app ->
     val rule = rules[app.packageName]?.let { summary(it) }
+    val found = detected?.let { stringResource(it[app.packageName].label) }
     NavRow(
-      app.label, description = rule, colored = rule != null, lead = { AppIcon(app.packageName, app.label, load = icon) },
+      app.label, description = rule ?: found, colored = rule != null, lead = { AppIcon(app.packageName, app.label, load = icon) },
       value = if (rule == null) stringResource(R.string.app_rule_add) else null, accent = true, arrow = false,
     ) { onOpen(app.packageName) }
   }

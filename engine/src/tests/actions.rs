@@ -373,3 +373,49 @@ fn the_app_and_the_log_get_the_result() {
     assert!(log.ends_with("notify: Applied : balanced\n"));
     assert!(log.contains("/proc/sys/vm/swappiness 7 -> 100\n"));
 }
+
+#[test]
+fn drain_lists_apps_with_a_uid_of_their_own() {
+    let mut phone = Phone::empty("drain");
+    let statistics = "9,0,i,vers,36,221,A,B
+9,0,i,uid,1000,android
+9,0,i,uid,10123,com.browser
+9,0,i,uid,10124,com.shared.one
+9,0,i,uid,10124,com.shared.two
+9,0,i,uid,10125,com.quiet
+9,0,l,pws,4610,812,700,900
+9,0,l,pwi,scrn,310,0,0,0
+9,1000,l,pwi,uid,55.1,1,0,0
+9,10123,l,awl,61000,60000
+9,10123,l,fgs,5000,2
+9,10123,l,pwi,uid,1.5E2,0,0,0
+9,1010123,l,pwi,uid,99,0,0,0
+9,10124,l,pwi,uid,12.5,0,0,0";
+    phone.e.answers.insert("dumpsys batterystats -c".into(), (true, statistics.into()));
+    assert_eq!(phone.run("drain"), 0);
+    let output = phone.e.take_output();
+    assert_eq!(output.trim(), "capacity 4610\ndrain com.browser 150 61000 5000\ndrain com.quiet 0 0 0");
+
+    // A phone that refuses says so, instead of "nothing uses the battery".
+    phone.e.answers.insert("dumpsys batterystats -c".into(), (true, "Permission Denial".into()));
+    assert_ne!(phone.run("drain"), 0);
+}
+
+#[test]
+fn apps_sleep_as_deep_as_android_lets_them() {
+    let calls = |sdk: &str, command: &str| {
+        let mut phone = Phone::empty(&format!("sleep-{sdk}-{}", command.replace(' ', "-")));
+        phone.e.properties.insert("ro.build.version.sdk".into(), sdk.into());
+        assert_eq!(phone.run(command), 0);
+        phone.calls()
+    };
+    let bucket =
+        |name: &str, bucket: &str| format!("cmd activity set-standby-bucket --user 0 {name} {bucket}");
+    assert_eq!(calls("36", "sleep a.b c.d"), [bucket("a.b", "rare"), bucket("c.d", "rare")]);
+    assert_eq!(calls("36", "wake a.b"), [bucket("a.b", "working_set")]);
+    let stop = "cmd activity force-stop --user 0 a.b".to_string();
+    assert_eq!(calls("36", "deep-sleep a.b"), [bucket("a.b", "restricted"), stop.clone()]);
+    assert_eq!(calls("29", "deep-sleep a.b"), [bucket("a.b", "rare"), stop]);
+    assert_eq!(calls("26", "sleep a.b"), ["cmd activity set-inactive --user 0 a.b true"]);
+    assert_eq!(calls("26", "wake a.b"), ["cmd activity set-inactive --user 0 a.b false"]);
+}

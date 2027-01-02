@@ -2,6 +2,8 @@ package com.c0d3h01.androidtweaker.screenshots
 
 import com.c0d3h01.androidtweaker.core.engine.EngineActivity
 import com.c0d3h01.androidtweaker.core.monitor.MonitorStatus
+import com.c0d3h01.androidtweaker.core.platform.InstalledApp
+import com.c0d3h01.androidtweaker.core.platform.Keep
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
 import com.c0d3h01.androidtweaker.domain.battery.BatterySample
@@ -26,11 +28,17 @@ import com.c0d3h01.androidtweaker.domain.device.ThermalZone
 import com.c0d3h01.androidtweaker.domain.tuning.ChargingSettings
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSelection
+import com.c0d3h01.androidtweaker.domain.tuning.SleepGroup
+import com.c0d3h01.androidtweaker.domain.tuning.SleepJudged
+import com.c0d3h01.androidtweaker.domain.tuning.Sleeper
+import com.c0d3h01.androidtweaker.domain.tuning.Sleeping
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
 import com.c0d3h01.androidtweaker.feature.battery.BatteryUiState
 import com.c0d3h01.androidtweaker.feature.device.DeviceUiState
 import com.c0d3h01.androidtweaker.feature.home.HomeUiState
 import com.c0d3h01.androidtweaker.feature.tune.TuneUiState
+import com.c0d3h01.androidtweaker.feature.tune.sleep.SleepRow
+import com.c0d3h01.androidtweaker.feature.tune.sleep.SleepUiState
 import kotlin.math.sin
 
 /** Deterministic, realistic data for screenshot rendering. */
@@ -140,14 +148,18 @@ object Fixtures {
     engine = EngineActivity(),
     charging = com.c0d3h01.androidtweaker.core.automation.ChargingStatus.HOLDING,
     auto = com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings(
-      enabled = true, apps = mapOf(
+      enabled = true, detect = true, apps = mapOf(
         "com.game.one" to com.c0d3h01.androidtweaker.domain.tuning.AppRule(com.c0d3h01.androidtweaker.domain.tuning.Profile.PERFORMANCE.code, 120, 90),
         "com.game.two" to com.c0d3h01.androidtweaker.domain.tuning.AppRule(com.c0d3h01.androidtweaker.domain.tuning.Profile.PERFORMANCE.code),
         "com.reader" to com.c0d3h01.androidtweaker.domain.tuning.AppRule(refreshHz = 60),
       ),
-      night = true, chargingProfile = com.c0d3h01.androidtweaker.domain.tuning.Profile.BALANCED.code,
+      night = true, lastsUntil = 22 * 60, chargingProfile = com.c0d3h01.androidtweaker.domain.tuning.Profile.BALANCED.code,
     ),
     smart = smart,
+    sleep = Sleeping(enabled = true, asleep = mapOf("com.browser" to Sleeper(NOW, auto = true, percent = 6.2f), "com.maps" to Sleeper(NOW))),
+    detected = mapOf(
+      "com.camera" to com.c0d3h01.androidtweaker.domain.tuning.FoundApp(com.c0d3h01.androidtweaker.domain.tuning.AppKind.EVERYDAY, hard = true, declared = true, com.c0d3h01.androidtweaker.domain.tuning.AppWork()),
+    ),
   )
 
   val update = com.c0d3h01.androidtweaker.domain.update.UpdateInfo(
@@ -156,6 +168,22 @@ object Fixtures {
     pageUrl = "https://github.com/c0d3h01/AndroidTweaker/releases/tag/v3.1.0", publishedAt = "2026-12-02T12:00:00Z",
     apk = com.c0d3h01.androidtweaker.domain.update.GitHubAsset("androidtweaker-3.1.0.apk", "https://example.invalid/a.apk", 4_100_000),
     sha256 = null, checksumAsset = null,
+  )
+
+  private fun sleepRow(name: String, label: String, judged: SleepJudged, sleeper: Sleeper? = null, keep: Keep? = null, chosen: Boolean = false, woken: Boolean = false) =
+    SleepRow(InstalledApp(name, label, system = false), judged, sleeper, keep, chosen, woken)
+
+  val sleeping = SleepUiState(
+    AccessMode.ROOT, measured = true,
+    rows = listOf(
+      sleepRow("com.browser", "Browser", SleepJudged(SleepGroup.ASLEEP), tune.sleep.asleep["com.browser"]),
+      sleepRow("com.camera", "Camera", SleepJudged(SleepGroup.OTHER, percent = 0.2f)),
+      sleepRow("com.chat", "Chat", SleepJudged(SleepGroup.AWAKE), chosen = true),
+      sleepRow("com.keys", "Keyboard", SleepJudged(SleepGroup.AWAKE), keep = Keep.KEYBOARD),
+      sleepRow("com.maps", "Maps", SleepJudged(SleepGroup.ASLEEP), tune.sleep.asleep["com.maps"]),
+      sleepRow("com.news", "News", SleepJudged(SleepGroup.AWAKE, percent = 4f), woken = true),
+      sleepRow("com.themes", "Theme Store", SleepJudged(SleepGroup.READY, unusedDays = 21)),
+    ),
   )
 
   val apps = listOf(

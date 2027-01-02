@@ -5,15 +5,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.c0d3h01.androidtweaker.core.automation.ChargingAutomation
 import com.c0d3h01.androidtweaker.core.automation.ChargingStatus
+import com.c0d3h01.androidtweaker.core.automation.SleepAutomation
 import com.c0d3h01.androidtweaker.core.automation.SmartStatus
 import com.c0d3h01.androidtweaker.core.automation.SmartSwitching
 import com.c0d3h01.androidtweaker.core.common.IoDispatcher
 import com.c0d3h01.androidtweaker.core.data.history.BatteryHistoryRepository
 import com.c0d3h01.androidtweaker.core.data.store.AutoProfileStore
 import com.c0d3h01.androidtweaker.core.data.store.BatterySettingsStore
+import com.c0d3h01.androidtweaker.core.data.store.DetectionStore
 import com.c0d3h01.androidtweaker.core.data.store.LiveSettingsStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileOverridesStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileSelectionStore
+import com.c0d3h01.androidtweaker.core.data.store.SleepStore
 import com.c0d3h01.androidtweaker.core.data.store.TuningStore
 import com.c0d3h01.androidtweaker.core.engine.DeviceLedger
 import com.c0d3h01.androidtweaker.core.engine.EngineActivity
@@ -37,11 +40,13 @@ import com.c0d3h01.androidtweaker.domain.device.ThermalZone
 import com.c0d3h01.androidtweaker.domain.engine.AppMode
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
+import com.c0d3h01.androidtweaker.domain.tuning.FoundApp
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileOverrides
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSelection
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileStatus
+import com.c0d3h01.androidtweaker.domain.tuning.Sleeping
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -83,8 +88,13 @@ data class TuneUiState(
   val overlay: Boolean = false,
   /** What Android says about the apps under App modes, by package. Read only while that page shows it. */
   val appModes: Map<String, AppMode> = emptyMap(),
+  /** What detection found out about apps, by package. */
+  val detected: Map<String, FoundApp> = emptyMap(),
   val widgets: Int = 0,
   val alerts: BatterySettings = BatterySettings(),
+  val sleep: Sleeping = Sleeping(),
+  /** Whether Android tells how the apps are used. */
+  val usageAccess: Boolean = true,
 ) {
   fun statusOf(profile: Profile): ProfileStatus = selection.statusOf(profile, overrides[profile], boot)
 }
@@ -107,13 +117,17 @@ class TuneViewModel @Inject constructor(
   private val hardware: HardwareReader,
   private val library: ScriptLibrary,
   live: LiveSettingsStore,
+  detection: DetectionStore,
   private val painter: WidgetPainter,
   private val batterySettings: BatterySettingsStore,
+  sleepStore: SleepStore,
+  private val sleep: SleepAutomation,
   private val monitor: MonitorLauncher,
   @param:IoDispatcher private val io: CoroutineDispatcher,
 ) : ViewModel(), TuneActions {
   private val appModes = MutableStateFlow<Map<String, AppMode>>(emptyMap())
   private val widgets = MutableStateFlow(painter.placed().size)
+  private val usageAccess = MutableStateFlow(true)
 
   private val base = combine(
     access.mode, selectionStore.data, overridesStore.data, tuning.data, controller.state,
@@ -124,8 +138,10 @@ class TuneViewModel @Inject constructor(
   ) { s, auto, status, charge, governors -> s.copy(auto = auto, smart = status, charging = charge, governors = governors) }
     .combine(library.shelf) { s, shelf -> s.copy(scripts = shelf?.foreign ?: 0) }
     .combine(live.data) { s, live -> s.copy(overlay = live.overlay) }
+    .combine(detection.data) { s, known -> s.copy(detected = known.found(System.currentTimeMillis())) }
     .combine(appModes) { s, modes -> s.copy(appModes = modes) }
     .combine(combine(widgets, batterySettings.data, ::Pair)) { s, (widgets, alerts) -> s.copy(widgets = widgets, alerts = alerts) }
+    .combine(combine(sleepStore.data, usageAccess, ::Pair)) { s, (sleeping, usage) -> s.copy(sleep = sleeping, usageAccess = usage) }
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TuneUiState(mode = access.mode.value))
 
   init {
@@ -135,6 +151,11 @@ class TuneViewModel @Inject constructor(
   /** The user may come back from the home screen. */
   fun refreshWidgets() {
     widgets.value = painter.placed().size
+  }
+
+  /** The user may come back from Android's settings. */
+  fun refreshUsageAccess() {
+    usageAccess.value = usage.hasAccess()
   }
 
   /** [state] with the battery and temperatures a page shows, for as long as it is collected. */
@@ -193,7 +214,19 @@ class TuneViewModel @Inject constructor(
   }
 
   override fun openUsageAccess() {
-    viewModelScope.launch { if (usage.request(access)) smart.usageGranted() }
+    viewModelScope.launch {
+      if (usage.request(access)) {
+        smart.usageGranted()
+        refreshUsageAccess()
+      }
+    }
+  }
+
+  override fun setAppSleep(on: Boolean) {
+    viewModelScope.launch {
+      sleep.enable(on)
+      if (on) monitor.enable()
+    }
   }
 
   override fun setBootReapply(enabled: Boolean) {
@@ -228,6 +261,8 @@ interface TuneActions {
   /** The alerts that every phone has, instead of the rules that need root. [on] starts the monitor that gives them. */
   fun updateAlerts(on: Boolean, change: (BatterySettings) -> BatterySettings)
   fun openUsageAccess()
+  /** Puts apps that drain the battery to sleep without asking. */
+  fun setAppSleep(on: Boolean)
   fun loadApps()
   fun loadAppModes()
   fun icon(packageName: String): Drawable?

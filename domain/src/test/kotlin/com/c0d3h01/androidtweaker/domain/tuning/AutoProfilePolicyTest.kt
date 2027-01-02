@@ -178,4 +178,24 @@ class AutoProfilePolicyTest {
     assertEquals(mapOf(game to AppRule(-1, 240, 20)), s.apps)
     assertTrue(s.withApp(game, AppRule()).apps.isEmpty())
   }
+
+  @Test
+  fun aBatteryThatWontLastIsSavedUntilTheChosenTime() {
+    val until = rules.copy(lastsUntil = 22 * 60)
+    fun at(minute: Int, level: Int, pace: Float?, state: AutoState = AutoState(), charging: Boolean = false) =
+      AutoProfilePolicy.decide(until, Profile.BALANCED, inputs(0, level = level, charging = charging, minute = minute).copy(pace = pace), state)
+    // Ten hours at 5% an hour need more than half of the battery.
+    assertEquals(AutoReason.BASE, at(12 * 60, 60, 5f).reason)
+    val saving = at(12 * 60, 50, 5f)
+    assertEquals(AutoReason.WONT_LAST, saving.reason)
+    assertEquals(Tune(Profile.BATTERY), saving.target)
+    // Saving makes the drain smaller, and that must not end it.
+    assertEquals(AutoReason.WONT_LAST, at(13 * 60, 49, 2f, saving.state).reason)
+    assertEquals(AutoReason.BASE, at(13 * 60, 49, 2f, saving.state, charging = true).reason)
+    assertEquals(AutoReason.BASE, at(22 * 60, 40, 2f, saving.state).reason)
+    // Nothing is guessed, and the night before doesn't count.
+    assertEquals(AutoReason.BASE, at(12 * 60, 50, null).reason)
+    assertEquals(AutoReason.BASE, at(23 * 60, 50, 5f).reason)
+    assertEquals(-1, rules.copy(lastsUntil = 5_000).sanitized().lastsUntil)
+  }
 }

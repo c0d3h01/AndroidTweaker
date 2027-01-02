@@ -19,6 +19,7 @@ import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
 import com.c0d3h01.androidtweaker.feature.battery.BatteryActions
 import com.c0d3h01.androidtweaker.feature.home.HomeActions
 import com.c0d3h01.androidtweaker.feature.tune.TuneActions
+import com.c0d3h01.androidtweaker.feature.tune.sleep.SleepActions
 import com.c0d3h01.androidtweaker.ui.theme.AppTheme
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -51,6 +52,7 @@ class RecordingTune(var alerts: BatterySettings = BatterySettings(), var profile
   val applied = mutableListOf<Profile>()
   val commands = mutableListOf<EngineCommand>()
   var modesAsked = 0
+  var appSleep: Boolean? = null
   override fun apply(profile: Profile) { applied += profile }
   override fun run(command: EngineCommand) { commands += command }
   override fun cancelCompile() = Unit
@@ -60,8 +62,18 @@ class RecordingTune(var alerts: BatterySettings = BatterySettings(), var profile
   override fun updateSmart(change: (AutoProfileSettings) -> AutoProfileSettings) { smart = change(smart) }
   override fun updateAlerts(on: Boolean, change: (BatterySettings) -> BatterySettings) { alerts = change(alerts).let { if (on) it.copy(monitorEnabled = true) else it } }
   override fun openUsageAccess() = Unit
+  override fun setAppSleep(on: Boolean) { appSleep = on }
   override fun loadApps() = Unit
   override fun loadAppModes() { modesAsked++ }
+  override fun icon(packageName: String): android.graphics.drawable.Drawable? = null
+}
+
+/** Remembers what was asked for on Sleeping apps. */
+class RecordingSleep : SleepActions {
+  val asked = mutableListOf<String>()
+  override fun sleep(packageName: String) { asked += "sleep $packageName" }
+  override fun deepSleep(packageName: String) { asked += "deep $packageName" }
+  override fun wake(packageName: String) { asked += "wake $packageName" }
   override fun icon(packageName: String): android.graphics.drawable.Drawable? = null
 }
 

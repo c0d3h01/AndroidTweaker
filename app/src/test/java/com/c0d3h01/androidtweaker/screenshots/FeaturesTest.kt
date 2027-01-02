@@ -41,6 +41,7 @@ class FeaturesTest : UiTest() {
     assertEquals("Protected", HEAT.summary(f, res))
     assertEquals("Protection off", HEAT.summary(f.copy(throttleOff = true), res))
     assertEquals("2 on", STANDBY.summary(f, res))
+    assertEquals("3 on", STANDBY.summary(f, res, sleeps = true))
     assertEquals("120 Hz", DISPLAY.summary(f, res))
     assertEquals("Standard", NETWORK.summary(f, res))
     assertEquals("2 apps", APP_MODES.summary(f, res))
@@ -66,6 +67,21 @@ class FeaturesTest : UiTest() {
     compose.onNodeWithText("rest the battery").assertIsNotEnabled()
     compose.onNodeWithText("Tell me at", substring = true).performClick()
     assertTrue(tune.alerts.notifyLevel && tune.alerts.monitorEnabled)
+  }
+
+  @Test fun standbyPutsAppsToSleepAndListsThem() {
+    page(STANDBY)
+    compose.onNodeWithText("Put them to sleep for me").performScrollTo().performClick()
+    assertEquals(false, tune.appSleep)
+    compose.onNodeWithText("asking me").performScrollTo().performClick()
+    compose.onNodeWithText("2 apps").performClick()
+    assertEquals(listOf<Route>(Route.SleepingApps, Route.SleepingApps), opened)
+    compose.onNodeWithText("Usage access needed", substring = true).assertDoesNotExist()
+  }
+
+  @Test fun sleepNeedsToKnowWhatIsOpened() {
+    page(STANDBY, Fixtures.tune.copy(usageAccess = false))
+    compose.onNodeWithText("Usage access needed", substring = true).assertExists()
   }
 
   @Test fun gpuLockWarnsBeforeAndAfter() {
