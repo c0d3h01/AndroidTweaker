@@ -50,6 +50,9 @@ import com.c0d3h01.androidtweaker.feature.battery.DayChart
 import com.c0d3h01.androidtweaker.feature.live.LiveShape
 import com.c0d3h01.androidtweaker.feature.tune.pages.LimitWord
 import com.c0d3h01.androidtweaker.ui.components.Icons
+import com.c0d3h01.androidtweaker.ui.components.Locked
+import com.c0d3h01.androidtweaker.ui.components.Need
+import com.c0d3h01.androidtweaker.ui.components.NeedLine
 import com.c0d3h01.androidtweaker.ui.components.charts.Stat
 import com.c0d3h01.androidtweaker.ui.components.charts.StatGrid
 import com.c0d3h01.androidtweaker.ui.components.controls.Note
@@ -90,7 +93,7 @@ fun HomeScreen(onOpen: (Route) -> Unit, model: HomeViewModel = hiltViewModel()) 
   HomeContent(state, onOpen, model)
 }
 
-/** The battery, what this phone lets the user change, and how the phone is doing. Nothing here asks for access. */
+/** The battery, the modes, and how the phone is doing. What waits for root is faded, and says so. */
 @Composable
 fun HomeContent(state: HomeUiState, onOpen: (Route) -> Unit, model: HomeActions) {
   val shown = state.engine.pendingProfile ?: state.runningProfile
@@ -109,8 +112,9 @@ fun HomeContent(state: HomeUiState, onOpen: (Route) -> Unit, model: HomeActions)
         )
       }) { Percent(reading?.level, batteryEstimate(reading, state.estimateMs), status(state)) { onOpen(Route.Battery()) } }
     }
-    if (state.mode.isRoot) item(key = "modes") { Modes(state, shown, model) }
-    else if (state.mode.hasShell) item(key = "actions") {
+    item(key = "modes") { Modes(state, shown, model) }
+    // What Shizuku can run. Root has more, and all of it is under Clean up too.
+    if (state.mode.hasShell && !state.mode.isRoot) item(key = "actions") {
       Sentence(gap = PAGE_END) {
         Command(EngineCommand.BackgroundKill, R.string.widget_action_apps, state, model)
         Command(EngineCommand.DozeNow, R.string.home_doze_now, state, model)
@@ -139,30 +143,40 @@ private fun profileNote(state: HomeUiState, shown: Profile?): String = when {
   else -> stringResource(shown?.description ?: R.string.home_pick_profile)
 }
 
-/** The mode that runs, all four to choose from, and what people with root change most. */
+/** The mode that runs, all four to choose from, and what people with root change most. Without root they are faded. */
 @Composable
-private fun Modes(state: HomeUiState, shown: Profile?, model: HomeActions) = Column(Modifier.padding(bottom = PAGE_END)) {
-  FlowRow(Modifier.padding(bottom = 4.dp).semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    Text(stringResource(shown?.label ?: R.string.home_no_profile), Modifier.alignByBaseline(), style = Type.name, color = LocalPaint.current.mode.text)
-    Text(profileNote(state, shown), Modifier.alignByBaseline(), style = Type.value.copy(fontSize = 13.5.sp), color = LocalPaint.current.ink2)
-  }
-  ProfileFlowers(shown, model::apply)
-  FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-    Sentence(gap = 0.dp) {
-      words(stringResource(R.string.say_stop_charging))
-      LimitWord(state.chargeLimit, !state.engine.busy, model::setChargeLimit)
+private fun Modes(state: HomeUiState, shown: Profile?, model: HomeActions) {
+  val need = Need.ROOT.unmet(state.mode)
+  Locked(need, Modifier.padding(bottom = PAGE_END)) {
+    FlowRow(
+      Modifier.padding(bottom = 4.dp).semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+      if (need != null) {
+        Text(stringResource(R.string.widget_modes_name), style = Type.name)
+        NeedLine(stringResource(need.label))
+      } else {
+        Text(stringResource(shown?.label ?: R.string.home_no_profile), Modifier.alignByBaseline(), style = Type.name, color = LocalPaint.current.mode.text)
+        Text(profileNote(state, shown), Modifier.alignByBaseline(), style = Type.value.copy(fontSize = 13.5.sp), color = LocalPaint.current.ink2)
+      }
     }
-    Sentence(gap = 0.dp) { Command(EngineCommand.Clean(CleanTarget.RAM), R.string.clean_ram, state, model) }
+    ProfileFlowers(shown.takeIf { need == null }, need == null, model::apply)
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+      Sentence(gap = 0.dp) {
+        words(stringResource(R.string.say_stop_charging))
+        LimitWord(state.chargeLimit, need == null && !state.engine.busy, model::setChargeLimit)
+      }
+      Sentence(gap = 0.dp) { Command(EngineCommand.Clean(CleanTarget.RAM), R.string.clean_ram, state, model, need == null) }
+    }
   }
 }
 
 @Composable
-private fun SentenceScope.Command(command: EngineCommand, label: Int, state: HomeUiState, model: HomeActions) =
-  petal(stringResource(label), busy = state.engine.running == command, done = state.engine.justDone(command)) { model.run(command) }
+private fun SentenceScope.Command(command: EngineCommand, label: Int, state: HomeUiState, model: HomeActions, enabled: Boolean = true) =
+  petal(stringResource(label), enabled = enabled, busy = state.engine.running == command, done = state.engine.justDone(command)) { model.run(command) }
 
 /** Every profile as its own small pattern. Two to a row where the names need it. */
 @Composable
-private fun ProfileFlowers(selected: Profile?, onSelect: (Profile) -> Unit) {
+private fun ProfileFlowers(selected: Profile?, enabled: Boolean, onSelect: (Profile) -> Unit) {
   val haptic = rememberHaptic()
   val paint = LocalPaint.current
   val measurer = rememberTextMeasurer()
@@ -180,7 +194,7 @@ private fun ProfileFlowers(selected: Profile?, onSelect: (Profile) -> Unit) {
             val color by animateColorAsState(if (active) paint.ink else paint.ink2, Motion.fade(300), label = "profileName")
             Column(
               Modifier.weight(1f).pressScale(interaction, 0.92f)
-                .selectable(active, interaction, indication = null, role = Role.RadioButton) {
+                .selectable(active, interaction, indication = null, enabled = enabled, role = Role.RadioButton) {
                   haptic(HapticFeedbackType.SegmentTick)
                   onSelect(profile)
                 }

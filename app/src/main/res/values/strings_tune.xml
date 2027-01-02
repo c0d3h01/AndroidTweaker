@@ -187,7 +187,10 @@
     <string name="app_rules_foot">Your own settings return when you leave the app.</string>
     <string name="app_rule_foot">What %1$s gets while it is on screen. Each choice is saved at once.</string>
     <string name="picker_save">Save, %1$d selected</string>
-    <string name="needs_access">Needs access</string>
+    <string name="needs_access">Needs Shizuku or root</string>
+    <string name="needs_access_short">Shizuku or root</string>
+    <string name="needs_android_12">Needs Android 12</string>
+    <string name="needs_android_12l">Needs Android 12L</string>
     <string name="tune_group_power">Power</string>
     <string name="tune_group_phone">Phone and apps</string>
     <string name="tune_group_tools">Tools</string>
@@ -195,17 +198,6 @@
     <string name="tune_group_shell">With Shizuku or root</string>
     <string name="tune_group_root">With root</string>
     <string name="tune_unlock">Unlock</string>
-    <string name="what_modes">Battery to Gaming</string>
-    <string name="what_charging">Limit and heat stop</string>
-    <string name="what_automatic">Switches modes</string>
-    <string name="what_heat">Cooling rules</string>
-    <string name="what_standby">Saves while idle</string>
-    <string name="what_display">Refresh rate</string>
-    <string name="what_network">Wi-Fi, scanning</string>
-    <string name="what_app_modes">For games</string>
-    <string name="what_remove_apps">Preinstalled ones</string>
-    <string name="what_clean_up">Cache, logs</string>
-    <string name="what_advanced">CPU, GPU, kernel</string>
     <string name="works_now">Works now</string>
     <string name="charging_tell" formatted="false">Tell me at %1$d%% instead</string>
     <string name="charging_tell_desc">An alert works on every phone. You unplug it yourself.</string>

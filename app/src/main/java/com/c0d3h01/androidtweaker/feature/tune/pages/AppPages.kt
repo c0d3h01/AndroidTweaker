@@ -20,6 +20,7 @@ import com.c0d3h01.androidtweaker.domain.engine.AppMode
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.engine.ModeState
 import com.c0d3h01.androidtweaker.domain.tuning.TuningFeature
+import com.c0d3h01.androidtweaker.feature.tune.FeatureCategory
 import com.c0d3h01.androidtweaker.feature.tune.TuneActions
 import com.c0d3h01.androidtweaker.feature.tune.TuneUiState
 import com.c0d3h01.androidtweaker.ui.components.Icons
@@ -40,13 +41,14 @@ import com.c0d3h01.androidtweaker.ui.theme.Type
 
 @Composable
 internal fun AppModes(state: TuneUiState, apps: List<InstalledApp>?, model: TuneActions, onPick: (PickerKind) -> Unit, onRules: () -> Unit) {
-  val enabled = state.canUse(TuningFeature.PACKAGES)
+  val missing = FeatureCategory.APP_MODES.missing(state.features)
+  val enabled = state.canUse(TuningFeature.PACKAGES) && missing == null
   val chosen = state.features.heavyApps + state.features.lightApps
   LaunchedEffect(chosen.isEmpty()) { if (chosen.isNotEmpty()) model.loadApps() }
   // Again once the chosen apps are read, and after every change that reached the phone.
   LaunchedEffect(chosen.isEmpty(), state.mode, state.engine.pushes, state.engine.lastResult) { if (chosen.isNotEmpty()) model.loadAppModes() }
   val need = Need.SHELL.unmet(state.mode)
-  Section {
+  Section(foot = missing?.let { stringResource(it) }) {
     Locked(need) {
       AppsRow(PickerKind.HEAVY, state.features, stringResource(R.string.feat_heavy_desc), enabled, onPick)
       AppsRow(PickerKind.LIGHT, state.features, stringResource(R.string.feat_light_desc), enabled, onPick)
@@ -58,7 +60,11 @@ internal fun AppModes(state: TuneUiState, apps: List<InstalledApp>?, model: Tune
       chosen.sortedBy { names[it] ?: it }.forEach { name -> ModeRows(name, names[name] ?: name, state, model, enabled) }
     }
   }
-  if (state.mode.isRoot) Section { NavRow(stringResource(R.string.app_modes_rules), description = stringResource(R.string.app_modes_rules_desc), onClick = onRules) }
+  Section {
+    Locked(Need.ROOT.unmet(state.mode), says = true) {
+      NavRow(stringResource(R.string.app_modes_rules), description = stringResource(R.string.app_modes_rules_desc), enabled = state.mode.isRoot, onClick = onRules)
+    }
+  }
   Locked(need, Modifier.padding(bottom = PAGE_END)) {
     val done = state.engine.justDone(EngineCommand.Apps)
     PetalButton(

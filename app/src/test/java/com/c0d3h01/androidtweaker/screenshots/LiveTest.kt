@@ -126,7 +126,7 @@ class LiveTest : UiTest() {
     open()
     compose.onNodeWithText("Allow").performClick()
     assertEquals(listOf("allow"), asked)
-    assertEquals(6, compose.onAllNodesWithContentDescription("Needs access").fetchSemanticsNodes().size)
+    assertEquals(6, compose.onAllNodesWithContentDescription("Needs Shizuku or root").fetchSemanticsNodes().size)
   }
 
   /** Every style in every surrounding, as the overlay and the widgets draw it. */

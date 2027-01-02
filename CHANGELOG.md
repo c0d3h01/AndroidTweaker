@@ -11,6 +11,8 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 - The time left is evened out over ten minutes, so it stays the same from page to page.
 - Every page is more compact, so much less scrolling is needed. Home fits one screen: the battery beside its flower, your modes, six live readings, the last 24 hours and four shortcuts.
 - The app no longer asks you to connect your phone. Tweaks lists first what works on your phone as it is, then what Shizuku or root would add. Where a tweak needs root, an alert that works on every phone is offered instead.
+- Every feature stays visible on every phone, with or without root or Shizuku. What your phone can't use yet is faded and says what it needs: root, Shizuku or a newer Android. Tap it to set that up.
+- Clean up can close background apps.
 - Smart switching is now called Automatic, and Maintenance is called Clean up. The detailed settings of a mode are under Tweaks → Advanced.
 - Every tweak is now a plain shell script. Tweaks → Scripts shows them all: read and edit them, restore the original, write your own or import a file. Your scripts run by hand with live output, with a mode, or when the phone starts, and the app can undo what it saw them change.
 - Scripts can use your own programs: import one built for Android and call it by its name.

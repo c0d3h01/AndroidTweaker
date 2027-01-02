@@ -43,7 +43,9 @@ import androidx.compose.ui.unit.sp
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.domain.pattern.BloomShape
 import com.c0d3h01.androidtweaker.ui.components.Icons
+import com.c0d3h01.androidtweaker.ui.components.LOCKED
 import com.c0d3h01.androidtweaker.ui.components.LocalLocked
+import com.c0d3h01.androidtweaker.ui.components.NeedLine
 import com.c0d3h01.androidtweaker.ui.components.controls.DrawnCheck
 import com.c0d3h01.androidtweaker.ui.components.controls.Spinner
 import com.c0d3h01.androidtweaker.ui.components.controls.anchor
@@ -93,16 +95,20 @@ private fun Modifier.tile(on: Boolean, enabled: Boolean, role: Role, onClick: ()
     }
 }
 
-/** One page or switch as a tile: its pattern, its name and its [state]. The pattern has color while it is [on]. */
+/**
+ * One page or switch as a tile: its pattern, its name and its [state]. The pattern has color while it is [on].
+ * With [locked], the tile is faded and the [state] says what it needs.
+ */
 @Composable
-fun Cell(title: String, state: String, shape: BloomShape, on: Boolean, modifier: Modifier = Modifier, role: Role = Role.Button, onClick: () -> Unit) = Row(
+fun Cell(title: String, state: String, shape: BloomShape, on: Boolean, modifier: Modifier = Modifier, role: Role = Role.Button, locked: Boolean = false, onClick: () -> Unit) = Row(
   modifier.tile(on, true, role, onClick).heightIn(min = 52.dp).padding(horizontal = 10.dp, vertical = 6.dp),
   verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp),
 ) {
-  Glyph(shape, on, 28.dp)
+  val fade = if (locked) Modifier.alpha(LOCKED) else Modifier
+  Box(fade) { Glyph(shape, on, 28.dp) }
   Column(Modifier.weight(1f)) {
-    Text(title, style = Type.action.copy(fontSize = 15.sp, lineHeight = 18.sp, letterSpacing = (-0.012f).em))
-    Text(state, style = Type.second.copy(lineHeight = 16.2.sp), color = LocalPaint.current.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Text(title, fade, style = Type.action.copy(fontSize = 15.sp, lineHeight = 18.sp, letterSpacing = (-0.012f).em))
+    if (locked) NeedLine(state) else Text(state, style = Type.second.copy(lineHeight = 16.2.sp), color = LocalPaint.current.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
   }
 }
 

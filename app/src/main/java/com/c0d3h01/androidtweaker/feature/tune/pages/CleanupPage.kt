@@ -42,6 +42,7 @@ import com.c0d3h01.androidtweaker.ui.components.rows.CellGrid
 import com.c0d3h01.androidtweaker.ui.components.rows.Ends
 import com.c0d3h01.androidtweaker.ui.components.rows.PickCell
 import com.c0d3h01.androidtweaker.ui.components.rows.SwitchRow
+import com.c0d3h01.androidtweaker.ui.components.rows.TextCell
 import com.c0d3h01.androidtweaker.ui.components.sheets.Lead
 import com.c0d3h01.androidtweaker.ui.components.sheets.Sheet
 import com.c0d3h01.androidtweaker.ui.text.label
@@ -61,6 +62,7 @@ internal fun Maintenance(state: TuneUiState, model: TuneActions) {
         Chore(CleanTarget.RAM.label, EngineCommand.Clean(CleanTarget.RAM), root), Chore(CleanTarget.CACHE.label, EngineCommand.Clean(CleanTarget.CACHE), root),
         Chore(R.string.home_doze_now, EngineCommand.DozeNow, shell), Chore(CleanTarget.LOGS.label, EngineCommand.Clean(CleanTarget.LOGS), shell),
         Chore(CleanTarget.TRIM.label, EngineCommand.Clean(CleanTarget.TRIM), root), Chore(R.string.feat_misc, EngineCommand.Misc, shell),
+        Chore(R.string.widget_action_apps, EngineCommand.BackgroundKill, shell),
       ),
     ) { chore, modifier ->
       val show = LocalShowAccess.current
@@ -105,8 +107,9 @@ internal fun Maintenance(state: TuneUiState, model: TuneActions) {
   Section(stringResource(R.string.clean_background)) {
     Locked(shell) {
       val enabled = state.canUse(TuningFeature.MAINTENANCE)
-      CellGrid(listOfNotNull(R.string.feat_low_memory.takeIf { lowMemory }, R.string.feat_phantom)) { title, modifier ->
-        if (title == R.string.feat_phantom) PickCell(
+      CellGrid(listOf(R.string.feat_low_memory, R.string.feat_phantom)) { title, modifier ->
+        if (title == R.string.feat_low_memory && !lowMemory) TextCell(stringResource(title), stringResource(R.string.needs_android_12l), modifier, enabled = false) {}
+        else if (title == R.string.feat_phantom) PickCell(
           stringResource(title), TuningSettings.PHANTOM_OPTIONS, f.phantomLimit, { if (it == 0) stringResource(R.string.off) else "$it" },
           { v -> model.updateFeatures { it.copy(phantomLimit = v) } }, modifier, changed = f.phantomLimit != 0, enabled = enabled,
         ) else PickCell(
@@ -117,7 +120,7 @@ internal fun Maintenance(state: TuneUiState, model: TuneActions) {
     }
   }
   Section {
-    Locked(root) {
+    Locked(root, says = shell == null) {
       SwitchRow(
         stringResource(R.string.feat_logging), f.disableLogs, { v -> model.updateFeatures { it.copy(disableLogs = v) } },
         description = stringResource(R.string.feat_logging_desc), enabled = state.canUse(TuningFeature.LOGGING),

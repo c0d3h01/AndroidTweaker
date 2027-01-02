@@ -1,16 +1,19 @@
 package com.c0d3h01.androidtweaker.screenshots
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -27,6 +30,8 @@ import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileStatus
 import com.c0d3h01.androidtweaker.feature.home.HomeContent
 import com.c0d3h01.androidtweaker.feature.home.HomeUiState
+import com.c0d3h01.androidtweaker.ui.components.LocalShowAccess
+import com.c0d3h01.androidtweaker.ui.components.Need
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -111,10 +116,18 @@ class HomeTest : UiTest() {
     assertEquals(listOf(90), actions.limits)
   }
 
-  @Test fun withoutAccessHomeAsksForNothingAndShowsWhatWorks() {
-    home(quiet.copy(mode = AccessMode.NONE, cpuUse = null))
-    listOf("Connect", "root", "Shizuku").forEach { compose.onNodeWithText(it, substring = true, ignoreCase = true).assertDoesNotExist() }
-    compose.onAllNodes(isSelectable()).assertCountEquals(0)
+  /** Nothing is hidden: what needs root is faded, and a tap on it says so. */
+  @Test fun withoutAccessHomeKeepsTheModesAndSaysWhatTheyNeed() {
+    val asked = mutableListOf<Need?>()
+    show { CompositionLocalProvider(LocalShowAccess provides { asked += it }) { HomeContent(quiet.copy(mode = AccessMode.NONE, cpuUse = null), { opened += it }, actions) } }
+    compose.onNodeWithText("Connect", substring = true).assertDoesNotExist()
+    compose.onNodeWithText("Needs root").assertIsDisplayed()
+    compose.onAllNodes(isSelectable()).assertCountEquals(4)
+    listOf("Battery", "Balanced", "Performance", "Gaming").forEach { profile(it).assertIsNotSelected().assertIsNotEnabled() }
+    compose.onNodeWithText("Free RAM").assertIsNotEnabled()
+    compose.onNodeWithContentDescription("Needs root").performClick()
+    assertEquals(listOf<Need?>(Need.ROOT), asked)
+    assertTrue(actions.applied.isEmpty() && actions.commands.isEmpty())
     compose.onNodeWithText("CPU speed").assertIsDisplayed()
     listOf("Live overlay", "Widgets", "Battery health", "Battery alerts").forEach { compose.onNodeWithText(it).assertIsDisplayed().performClick() }
     assertEquals(listOf(Route.Live(), Route.Live(widgets = true), Route.Battery(showHealth = true), Route.BatteryAlerts), opened)
@@ -122,8 +135,8 @@ class HomeTest : UiTest() {
 
   @Test fun shizukuAddsTheActionsItCanRun() {
     home(quiet.copy(mode = AccessMode.SHIZUKU))
-    compose.onAllNodes(isSelectable()).assertCountEquals(0)
-    compose.onNodeWithText("Free RAM").assertDoesNotExist()
+    profile("Gaming").assertIsNotEnabled()
+    compose.onNodeWithText("Free RAM").assertIsNotEnabled()
     compose.onNodeWithText("Close background apps").performClick()
     assertEquals(listOf<EngineCommand>(EngineCommand.BackgroundKill), actions.commands)
   }

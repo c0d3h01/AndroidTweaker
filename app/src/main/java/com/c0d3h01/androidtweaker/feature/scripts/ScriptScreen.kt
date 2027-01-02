@@ -126,7 +126,7 @@ private fun ScriptDetails(page: ScriptPage, state: ScriptsUiState, model: Script
     if (run != null) output(run) { if (undoable) Undo(model) } else if (undoable) item(key = "undo") { Section { Undo(model) } }
     if (script.origin != ScriptOrigin.MODE) item(key = "when") {
       Section(stringResource(R.string.script_when)) {
-        Locked(Need.ROOT.unmet(state.mode)) {
+        Locked(Need.ROOT.unmet(state.mode), says = true) {
           CheckChips(stringResource(R.string.script_when), ScriptMoment.entries, { state.settings.runs(script.id, it) }, { it.short() }, model::setMoment, enabled = state.mode.isRoot)
         }
       }

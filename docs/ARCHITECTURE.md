@@ -68,7 +68,7 @@ One file holds one page or one kind of component. Look here first, and put new c
 | Page frame, top bar, tabs in a page, headings, a picture beside numbers | `ui/components/page/`: `Page`, `PageTabs`, `Hero`, `Section` |
 | Rows, tiles, sliders, sentences with choices | `ui/components/rows/`: `Rows`, `Cells`, `SliderRow`, `Sentence`, `AppIcon`, `LogText` |
 | Buttons, switches, choices, search, touch | `ui/components/controls/`: `Buttons`, `SeedControls`, `Chips`, `Pick`, `SearchField`, `Touch`, `Spinner`, `Done` |
-| What a page needs: nothing, Shizuku or root | `ui/components/Access.kt`; the sheet that explains it is `app/AccessSheet.kt` |
+| What a page needs: nothing, Shizuku or root. Nothing is hidden: what the phone can't use is faded and names its need | `ui/components/Access.kt`; the sheet that explains it is `app/AccessSheet.kt` |
 | Sheets, questions, menus, messages, help | `ui/components/sheets/`: `Sheet`, `Menu`, `Stage`, `HelpSheet` |
 | Charts, numbers and meters | `ui/components/charts/`: `Charts`, `Stats`, `DotMeter` |
 | Flowers and seeds | `ui/components/flower/`: `Bloom`, `BatteryFlower`, `DrawSeed`, `SeedIcon` |

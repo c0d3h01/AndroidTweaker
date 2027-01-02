@@ -84,7 +84,7 @@ These run independently of profiles. Turning one off undoes it.
 | Heat → Disable throttling | Turns off the vendor thermal service | Root |
 | Lock MediaTek GPU in Gaming | Fixes the GPU at its top speed while Gaming runs. Older drivers then ignore their heat and battery power limits | Root |
 | Standby | Force idle on screen off, kill background apps, auto Battery and Data Saver, idle whitelist | Shizuku or root |
-| Clean up | Free RAM, clear cache, trim storage (root); clear logs, ART compilation, less debug logging, phantom-process limit | Shizuku or root |
+| Clean up | Free RAM, clear cache, trim storage (root); close background apps, clear logs, ART compilation, less debug logging, phantom-process limit | Shizuku or root |
 | When memory runs low | Tells `lmkd`, the service that ends background apps, to act later or sooner. Doubles or halves your phone's own limits; stays after a restart until you turn it off | Shizuku or root, Android 12L+ |
 | Remove apps | Removes apps for the main user, and restores them | Shizuku or root |
 | Display | Resolution (native, 75%, 16:9), a fixed refresh rate and double-tap to wake | Shizuku or root |

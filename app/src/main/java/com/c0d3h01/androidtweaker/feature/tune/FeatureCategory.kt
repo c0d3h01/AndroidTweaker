@@ -22,9 +22,10 @@ enum class FeatureCategory(@param:StringRes val label: Int, @param:StringRes val
 
   val need: Need get() = if (needsRoot) Need.ROOT else Need.SHELL
 
-  /** Game modes came with Android 12. Lists chosen before this check stay visible, so they can be emptied. */
-  fun visible(features: TuningSettings): Boolean =
-    this != APP_MODES || Build.VERSION.SDK_INT >= 31 || features.heavyApps.isNotEmpty() || features.lightApps.isNotEmpty()
+  /** What to say when Android is too old for this page. Game modes came with Android 12. Lists chosen before this check can still be emptied. */
+  @StringRes
+  fun missing(features: TuningSettings): Int? =
+    R.string.needs_android_12.takeIf { this == APP_MODES && Build.VERSION.SDK_INT < 31 && features.heavyApps.isEmpty() && features.lightApps.isEmpty() }
 
   /** Whether the page changes something, or guards it: its plot is then in color. */
   fun isOn(f: TuningSettings): Boolean = when (this) {

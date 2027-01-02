@@ -99,13 +99,14 @@ class FeaturesTest : UiTest() {
 
   /** Game modes came with Android 12. */
   @Test @Config(sdk = [30])
-  fun perAppModesAreHiddenBeforeAndroid12() {
+  fun perAppModesSayThatTheyNeedAndroid12() {
     var features by mutableStateOf(TuningSettings())
     show { TuneContent(Fixtures.tune.copy(features = features)) { opened += it } }
-    compose.onNodeWithText("App modes").assertDoesNotExist()
+    compose.onNodeWithText("App modes").assertExists()
+    compose.onNodeWithText("Needs Android 12").assertExists()
     // Apps chosen before the update must stay reachable.
     features = TuningSettings(heavyApps = setOf("com.game"))
-    compose.onNodeWithText("App modes").assertExists()
+    compose.onNodeWithText("Needs Android 12").assertDoesNotExist()
     compose.onNodeWithText("Clean up").performClick()
     assertEquals(listOf<Route>(Route.Feature(MAINTENANCE.name)), opened)
   }
@@ -137,7 +138,8 @@ class FeaturesTest : UiTest() {
 
   @Test fun gamingWhileAGameIsOpenNeedsRoot() {
     page(APP_MODES, Fixtures.tune.copy(mode = AccessMode.SHIZUKU))
-    compose.onNodeWithText("Gaming mode while a game is open").assertDoesNotExist()
+    compose.onNodeWithText("Gaming mode while a game is open").assertIsNotEnabled()
+    compose.onNodeWithText("Needs root").assertExists()
   }
 
   @Test fun lowMemoryWorksThroughShizuku() {
@@ -148,9 +150,10 @@ class FeaturesTest : UiTest() {
   }
 
   /** Android 12L brought the controls for it. */
-  @Test @Config(sdk = [31]) fun lowMemoryIsHiddenBeforeAndroid12L() {
+  @Test @Config(sdk = [31]) fun lowMemorySaysThatItNeedsAndroid12L() {
     page(MAINTENANCE)
-    compose.onNodeWithText("When memory runs low").assertDoesNotExist()
+    compose.onNodeWithText("When memory runs low").assertIsNotEnabled()
+    compose.onNodeWithText("Needs Android 12L").assertExists()
   }
 
   @Test @Config(sdk = [30]) fun miscTweaksStayBeforeAndroid12() {

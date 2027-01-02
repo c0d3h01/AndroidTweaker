@@ -19,6 +19,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -36,9 +37,9 @@ import com.c0d3h01.androidtweaker.ui.theme.Type
 import com.c0d3h01.androidtweaker.ui.theme.petal
 
 /** What a tweak needs before Android lets the app change it. */
-enum class Need(@param:StringRes val label: Int) {
+enum class Need(@param:StringRes val label: Int, /** On one line of a tile, beside a lock. */ @param:StringRes val short: Int = label) {
   /** Shizuku or root. */
-  SHELL(R.string.needs_access),
+  SHELL(R.string.needs_access, R.string.needs_access_short),
   ROOT(R.string.needs_root),
   ;
 
@@ -48,6 +49,9 @@ enum class Need(@param:StringRes val label: Int) {
 
 /** Opens the sheet that connects the phone, from any screen. It says what the [Need] is, if there is one. */
 val LocalShowAccess = staticCompositionLocalOf<(Need?) -> Unit> { {} }
+
+/** How strong something is drawn that waits for access. It is still easy to read. */
+internal const val LOCKED = 0.75f
 
 /** Whether the controls here wait for access: they are then gray, and none of them looks on. */
 val LocalLocked = compositionLocalOf { false }
@@ -74,10 +78,24 @@ fun NeedTag(need: Need?) {
   }
 }
 
-/** Controls that wait for [need]. A tap anywhere on them says what is missing, and can connect it. */
+/** What something waits for, beside a lock. */
 @Composable
-fun Locked(need: Need?, modifier: Modifier = Modifier, content: @Composable () -> Unit) = Box(modifier) {
-  CompositionLocalProvider(LocalLocked provides (need != null)) { Column { content() } }
+fun NeedLine(text: String, modifier: Modifier = Modifier) = Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+  val quiet = LocalPaint.current.ink2
+  Icon(Icons.Lock, null, Modifier.size(12.dp), tint = quiet)
+  Text(text, style = Type.second.copy(lineHeight = 16.2.sp), color = quiet, maxLines = 2)
+}
+
+/**
+ * Controls that wait for [need]: they stay in their place, faded. A tap anywhere on them says what is missing, and can connect it.
+ * With [says], the need stands above them, for a page that doesn't name it in its bar.
+ */
+@Composable
+fun Locked(need: Need?, modifier: Modifier = Modifier, says: Boolean = false, content: @Composable () -> Unit) = Box(modifier) {
+  Column {
+    if (need != null && says) NeedLine(stringResource(need.label), Modifier.padding(bottom = 4.dp))
+    CompositionLocalProvider(LocalLocked provides (need != null)) { Column(if (need == null) Modifier else Modifier.alpha(LOCKED)) { content() } }
+  }
   if (need != null) {
     val show = LocalShowAccess.current
     val label = stringResource(need.label)
