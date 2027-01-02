@@ -53,6 +53,7 @@ pub struct Watch {
     gpu_zones: Vec<String>,
     gpu_load: Option<String>,
     gpu_clock: Option<String>,
+    gpu_top: Option<u64>,
     frames: Frames,
 }
 
@@ -97,6 +98,17 @@ impl Watch {
             "current_freqency",
             "clock",
         ];
+        // Tables, because the limits themselves change with the mode.
+        let tables =
+            ["devfreq/available_frequencies", "available_frequencies", "gpu_freq_table", "max_gpuclk"];
+        let gpu_top = folders
+            .iter()
+            .flat_map(|folder| tables.iter().map(move |file| format!("{folder}/{file}")))
+            .find_map(|path| {
+                let top =
+                    e.read(&path)?.split_whitespace().filter_map(|step| step.parse::<u64>().ok()).max()?;
+                hertz(&top.to_string())
+            });
         let first = |files: &[&str], usable: &dyn Fn(&str) -> bool| {
             let paths =
                 folders.iter().flat_map(|folder| files.iter().map(move |file| format!("{folder}/{file}")));
@@ -107,6 +119,7 @@ impl Watch {
             // A GPU that sleeps right now tells 0, and wakes up later.
             gpu_clock: first(&clocks, &|line| hertz(line).is_some())
                 .or_else(|| first(&clocks, &|line| line == "0")),
+            gpu_top,
             ticks: ticks(e),
             clusters: device.clusters,
             cpu_zones,
@@ -144,6 +157,7 @@ impl Watch {
             "gpuclock",
             self.gpu_clock.as_ref().and_then(|path| hertz(&first_line(e, path)?)).map(|hz| hz.to_string()),
         );
+        put("gputop", self.gpu_top.map(|hz| hz.to_string()));
         put("gpuheat", hottest(e, &self.gpu_zones).map(tenth));
         if let Some((total, free)) = e.read("/proc/meminfo").as_deref().and_then(memory) {
             put("ram", Some(total.to_string()));
