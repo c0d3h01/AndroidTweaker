@@ -44,6 +44,7 @@ import com.c0d3h01.androidtweaker.feature.tune.automatic.SmartContent
 import com.c0d3h01.androidtweaker.feature.tune.pages.AppPickerSheet
 import com.c0d3h01.androidtweaker.feature.tune.pages.FeatureContent
 import com.c0d3h01.androidtweaker.feature.tune.pages.PickerKind
+import com.c0d3h01.androidtweaker.feature.tune.sleep.SleepingAppsContent
 import com.c0d3h01.androidtweaker.ui.components.Need
 import com.c0d3h01.androidtweaker.ui.components.page.Page
 import com.c0d3h01.androidtweaker.ui.components.page.Section
@@ -125,6 +126,7 @@ class ScreenshotTest {
   @Test fun appRules() = shoot("06c-app-rules", top = TopLevel.TUNE) {
     AppRulesContent(Fixtures.tune.auto.apps, Fixtures.apps, { null }, {}, Fixtures.tune.detected) {}
   }
+  @Test fun sleepingApps() = shoot("06e-sleeping-apps", top = TopLevel.TUNE) { SleepingAppsContent(Fixtures.sleeping, RecordingSleep()) {} }
   @Test fun appRule() = shoot("06d-app-rule", top = TopLevel.TUNE) {
     AppRuleContent("com.game.one", "Game One", Fixtures.tune.auto.apps["com.game.one"], { null }, {}) {}
   }

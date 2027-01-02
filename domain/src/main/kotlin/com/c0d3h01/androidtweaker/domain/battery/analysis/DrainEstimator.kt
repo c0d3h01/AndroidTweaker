@@ -2,6 +2,7 @@ package com.c0d3h01.androidtweaker.domain.battery.analysis
 
 import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
 import com.c0d3h01.androidtweaker.domain.battery.BatterySample
+import com.c0d3h01.androidtweaker.domain.battery.BatterySession
 import com.c0d3h01.androidtweaker.domain.battery.meter.LiveMeasure
 import com.c0d3h01.androidtweaker.domain.measure.asked
 import kotlinx.serialization.Serializable
@@ -37,6 +38,9 @@ private data class Refine(val rates: DrainRates, val live: LiveMeasure)
 private data class History(val samples: List<BatterySample>, val now: Long)
 
 @Serializable
+private data class Pace(val rates: DrainRates, val sessions: List<BatterySession>)
+
+@Serializable
 private data class Remaining(val rates: DrainRates, val reading: BatteryReading)
 
 /** Drain over the last six hours, split by screen state. The rest of a long history stays here. */
@@ -47,6 +51,9 @@ fun drainRate(samples: List<BatterySample>, screenOn: Boolean, now: Long): Float
 
 /** Time left on battery, from measured drain or live current. */
 fun estimateRemaining(rates: DrainRates, reading: BatteryReading): Long? = Remaining(rates, reading).asked("remaining")
+
+/** Drain in percent per hour over a usual day with the screen on and off, or null while it isn't known. */
+fun usualPace(rates: DrainRates, sessions: List<BatterySession>): Float? = Pace(rates, sessions).asked("pace")
 
 fun estimateToFull(reading: BatteryReading): Long? = reading.asked("toFull")
 

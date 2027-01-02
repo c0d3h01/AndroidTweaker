@@ -127,6 +127,15 @@ fun SmartContent(state: TuneUiState, model: TuneActions, onBack: () -> Unit, onO
             { p -> set { it.copy(chargingProfile = p?.code ?: -1) } }, enabled = enabled,
           )
         }
+        Rule(Profile.BATTERY, enabled && auto.lastsUntil >= 0) {
+          words(stringResource(R.string.rule_wont_last))
+          pick(
+            AutoProfileSettings.LASTS_UNTIL_OPTIONS, auto.lastsUntil,
+            { if (it < 0) never else if (it == 0) stringResource(R.string.auto_midnight) else stringResource(R.string.auto_pm, it / 60 - 12) },
+            { v -> set { it.copy(lastsUntil = v) } }, enabled = enabled,
+          )
+          words(stringResource(R.string.rule_use_battery))
+        }
         Rule(Profile.PERFORMANCE, enabled && auto.detect) {
           words(stringResource(R.string.rule_detect))
           pick(

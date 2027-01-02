@@ -133,6 +133,11 @@ fun NavRow(
   }
 }
 
+/** A name and what there is to say about it. */
+@Composable
+fun PlainRow(title: String, description: String, lead: @Composable () -> Unit) =
+  RowFrame(Modifier.rowOut().semantics(mergeDescendants = true) {}, true, null, lead) { RowText(title, description) }
+
 /** A name and its value. Many of them stand close to each other. */
 @Composable
 fun InfoRow(label: String, value: String, modifier: Modifier = Modifier, color: Color? = null, description: String? = null, icon: ImageVector? = null, tint: Color = LocalPaint.current.mode.text) =

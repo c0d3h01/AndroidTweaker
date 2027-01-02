@@ -61,6 +61,7 @@ import com.c0d3h01.androidtweaker.feature.tune.automatic.AppRuleContent
 import com.c0d3h01.androidtweaker.feature.tune.automatic.AppRulesContent
 import com.c0d3h01.androidtweaker.feature.tune.automatic.SmartContent
 import com.c0d3h01.androidtweaker.feature.tune.pages.FeatureContent
+import com.c0d3h01.androidtweaker.feature.tune.sleep.SleepingAppsContent
 import com.c0d3h01.androidtweaker.ui.components.page.Page
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.lang.reflect.Proxy
@@ -91,6 +92,8 @@ class PlacesTest : UiTest() {
     "automatic-no-access" to { SmartContent(Fixtures.tune.copy(mode = AccessMode.NONE), tune, {}) {} },
     "app-rules" to { AppRulesContent(Fixtures.tune.auto.apps, Fixtures.apps, { null }, {}, Fixtures.tune.detected) {} },
     "app-rule" to { AppRuleContent("com.game.one", "Game One", Fixtures.tune.auto.apps["com.game.one"], { null }, {}) {} },
+    "sleeping-apps" to { SleepingAppsContent(Fixtures.sleeping, RecordingSleep()) {} },
+    "sleeping-apps-no-access" to { SleepingAppsContent(Fixtures.sleeping.copy(mode = AccessMode.NONE), RecordingSleep()) {} },
     "battery" to { BatteryContent(Fixtures.battery, {}, QuietBattery()) },
     "usage" to { Page("Battery") { item { UsagePanel(Fixtures.battery, QuietBattery()) } } },
     "health" to { BatteryContent(Fixtures.battery, {}, QuietBattery(), showHealth = true) },

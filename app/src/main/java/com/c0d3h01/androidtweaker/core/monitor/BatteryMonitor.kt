@@ -7,6 +7,7 @@ import android.util.Log
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.core.automation.ChargingAutomation
 import com.c0d3h01.androidtweaker.core.automation.ScreenOffAutomation
+import com.c0d3h01.androidtweaker.core.automation.SleepAutomation
 import com.c0d3h01.androidtweaker.core.automation.SmartSwitching
 import com.c0d3h01.androidtweaker.core.data.history.BatteryHistoryRepository
 import com.c0d3h01.androidtweaker.core.data.store.AutoProfileStore
@@ -54,6 +55,7 @@ class BatteryMonitor @Inject constructor(
   private val access: ShellAccess,
   private val charging: ChargingAutomation,
   private val screenOff: ScreenOffAutomation,
+  private val sleep: SleepAutomation,
   private val smart: SmartSwitching,
   private val autoProfiles: AutoProfileStore,
   private val ledger: DeviceLedger,
@@ -111,10 +113,11 @@ class BatteryMonitor @Inject constructor(
     automate {
       // Reconnect a granted root session that ended, but only when automation needs it.
       val smartOn = autoProfiles.current().enabled
-      if (features.charging.active || features.screenAutomation || charging.ownsHold() || smartOn || ledger.current().pending) access.restore()
+      if (features.charging.active || features.screenAutomation || charging.ownsHold() || smartOn || sleep.active() || ledger.current().pending) access.restore()
       charging.tick(reading, previous, features)
       screenOff.tick(reading, previous, features)
       runSmart(reading)
+      sleep.tick(reading, previous)
     }
     return next
   }

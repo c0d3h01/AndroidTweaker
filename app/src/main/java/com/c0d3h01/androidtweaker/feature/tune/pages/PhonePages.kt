@@ -1,9 +1,8 @@
 package com.c0d3h01.androidtweaker.feature.tune.pages
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.R
@@ -15,7 +14,7 @@ import com.c0d3h01.androidtweaker.feature.tune.TuneUiState
 import com.c0d3h01.androidtweaker.ui.components.Locked
 import com.c0d3h01.androidtweaker.ui.components.Need
 import com.c0d3h01.androidtweaker.ui.components.controls.Chips
-import com.c0d3h01.androidtweaker.ui.components.page.Foot
+import com.c0d3h01.androidtweaker.ui.components.controls.Note
 import com.c0d3h01.androidtweaker.ui.components.page.PAGE_END
 import com.c0d3h01.androidtweaker.ui.components.page.Section
 import com.c0d3h01.androidtweaker.ui.components.rows.Sentence
@@ -23,7 +22,7 @@ import com.c0d3h01.androidtweaker.ui.components.rows.SwitchRow
 import com.c0d3h01.androidtweaker.ui.text.label
 
 @Composable
-internal fun Standby(state: TuneUiState, model: TuneActions, onPick: (PickerKind) -> Unit) {
+internal fun Standby(state: TuneUiState, model: TuneActions, onPick: (PickerKind) -> Unit, onSleeping: () -> Unit) {
   val f = state.features
   val enabled = state.canUse(TuningFeature.POWER)
   Section(stringResource(R.string.say_screen_off)) {
@@ -37,13 +36,29 @@ internal fun Standby(state: TuneUiState, model: TuneActions, onPick: (PickerKind
     }
   }
   Locked(Need.SHELL.unmet(state.mode)) {
-    Sentence(gap = 0.dp) {
+    Sentence(gap = PAGE_END) {
       words(stringResource(R.string.say_always_keep))
       petal(pluralApps(f.dozeWhitelist.size), enabled = enabled) { onPick(PickerKind.WHITELIST) }
       words(stringResource(R.string.say_awake))
     }
   }
-  Foot(stringResource(R.string.standby_foot), Modifier.padding(bottom = PAGE_END))
+  if (state.sleep.enabled && state.mode.hasShell && !state.usageAccess) {
+    Note(stringResource(R.string.auto_usage_title), stringResource(R.string.sleep_usage_body), action = stringResource(R.string.auto_usage_grant), onAction = model::openUsageAccess)
+  }
+  Section(stringResource(R.string.sleep_drain), foot = stringResource(R.string.sleep_foot)) {
+    Locked(Need.SHELL.unmet(state.mode)) {
+      Sentence(gap = 0.dp) { switch(stringResource(R.string.sleep_switch), state.sleep.enabled, enabled = enabled, onChange = model::setAppSleep) }
+      Sentence(gap = 0.dp) {
+        words(stringResource(R.string.sleep_deep_after))
+        petal(stringResource(R.string.sleep_asking), after = ".", enabled = enabled, onClick = onSleeping)
+      }
+      Sentence(gap = 0.dp) {
+        val count = state.sleep.asleep.size
+        petal(pluralApps(count), enabled = enabled, onClick = onSleeping)
+        words(pluralStringResource(R.plurals.sleep_now, count))
+      }
+    }
+  }
 }
 
 @Composable

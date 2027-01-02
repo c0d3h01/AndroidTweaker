@@ -40,7 +40,7 @@ flowchart TD
 | `core/engine` | `TuningController` gates every change; `TweakEngine` runs the engine; `DeviceLedger` saves what still has to be undone |
 | `core/data` | Typed JSON DataStores and the Room battery history database |
 | `core/platform` | Battery, hardware, system status, usage and app readers, and the switch between launcher icons |
-| `core/automation` | Charging holds, screen-off automation and `SmartSwitching`, which the app calls Automatic |
+| `core/automation` | Charging holds, screen-off automation `SmartSwitching`, which the app calls Automatic, and `SleepAutomation`, which puts apps to sleep |
 | `core/monitor`, `core/notify` | `BatteryMonitor` does the work of each reading, `BatteryMonitorService` in the root package keeps it running; and the notifications |
 | `core/live` | `LiveSource` reads live values; `OverlayWindow` and `WidgetPainter` show them above other apps and on the home screen; `WidgetButtons` runs what a widget button says |
 | `core/update` | Daily stable-release check, download, SHA-256 and signer check, install |
@@ -57,6 +57,7 @@ One file holds one page or one kind of component. Look here first, and put new c
 | Tweaks: the tiles and what each needs | `feature/tune/TuneScreen.kt` |
 | Tweaks: one page | `feature/tune/pages/`: `ChargingPage`, `HeatPage`, `PhonePages` (standby, display, network), `AppPages` (app modes, remove apps), `CleanupPage`. `FeatureScreen` frames them, `FeatureRows` holds the rows they share |
 | Automatic and app rules | `feature/tune/automatic/`: `SmartScreen`, `AppRulesScreen` |
+| Sleeping apps | `feature/tune/sleep/SleepingAppsScreen`; the decisions are in `measure/src/sleep.rs` |
 | Limits and groups of a mode | `feature/tune/advanced/`: `AdvancedScreen`, `GroupsScreen` |
 | Overlay and widget settings | `feature/live/`: `LiveScreen` (the page and the overlay), `WidgetsTab` (widgets in groups), `WidgetScreen` (one widget), `LiveOptions` (what both share), `LiveStyles` and `LivePreviews` (pictures to choose from) |
 | How the overlay and widgets look | `ui/live/`: `LiveBoard` (layout and drawing), `ButtonBoard` (widgets with buttons), `BoardPaint` (colors) |
@@ -126,6 +127,8 @@ While the monitor is off, `BatterySampleWorker` writes down the level every 15 m
 - *What kind of app it is* comes from the category the app declares. For apps that declare none, a Gaussian naive Bayes model with four values (GPU, CPU, frame rate and how steady it is) guesses it, or says nothing when it isn't sure. A light video app leads to Battery.
 
 The model starts from hand-written estimates, not from training data, and learns on the phone from apps that declare their kind. Its own guesses teach it nothing. Results stay in the `detection` store for 30 days; until then a known app costs no measuring. Anything the user set wins over a detected mode.
+
+**Sleeping apps.** `SleepAutomation` runs on the monitor's screen changes. When the screen turns off, the engine's `drain` command reads Android's battery counters for each app; when it turns on after 20 minutes or more, it reads them again. `measure/src/sleep.rs` takes the difference, drops it if Android reset the counters in between, and compares a day of use with how often the app is opened. `AppHabits` names the apps that the phone needs awake. Sleep is a standby bucket that Android treats as forced by the user, so only using the app ends it; a seen notification counts as use, so the sleep is repeated when the screen turns off, at most every 30 minutes. Everything is kept in the `sleep` store.
 
 If the automation steps fail, they pause for a minute; the monitor itself goes on. Automatic applies profiles without confirming them, so the profile you picked stays the one restored at boot.
 
@@ -221,6 +224,7 @@ measure/src/
 ├── monitor.rs     charge sessions, alarms, reports, when to read again
 ├── automatic.rs   which profile Automatic picks
 ├── detect.rs      what kind of app is on screen, and how hard it works
+├── sleep.rs       which apps drain the battery, and may sleep
 ├── settings.rs    what the settings allow, and their lines for the engine
 ├── engine.rs      how the engine is called, what it answers, what is left to undo
 ├── scripts.rs     names, headers and reviews of the user's scripts

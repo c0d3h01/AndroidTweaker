@@ -2,6 +2,7 @@ package com.c0d3h01.androidtweaker.core.automation
 
 import android.os.SystemClock
 import android.util.Log
+import com.c0d3h01.androidtweaker.core.data.history.BatteryHistoryRepository
 import com.c0d3h01.androidtweaker.core.data.store.AutoProfileStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileSelectionStore
 import com.c0d3h01.androidtweaker.core.engine.DeviceLedger
@@ -9,6 +10,7 @@ import com.c0d3h01.androidtweaker.core.engine.TweakEngine
 import com.c0d3h01.androidtweaker.core.platform.UsageReader
 import com.c0d3h01.androidtweaker.core.shell.ShellAccess
 import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
+import com.c0d3h01.androidtweaker.domain.battery.analysis.usualPace
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.tuning.AutoInputs
 import com.c0d3h01.androidtweaker.domain.tuning.AutoProfilePolicy
@@ -53,9 +55,12 @@ class SmartSwitching @Inject constructor(
   private val usage: UsageReader,
   private val ledger: DeviceLedger,
   private val meter: AppMeter,
+  private val history: BatteryHistoryRepository,
 ) {
   private var state = AutoState()
   private var retryAt = 0L
+  private var pace: Float? = null
+  private var paceAt = 0L
   private val mutableStatus = MutableStateFlow(SmartStatus())
   val status: StateFlow<SmartStatus> = mutableStatus.asStateFlow()
 
@@ -109,6 +114,7 @@ class SmartSwitching @Inject constructor(
       minuteOfDay = LocalTime.now().let { it.hour * 60 + it.minute },
       now = now,
       detected = detected,
+      pace = if (settings.lastsUntil >= 0 && !reading.isPlugged) pace(reading, now) else null,
     )
     val decision = AutoProfilePolicy.decide(settings, chosen, inputs, state)
     // A hot phone is slower than it is, and a low battery needs its rest.
@@ -143,6 +149,16 @@ class SmartSwitching @Inject constructor(
     return listOfNotNull(next, poll).minOrNull()
   }
 
+  /** It changes slowly, and this runs every few seconds. */
+  private suspend fun pace(reading: BatteryReading, now: Long): Float? {
+    if (paceAt == 0L || now - paceAt >= PACE_MS) {
+      paceAt = now
+      val rates = history.drainNow(System.currentTimeMillis()).refinedBy(reading.live)
+      pace = usualPace(rates, history.sessionsNow())
+    }
+    return pace
+  }
+
   /** Called when the monitor stops: nothing will watch the rules any more. */
   suspend fun release() {
     meter.follow(null)
@@ -169,5 +185,6 @@ class SmartSwitching @Inject constructor(
     const val TAG = "SmartSwitching"
     const val FOREGROUND_POLL_MS = 4_000L
     const val RETRY_MS = 60_000L
+    const val PACE_MS = 5 * 60_000L
   }
 }

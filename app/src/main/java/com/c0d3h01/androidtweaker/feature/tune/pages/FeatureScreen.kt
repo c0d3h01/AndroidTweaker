@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.app.Route
@@ -29,6 +30,10 @@ fun FeatureScreen(category: FeatureCategory, onBack: () -> Unit, onOpen: (Route)
   val live = remember(model, category) { model.live(category) }
   val state by live.collectAsStateWithLifecycle(remember(model, category) { model.state.value })
   val apps by model.apps.collectAsStateWithLifecycle()
+  LifecycleResumeEffect(model) {
+    model.refreshUsageAccess()
+    onPauseOrDispose {}
+  }
   FeatureContent(category, state, apps, model, onBack, onOpen)
 }
 
@@ -61,7 +66,7 @@ fun FeatureContent(
         when (category) {
           FeatureCategory.CHARGING -> Charging(state, model)
           FeatureCategory.HEAT -> Heat(state, model, onOpen)
-          FeatureCategory.STANDBY -> Standby(state, model, ::pick)
+          FeatureCategory.STANDBY -> Standby(state, model, ::pick) { onOpen(Route.SleepingApps) }
           FeatureCategory.DISPLAY -> Display(state, model)
           FeatureCategory.NETWORK -> Network(state, model)
           FeatureCategory.APP_MODES -> AppModes(state, apps, model, ::pick) { onOpen(Route.AppRules) }

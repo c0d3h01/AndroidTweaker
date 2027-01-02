@@ -18,5 +18,6 @@ pub mod nodes;
 pub mod pattern;
 pub mod scripts;
 pub mod settings;
+pub mod sleep;
 pub mod units;
 pub mod updates;

@@ -24,6 +24,7 @@ import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileOverrides
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSelection
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSettings
+import com.c0d3h01.androidtweaker.domain.tuning.Sleeping
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
 import dagger.Module
 import dagger.Provides
@@ -115,6 +116,11 @@ object DataModule {
   @Provides @Singleton
   fun detection(@ApplicationContext context: Context): DataStore<Detection> = jsonStore(
     context, "detection", Detection.serializer(), Detection(), storeScope(),
+  )
+
+  @Provides @Singleton
+  fun sleeping(@ApplicationContext context: Context): DataStore<Sleeping> = jsonStore(
+    context, "sleep", Sleeping.serializer(), Sleeping(), storeScope(),
   )
 
   @Provides @Singleton

@@ -83,7 +83,7 @@ These run independently of profiles. Turning one off undoes it.
 | Temperature fuse | Holds charging while the battery is too hot | Root |
 | Heat → Disable throttling | Turns off the vendor thermal service | Root |
 | Lock MediaTek GPU in Gaming | Fixes the GPU at its top speed while Gaming runs. Older drivers then ignore their heat and battery power limits | Root |
-| Standby | Force idle on screen off, kill background apps, auto Battery and Data Saver, idle whitelist | Shizuku or root |
+| Standby | Force idle on screen off, kill background apps, auto Battery and Data Saver, idle whitelist; [sleeping apps](#sleeping-apps) | Shizuku or root |
 | Clean up | Free RAM, clear cache, trim storage (root); close background apps, clear logs, ART compilation, less debug logging, phantom-process limit | Shizuku or root |
 | When memory runs low | Tells `lmkd`, the service that ends background apps, to act later or sooner. Doubles or halves your phone's own limits; stays after a restart until you turn it off | Shizuku or root, Android 12L+ |
 | Remove apps | Removes apps for the main user, and restores them | Shizuku or root |
@@ -92,6 +92,19 @@ These run independently of profiles. Turning one off undoes it.
 | App modes | Game performance mode for heavy apps, battery mode for light ones. Works only for apps that Android lists as supporting it; the page shows what each app got. Games without a performance mode can run at 70% of the resolution instead (Android 14+, and some phones ignore it) | Shizuku or root, Android 12+ |
 
 Charging rules are enforced by the background monitor. Pausing it releases any hold and restores the nodes it changed. **Tweaks → Charging** shows when charging is held, and when a phone has no charging control the app can use. It tries the standard controls first, then those of single vendors. A vendor control that something else already changed, such as Android's own charge limit on a Pixel, is left alone.
+
+## Sleeping apps
+
+**Tweaks → Standby → Put them to sleep for me** finds apps that drain the battery while you don't use the phone. Android counts what each app uses; the app reads that when the screen turns off and again when it turns on after 20 minutes or more, so the time with an app open never counts.
+
+| | What it means | How it starts | How it ends |
+| --- | --- | --- | --- |
+| Sleep | Android's *rare* standby bucket: background work runs rarely, messages can be late | By itself, when an app uses more than it may, or with a tap | Open the app, or tap Wake. One you put to sleep yourself stays until Wake |
+| Deep sleep | Android's *restricted* bucket (Android 11+), and the app is stopped: nothing runs and no messages arrive | Only with a tap. Offered for apps you didn't open for 14 days | Open the app, or tap Wake |
+
+An app may use 1% of the battery in 24 hours, and 1% more for each of the last seven days on which you opened it. The same goes for keeping the phone awake: 30 minutes, and 30 more for each day. Use during music, calls and navigation doesn't count.
+
+These never sleep: the apps for calls and text messages, the home screen, keyboards, alarm clocks, VPNs, the live wallpaper, apps with accessibility, notification or device admin access, Shizuku, and the apps you keep awake. Android's own apps sleep only when you choose it. Turning the switch off wakes the apps that were put to sleep for you.
 
 ## Automatic
 
@@ -108,7 +121,9 @@ flowchart TD
     night -->|yes| battery
     night -->|no| charging("Charging, with a profile set for it?")
     charging -->|yes| chosen["Your charging profile"]
-    charging -->|no| fits("Detection on, and the app works the phone hard or is for video?")
+    charging -->|no| last("Battery won't last until the time you chose?")
+    last -->|yes| battery
+    last -->|no| fits("Detection on, and the app works the phone hard or is for video?")
     fits -->|yes| found["Performance or Battery"]
     fits -->|no| base["Your own profile"]
 ```
@@ -116,6 +131,8 @@ flowchart TD
 Heat acts at once; other changes wait 10 seconds and hold for at least 30. It never changes the profile restored at boot.
 
 An app rule can set a profile, a refresh rate and a CPU limit for one app. It starts after four seconds on screen. The engine saves your refresh rate before a rule changes it, and puts it back afterwards unless you chose another one in the meantime.
+
+**If it won't last until** a time, Automatic uses Battery. It compares the battery level with your usual drain: the measured rates with the screen on and off, mixed as in your last discharges. Once it starts saving, it goes on until you plug in or the time comes, because saving itself makes the drain look smaller. It looks at most 18 hours ahead, and does nothing until both rates are known.
 
 **In other apps, use what fits them** finds the profile for apps without a rule. It is off until you turn it on. While you use an app, Automatic measures the GPU, the CPU and the frame rate for one to five minutes. An app that works the phone hard then gets Performance, a light video app gets Battery, and any other keeps your profile. It never picks Gaming, because that profile stops the phone's own heat limits.
 

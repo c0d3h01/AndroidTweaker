@@ -22,6 +22,10 @@ const THERMAL_RELEASE_C: i32 = 3;
 /// The level must rise this far above the limit before the low battery rule lets go.
 const LOW_RELEASE: i32 = 5;
 const DAY_MINUTES: i32 = 24 * 60;
+/// Nobody plans further ahead than this: after the chosen time, a new day begins.
+const AHEAD_MINUTES: i32 = 18 * 60;
+/// Phones turn off before they are quite empty.
+const EMPTY: f32 = 2.0;
 
 /// A profile with what an app rule adds to it. Zero and nothing add nothing.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -82,6 +86,8 @@ pub struct Settings {
     night_start: i32,
     night_end: i32,
     charging_profile: i32,
+    /// The battery should last until this minute of the day, or -1.
+    lasts_until: i32,
 }
 
 impl Settings {
@@ -108,6 +114,7 @@ impl Settings {
             night_start: self.night_start.rem_euclid(DAY_MINUTES),
             night_end: self.night_end.rem_euclid(DAY_MINUTES),
             charging_profile: known(self.charging_profile),
+            lasts_until: if (0..DAY_MINUTES).contains(&self.lasts_until) { self.lasts_until } else { -1 },
             ..self
         }
     }
@@ -116,6 +123,12 @@ impl Settings {
         let (start, end) = (self.night_start, self.night_end);
         self.night
             && if start <= end { (start..end).contains(&minute) } else { minute >= start || minute < end }
+    }
+
+    /// Hours until the time that the battery should reach, or nothing once that has passed.
+    fn hours_to_last(&self, minute: i32) -> Option<f32> {
+        let left = (self.lasts_until - minute).rem_euclid(DAY_MINUTES);
+        (self.lasts_until >= 0 && (1..=AHEAD_MINUTES).contains(&left)).then(|| left as f32 / 60.0)
     }
 }
 
@@ -128,6 +141,7 @@ pub enum Reason {
     App,
     Night,
     Charging,
+    WontLast,
     Detected,
     Base,
 }
@@ -144,6 +158,8 @@ pub struct Inputs {
     detected: Option<Found>,
     minute_of_day: i32,
     now: i64,
+    /// Drain in percent per hour over a usual day, if it is known.
+    pace: Option<f32>,
 }
 
 /// What is remembered between observations.
@@ -156,6 +172,8 @@ pub struct State {
     since: i64,
     thermal_hold: bool,
     low_hold: bool,
+    /// Found out that the battery won't last. This saves until the charger or the chosen time.
+    last_hold: bool,
     /// A change that has to prove that it is not a blip.
     pending: Option<Tune>,
     pending_since: i64,
@@ -185,6 +203,10 @@ pub fn decide(settings: Settings, base: Profile, at: &Inputs, state: State) -> D
     let low_hold = s.low_battery > 0
         && !at.charging
         && (at.level <= s.low_battery || (state.low_hold && at.level < s.low_battery + LOW_RELEASE));
+    let last_hold = !at.charging
+        && s.hours_to_last(at.minute_of_day).is_some_and(|hours| {
+            state.last_hold || at.pace.is_some_and(|pace| at.level as f32 - EMPTY < pace * hours)
+        });
     let rule = at.foreground.as_ref().and_then(|name| s.apps.get(name));
     let (target, reason) = if thermal_hold {
         (Profile::Battery.into(), Reason::Thermal)
@@ -197,6 +219,8 @@ pub fn decide(settings: Settings, base: Profile, at: &Inputs, state: State) -> D
         (Profile::Battery.into(), Reason::Night)
     } else if let Some(profile) = Profile::from_code(s.charging_profile).filter(|_| at.charging) {
         (profile.into(), Reason::Charging)
+    } else if last_hold {
+        (Profile::Battery.into(), Reason::WontLast)
     } else if let Some(profile) = at.detected.filter(|_| s.detect).and_then(|found| found.profile()) {
         // Last, because everything above is what the user asked for.
         (profile.into(), Reason::Detected)
@@ -204,7 +228,7 @@ pub fn decide(settings: Settings, base: Profile, at: &Inputs, state: State) -> D
         (base.into(), Reason::Base)
     };
     let current = state.tune.unwrap_or(base.into());
-    let held = State { thermal_hold, low_hold, ..state };
+    let held = State { thermal_hold, low_hold, last_hold, ..state };
     let wait = |state, recheck_in_ms| Decision { apply: None, target, reason, state, recheck_in_ms };
 
     if target == current && !state.unfinished {

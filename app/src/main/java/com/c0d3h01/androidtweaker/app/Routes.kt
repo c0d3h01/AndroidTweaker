@@ -19,6 +19,7 @@ sealed interface Route {
   /** What a profile changes, by its code. */
   @Serializable data class Groups(val code: Int) : Route
   @Serializable data object AppRules : Route
+  @Serializable data object SleepingApps : Route
   @Serializable data class AppRule(val packageName: String) : Route
   @Serializable data object Scripts : Route
   /** One script by its id. [edit]: with its text open. */

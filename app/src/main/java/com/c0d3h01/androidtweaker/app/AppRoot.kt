@@ -153,7 +153,7 @@ private fun NavBackStackEntry?.isOn(top: TopLevel): Boolean =
       TopLevel.HOME -> destination.hasRoute<Route.Monitor>()
       TopLevel.BATTERY -> destination.hasRoute<Route.BatteryAlerts>()
       TopLevel.SETTINGS -> destination.hasRoute<Route.Device>() || destination.hasRoute<Route.Diagnostics>() || destination.hasRoute<Route.Logs>() || destination.hasRoute<Route.Pattern>() || destination.hasRoute<Route.Icon>()
-      TopLevel.TUNE -> destination.hasRoute<Route.Groups>() || destination.hasRoute<Route.Feature>() || destination.hasRoute<Route.AppRules>() ||
+      TopLevel.TUNE -> destination.hasRoute<Route.Groups>() || destination.hasRoute<Route.Feature>() || destination.hasRoute<Route.AppRules>() || destination.hasRoute<Route.SleepingApps>() ||
         destination.hasRoute<Route.AppRule>() || destination.hasRoute<Route.Smart>() || destination.hasRoute<Route.Advanced>() ||
         destination.hasRoute<Route.Scripts>() || destination.hasRoute<Route.Script>() || destination.hasRoute<Route.Live>()
     }

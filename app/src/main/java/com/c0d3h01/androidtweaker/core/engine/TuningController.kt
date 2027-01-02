@@ -97,6 +97,11 @@ class TuningController @Inject constructor(
     mutableEvents.tryEmit(TuningEvent.Refused(reason))
   }
 
+  /** Tells the user how a command ended that didn't run through here. */
+  fun tell(command: EngineCommand, result: EngineResult) {
+    mutableEvents.tryEmit(TuningEvent.CommandDone(command, result))
+  }
+
   /** What Android says about the chosen apps, without showing a command as running. */
   suspend fun appModes(): EngineResult? = access.current()?.let { engine.run(it, EngineCommand.AppModes) }
 

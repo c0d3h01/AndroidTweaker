@@ -8,6 +8,7 @@ import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
 import com.c0d3h01.androidtweaker.domain.tuning.Detection
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileOverrides
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSelection
+import com.c0d3h01.androidtweaker.domain.tuning.Sleeping
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -49,6 +50,9 @@ class AutoProfileStore @Inject constructor(store: DataStore<AutoProfileSettings>
 
 @Singleton
 class DetectionStore @Inject constructor(store: DataStore<Detection>) : Store<Detection>(store)
+
+@Singleton
+class SleepStore @Inject constructor(store: DataStore<Sleeping>) : Store<Sleeping>(store)
 
 @Singleton
 class ScriptSettingsStore @Inject constructor(store: DataStore<ScriptSettings>) : Store<ScriptSettings>(store)

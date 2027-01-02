@@ -205,6 +205,17 @@ pub fn remaining(rates: Rates, reading: &Reading) -> Option<i64> {
     lasts(reading.capacity()?, level, reading.current()?.saturating_abs())
 }
 
+/// Drain in percent per hour over a usual day: the time with the screen on and off as in the
+/// last discharges. Nothing while either rate is unknown.
+pub fn pace(rates: Rates, sessions: &[Session]) -> Option<f32> {
+    let spent = screen_stats(sessions);
+    let (on, off) = (spent.screen_on_ms as f32, spent.screen_off_ms as f32);
+    if on + off < 3.0 * HOUR as f32 {
+        return None;
+    }
+    Some((rates.screen_on? * on + rates.screen_off? * off) / (on + off))
+}
+
 pub fn to_full(reading: &Reading) -> Option<i64> {
     let level = reading.level.filter(|level| reading.is_plugged() && *level < 100)?;
     // Android knows how this phone slows down near full.

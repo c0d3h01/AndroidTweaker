@@ -124,6 +124,7 @@ import com.c0d3h01.androidtweaker.domain.tuning.Resolution
     AutoReason.APP -> R.string.auto_reason_app
     AutoReason.NIGHT -> R.string.auto_reason_night
     AutoReason.CHARGING -> R.string.auto_reason_charging
+    AutoReason.WONT_LAST -> R.string.auto_reason_wont_last
     AutoReason.DETECTED -> R.string.auto_reason_detected
     AutoReason.BASE -> R.string.auto_reason_base
   }

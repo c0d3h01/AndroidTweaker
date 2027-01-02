@@ -27,11 +27,11 @@ enum class FeatureCategory(@param:StringRes val label: Int, @param:StringRes val
   fun missing(features: TuningSettings): Int? =
     R.string.needs_android_12.takeIf { this == APP_MODES && Build.VERSION.SDK_INT < 31 && features.heavyApps.isEmpty() && features.lightApps.isEmpty() }
 
-  /** Whether the page changes something, or guards it: its plot is then in color. */
-  fun isOn(f: TuningSettings): Boolean = when (this) {
+  /** Whether the page changes something, or guards it: its plot is then in color. [sleeps]: it puts apps to sleep. */
+  fun isOn(f: TuningSettings, sleeps: Boolean = false): Boolean = when (this) {
     CHARGING -> f.charging.active
     HEAT -> !f.throttleOff
-    STANDBY -> screenOffCount(f) > 0
+    STANDBY -> sleeps || screenOffCount(f) > 0
     DISPLAY -> f.peakFps != 0 || f.doubleTapWake || f.resolutionPreset.ordinal != 0
     NETWORK -> f.wifiSleep || f.scanAlways
     APP_MODES -> f.heavyApps.isNotEmpty() || f.lightApps.isNotEmpty()
@@ -40,7 +40,7 @@ enum class FeatureCategory(@param:StringRes val label: Int, @param:StringRes val
   }
 
   /** What is on, in two or three words. */
-  fun summary(f: TuningSettings, resources: Resources): String = when (this) {
+  fun summary(f: TuningSettings, resources: Resources, sleeps: Boolean = false): String = when (this) {
     CHARGING -> when {
       f.charging.chargeLimit != 0 -> resources.getString(R.string.sum_limit, f.charging.chargeLimit)
       f.charging.chargeBypass -> resources.getString(R.string.sum_bypass)
@@ -48,7 +48,7 @@ enum class FeatureCategory(@param:StringRes val label: Int, @param:StringRes val
       else -> resources.getString(R.string.sum_no_limit)
     }
     HEAT -> resources.getString(if (f.throttleOff) R.string.sum_throttling_off else R.string.sum_throttling_on)
-    STANDBY -> screenOffCount(f).let { if (it == 0) resources.getString(R.string.off) else resources.getString(R.string.sum_on, it) }
+    STANDBY -> (screenOffCount(f) + if (sleeps) 1 else 0).let { if (it == 0) resources.getString(R.string.off) else resources.getString(R.string.sum_on, it) }
     DISPLAY -> when {
       f.peakFps != 0 -> resources.getString(R.string.app_rule_hz, f.peakFps)
       isOn(f) -> resources.getString(R.string.sum_changed)

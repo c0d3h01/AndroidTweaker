@@ -28,7 +28,7 @@ class SmartSwitchingTest : UiTest() {
 
   @Test fun rulesStandInTheOrderTheyWin() {
     rules()
-    val tops = listOf("Above", "Below", "have their own mode.", "From", "While charging, use", "In other apps, use", "Otherwise, keep Performance.")
+    val tops = listOf("Above", "Below", "have their own mode.", "From", "While charging, use", "If it won’t last until", "In other apps, use", "Otherwise, keep Performance.")
       .map { bounds(compose.onNodeWithContentDescription(it)).top }
     assertEquals(tops.sorted(), tops)
     assertEquals(tops.distinct(), tops)
@@ -65,6 +65,14 @@ class SmartSwitchingTest : UiTest() {
     compose.onNodeWithText("my mode").performClick()
     compose.onNodeWithText("what fits them").performClick()
     assertEquals(before.copy(detect = true), tune.smart)
+  }
+
+  @Test fun theBatteryCanBeMadeToLastUntilATime() {
+    val before = Fixtures.tune.auto.copy(lastsUntil = 22 * 60)
+    rules(before)
+    compose.onNodeWithText("10 PM").performClick()
+    compose.onNodeWithText("midnight").performClick()
+    assertEquals(before.copy(lastsUntil = 0), tune.smart)
   }
 
   @Test fun appsSayWhatWasFoundUnlessTheyHaveARule() {
