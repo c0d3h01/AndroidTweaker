@@ -60,7 +60,7 @@ internal fun <T> Menu(anchor: Anchor, options: List<T>, chosen: T?, label: @Comp
   Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, indication = null) { close() }.clearAndSetSemantics {})
   val paint = LocalPaint.current
   MenuPlace(anchor) { origin ->
-    val shape = petal(30.dp, 9.dp)
+    val shape = petal(22.dp, 7.dp)
     Column(
       Modifier
         .graphicsLayer {
@@ -70,7 +70,7 @@ internal fun <T> Menu(anchor: Anchor, options: List<T>, chosen: T?, label: @Comp
           scaleY = scaleX
         }
         .shadow(if (paint.dark) 0.dp else 18.dp, shape, ambientColor = paint.ink.copy(alpha = 0.4f), spotColor = paint.ink.copy(alpha = 0.4f))
-        .clip(shape).background(paint.pop).verticalScroll(rememberScrollState()).padding(8.dp),
+        .clip(shape).background(paint.pop).verticalScroll(rememberScrollState()).padding(5.dp),
     ) {
       options.forEach { option ->
         MenuItem(label(option), chosen?.let { it == option }, option == hover, { onPlaced(option, it) }) { close { onPick(option) } }
@@ -90,7 +90,7 @@ private fun MenuPlace(anchor: Anchor, content: @Composable (origin: () -> Transf
     val above = anchor.top.toInt() - gap - 40.dp.roundToPx()
     val wide = constraints.maxWidth - 2 * edge
     val menu = measurables.single().measure(
-      Constraints(minWidth = minOf(180.dp.roundToPx(), wide), maxWidth = minOf(290.dp.roundToPx(), wide), maxHeight = maxOf(below, above).coerceAtLeast(120.dp.roundToPx())),
+      Constraints(minWidth = minOf(150.dp.roundToPx(), wide), maxWidth = minOf(290.dp.roundToPx(), wide), maxHeight = maxOf(below, above).coerceAtLeast(120.dp.roundToPx())),
     )
     val down = menu.height <= below || below >= above
     // The menu grows from the side of the word that has more room.

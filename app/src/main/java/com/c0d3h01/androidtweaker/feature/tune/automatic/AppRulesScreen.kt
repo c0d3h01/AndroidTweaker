@@ -1,9 +1,7 @@
 package com.c0d3h01.androidtweaker.feature.tune.automatic
 
 import android.graphics.drawable.Drawable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -42,9 +40,10 @@ import com.c0d3h01.androidtweaker.ui.components.page.Section
 import com.c0d3h01.androidtweaker.ui.components.page.pageEnd
 import com.c0d3h01.androidtweaker.ui.components.rows.ActionRow
 import com.c0d3h01.androidtweaker.ui.components.rows.AppIcon
-import com.c0d3h01.androidtweaker.ui.components.rows.ChoiceRow
+import com.c0d3h01.androidtweaker.ui.components.rows.CellGrid
 import com.c0d3h01.androidtweaker.ui.components.rows.EmptyState
 import com.c0d3h01.androidtweaker.ui.components.rows.NavRow
+import com.c0d3h01.androidtweaker.ui.components.rows.PickCell
 import com.c0d3h01.androidtweaker.ui.text.label
 import com.c0d3h01.androidtweaker.ui.theme.Type
 
@@ -90,13 +89,16 @@ internal fun AppRulesContent(rules: Map<String, AppRule>, apps: List<InstalledAp
 }
 
 private fun LazyListScope.heading(key: String, title: Int) = item(key = key) {
-  Text(stringResource(title), Modifier.padding(bottom = 8.dp).semantics { heading() }, style = Type.section)
+  Text(stringResource(title), Modifier.padding(bottom = 6.dp).semantics { heading() }, style = Type.section)
 }
 
 private fun LazyListScope.rows(apps: List<InstalledApp>, rules: Map<String, AppRule>, icon: (String) -> Drawable?, onOpen: (String) -> Unit) =
   items(apps, key = { it.packageName }) { app ->
     val rule = rules[app.packageName]?.let { summary(it) }
-    NavRow(app.label, description = rule ?: app.packageName, colored = rule != null, lead = { AppIcon(app.packageName, app.label, icon) }) { onOpen(app.packageName) }
+    NavRow(
+      app.label, description = rule, colored = rule != null, lead = { AppIcon(app.packageName, app.label, load = icon) },
+      value = if (rule == null) stringResource(R.string.app_rule_add) else null, accent = true, arrow = false,
+    ) { onOpen(app.packageName) }
   }
 
 @Composable
@@ -113,25 +115,25 @@ fun AppRuleScreen(packageName: String, onBack: () -> Unit, model: TuneViewModel 
 internal fun AppRuleContent(packageName: String, label: String, rule: AppRule?, icon: (String) -> Drawable?, onChange: (AppRule) -> Unit, onBack: () -> Unit) {
   val current = rule ?: AppRule()
   val keep = stringResource(R.string.auto_keep)
-  Page(label, onBack = onBack) {
+  Page(label, onBack = onBack, lead = { AppIcon(packageName, label, load = icon) }) {
     item(key = "app") {
-      Row(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 18.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-        AppIcon(packageName, label, icon)
-        Text(packageName, style = Type.row)
-      }
       Section(foot = stringResource(R.string.app_rule_foot, label)) {
-        ChoiceRow(
-          stringResource(R.string.app_rule_profile), listOf<Profile?>(null) + Profile.entries, current.profile,
-          { it?.let { profile -> stringResource(profile.label) } ?: keep }, { onChange(current.copy(profileCode = it?.code ?: -1)) },
-        )
-        ChoiceRow(
-          stringResource(R.string.app_rule_refresh), TuningSettings.FPS_OPTIONS, current.refreshHz,
-          { if (it == 0) keep else stringResource(R.string.app_rule_hz, it) }, { onChange(current.copy(refreshHz = it)) },
-        )
-        ChoiceRow(
-          stringResource(R.string.tune_cpu_ceiling), listOf<Int?>(null) + ProfileSettings.CEILING_OPTIONS, current.cpuCeiling,
-          { it?.let { percent -> "$percent%" } ?: stringResource(R.string.tune_profile_default) }, { onChange(current.copy(cpuCeiling = it)) },
-        )
+        CellGrid(listOf(R.string.app_rule_profile, R.string.app_rule_refresh, R.string.tune_cpu_ceiling)) { title, modifier ->
+          when (title) {
+            R.string.app_rule_profile -> PickCell(
+              stringResource(title), listOf<Profile?>(null) + Profile.entries, current.profile, { it?.let { profile -> stringResource(profile.label) } ?: keep },
+              { onChange(current.copy(profileCode = it?.code ?: -1)) }, modifier, changed = current.profile != null,
+            )
+            R.string.app_rule_refresh -> PickCell(
+              stringResource(title), TuningSettings.FPS_OPTIONS, current.refreshHz, { if (it == 0) keep else stringResource(R.string.app_rule_hz, it) },
+              { onChange(current.copy(refreshHz = it)) }, modifier, changed = current.refreshHz != 0,
+            )
+            else -> PickCell(
+              stringResource(title), listOf<Int?>(null) + ProfileSettings.CEILING_OPTIONS, current.cpuCeiling, { it?.let { percent -> "$percent%" } ?: stringResource(R.string.tune_profile_default) },
+              { onChange(current.copy(cpuCeiling = it)) }, modifier, changed = current.cpuCeiling != null,
+            )
+          }
+        }
       }
       if (rule != null) ActionRow(stringResource(R.string.app_rule_remove), Modifier.padding(bottom = PAGE_END), danger = true) { onChange(AppRule()) }
     }

@@ -31,7 +31,7 @@ android {
     applicationId = "com.c0d3h01.androidtweaker"
     minSdk = 26
     targetSdk = 36
-    versionCode = 363
+    versionCode = 368
     versionName = "3.6.0"
     manifestPlaceholders["appLabel"] = "@string/app_name"
     // The updater reads releases from this GitHub repository.

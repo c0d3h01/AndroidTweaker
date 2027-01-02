@@ -16,6 +16,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
@@ -71,7 +72,7 @@ class LiveTest : UiTest() {
     compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/outputs/roborazzi/$name.png")
   }
 
-  private fun open() = show { AppNavigation(TopLevel.TUNE, {}) { LiveContent(state, actions, {}) { asked += "widget" } } }
+  private fun open() = show { AppNavigation(TopLevel.TUNE, {}) { LiveContent(state, actions, {}, { asked += "widget" }) } }
 
   private fun design() = show { AppNavigation(TopLevel.TUNE, {}) { WidgetContent(state, actions, {}) } }
 
@@ -85,7 +86,7 @@ class LiveTest : UiTest() {
     assertEquals(LiveStyle.RINGS, state.settings.overlayLook.style)
     assertTrue(state.settings.locked)
     assertTrue(Reading.RAM in state.settings.overlayLook.readings)
-    compose.onNodeWithText("Show the overlay").performSemanticsAction(SemanticsActions.OnClick)
+    compose.onNodeWithText("Show above every app").performSemanticsAction(SemanticsActions.OnClick)
     assertEquals(listOf("show false"), asked)
   }
 
@@ -125,7 +126,7 @@ class LiveTest : UiTest() {
     open()
     compose.onNodeWithText("Allow").performClick()
     assertEquals(listOf("allow"), asked)
-    assertEquals(6, compose.onAllNodesWithText("Needs root or Shizuku", substring = true).fetchSemanticsNodes().size)
+    assertEquals(6, compose.onAllNodesWithContentDescription("Needs Shizuku or root").fetchSemanticsNodes().size)
   }
 
   /** Every style in every surrounding, as the overlay and the widgets draw it. */
@@ -156,8 +157,8 @@ class LiveTest : UiTest() {
     state = state.copy(settings = state.settings.adopt(listOf(4, 9)), placed = mapOf(4 to WidgetPlace(401, 208), 9 to WidgetPlace(180, 95, LivePreset.FLOWER)), editing = 4)
     design()
     shoot("33-widget-placed")
-    compose.onNodeWithText("Big number").performSemanticsAction(SemanticsActions.OnClick)
-    assertEquals(LivePreset.NUMBER.look, state.settings.lookOf(4))
+    compose.onNodeWithText("Dots").performSemanticsAction(SemanticsActions.OnClick)
+    assertEquals(LivePreset.RINGS.look.copy(style = LiveStyle.DOTS), state.settings.lookOf(4))
     assertEquals(LivePreset.RINGS.look, state.settings.lookOf(9))
     assertEquals(LivePreset.RINGS.look, state.settings.widgetLook)
     assertEquals(0, compose.onAllNodesWithText("Add to home screen").fetchSemanticsNodes().size)

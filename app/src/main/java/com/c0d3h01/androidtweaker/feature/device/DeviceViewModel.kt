@@ -13,6 +13,7 @@ import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
 import com.c0d3h01.androidtweaker.domain.device.CpuTicks
 import com.c0d3h01.androidtweaker.domain.device.SystemStatus
 import com.c0d3h01.androidtweaker.domain.device.TelemetrySnapshot
+import com.c0d3h01.androidtweaker.domain.device.ThermalZone
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.math.abs
@@ -79,7 +80,8 @@ class DeviceViewModel @Inject constructor(
     .runningFold(DeviceUiState()) { acc, s ->
       val snap = s.snapshot ?: return@runningFold acc.copy(system = s.system, loading = false, lastReadFailed = true, cpuLoad = emptyList())
       acc.copy(
-        snapshot = snap,
+        // Android gives every app the heat of the battery, also where it hides all other sensors.
+        snapshot = s.battery?.tempC?.takeIf { snap.thermal.none { zone -> zone.name.startsWith(BATTERY_ZONE) } }?.let { snap.copy(thermal = snap.thermal + ThermalZone(BATTERY_ZONE, it)) } ?: snap,
         lastReadFailed = false,
         comparisonSamples = (acc.comparisonSamples + ComparisonSample(
           snap.capturedAt, snap.cpu.peakKHz, s.battery?.tempC,
@@ -93,7 +95,8 @@ class DeviceViewModel @Inject constructor(
     .combine(access.mode) { s, mode -> s.copy(mode = mode) }
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DeviceUiState())
 
-  private companion object {
+  internal companion object {
+    const val BATTERY_ZONE = "Battery"
     const val HISTORY = 60
   }
 }

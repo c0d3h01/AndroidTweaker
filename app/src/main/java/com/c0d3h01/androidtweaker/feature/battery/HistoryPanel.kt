@@ -1,8 +1,11 @@
 package com.c0d3h01.androidtweaker.feature.battery
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -11,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -39,6 +43,7 @@ import com.c0d3h01.androidtweaker.ui.components.sheets.Sheet
 import com.c0d3h01.androidtweaker.ui.text.label
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Type
+import com.c0d3h01.androidtweaker.ui.theme.petal
 
 @Composable
 internal fun HistoryPanel(state: BatteryUiState, onDelete: () -> Unit) {
@@ -55,8 +60,8 @@ internal fun HistoryPanel(state: BatteryUiState, onDelete: () -> Unit) {
     Section { ActionRow(stringResource(R.string.battery_delete_history), danger = true) { confirm = true } }
   }
   if (confirm) Ask(stringResource(R.string.battery_delete_history_ask), stringResource(R.string.battery_delete_history_body), { confirm = false }) { close ->
-    PetalButton(stringResource(R.string.battery_delete_history_do), weight = Weight.SOLID_DANGER, height = 50.dp) { close(onDelete) }
-    PetalButton(stringResource(R.string.action_cancel), weight = Weight.QUIET, height = 50.dp) { close {} }
+    PetalButton(stringResource(R.string.battery_delete_history_do), weight = Weight.SOLID_DANGER) { close(onDelete) }
+    PetalButton(stringResource(R.string.action_cancel), weight = Weight.QUIET) { close {} }
   }
 }
 
@@ -65,10 +70,15 @@ private fun SessionRow(session: BatterySession) {
   var open by rememberSaveable { mutableStateOf(false) }
   val title = stringResource(if (session.charging) R.string.battery_session_charge else R.string.battery_session_discharge, session.startLevel, session.endLevel)
   val time = "${TimeText.dayClock(LocalContext.current, session.start)}, ${formatDuration(session.durationMs)}"
-  Column(Modifier.rowOut().press(RoundedCornerShape(16.dp)) { open = true }.padding(horizontal = 8.dp, vertical = 10.dp)) {
-    Text(title, style = Type.row)
-    Text(time, Modifier.padding(top = 1.dp), style = Type.second, color = LocalPaint.current.ink2)
-    SeedStrip(session.startLevel, session.endLevel)
+  Row(
+    Modifier.rowOut().fillMaxWidth().press(petal(16.dp, 5.dp)) { open = true }.heightIn(min = 46.dp).padding(horizontal = 8.dp, vertical = 6.dp),
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp),
+  ) {
+    Column(Modifier.weight(1f)) {
+      Text(title, style = Type.row)
+      Text(time, style = Type.second, color = LocalPaint.current.ink2)
+    }
+    SeedStrip(session.startLevel, session.endLevel, Modifier.fillMaxWidth(0.42f))
   }
   if (open) Sheet(title, { open = false }) {
     Lead(time)

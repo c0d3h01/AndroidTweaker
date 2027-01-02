@@ -1,10 +1,12 @@
 package com.c0d3h01.androidtweaker.screenshots
 
 import com.c0d3h01.androidtweaker.core.engine.EngineActivity
+import com.c0d3h01.androidtweaker.core.monitor.MonitorStatus
 import com.c0d3h01.androidtweaker.domain.access.AccessMode
 import com.c0d3h01.androidtweaker.domain.battery.BatteryReading
 import com.c0d3h01.androidtweaker.domain.battery.BatterySample
 import com.c0d3h01.androidtweaker.domain.battery.BatterySession
+import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
 import com.c0d3h01.androidtweaker.domain.battery.BatteryStatus
 import com.c0d3h01.androidtweaker.domain.battery.Plugged
 import com.c0d3h01.androidtweaker.domain.battery.analysis.estimateHealth
@@ -29,8 +31,6 @@ import com.c0d3h01.androidtweaker.feature.battery.BatteryUiState
 import com.c0d3h01.androidtweaker.feature.device.DeviceUiState
 import com.c0d3h01.androidtweaker.feature.home.HomeUiState
 import com.c0d3h01.androidtweaker.feature.tune.TuneUiState
-import com.c0d3h01.androidtweaker.core.monitor.MonitorStatus
-import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
 import kotlin.math.sin
 
 /** Deterministic, realistic data for screenshot rendering. */
@@ -117,6 +117,13 @@ object Fixtures {
     mode = AccessMode.ROOT,
     selection = selection,
     engine = EngineActivity(),
+    chargeLimit = 80,
+    samples = samples,
+    health = 92,
+    cpuUse = 34f,
+    network = 245_000,
+    widgets = 2,
+    battery = BatterySettings(monitorEnabled = true, notifyLevel = true, notifyHighTemp = true),
   )
 
   val tune = TuneUiState(

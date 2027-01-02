@@ -5,17 +5,17 @@
     <string name="home_reapply_features">Reapply switches</string>
     <string name="home_device_details">Device details</string>
     <string name="home_smart">Set by Automatic, %1$s</string>
-    <string name="home_connect_title">Connect your phone</string>
-    <string name="home_connect_body">AndroidTweaker needs access before it can change anything.</string>
-    <string name="home_no_profile">No mode yet</string>
-    <string name="home_pick_profile">Pick one to start</string>
+    <string name="home_no_profile">Pick a mode</string>
+    <string name="home_pick_profile">Tap one to start</string>
     <string name="home_switching">Switching…</string>
     <!-- "Charging stops at [80%] and the phone is [cool]". The words in brackets are buttons. -->
-    <string name="home_say_stops">Charging stops at</string>
-    <string name="home_say_and_phone">and the phone is</string>
-    <string name="home_say_phone">The phone is</string>
     <string name="warmth_cool">cool</string>
     <string name="warmth_warm">warm</string>
     <string name="warmth_hot">hot</string>
-    <string name="home_free_memory">Free up memory</string>
+    <string name="home_battery_heat">Battery heat</string>
+    <string name="home_per_second">%1$s/s</string>
+    <string name="home_widgets">%1$d on home screen</string>
+    <string name="home_battery_health">Battery health</string>
+    <string name="home_learning">Still learning</string>
+    <string name="home_alerts_ready">%1$d ready, monitor off</string>
 </resources>

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import com.c0d3h01.androidtweaker.domain.battery.BatterySettings
 import com.c0d3h01.androidtweaker.domain.battery.BatteryStatus
 import com.c0d3h01.androidtweaker.domain.battery.Plugged
 import com.c0d3h01.androidtweaker.feature.battery.BatteryContent
@@ -24,7 +25,7 @@ class BatteryTest : UiTest() {
     override fun deleteHistory() { deleted = true }
   }
 
-  private fun battery(state: BatteryUiState = Fixtures.battery, usage: Boolean = false) = show { BatteryContent(state, {}, actions, usage) }
+  private fun battery(state: BatteryUiState = Fixtures.battery, health: Boolean = false) = show { BatteryContent(state, {}, actions, health) }
   private fun tab(name: String) = compose.onNode(hasText(name) and isSelectable()).performClick()
 
   @Test fun liveHoldsLevelNumbersAndMonitor() {
@@ -42,13 +43,13 @@ class BatteryTest : UiTest() {
     battery()
     tab("Health")
     compose.onNodeWithText("Background monitor").assertDoesNotExist()
-    compose.onNodeWithText("Full charge now").assertExists()
+    compose.onNodeWithText("When new").assertExists()
   }
 
   @Test fun withoutHistoryTheLevelStillShows() {
-    battery(Fixtures.battery.copy(samples = emptyList()))
+    battery(Fixtures.battery.copy(samples = emptyList(), settings = BatterySettings()))
     compose.onNodeWithText("76%").assertExists()
-    compose.onNodeWithText("Turn on the background monitor", substring = true).assertExists()
+    compose.onNodeWithText("Last 24 hours").assertExists()
   }
 
   @Test fun theChargerIsNamedWhileCharging() {
@@ -56,19 +57,21 @@ class BatteryTest : UiTest() {
     compose.onNodeWithText("Charging, ", substring = true).assertExists()
   }
 
-  @Test fun homeLinksStraightToUsage() {
-    battery(usage = true)
-    compose.onNodeWithText("Allow usage access").assertExists()
+  @Test fun homeLinksStraightToHealth() {
+    battery(health = true)
+    compose.onNodeWithText("When new").assertExists()
   }
 
   @Test fun aGreyedOutSwitchIsExplained() {
-    battery(usage = true)
+    battery()
+    tab("Usage")
     compose.onNodeWithText("Switch greyed out?").performClick()
     assertEquals(1, appInfo)
   }
 
   @Test @Config(sdk = [32]) fun olderAndroidNeverGreysItOut() {
-    battery(usage = true)
+    battery()
+    tab("Usage")
     compose.onNodeWithText("Allow usage access").assertExists()
     compose.onNodeWithText("Switch greyed out?").assertDoesNotExist()
   }

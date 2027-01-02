@@ -18,6 +18,8 @@ data class AppSettings(
   val patternSeed: Int = BloomTrait.DEFAULT_SEED,
   val activityNotifications: Boolean = true,
   val haptics: Boolean = true,
+  /** Whether the app moves. Null until the user chooses: then only phones that are low on memory stay still. */
+  val animations: Boolean? = null,
   val onboarded: Boolean = false,
   /** The user granted root once; later sessions reconnect without asking again. */
   val rootGranted: Boolean = false,

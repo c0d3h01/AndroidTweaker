@@ -20,15 +20,20 @@ import com.c0d3h01.androidtweaker.domain.engine.AppMode
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.engine.ModeState
 import com.c0d3h01.androidtweaker.domain.tuning.TuningFeature
+import com.c0d3h01.androidtweaker.feature.tune.FeatureCategory
 import com.c0d3h01.androidtweaker.feature.tune.TuneActions
 import com.c0d3h01.androidtweaker.feature.tune.TuneUiState
 import com.c0d3h01.androidtweaker.ui.components.Icons
+import com.c0d3h01.androidtweaker.ui.components.Locked
+import com.c0d3h01.androidtweaker.ui.components.Need
 import com.c0d3h01.androidtweaker.ui.components.controls.PetalButton
 import com.c0d3h01.androidtweaker.ui.components.controls.RoundButton
 import com.c0d3h01.androidtweaker.ui.components.controls.Weight
+import com.c0d3h01.androidtweaker.ui.components.controls.justDone
+import com.c0d3h01.androidtweaker.ui.components.page.PAGE_END
 import com.c0d3h01.androidtweaker.ui.components.page.Section
 import com.c0d3h01.androidtweaker.ui.components.rows.NavRow
-import com.c0d3h01.androidtweaker.ui.components.rows.SwitchRow
+import com.c0d3h01.androidtweaker.ui.components.rows.Sentence
 import com.c0d3h01.androidtweaker.ui.components.sheets.Ask
 import com.c0d3h01.androidtweaker.ui.text.label
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
@@ -36,24 +41,35 @@ import com.c0d3h01.androidtweaker.ui.theme.Type
 
 @Composable
 internal fun AppModes(state: TuneUiState, apps: List<InstalledApp>?, model: TuneActions, onPick: (PickerKind) -> Unit, onRules: () -> Unit) {
-  val enabled = state.canUse(TuningFeature.PACKAGES)
+  val missing = FeatureCategory.APP_MODES.missing(state.features)
+  val enabled = state.canUse(TuningFeature.PACKAGES) && missing == null
   val chosen = state.features.heavyApps + state.features.lightApps
   LaunchedEffect(chosen.isEmpty()) { if (chosen.isNotEmpty()) model.loadApps() }
   // Again once the chosen apps are read, and after every change that reached the phone.
   LaunchedEffect(chosen.isEmpty(), state.mode, state.engine.pushes, state.engine.lastResult) { if (chosen.isNotEmpty()) model.loadAppModes() }
-  Section {
-    AppsRow(PickerKind.HEAVY, state.features, stringResource(R.string.feat_heavy_desc), enabled, onPick)
-    AppsRow(PickerKind.LIGHT, state.features, stringResource(R.string.feat_light_desc), enabled, onPick)
+  val need = Need.SHELL.unmet(state.mode)
+  Section(foot = missing?.let { stringResource(it) }) {
+    Locked(need) {
+      AppsRow(PickerKind.HEAVY, state.features, stringResource(R.string.feat_heavy_desc), enabled, onPick)
+      AppsRow(PickerKind.LIGHT, state.features, stringResource(R.string.feat_light_desc), enabled, onPick)
+    }
   }
-  if (chosen.isNotEmpty()) {
+  if (chosen.isNotEmpty() && need == null) {
     Section(stringResource(R.string.app_modes_now), foot = if (state.appModes.values.any { it.canLower }) stringResource(R.string.app_modes_lower_foot) else null) {
       val names = remember(apps) { apps.orEmpty().associate { it.packageName to it.label } }
       chosen.sortedBy { names[it] ?: it }.forEach { name -> ModeRows(name, names[name] ?: name, state, model, enabled) }
     }
   }
   Section {
-    CommandRow(stringResource(R.string.feat_apps_apply), EngineCommand.Apps, state, model)
-    if (state.mode.isRoot) NavRow(stringResource(R.string.app_modes_rules), description = stringResource(R.string.app_modes_rules_desc), onClick = onRules)
+    Locked(Need.ROOT.unmet(state.mode), says = true) {
+      NavRow(stringResource(R.string.app_modes_rules), description = stringResource(R.string.app_modes_rules_desc), enabled = state.mode.isRoot, onClick = onRules)
+    }
+  }
+  Locked(need, Modifier.padding(bottom = PAGE_END)) {
+    val done = state.engine.justDone(EngineCommand.Apps)
+    PetalButton(
+      stringResource(R.string.feat_apps_apply), enabled = !state.engine.busy, busy = state.engine.running == EngineCommand.Apps, icon = Icons.Check.takeIf { done },
+    ) { model.run(EngineCommand.Apps) }
   }
 }
 
@@ -62,17 +78,18 @@ internal fun AppModes(state: TuneUiState, apps: List<InstalledApp>?, model: Tune
 private fun ModeRows(name: String, label: String, state: TuneUiState, model: TuneActions, enabled: Boolean) {
   val mode = state.appModes[name]
   val scaled = name in state.features.scaledApps
-  AppFrame(name, label, model::icon, {}) {
-    Text(label, style = Type.row, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    if (mode != null) Text(mode.says(name in state.features.lightApps), Modifier.padding(top = 1.dp), style = Type.second, color = LocalPaint.current.ink2)
-  }
-  if (scaled || mode?.canLower == true) {
-    val title = stringResource(R.string.app_modes_lower)
-    SwitchRow(
-      title, scaled, { on -> model.updateFeatures { it.copy(scaledApps = if (on) it.scaledApps + name else it.scaledApps - name) } },
+  val lower = stringResource(R.string.app_modes_lower)
+  AppFrame(
+    name, label, model::icon,
+    {
       // Every game has this switch, so a screen reader also says whose it is.
-      Modifier.semantics { contentDescription = "$label, $title" }, enabled = enabled,
-    )
+      if (scaled || mode?.canLower == true) Sentence(Modifier.semantics { contentDescription = "$label, $lower" }, gap = 0.dp, small = true) {
+        switch(lower, scaled, enabled = enabled) { on -> model.updateFeatures { it.copy(scaledApps = if (on) it.scaledApps + name else it.scaledApps - name) } }
+      }
+    },
+  ) {
+    Text(label, style = Type.row, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    if (mode != null) Text(mode.says(name in state.features.lightApps), style = Type.second, color = LocalPaint.current.ink2)
   }
 }
 
@@ -94,10 +111,11 @@ internal fun RemoveApps(state: TuneUiState, apps: List<InstalledApp>?, model: Tu
   val enabled = state.canUse(TuningFeature.PACKAGES)
   var confirm by remember { mutableStateOf(false) }
   LaunchedEffect(Unit) { if (bloat.isNotEmpty()) model.loadApps() }
+  val need = Need.SHELL.unmet(state.mode)
   Section(foot = stringResource(R.string.feat_bloat_note)) {
-    NavRow(stringResource(R.string.feat_bloat_pick), value = pluralApps(bloat.size), enabled = enabled) { onPick(PickerKind.BLOAT) }
+    Locked(need) { NavRow(stringResource(R.string.feat_bloat_pick), value = if (need == null) pluralApps(bloat.size) else null, enabled = enabled) { onPick(PickerKind.BLOAT) } }
   }
-  if (bloat.isNotEmpty()) {
+  if (bloat.isNotEmpty() && need == null) {
     Section(stringResource(R.string.feat_selected)) {
       val names = remember(apps) { apps.orEmpty().associate { it.packageName to it.label } }
       bloat.sorted().forEach { name ->
@@ -106,10 +124,10 @@ internal fun RemoveApps(state: TuneUiState, apps: List<InstalledApp>?, model: Tu
         }
       }
     }
-    PetalButton(stringResource(R.string.feat_bloat_remove, pluralApps(bloat.size)), Modifier.padding(bottom = 26.dp), Weight.DANGER, enabled = enabled) { confirm = true }
+    PetalButton(stringResource(R.string.feat_bloat_remove, pluralApps(bloat.size)), Modifier.padding(bottom = PAGE_END), Weight.DANGER, enabled = enabled) { confirm = true }
   }
   if (confirm) Ask(stringResource(R.string.feat_bloat_confirm, pluralApps(bloat.size)), stringResource(R.string.feat_bloat_confirm_body), { confirm = false }) { close ->
-    PetalButton(stringResource(R.string.feat_bloat_remove_short), weight = Weight.SOLID_DANGER, height = 50.dp) { close { model.run(EngineCommand.Bloat) } }
-    PetalButton(stringResource(R.string.action_cancel), weight = Weight.QUIET, height = 50.dp) { close {} }
+    PetalButton(stringResource(R.string.feat_bloat_remove_short), weight = Weight.SOLID_DANGER) { close { model.run(EngineCommand.Bloat) } }
+    PetalButton(stringResource(R.string.action_cancel), weight = Weight.QUIET) { close {} }
   }
 }

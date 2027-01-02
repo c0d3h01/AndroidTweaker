@@ -30,7 +30,7 @@ Android 8.0+ · phones, tablets and foldables · open source, no ads, no trackin
 <summary><b>More screenshots</b></summary>
 
 <p align="center">
-  <img src="docs/screenshots/tweaks.png" alt="Tweaks: a circle for each page, in color when it is on" width="200" />
+  <img src="docs/screenshots/tweaks.png" alt="Tweaks: a tile for each page, in color when it is on" width="200" />
   <img src="docs/screenshots/automatic.png" alt="Automatic: the rules that change the mode, as sentences" width="200" />
   <img src="docs/screenshots/charging.png" alt="Charging: the battery as a flower of 100 seeds, with a marker for the limit" width="200" />
   <img src="docs/screenshots/battery.png" alt="Battery: live level, power, temperature, current and voltage" width="200" />

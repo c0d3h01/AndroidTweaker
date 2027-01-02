@@ -13,6 +13,14 @@ import org.junit.Test
 
 class BatteryTest {
   @Test
+  fun alarmsCountsAlarmsAndNotReports() {
+    val none = BatterySettings(notifyFull = false, notifyLow = false, notifyLevel = false, notifyHighTemp = false, notifyLowTemp = false)
+    assertEquals(0, none.alarms)
+    assertEquals(0, none.copy(overnightReport = true, weeklySummary = true).alarms)
+    assertEquals(2, none.copy(notifyLevel = true, notifyHighTemp = true).alarms)
+  }
+
+  @Test
   fun gentleChargeScoresHigh() {
     val score = chargeQuality(startLevel = 30, endLevel = 60, peakTempC = 30f, peakPowerW = 10f)
     assertTrue("gentle charge should be >= 90, was $score", score >= 90)

@@ -5,7 +5,14 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 ## [Unreleased]
 
 - A new look, drawn from one pattern of 100 seeds. On Home, each seed is one percent of your battery, and each mode has its own flower and color.
-- Tweaks are circles that take the color of your mode while they are on. Their pages read as sentences: tap a word to change it.
+- Tweaks are small tiles that take the color of your mode while they are on. Tap a word, a tile or a choice on their pages to change it.
+- Home and Battery show the last 24 hours without the background monitor too. The app writes down the level every 15 minutes, without a notification.
+- On a new install, the background monitor starts after the quick guide, so history, health and alerts work from the first day. Turn it off under Battery.
+- The time left is evened out over ten minutes, so it stays the same from page to page.
+- Every page is more compact, so much less scrolling is needed. Home fits one screen: the battery beside its flower, your modes, six live readings, the last 24 hours and four shortcuts.
+- The app no longer asks you to connect your phone. Tweaks lists first what works on your phone as it is, then what Shizuku or root would add. Where a tweak needs root, an alert that works on every phone is offered instead.
+- Every feature stays visible on every phone, with or without root or Shizuku. What your phone can't use yet is faded and says what it needs: root, Shizuku or a newer Android. Tap it to set that up.
+- Clean up can close background apps.
 - Smart switching is now called Automatic, and Maintenance is called Clean up. The detailed settings of a mode are under Tweaks → Advanced.
 - Every tweak is now a plain shell script. Tweaks → Scripts shows them all: read and edit them, restore the original, write your own or import a file. Your scripts run by hand with live output, with a mode, or when the phone starts, and the app can undo what it saw them change.
 - Scripts can use your own programs: import one built for Android and call it by its name.
@@ -13,13 +20,14 @@ All notable changes to AndroidTweaker. Versions follow [semantic versioning](htt
 - A new home screen widget shows the same live values, and the battery widget is now a flower with a seed for each percent. Find both under Tweaks → Live values.
 - Widgets with buttons: Modes switches the mode with one tap, RAM boost frees memory and says how much, and Control panel has both and more: close background apps, clear the cache and show the overlay. You choose which buttons a widget has. The mode that runs is lit, also when you changed it in the app.
 - Twelve finished widget designs in four groups: everything at a glance, buttons, battery, and speed and heat. Pick one, change its style, colors and content next to a live preview, and add it to the home screen. Each widget keeps its own look: tap it in the app or hold it on the home screen to change it.
-- Widgets fit every size. A small one shows fewer values, never tiny ones, and they follow the light and dark theme.
+- Widgets fit every size. A small one shows fewer values or buttons, never tiny ones, and they follow the light and dark theme.
 - Downloads for one processor type are about 40% smaller than the one for every phone. Updates pick the right one by themselves.
 - App modes shows what each app got, and why when Android says no: the game has no such mode, Android doesn't count the app as a game, or it isn't installed. Before, every refusal read "doesn't support". The log has Android's own words.
 - Games without a performance mode can run with a lower resolution for more speed, on Android 14 and newer. If the phone ignores it, the app says so.
 - Settings → App icon has six new icons in a gaming style: Neon, Reactor, Target, Pixel, Inferno and Stealth.
 - Settings → Your pattern grows a pattern of your own from a number.
 - Pages open as a flower from the spot you touch and close into it, with the app's back button and with Android's. Animations stop when Android's Remove animations is on.
+- Settings → Animations turns them all off, for a smoother app on slower phones. Phones that Android marks as low on memory start with them off.
 
 ## [3.6.0] — 2026-12-28
 

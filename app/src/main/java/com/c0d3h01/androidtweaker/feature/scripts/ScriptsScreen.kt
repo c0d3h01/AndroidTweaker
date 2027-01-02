@@ -30,14 +30,15 @@ import com.c0d3h01.androidtweaker.domain.scripts.ScriptMoment
 import com.c0d3h01.androidtweaker.ui.components.Icons
 import com.c0d3h01.androidtweaker.ui.components.controls.Note
 import com.c0d3h01.androidtweaker.ui.components.controls.PetalButton
+import com.c0d3h01.androidtweaker.ui.components.controls.RoundButton
 import com.c0d3h01.androidtweaker.ui.components.controls.Spinner
 import com.c0d3h01.androidtweaker.ui.components.controls.Weight
 import com.c0d3h01.androidtweaker.ui.components.controls.WordField
 import com.c0d3h01.androidtweaker.ui.components.page.Foot
 import com.c0d3h01.androidtweaker.ui.components.page.Page
 import com.c0d3h01.androidtweaker.ui.components.page.Section
-import com.c0d3h01.androidtweaker.ui.components.page.Sub
-import com.c0d3h01.androidtweaker.ui.components.rows.ActionRow
+import com.c0d3h01.androidtweaker.ui.components.rows.ActionCell
+import com.c0d3h01.androidtweaker.ui.components.rows.CellGrid
 import com.c0d3h01.androidtweaker.ui.components.rows.NavRow
 import com.c0d3h01.androidtweaker.ui.components.sheets.Lead
 import com.c0d3h01.androidtweaker.ui.components.sheets.LocalStage
@@ -75,8 +76,13 @@ internal fun ScriptEvents(model: ScriptsViewModel, onOpen: (Route) -> Unit) {
 internal fun ScriptsContent(state: ScriptsUiState, model: ScriptsActions, onImport: () -> Unit, onBack: () -> Unit, onOpen: (Route) -> Unit) {
   var writing by rememberSaveable { mutableStateOf(false) }
   var tool by remember { mutableStateOf<Tool?>(null) }
-  Page(stringResource(R.string.scripts_title), onBack = onBack, glyph = ScriptsShape) {
-    item(key = "intro") { Sub(stringResource(R.string.scripts_intro)) }
+  Page(
+    stringResource(R.string.scripts_title), onBack = onBack,
+    actions = {
+      RoundButton(Icons.Down, stringResource(R.string.scripts_import), onClick = onImport)
+      RoundButton(Icons.Plus, stringResource(R.string.scripts_new)) { writing = true }
+    },
+  ) {
     if (state.settings.startPending) item(key = "paused") {
       Note(stringResource(R.string.scripts_paused), stringResource(R.string.scripts_paused_body), action = stringResource(R.string.scripts_paused_resume), onAction = model::resumeStart)
     }
@@ -91,24 +97,31 @@ internal fun ScriptsContent(state: ScriptsUiState, model: ScriptsActions, onImpo
         val own = groups[ScriptOrigin.OWN].orEmpty()
         own.forEach { ScriptRow(it, state, onOpen) }
         if (own.isEmpty()) Foot(stringResource(R.string.scripts_own_none), Modifier)
-        ActionRow(stringResource(R.string.scripts_new), icon = Icons.Terminal) { writing = true }
-        ActionRow(stringResource(R.string.scripts_import), icon = Icons.Down, onClick = onImport)
       }
     }
     if (shelf.tools.isNotEmpty()) item(key = "tools") {
-      Section(stringResource(R.string.scripts_tools), foot = stringResource(R.string.scripts_tools_foot)) {
+      Section(stringResource(R.string.scripts_tools)) {
         shelf.tools.forEach { NavRow(it.name, value = formatBytes(it.bytes)) { tool = it } }
       }
     }
-    item(key = "mode") {
-      Section(stringResource(R.string.scripts_mode), foot = stringResource(R.string.scripts_mode_foot)) { groups[ScriptOrigin.MODE].orEmpty().forEach { ScriptRow(it, state, onOpen) } }
-    }
-    item(key = "clean") {
-      Section(stringResource(R.string.scripts_clean)) { groups[ScriptOrigin.CLEAN].orEmpty().forEach { ScriptRow(it, state, onOpen) } }
-    }
+    item(key = "mode") { BuiltIn(R.string.scripts_mode, R.string.scripts_mode_foot, groups[ScriptOrigin.MODE].orEmpty(), state, onOpen) }
+    item(key = "clean") { BuiltIn(R.string.scripts_clean, null, groups[ScriptOrigin.CLEAN].orEmpty(), state, onOpen) }
   }
   if (writing) NewScriptSheet({ writing = false }, model::create)
   tool?.let { ToolSheet(it, { tool = null }, model) }
+}
+
+/** The scripts that came with the app, by name. What they do stands on their own page. */
+@Composable
+private fun BuiltIn(title: Int, foot: Int?, scripts: List<TweakScript>, state: ScriptsUiState, onOpen: (Route) -> Unit) = Section(stringResource(title), foot = foot?.let { stringResource(it) }) {
+  CellGrid(scripts) { script, modifier ->
+    val running = state.run?.takeIf { it.id == script.id }?.running == true
+    val runs = ScriptMoment.entries.filter { state.settings.runs(script.id, it) }.map { it.name() }
+    ActionCell(
+      script.name, modifier, plain = true,
+      note = if (running) stringResource(R.string.scripts_running) else if (script.edited) stringResource(R.string.scripts_edited) else runs.joinToString(", ").ifEmpty { null },
+    ) { onOpen(Route.Script(script.id)) }
+  }
 }
 
 @Composable

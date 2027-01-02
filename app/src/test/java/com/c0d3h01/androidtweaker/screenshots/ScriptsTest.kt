@@ -6,11 +6,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -87,14 +87,14 @@ class ScriptsTest : UiTest() {
     compose.onNodeWithText("When the phone starts, With Gaming").assertIsDisplayed()
     compose.onNodeWithText("Edited").assertIsDisplayed()
     compose.onNodeWithText("Bigger zram").performClick()
-    compose.onNodeWithText("Import a file").performClick()
+    compose.onNodeWithContentDescription("Import a file").performClick()
     assertEquals(listOf<Route>(Route.Script("zram")), opened)
     assertEquals(listOf("import"), asked)
   }
 
   @Test fun aNewScriptNeedsAName() {
     show { ScriptsContent(state, list, {}, {}) {} }
-    compose.onNodeWithText("New script").performClick()
+    compose.onNodeWithContentDescription("New script").performClick()
     compose.onNodeWithText("Create").assertIsNotEnabled()
     compose.onNodeWithContentDescription("Name").performTextInput("Fast charge")
     shoot("20b-new-script")
@@ -124,8 +124,8 @@ class ScriptsTest : UiTest() {
     compose.onNodeWithText("Writes to storage partitions").assertExists()
     compose.onNodeWithText("Run again").performClick()
     compose.onNodeWithText("Undo its changes").performClick()
-    compose.onNodeWithText("With Balanced").performClick()
-    compose.onNodeWithText("With Gaming").performClick()
+    compose.onNodeWithText("Balanced").performClick()
+    compose.onNodeWithText("Gaming").performClick()
     assertEquals(listOf("run", "undo", "BALANCED true", "GAMING false"), asked)
   }
 
@@ -147,7 +147,7 @@ class ScriptsTest : UiTest() {
     val broken = ScriptReview(FileKind.SHELL, mistake = "line 9: syntax error: unexpected 'done'")
     show { ScriptContent(page.copy(review = broken), state, actions, {}) }
     compose.onNodeWithText("Run").assertIsNotEnabled()
-    compose.onNodeWithText("line 9: syntax error: unexpected 'done'. None of it runs until this is fixed.").assertIsDisplayed()
+    compose.onNodeWithText("line 9: syntax error: unexpected 'done'. None of it runs until this is fixed.", substring = true).assertIsDisplayed()
   }
 
   @Test fun theEditorSavesAndClosesWithTheNewText() {

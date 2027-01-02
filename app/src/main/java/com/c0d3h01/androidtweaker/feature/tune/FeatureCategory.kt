@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.domain.pattern.BloomShape
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
+import com.c0d3h01.androidtweaker.ui.components.Need
 
 /** The feature pages, each with a [shape] of its own. [needsRoot]: Shizuku is not enough for everything on it. */
 enum class FeatureCategory(@param:StringRes val label: Int, @param:StringRes val help: Int, val shape: BloomShape, val needsRoot: Boolean = false) {
@@ -19,9 +20,12 @@ enum class FeatureCategory(@param:StringRes val label: Int, @param:StringRes val
   MAINTENANCE(R.string.feat_maintenance, R.string.help_feat_maintenance, BloomShape(138.4f, 0.9f, 0.52f, 0.4f)),
   ;
 
-  /** Game modes came with Android 12. Lists chosen before this check stay visible, so they can be emptied. */
-  fun visible(features: TuningSettings): Boolean =
-    this != APP_MODES || Build.VERSION.SDK_INT >= 31 || features.heavyApps.isNotEmpty() || features.lightApps.isNotEmpty()
+  val need: Need get() = if (needsRoot) Need.ROOT else Need.SHELL
+
+  /** What to say when Android is too old for this page. Game modes came with Android 12. Lists chosen before this check can still be emptied. */
+  @StringRes
+  fun missing(features: TuningSettings): Int? =
+    R.string.needs_android_12.takeIf { this == APP_MODES && Build.VERSION.SDK_INT < 31 && features.heavyApps.isEmpty() && features.lightApps.isEmpty() }
 
   /** Whether the page changes something, or guards it: its plot is then in color. */
   fun isOn(f: TuningSettings): Boolean = when (this) {
@@ -61,3 +65,4 @@ enum class FeatureCategory(@param:StringRes val label: Int, @param:StringRes val
 
 val SmartShape = BloomShape(137.508f, 0.9f, 0.58f, 0.5f)
 val AdvancedShape = BloomShape(144.75f, 0.5f, 0.5f, 0.3f)
+val ModesShape = BloomShape(142f, 2f, 0.42f, 0.9f)

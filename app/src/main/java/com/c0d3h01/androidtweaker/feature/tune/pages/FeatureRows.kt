@@ -9,6 +9,7 @@ import com.c0d3h01.androidtweaker.domain.tuning.TuningFeature
 import com.c0d3h01.androidtweaker.domain.tuning.TuningSettings
 import com.c0d3h01.androidtweaker.feature.tune.TuneActions
 import com.c0d3h01.androidtweaker.feature.tune.TuneUiState
+import com.c0d3h01.androidtweaker.ui.components.LocalLocked
 import com.c0d3h01.androidtweaker.ui.components.controls.justDone
 import com.c0d3h01.androidtweaker.ui.components.rows.ActionRow
 import com.c0d3h01.androidtweaker.ui.components.rows.NavRow
@@ -29,7 +30,7 @@ internal fun CommandRow(title: String, command: EngineCommand, state: TuneUiStat
 
 @Composable
 internal fun AppsRow(kind: PickerKind, features: TuningSettings, description: String?, enabled: Boolean, onPick: (PickerKind) -> Unit) {
-  NavRow(stringResource(kind.title), description = description, value = pluralApps(kind.picked(features).size), enabled = enabled) { onPick(kind) }
+  NavRow(stringResource(kind.title), description = description, value = if (LocalLocked.current) null else pluralApps(kind.picked(features).size), enabled = enabled) { onPick(kind) }
 }
 
 @Composable

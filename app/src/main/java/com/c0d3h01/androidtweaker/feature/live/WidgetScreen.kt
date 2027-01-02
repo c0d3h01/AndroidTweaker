@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -23,14 +22,16 @@ import com.c0d3h01.androidtweaker.domain.live.LiveLook
 import com.c0d3h01.androidtweaker.domain.live.LiveStyle
 import com.c0d3h01.androidtweaker.domain.live.LiveTap
 import com.c0d3h01.androidtweaker.domain.live.WidgetAction
+import com.c0d3h01.androidtweaker.ui.components.controls.Chips
 import com.c0d3h01.androidtweaker.ui.components.controls.PetalButton
 import com.c0d3h01.androidtweaker.ui.components.page.Foot
 import com.c0d3h01.androidtweaker.ui.components.page.Page
 import com.c0d3h01.androidtweaker.ui.components.page.PageTabs
 import com.c0d3h01.androidtweaker.ui.components.page.Section
 import com.c0d3h01.androidtweaker.ui.components.page.TabContent
-import com.c0d3h01.androidtweaker.ui.components.rows.CheckRow
-import com.c0d3h01.androidtweaker.ui.components.rows.ChoiceRow
+import com.c0d3h01.androidtweaker.ui.components.rows.CellGrid
+import com.c0d3h01.androidtweaker.ui.components.rows.CheckCell
+import com.c0d3h01.androidtweaker.ui.components.rows.PickCell
 import com.c0d3h01.androidtweaker.ui.components.rows.SliderRow
 import com.c0d3h01.androidtweaker.ui.text.label
 
@@ -63,9 +64,9 @@ internal fun WidgetContent(state: LiveUiState, model: LiveActions, onBack: () ->
   ) {
     item(key = "preview") { WidgetPreview(look, state.samples, place?.width ?: size.width, place?.height ?: size.height) }
     item(key = "about") {
-      if (place != null) Foot(stringResource(R.string.widget_yours_foot), Modifier.padding(bottom = 18.dp))
-      else Section(foot = if (state.canPin) null else stringResource(R.string.live_add_by_hand)) {
-        ChoiceRow(stringResource(R.string.widget_size), PreviewSize.entries, size, { stringResource(it.label) }, { size = it }, description = stringResource(R.string.widget_size_desc))
+      if (place == null) Column(Modifier.padding(bottom = 6.dp)) {
+        Chips(stringResource(R.string.widget_size), PreviewSize.entries, size, { stringResource(it.label) }, { size = it })
+        if (!state.canPin) Foot(stringResource(R.string.live_add_by_hand))
       }
     }
     item(key = "tabs") {
@@ -74,8 +75,12 @@ internal fun WidgetContent(state: LiveUiState, model: LiveActions, onBack: () ->
     item(key = "content") {
       TabContent(tab) { shown ->
         when (shown) {
-          0 -> Design(look, state, place != null, ::change)
-          1 -> Section { Colors(look, ::change) }
+          0 -> Design(look, state, ::change)
+          1 -> Column {
+            Section { Colors(look, ::change) }
+            if (look.background != LiveBackground.NONE) Section { Opacity(look, change = ::change) }
+            if (look.actions.isEmpty()) Section { Warn(look, ::change) }
+          }
           else -> Content(look, state, ::change)
         }
       }
@@ -84,37 +89,33 @@ internal fun WidgetContent(state: LiveUiState, model: LiveActions, onBack: () ->
 }
 
 @Composable
-private fun Design(look: LiveLook, state: LiveUiState, placed: Boolean, change: (LiveLook) -> Unit) = Column {
+private fun Design(look: LiveLook, state: LiveUiState, change: (LiveLook) -> Unit) = Column {
   // One slim line belongs above an app. It leaves a widget empty.
   if (look.actions.isEmpty()) Styles(LiveStyle.entries - LiveStyle.LINE, look, state.samples, change)
   if (look.background != LiveBackground.NONE) Section {
     SliderRow(stringResource(R.string.live_corners), look.corners, LiveLook.CORNERS, { change(look.copy(corners = it)) }, step = 2)
   }
-  // A new widget comes from one of these already.
-  if (placed) Designs(look, rememberBoards(), remember(state.samples.isEmpty()) { state.samples.takeLast(1) }) { change(it.look) }
+
 }
 
 @Composable
 private fun Content(look: LiveLook, state: LiveUiState, change: (LiveLook) -> Unit) = Column {
   if (look.actions.isNotEmpty()) {
     Section(stringResource(R.string.widget_buttons), foot = stringResource(R.string.widget_buttons_foot)) {
-      WidgetAction.entries.forEach { action ->
-        CheckRow(
-          stringResource(action.label), action in look.actions, { change(look.with(action, it)) },
-          description = action.command?.let { stringResource(if (it.requiresRoot) R.string.needs_root else R.string.live_needs_shell) },
-        )
+      CellGrid(WidgetAction.entries, dense = true) { action, modifier ->
+        val need = action.command.let { if (it == null) R.string.widget_every_phone else if (it.requiresRoot) R.string.needs_root else R.string.needs_access }
+        CheckCell(stringResource(need), stringResource(action.label), action in look.actions, modifier) { change(look.with(action, it)) }
       }
     }
     Section { Names(look, change) }
     return@Column
   }
   Section {
-    ChoiceRow(
-      stringResource(R.string.widget_first), look.readings, look.readings.first(), { stringResource(it.label) }, { change(look.led(it)) },
-      description = stringResource(R.string.widget_first_desc),
-    )
-    ChoiceRow(stringResource(R.string.widget_tap), LiveTap.entries, look.tap, { stringResource(it.label) }, { change(look.copy(tap = it)) })
-    Names(look, change)
+    CellGrid(listOf(R.string.widget_first, R.string.widget_tap)) { title, modifier ->
+      if (title == R.string.widget_first) PickCell(stringResource(title), look.readings, look.readings.first(), { stringResource(it.label) }, { change(look.led(it)) }, modifier)
+      else PickCell(stringResource(title), LiveTap.entries, look.tap, { stringResource(it.label) }, { change(look.copy(tap = it)) }, modifier)
+    }
   }
   Readings(state, look, change)
+  Section { Names(look, change) }
 }

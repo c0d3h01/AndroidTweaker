@@ -1,7 +1,6 @@
 package com.c0d3h01.androidtweaker.app
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,7 +25,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,10 +49,10 @@ import com.c0d3h01.androidtweaker.ui.components.page.LocalDock
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Motion
 import com.c0d3h01.androidtweaker.ui.theme.Type
-import com.c0d3h01.androidtweaker.ui.theme.motionOrSnap
 import com.c0d3h01.androidtweaker.ui.theme.upTo
 
-private val FADE = 26.dp
+private val FADE = 10.dp
+private val TABS = 48.dp
 
 /** The tabs: at the bottom on phones, where the page fades out behind them, and at the side from 600 dp. */
 @Composable
@@ -65,9 +63,9 @@ internal fun AppNavigation(selection: TopLevel?, onSelect: (TopLevel) -> Unit, c
   CompositionLocalProvider(LocalDock provides dock) {
     BoxWithConstraints(Modifier.fillMaxSize().background(LocalPaint.current.page)) {
       val side = maxWidth >= 600.dp
-      dock.height = if (keyboard > 0.dp) keyboard else if (side) system + 12.dp else 76.dp + max(12.dp, system)
-      // The tabs stay tall on a page that hardly scrolls. The space under its last part covers their fade.
-      dock.end = if (keyboard > 0.dp || side) dock.height else dock.height - 14.dp
+      dock.height = if (keyboard > 0.dp) keyboard else if (side) system + 12.dp else FADE + TABS + max(4.dp, system)
+      // The space under the last part of a page covers the fade of the tabs.
+      dock.end = if (keyboard > 0.dp || side) dock.height else dock.height - FADE
       if (side) {
         Row(Modifier.fillMaxSize()) {
           SideTabs(selection, onSelect)
@@ -75,26 +73,24 @@ internal fun AppNavigation(selection: TopLevel?, onSelect: (TopLevel) -> Unit, c
         }
       } else {
         content()
-        if (keyboard == 0.dp) BottomTabs(selection, onSelect, dock.small, max(12.dp, system), Modifier.align(Alignment.BottomCenter))
+        if (keyboard == 0.dp) BottomTabs(selection, onSelect, max(4.dp, system), Modifier.align(Alignment.BottomCenter))
       }
     }
   }
 }
 
 @Composable
-private fun BottomTabs(selection: TopLevel?, onSelect: (TopLevel) -> Unit, small: Boolean, bottom: Dp, modifier: Modifier) {
+private fun BottomTabs(selection: TopLevel?, onSelect: (TopLevel) -> Unit, bottom: Dp, modifier: Modifier) {
   val paint = LocalPaint.current
-  val density = LocalDensity.current
-  val open by animateFloatAsState(if (small) 0f else 1f, motionOrSnap(Motion.fade(400)), label = "tabsOpen")
-  val fade = with(density) { Brush.verticalGradient(listOf(paint.page.copy(alpha = 0f), paint.page), endY = FADE.toPx()) }
-  Row(modifier.fillMaxWidth().background(fade).padding(top = 22.dp, start = 12.dp, end = 12.dp, bottom = bottom).selectableGroup()) {
+  val fade = with(LocalDensity.current) { Brush.verticalGradient(listOf(paint.page.copy(alpha = 0f), paint.page), endY = FADE.toPx()) }
+  Row(modifier.fillMaxWidth().background(fade).padding(top = FADE, start = 8.dp, end = 8.dp, bottom = bottom).selectableGroup()) {
     TopLevel.entries.forEach { tab ->
       Tab(tab, tab == selection, onSelect, Modifier.weight(1f)) { active, label, icon ->
-        Column(Modifier.height(46.dp + 16.dp * open), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Column(Modifier.height(TABS), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
           icon()
           Text(
-            label, Modifier.alpha((open * 2 - 1).coerceIn(0f, 1f)).height(21.dp * open).padding(top = 4.dp * open),
-            style = (if (active) Type.tab.copy(fontWeight = FontWeight.ExtraBold) else Type.tab).upTo(1.25f), color = tabColor(active), maxLines = 1, softWrap = false, overflow = TextOverflow.Visible,
+            label, style = (if (active) Type.tab.copy(fontWeight = FontWeight.ExtraBold) else Type.tab).upTo(1.2f),
+            color = tabColor(active), maxLines = 1, softWrap = false, overflow = TextOverflow.Visible,
           )
         }
       }
@@ -104,13 +100,13 @@ private fun BottomTabs(selection: TopLevel?, onSelect: (TopLevel) -> Unit, small
 
 @Composable
 private fun SideTabs(selection: TopLevel?, onSelect: (TopLevel) -> Unit) = Column(
-  Modifier.width(200.dp).fillMaxHeight().verticalScroll(rememberScrollState()).systemBarsPadding().padding(horizontal = 14.dp, vertical = 20.dp).selectableGroup(),
+  Modifier.width(180.dp).fillMaxHeight().verticalScroll(rememberScrollState()).systemBarsPadding().padding(horizontal = 8.dp, vertical = 12.dp).selectableGroup(),
 ) {
   TopLevel.entries.forEach { tab ->
     Tab(tab, tab == selection, onSelect, Modifier.fillMaxWidth()) { active, label, icon ->
-      Row(Modifier.fillMaxWidth().height(62.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+      Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         icon()
-        Text(label, style = Type.tab.copy(fontSize = 18.sp, fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold), color = tabColor(active), maxLines = 1)
+        Text(label, style = Type.tab.copy(fontSize = 16.sp, lineHeight = 20.sp, fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold), color = tabColor(active), maxLines = 1)
       }
     }
   }
@@ -131,5 +127,5 @@ private fun Tab(tab: TopLevel, active: Boolean, onSelect: (TopLevel) -> Unit, mo
       onSelect(tab)
     },
     contentAlignment = Alignment.Center,
-  ) { content(active, stringResource(tab.label)) { Box(Modifier.pressScale(interaction, 0.8f)) { SeedIcon(tab.seeds, active) } } }
+  ) { content(active, stringResource(tab.label)) { Box(Modifier.pressScale(interaction, 0.8f)) { SeedIcon(tab.seeds, active, 25.dp) } } }
 }

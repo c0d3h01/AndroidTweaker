@@ -35,20 +35,23 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.c0d3h01.androidtweaker.ui.components.Icons
+import com.c0d3h01.androidtweaker.ui.components.LocalLocked
 import com.c0d3h01.androidtweaker.ui.components.controls.DrawnCheck
-import com.c0d3h01.androidtweaker.ui.components.controls.PetalButton
+import com.c0d3h01.androidtweaker.ui.components.controls.OFF
 import com.c0d3h01.androidtweaker.ui.components.controls.PetalWord
 import com.c0d3h01.androidtweaker.ui.components.controls.SeedCheck
 import com.c0d3h01.androidtweaker.ui.components.controls.SeedSwitch
 import com.c0d3h01.androidtweaker.ui.components.controls.Spinner
-import com.c0d3h01.androidtweaker.ui.components.controls.Weight
+import com.c0d3h01.androidtweaker.ui.components.controls.WordButton
 import com.c0d3h01.androidtweaker.ui.components.controls.anchor
 import com.c0d3h01.androidtweaker.ui.components.controls.press
 import com.c0d3h01.androidtweaker.ui.components.controls.rememberHaptic
 import com.c0d3h01.androidtweaker.ui.components.controls.rememberInteraction
 import com.c0d3h01.androidtweaker.ui.components.controls.rememberPicker
 import com.c0d3h01.androidtweaker.ui.components.controls.wash
+import com.c0d3h01.androidtweaker.ui.components.faded
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Motion
 import com.c0d3h01.androidtweaker.ui.theme.Type
@@ -75,24 +78,25 @@ internal fun Ends(modifier: Modifier, most: Float = 0.56f, start: @Composable ()
     }
   }
 
-private val RowShape = petal(20.dp, 6.dp)
+private val RowShape = petal(16.dp, 5.dp)
 
 /** The frame of every row: it reaches 8 dp past the text on both sides, which shows only while it is pressed. */
 @Composable
-private fun RowFrame(modifier: Modifier, enabled: Boolean, icon: ImageVector?, lead: (@Composable () -> Unit)?, content: @Composable RowScope.() -> Unit) =
+private fun RowFrame(modifier: Modifier, enabled: Boolean, icon: ImageVector?, lead: (@Composable () -> Unit)?, least: Dp = 46.dp, content: @Composable RowScope.() -> Unit) =
   Row(
-    modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp, vertical = 10.dp).alpha(if (enabled) 1f else 0.42f),
-    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    modifier.fillMaxWidth().heightIn(min = least).padding(horizontal = 8.dp, vertical = if (least < 46.dp) 3.dp else 6.dp).alpha(faded(enabled)),
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp),
   ) {
     lead?.invoke()
-    if (icon != null) Icon(icon, null, Modifier.size(22.dp), tint = LocalPaint.current.mode.text)
+    if (icon != null) Icon(icon, null, Modifier.size(20.dp), tint = LocalPaint.current.mode.text)
     content()
   }
 
 @Composable
 private fun RowText(title: String, description: String?, color: Color = Color.Unspecified, strong: Boolean = false, second: Color = LocalPaint.current.ink2) = Column {
-  Text(title, style = if (strong) Type.strong else Type.row, color = color)
-  if (description != null) Text(description, Modifier.padding(top = 1.dp), style = Type.second, color = second)
+  val locked = LocalLocked.current
+  Text(title, style = if (strong && !locked) Type.strong else Type.row, color = if (locked) LocalPaint.current.ink2 else color)
+  if (description != null) Text(description, style = Type.second, color = second)
 }
 
 /** Moves a list of rows out by the 8 dp that [RowFrame] adds. */
@@ -101,6 +105,12 @@ internal fun Modifier.rowOut(out: Dp = 8.dp) = layout { measurable, constraints 
   val width = constraints.maxWidth + 2 * extra
   val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
   layout(constraints.maxWidth, placeable.height) { placeable.placeRelative(-extra, 0) }
+}
+
+/** Moves something [up], closer to the row it belongs to. */
+internal fun Modifier.pullUp(up: Dp) = layout { measurable, constraints ->
+  val placeable = measurable.measure(constraints)
+  layout(placeable.width, (placeable.height - up.roundToPx()).coerceAtLeast(0)) { placeable.placeRelative(0, -up.roundToPx()) }
 }
 
 /** A row that opens something. An [accent] value or a [colored] description is a state worth seeing. */
@@ -119,14 +129,14 @@ fun NavRow(
         if (value != null) Text(value, style = if (accent) Type.strong else Type.body, color = if (accent) paint.mode.text else paint.ink2, textAlign = TextAlign.End)
       },
     )
-    if (busy) Spinner() else if (arrow) Icon(Icons.Right, null, Modifier.size(16.dp), tint = paint.ink3)
+    if (busy) Spinner() else if (arrow) Icon(Icons.Right, null, Modifier.size(14.dp), tint = paint.ink3)
   }
 }
 
-/** A name and its value. */
+/** A name and its value. Many of them stand close to each other. */
 @Composable
-fun InfoRow(label: String, value: String, modifier: Modifier = Modifier, color: Color? = null, description: String? = null) =
-  RowFrame(modifier.rowOut().semantics(mergeDescendants = true) {}, true, null, null) {
+fun InfoRow(label: String, value: String, modifier: Modifier = Modifier, color: Color? = null, description: String? = null, icon: ImageVector? = null, tint: Color = LocalPaint.current.mode.text) =
+  RowFrame(modifier.rowOut().semantics(mergeDescendants = true) {}, true, null, icon?.let { { Icon(it, null, Modifier.size(20.dp), tint = tint) } }, if (description == null) 36.dp else 46.dp) {
     Ends(Modifier.weight(1f), start = { RowText(label, description) }, end = { Text(value, style = Type.body, color = color ?: LocalPaint.current.ink2, textAlign = TextAlign.End) })
   }
 
@@ -143,19 +153,20 @@ fun ActionRow(title: String, modifier: Modifier = Modifier, description: String?
 @Composable
 fun SwitchRow(
   title: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier,
-  description: String? = null, icon: ImageVector? = null, enabled: Boolean = true,
+  description: String? = null, icon: ImageVector? = null, enabled: Boolean = true, tight: Boolean = false,
 ) {
+  val locked = LocalLocked.current
   val haptic = rememberHaptic()
   val interaction = rememberInteraction()
   RowFrame(
-    modifier.rowOut().wash(interaction, RowShape).toggleable(checked, interaction, indication = null, enabled = enabled, role = Role.Switch) {
+    modifier.rowOut().wash(interaction, RowShape).toggleable(checked && !locked, interaction, indication = null, enabled = enabled, role = Role.Switch) {
       haptic(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
       onChange(it)
     },
-    enabled, icon, null,
+    enabled, icon, null, if (tight) 44.dp else 46.dp,
   ) {
     Box(Modifier.weight(1f)) { RowText(title, description) }
-    SeedSwitch(checked)
+    SeedSwitch(checked && !locked, Modifier.alpha(if (locked) OFF else 1f))
   }
 }
 
@@ -189,7 +200,7 @@ fun <T> ChoiceRow(
   ) {
     Ends(
       Modifier.weight(1f), start = { RowText(title, description) },
-      end = { PetalWord(label(selected), Modifier.then(picker.anchor(enabled)), Type.strong.upTo(1.4f), 40.dp, 13.dp, petal(20.dp, 6.dp)) },
+      end = { PetalWord(label(selected), Modifier.then(picker.anchor(enabled)), Type.strong.upTo(1.4f), 32.dp, 11.dp, petal(16.dp, 5.dp)) },
     )
   }
 }
@@ -203,10 +214,10 @@ fun Reveal(visible: Boolean, content: @Composable ColumnScope.() -> Unit) =
 @Composable
 fun EmptyState(icon: ImageVector, title: String, body: String? = null, action: String? = null, onAction: () -> Unit = {}) {
   val paint = LocalPaint.current
-  Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-    Icon(icon, null, Modifier.size(36.dp), tint = paint.mode.text)
-    Text(title, Modifier.padding(top = 14.dp), style = Type.section.copy(fontSize = Type.section.fontSize * 1.05f), textAlign = TextAlign.Center)
-    if (body != null) Text(body, Modifier.padding(top = 6.dp), style = Type.body, color = paint.ink2, textAlign = TextAlign.Center)
-    if (action != null) PetalButton(action, Modifier.padding(top = 18.dp), Weight.QUIET, height = 50.dp, wide = false, onClick = onAction)
+  Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Icon(icon, null, Modifier.size(26.dp), tint = paint.mode.text)
+    Text(title, Modifier.padding(top = 8.dp), style = Type.name, textAlign = TextAlign.Center)
+    if (body != null) Text(body, Modifier.padding(top = 3.dp), style = Type.value.copy(fontSize = 14.5.sp, lineHeight = 19.4.sp), color = paint.ink2, textAlign = TextAlign.Center)
+    if (action != null) WordButton(action, Modifier.padding(top = 4.dp), onClick = onAction)
   }
 }

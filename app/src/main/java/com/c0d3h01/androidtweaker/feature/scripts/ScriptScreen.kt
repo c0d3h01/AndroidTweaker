@@ -1,8 +1,6 @@
 package com.c0d3h01.androidtweaker.feature.scripts
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -15,7 +13,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -33,19 +30,23 @@ import com.c0d3h01.androidtweaker.domain.logs.LogQuery
 import com.c0d3h01.androidtweaker.domain.scripts.ScriptMoment
 import com.c0d3h01.androidtweaker.domain.scripts.ScriptText
 import com.c0d3h01.androidtweaker.ui.components.Icons
+import com.c0d3h01.androidtweaker.ui.components.Locked
+import com.c0d3h01.androidtweaker.ui.components.Need
+import com.c0d3h01.androidtweaker.ui.components.controls.CheckChips
 import com.c0d3h01.androidtweaker.ui.components.controls.Note
 import com.c0d3h01.androidtweaker.ui.components.controls.PetalButton
 import com.c0d3h01.androidtweaker.ui.components.controls.RoundButton
 import com.c0d3h01.androidtweaker.ui.components.controls.Weight
-import com.c0d3h01.androidtweaker.ui.components.controls.WordButton
 import com.c0d3h01.androidtweaker.ui.components.page.Foot
+import com.c0d3h01.androidtweaker.ui.components.page.PAGE_END
 import com.c0d3h01.androidtweaker.ui.components.page.Page
 import com.c0d3h01.androidtweaker.ui.components.page.Section
+import com.c0d3h01.androidtweaker.ui.components.page.SectionHead
 import com.c0d3h01.androidtweaker.ui.components.page.Sub
 import com.c0d3h01.androidtweaker.ui.components.page.pageEnd
 import com.c0d3h01.androidtweaker.ui.components.rows.ActionRow
 import com.c0d3h01.androidtweaker.ui.components.rows.LogText
-import com.c0d3h01.androidtweaker.ui.components.rows.SwitchRow
+import com.c0d3h01.androidtweaker.ui.text.label
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.Type
 
@@ -112,37 +113,33 @@ private fun ScriptDetails(page: ScriptPage, state: ScriptsUiState, model: Script
     } else {
       item(key = "run") {
         if (run?.running == true) {
-          PetalButton(stringResource(if (run.stopping) R.string.script_stopping else R.string.script_stop), Modifier.padding(bottom = 26.dp), Weight.DANGER, busy = run.stopping, onClick = model::stop)
+          PetalButton(stringResource(if (run.stopping) R.string.script_stopping else R.string.script_stop), Modifier.padding(bottom = 14.dp), Weight.DANGER, enabled = !run.stopping, turning = true, onClick = model::stop)
         } else {
           PetalButton(
-            stringResource(if (run == null) R.string.script_run else R.string.script_run_again), Modifier.padding(bottom = 26.dp),
+            stringResource(if (run == null) R.string.script_run else R.string.script_run_again), Modifier.padding(bottom = 14.dp),
             enabled = page.review?.mistake == null && state.run?.running != true, onClick = model::run,
           )
         }
       }
     }
-    if (run != null) output(run)
-    if (page.undoable && run?.running != true) item(key = "undo") {
-      Section { ActionRow(stringResource(R.string.script_undo), description = stringResource(R.string.script_undo_desc), icon = Icons.Undo, onClick = model::undo) }
-    }
+    val undoable = page.undoable && run?.running != true
+    if (run != null) output(run) { if (undoable) Undo(model) } else if (undoable) item(key = "undo") { Section { Undo(model) } }
     if (script.origin != ScriptOrigin.MODE) item(key = "when") {
-      Section(stringResource(R.string.script_when), foot = stringResource(R.string.script_when_foot)) {
-        ScriptMoment.entries.forEach { moment ->
-          SwitchRow(moment.name(), state.settings.runs(script.id, moment), { model.setMoment(moment, it) }, enabled = state.mode.isRoot)
+      Section(stringResource(R.string.script_when)) {
+        Locked(Need.ROOT.unmet(state.mode), says = true) {
+          CheckChips(stringResource(R.string.script_when), ScriptMoment.entries, { state.settings.runs(script.id, it) }, { it.short() }, model::setMoment, enabled = state.mode.isRoot)
         }
       }
     }
     page.review?.let { review -> item(key = "finds") { Finds(review) } }
     item(key = "text") {
-      Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.script_text), Modifier.weight(1f).semantics { heading() }, style = Type.section)
-        if (!long) WordButton(stringResource(R.string.script_edit), onClick = onEdit)
-      }
+      SectionHead(stringResource(R.string.script_text), if (long) null else stringResource(R.string.script_edit), onEdit)
       if (long) Foot(stringResource(R.string.script_too_long), Modifier.padding(bottom = 10.dp))
     }
-    itemsIndexed(lines, key = { index, _ -> "line$index" }) { index, line -> CodeLine(index + 1, line, lines.size) }
+    // The first and the last have room that the others must not take over when they scroll in.
+    itemsIndexed(lines, key = { index, _ -> "line$index" }, contentType = { index, _ -> if (index == 0) "first" else if (index == lines.lastIndex) "last" else "line" }) { index, line -> CodeLine(index + 1, line, lines.size) }
     if (script.foreign) item(key = "remove") {
-      Section(modifier = Modifier.padding(top = 26.dp)) {
+      Section(modifier = Modifier.padding(top = PAGE_END)) {
         ActionRow(stringResource(if (script.edited) R.string.script_restore else R.string.script_delete), icon = null, danger = true, enabled = run?.running != true) { remove = true }
       }
     } else pageEnd()
@@ -150,17 +147,21 @@ private fun ScriptDetails(page: ScriptPage, state: ScriptsUiState, model: Script
   if (remove) RemoveQuestion(page, { remove = false }, model::delete)
 }
 
-private fun LazyListScope.output(run: ScriptRun) {
+@Composable
+private fun Undo(model: ScriptActions) = ActionRow(stringResource(R.string.script_undo), onClick = model::undo)
+
+private fun LazyListScope.output(run: ScriptRun, below: @Composable () -> Unit) {
   item(key = "output") {
     Section(stringResource(R.string.script_output)) {
       if (run.lines.isEmpty() && !run.running) Foot(stringResource(R.string.script_output_none))
       SelectionContainer { Column { remember(run.lines) { LogQuery.rate(run.lines.takeLast(MOST_LINES)) }.forEach { LogText(it) } } }
       run.exitCode?.let { code ->
         Text(
-          ended(run, code), Modifier.padding(top = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
+          ended(run, code), Modifier.padding(vertical = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
           style = Type.strong, color = if (code == 0) LocalPaint.current.mode.text else LocalPaint.current.bad,
         )
       }
+      below()
     }
   }
 }
@@ -176,3 +177,7 @@ private fun ended(run: ScriptRun, code: Int): String {
     else -> stringResource(R.string.script_done)
   }
 }
+
+/** Without "With", which the heading says already. */
+@Composable
+private fun ScriptMoment.short(): String = stringResource(profile?.label ?: R.string.script_when_phone)

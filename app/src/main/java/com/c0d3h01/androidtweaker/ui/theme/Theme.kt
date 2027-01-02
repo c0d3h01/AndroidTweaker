@@ -35,7 +35,7 @@ fun AppTheme(settings: AppSettings = AppSettings(), profile: Profile? = null, co
     ThemeMode.LIGHT -> false
     ThemeMode.DARK -> true
   }
-  CompositionLocalProvider(LocalReduceMotion provides rememberReduceMotion()) { Look(settings, wanted, profile, content) }
+  CompositionLocalProvider(LocalReduceMotion provides rememberReduceMotion(settings)) { Look(settings, wanted, profile, content) }
 }
 
 @Composable

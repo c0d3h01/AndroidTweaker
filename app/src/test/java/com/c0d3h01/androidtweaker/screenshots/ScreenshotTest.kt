@@ -44,6 +44,7 @@ import com.c0d3h01.androidtweaker.feature.tune.automatic.SmartContent
 import com.c0d3h01.androidtweaker.feature.tune.pages.AppPickerSheet
 import com.c0d3h01.androidtweaker.feature.tune.pages.FeatureContent
 import com.c0d3h01.androidtweaker.feature.tune.pages.PickerKind
+import com.c0d3h01.androidtweaker.ui.components.Need
 import com.c0d3h01.androidtweaker.ui.components.page.Page
 import com.c0d3h01.androidtweaker.ui.components.page.Section
 import com.c0d3h01.androidtweaker.ui.theme.AppTheme
@@ -133,7 +134,7 @@ class ScreenshotTest {
   @Test fun deviceLight() = shoot("13-device-light", dark = false, top = TopLevel.SETTINGS) { DeviceContent(Fixtures.device, {}) {} }
 
   @Test fun accessSheet() = shootSheet("14-access-sheet") {
-    com.c0d3h01.androidtweaker.app.AccessSheet(com.c0d3h01.androidtweaker.domain.access.AccessMode.NONE, false, false, false, {}, {}, {}, {})
+    com.c0d3h01.androidtweaker.app.AccessSheet(Need.SHELL, com.c0d3h01.androidtweaker.domain.access.AccessMode.NONE, false, false, {}, {}, {}, {})
   }
 
   @Test fun appPicker() = shootSheet("15-app-picker") {
@@ -146,10 +147,11 @@ class ScreenshotTest {
     compose.onAllNodes(androidx.compose.ui.test.isRoot()).onLast().captureRoboImage("build/outputs/roborazzi/$name.png")
   }
 
-  @Test fun monitorWithoutShellOffersToConnect() {
+  @Test fun monitorWithoutShellShowsWhatTheAppCanRead() {
     val hidden = Fixtures.device.copy(mode = com.c0d3h01.androidtweaker.domain.access.AccessMode.NONE, snapshot = Fixtures.device.snapshot!!.copy(thermal = emptyList()))
     shoot("08b-monitor-no-shell") { MonitorContent(hidden) {} }
-    compose.onNodeWithText("Connect").assertIsDisplayed()
+    compose.onNodeWithText("Connect").assertDoesNotExist()
+    compose.onNodeWithText("Memory").assertIsDisplayed()
   }
 
   @Test fun monitor() = shoot("08-live-monitor") { MonitorContent(Fixtures.device) {} }
@@ -212,14 +214,14 @@ class ScreenshotTest {
       override fun openSponsors() = Unit
     }
     val state = com.c0d3h01.androidtweaker.feature.settings.SettingsUiState(app = AppSettings(), mode = com.c0d3h01.androidtweaker.domain.access.AccessMode.ROOT)
-    com.c0d3h01.androidtweaker.feature.settings.SettingsContent(state, { UpdateRow("3.6.0", UpdateState.UpToDate(0), 0, NoUpdates) }, {}, {}, {}, {}, none)
+    com.c0d3h01.androidtweaker.feature.settings.SettingsContent(state, { UpdateRow("3.6.0", UpdateState.UpToDate(0), NoUpdates) }, {}, {}, {}, {}, none)
   }
 
   @Test fun updateRow() = shoot("12-update-row", dark = false) {
     androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
-      Section { UpdateRow("3.0.3", UpdateState.Available(Fixtures.update), 0, NoUpdates) }
-      Section { UpdateRow("3.0.3", UpdateState.Downloading(Fixtures.update, 0.42f), 0, NoUpdates) }
-      Section { UpdateRow("3.1.0", UpdateState.UpToDate(0), 0, NoUpdates) }
+      Section { UpdateRow("3.0.3", UpdateState.Available(Fixtures.update), NoUpdates) }
+      Section { UpdateRow("3.0.3", UpdateState.Downloading(Fixtures.update, 0.42f), NoUpdates) }
+      Section { UpdateRow("3.1.0", UpdateState.UpToDate(0), NoUpdates) }
     }
   }
 
@@ -276,7 +278,7 @@ class ScreenshotTest {
     var closed = false
     compose.setContent { AppTheme(AppSettings()) { UserGuide { closed = true } } }
     compose.onNodeWithText("Next").performClick()
-    compose.onNodeWithText("Choose a performance profile").assertIsDisplayed()
+    compose.onNodeWithText("Choose a mode").assertIsDisplayed()
     compose.onRoot().captureRoboImage("build/outputs/roborazzi/docs/quick-guide.png")
     repeat(2) { compose.onNodeWithText("Next").performClick() }
     compose.onNodeWithText("Done").performClick()

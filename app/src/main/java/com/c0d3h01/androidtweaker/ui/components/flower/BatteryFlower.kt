@@ -3,23 +3,17 @@ package com.c0d3h01.androidtweaker.ui.components.flower
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,18 +26,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.c0d3h01.androidtweaker.domain.pattern.BloomFrame
 import com.c0d3h01.androidtweaker.domain.pattern.FIT
@@ -54,10 +44,7 @@ import com.c0d3h01.androidtweaker.ui.components.controls.rememberHaptic
 import com.c0d3h01.androidtweaker.ui.theme.LocalPaint
 import com.c0d3h01.androidtweaker.ui.theme.LocalReduceMotion
 import com.c0d3h01.androidtweaker.ui.theme.LocalTrait
-import com.c0d3h01.androidtweaker.ui.theme.Motion
-import com.c0d3h01.androidtweaker.ui.theme.Type
 import com.c0d3h01.androidtweaker.ui.theme.motionOrSnap
-import com.c0d3h01.androidtweaker.ui.theme.petal
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -79,16 +66,16 @@ private class Life {
 }
 
 /**
- * The battery as a flower: 100 seeds, one for each percent. The [profile] decides the pattern, and a
+ * The battery as a flower: 100 seeds, one for each percent. The [profile] decides the pattern and color, Balanced without one, and a
  * swipe to the side goes to the next one, which [onSelect] gets. Seeds lean away from a finger, and
- * new ones come out of the center while [charging]. With [onLimit] the marker of the charge limit
- * can be pulled in and out; 0 is no limit. [colors] paints seeds by their number instead.
+ * new ones come out of the center while [charging]. A ring shows where a [chargeLimit] stops them;
+ * 0 is no limit. [colors] paints seeds by their number instead.
  * The caller says all of it in words too, so screen readers skip it.
  */
 @Composable
 fun BatteryFlower(
   level: Int?, profile: Profile?, modifier: Modifier = Modifier, charging: Boolean = false, chargeLimit: Int = 0,
-  onSelect: ((Profile) -> Unit)? = null, onLimit: ((Int) -> Unit)? = null, colors: ((Int) -> Color)? = null,
+  onSelect: ((Profile) -> Unit)? = null, colors: ((Int) -> Color)? = null,
 ) {
   val seeds = LocalPaint.current
   val trait = LocalTrait.current
@@ -106,7 +93,6 @@ fun BatteryFlower(
   LaunchedEffect(Unit) { opened = true }
   val lit by animateFloatAsState(if (opened) (level ?: 0).toFloat() else 0f, settle, label = "flowerLit")
   val open by animateFloatAsState(if (opened) 1f else 0.5f, settle, label = "flowerOpen")
-  val color by animateFloatAsState(if (profile == null) 0f else 1f, motionOrSnap(Motion.fade(500)), label = "flowerColor")
 
   val life = remember { Life() }
   var touches by remember { mutableIntStateOf(0) }
@@ -136,12 +122,8 @@ fun BatteryFlower(
     }
   }
 
-  var pulled by remember { mutableStateOf<Float?>(null) }
-  LaunchedEffect(chargeLimit) { pulled = null }
-  val wanted = pulled ?: if (chargeLimit == 0) 100f else chargeLimit.toFloat()
-  val ringed = onLimit != null || (charging && chargeLimit in 1..99)
-  val limit by animateFloatAsState(wanted, if (pulled == null) settle else snap(), label = "flowerLimit")
-  val limited by rememberUpdatedState(onLimit)
+  val ringed = chargeLimit in 1..100
+  val limit by animateFloatAsState(if (chargeLimit == 0) 100f else chargeLimit.toFloat(), settle, label = "flowerLimit")
   val path = remember { Path() }
   BoxWithConstraints(modifier.aspectRatio(1f).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
     val side = maxWidth
@@ -181,53 +163,24 @@ fun BatteryFlower(
       val shape = shapeAt(place.value).let { it.copy(size = it.size * open) }
       val at = place.value.toInt().coerceIn(0, Profile.entries.lastIndex - 1)
       val fill = lerp(seeds.of(Profile.entries[at]).fill, seeds.of(Profile.entries[at + 1]).fill, place.value - at)
-      val petals = lerp(seeds.resting, fill, color)
-      val heart = lerp(seeds.resting, seeds.heart, color)
       drawBloom(
         BloomFrame(
-          shape, trait, lit, limit = if (ringed) limit else 100f, time = life.time, breath = life.breath, growth = life.growth, turn = life.turn,
+          shape, trait, lit, limit = if (chargeLimit in 1..99) limit else 100f, time = life.time, breath = life.breath, growth = life.growth, turn = life.turn,
           touchX = finger.x - size.width / 2, touchY = finger.y - size.height / 2, touch = touch,
         ),
         path, seeds.off,
-      ) { index, part -> colors?.invoke(index) ?: if (part == SeedPart.HEART) heart else petals }
+      ) { index, part -> colors?.invoke(index) ?: if (part == SeedPart.HEART) seeds.heart else fill }
       if (ringed) {
-        val ring = size.minDimension / 2 * FIT * sqrt(limit / 100f) + 3.dp.toPx()
-        val dots = (2 * PI * ring / 7.dp.toPx()).toInt()
+        val ring = size.minDimension / 2 * FIT * sqrt(limit / 100f) + 2.dp.toPx()
+        val dots = (2 * PI * ring / 5.dp.toPx()).toInt()
         repeat(dots) { i ->
           val angle = i * 2 * PI.toFloat() / dots
-          drawCircle(seeds.ink, 1.3.dp.toPx(), center + Offset(ring * cos(angle), ring * sin(angle)))
+          drawCircle(seeds.ink, 1.dp.toPx(), center + Offset(ring * cos(angle), ring * sin(angle)))
         }
       }
     }
-    if (ringed) {
-      val held by animateFloatAsState(if (pulled != null) 1.18f else 1f, motionOrSnap(Motion.pop()), label = "marker")
-      Box(
-        Modifier.offset { (side / 2 * FIT * sqrt(limit / 100f) + 3.dp).roundToPx().let { IntOffset((it * cos(MARKER)).roundToInt(), (it * sin(MARKER)).roundToInt()) } }
-          .graphicsLayer { scaleX = held; scaleY = held }.size(54.dp).clip(petal(27.dp, 8.dp)).background(seeds.ink)
-          .then(if (onLimit == null) Modifier else Modifier.pointerInput(sidePx) {
-            var start = 0f
-            detectDragGestures(
-              onDragStart = { start = limit; pulled = limit },
-              onDragEnd = { pulled?.let { limited?.invoke(if (it.roundToInt() >= 100) 0 else it.roundToInt()) } },
-              onDragCancel = { pulled = null },
-            ) { change, by ->
-              change.consume()
-              // Out from the center along the line of the marker. The area says the percent, so its root is the distance.
-              val radius = sidePx / 2 * FIT
-              start = ((sqrt(start / 100f) * radius + by.x * cos(MARKER) + by.y * sin(MARKER)) / radius).coerceIn(0.68f, 1f).let { it * it * 100 }
-              val next = ((start / 5).roundToInt() * 5f).coerceIn(50f, 100f)
-              if (next != pulled) haptic(HapticFeedbackType.SegmentTick)
-              pulled = next
-            }
-          }),
-        contentAlignment = Alignment.Center,
-      ) { Text("${wanted.roundToInt()}", style = Type.strong.copy(fontWeight = FontWeight.ExtraBold), color = seeds.page) }
-    }
   }
 }
-
-/** The direction from the center to the marker of the limit, in radians. */
-private const val MARKER = -0.85f
 
 private fun shapeAt(place: Float) = place.toInt().coerceIn(0, Profile.entries.lastIndex - 1).let { at ->
   Profile.entries[at].bloom.toward(Profile.entries[at + 1].bloom, place - at)

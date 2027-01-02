@@ -47,7 +47,7 @@ abstract class UiTest {
 }
 
 /** Remembers what a screen asked for. */
-class RecordingTune(var profile: ProfileSettings = ProfileSettings(), var features: TuningSettings = TuningSettings(), var smart: AutoProfileSettings = AutoProfileSettings()) : TuneActions {
+class RecordingTune(var alerts: BatterySettings = BatterySettings(), var profile: ProfileSettings = ProfileSettings(), var features: TuningSettings = TuningSettings(), var smart: AutoProfileSettings = AutoProfileSettings()) : TuneActions {
   val applied = mutableListOf<Profile>()
   val commands = mutableListOf<EngineCommand>()
   var modesAsked = 0
@@ -58,6 +58,7 @@ class RecordingTune(var profile: ProfileSettings = ProfileSettings(), var featur
   override fun updateFeatures(change: (TuningSettings) -> TuningSettings) { features = change(features) }
   override fun setBootReapply(enabled: Boolean) = Unit
   override fun updateSmart(change: (AutoProfileSettings) -> AutoProfileSettings) { smart = change(smart) }
+  override fun updateAlerts(on: Boolean, change: (BatterySettings) -> BatterySettings) { alerts = change(alerts).let { if (on) it.copy(monitorEnabled = true) else it } }
   override fun openUsageAccess() = Unit
   override fun loadApps() = Unit
   override fun loadAppModes() { modesAsked++ }

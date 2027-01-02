@@ -9,10 +9,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -49,7 +49,6 @@ class ShellAccess @Inject constructor(
   }
 
   val shizukuRunning: Boolean get() = shizuku.running()
-  val shizukuInstalled: Boolean get() = shizuku.installed()
 
   /** Current backend without prompting. Never touches the root manager. */
   fun current(requireRoot: Boolean = false): Shell? {

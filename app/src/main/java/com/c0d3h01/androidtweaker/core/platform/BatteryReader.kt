@@ -13,6 +13,7 @@ import com.c0d3h01.androidtweaker.domain.battery.Plugged
 import com.c0d3h01.androidtweaker.domain.battery.batteryTempFromTenths
 import com.c0d3h01.androidtweaker.domain.battery.meter.BatteryMeter
 import com.c0d3h01.androidtweaker.domain.battery.meter.RawBattery
+import com.c0d3h01.androidtweaker.domain.battery.meter.SteadyDrain
 import com.c0d3h01.androidtweaker.domain.battery.resolveBatteryVoltageMv
 import com.c0d3h01.androidtweaker.domain.battery.toEnergyCapacity
 import com.c0d3h01.androidtweaker.domain.battery.toMahCapacity
@@ -45,6 +46,7 @@ class BatterySensors(
 class BatteryReader @Inject constructor(@param:ApplicationContext private val context: Context) {
   private val sensors = BatterySensors()
   private val meter = BatteryMeter()
+  private val steady = SteadyDrain()
   private val manager get() = context.getSystemService(BatteryManager::class.java)
 
   fun read(): BatteryReading {
@@ -94,6 +96,7 @@ class BatteryReader @Inject constructor(@param:ApplicationContext private val co
         fullMah = full,
       ),
     )
+    val perHour = steady.add(SystemClock.elapsedRealtime(), metered.live.nowPerHour, plugged != Plugged.NONE)
     return BatteryReading(
       at = System.currentTimeMillis(),
       level = level,
@@ -109,7 +112,7 @@ class BatteryReader @Inject constructor(@param:ApplicationContext private val co
         ?: sticky?.getIntExtra("android.os.extra.CYCLE_COUNT", -1)?.takeIf { it >= 0 },
       health = sensors.text("health"),
       screenOn = screenOn,
-      live = metered.live,
+      live = metered.live.copy(nowPerHour = perHour.takeIf { screenOn }),
       systemToFullMs = if (status == BatteryStatus.CHARGING && Build.VERSION.SDK_INT >= 28) {
         runCatching { bm?.computeChargeTimeRemaining() }.getOrNull()?.takeIf { it > 0 }
       } else null,

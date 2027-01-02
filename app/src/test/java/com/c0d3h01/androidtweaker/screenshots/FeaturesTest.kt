@@ -22,6 +22,7 @@ import com.c0d3h01.androidtweaker.feature.tune.TuneContent
 import com.c0d3h01.androidtweaker.feature.tune.TuneUiState
 import com.c0d3h01.androidtweaker.feature.tune.pages.FeatureContent
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -58,20 +59,22 @@ class FeaturesTest : UiTest() {
   @Test fun aBypassAloneIsShown() =
     assertEquals("Resting", CHARGING.summary(TuningSettings(charging = ChargingSettings(chargeBypass = true)), res))
 
-  @Test fun withoutRootThePageSaysWhyAndNothingChanges() {
+  @Test fun withoutRootThePageSaysWhyAndAnAlarmStandsIn() {
     page(CHARGING, Fixtures.tune.copy(mode = AccessMode.NONE))
-    compose.onNodeWithText("Connect").assertIsDisplayed()
+    compose.onNodeWithText("Needs root").assertIsDisplayed()
     compose.onNodeWithText("80%").assertIsNotEnabled()
     compose.onNodeWithText("rest the battery").assertIsNotEnabled()
+    compose.onNodeWithText("Tell me at", substring = true).performClick()
+    assertTrue(tune.alerts.notifyLevel && tune.alerts.monitorEnabled)
   }
 
   @Test fun gpuLockWarnsBeforeAndAfter() {
     var state by mutableStateOf(Fixtures.tune)
     show { FeatureContent(HEAT, state, null, tune, {}, {}) }
     compose.onNodeWithText("A low battery may shut the phone down.", substring = true).assertExists()
-    compose.onNodeWithText("GPU lock is on").assertDoesNotExist()
+    compose.onNodeWithText("GPU lock is on", substring = true).assertDoesNotExist()
     state = state.copy(features = state.features.copy(gpuLock = true))
-    compose.onNodeWithText("GPU lock is on").assertExists()
+    compose.onNodeWithText("GPU lock is on", substring = true).assertExists()
   }
 
   @Test fun heatGuardOnTheHeatPageEditsSmartSwitching() {
@@ -96,13 +99,14 @@ class FeaturesTest : UiTest() {
 
   /** Game modes came with Android 12. */
   @Test @Config(sdk = [30])
-  fun perAppModesAreHiddenBeforeAndroid12() {
+  fun perAppModesSayThatTheyNeedAndroid12() {
     var features by mutableStateOf(TuningSettings())
     show { TuneContent(Fixtures.tune.copy(features = features)) { opened += it } }
-    compose.onNodeWithText("App modes").assertDoesNotExist()
+    compose.onNodeWithText("App modes").assertExists()
+    compose.onNodeWithText("Needs Android 12").assertExists()
     // Apps chosen before the update must stay reachable.
     features = TuningSettings(heavyApps = setOf("com.game"))
-    compose.onNodeWithText("App modes").assertExists()
+    compose.onNodeWithText("Needs Android 12").assertDoesNotExist()
     compose.onNodeWithText("Clean up").performClick()
     assertEquals(listOf<Route>(Route.Feature(MAINTENANCE.name)), opened)
   }
@@ -116,7 +120,7 @@ class FeaturesTest : UiTest() {
     compose.onNodeWithText("This app has no performance mode").assertExists()
     compose.onNodeWithText("Android doesn't count this app as a game, so it has no modes").assertExists()
     // Only the game that can have it.
-    compose.onNodeWithText("Lower resolution for more speed").performScrollTo().performClick()
+    compose.onNodeWithText("Lower resolution").performScrollTo().performClick()
     assertEquals(setOf("com.game.one"), tune.features.scaledApps)
     compose.onNodeWithText("Gaming mode while a game is open").performScrollTo().performClick()
     assertEquals(listOf<Route>(Route.AppRules), opened)
@@ -134,7 +138,8 @@ class FeaturesTest : UiTest() {
 
   @Test fun gamingWhileAGameIsOpenNeedsRoot() {
     page(APP_MODES, Fixtures.tune.copy(mode = AccessMode.SHIZUKU))
-    compose.onNodeWithText("Gaming mode while a game is open").assertDoesNotExist()
+    compose.onNodeWithText("Gaming mode while a game is open").assertIsNotEnabled()
+    compose.onNodeWithText("Needs root").assertExists()
   }
 
   @Test fun lowMemoryWorksThroughShizuku() {
@@ -145,9 +150,10 @@ class FeaturesTest : UiTest() {
   }
 
   /** Android 12L brought the controls for it. */
-  @Test @Config(sdk = [31]) fun lowMemoryIsHiddenBeforeAndroid12L() {
+  @Test @Config(sdk = [31]) fun lowMemorySaysThatItNeedsAndroid12L() {
     page(MAINTENANCE)
-    compose.onNodeWithText("When memory runs low").assertDoesNotExist()
+    compose.onNodeWithText("When memory runs low").assertIsNotEnabled()
+    compose.onNodeWithText("Needs Android 12L").assertExists()
   }
 
   @Test @Config(sdk = [30]) fun miscTweaksStayBeforeAndroid12() {

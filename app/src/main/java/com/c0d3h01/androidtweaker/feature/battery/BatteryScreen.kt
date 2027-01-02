@@ -22,15 +22,15 @@ import com.c0d3h01.androidtweaker.ui.components.rememberNotificationPermission
 private enum class BatteryTab(val label: Int) { LIVE(R.string.battery_tab_live), HEALTH(R.string.battery_tab_health), USAGE(R.string.battery_tab_usage), HISTORY(R.string.battery_tab_history) }
 
 @Composable
-fun BatteryScreen(onOpenAlerts: () -> Unit, showUsage: Boolean = false, model: BatteryViewModel = hiltViewModel()) {
+fun BatteryScreen(onOpenAlerts: () -> Unit, showHealth: Boolean = false, model: BatteryViewModel = hiltViewModel()) {
   val state by model.state.collectAsStateWithLifecycle()
-  BatteryContent(state, onOpenAlerts, model, showUsage)
+  BatteryContent(state, onOpenAlerts, model, showHealth)
 }
 
 @Composable
-fun BatteryContent(state: BatteryUiState, onOpenAlerts: () -> Unit, model: BatteryActions, showUsage: Boolean = false) {
+fun BatteryContent(state: BatteryUiState, onOpenAlerts: () -> Unit, model: BatteryActions, showHealth: Boolean = false) {
   val askNotifications = rememberNotificationPermission()
-  var tab by rememberSaveable(showUsage) { mutableStateOf(if (showUsage) BatteryTab.USAGE else BatteryTab.LIVE) }
+  var tab by rememberSaveable(showHealth) { mutableStateOf(if (showHealth) BatteryTab.HEALTH else BatteryTab.LIVE) }
   val exportTitle = stringResource(R.string.battery_export)
   // Also on resume, so granting Usage access in system settings shows results right away.
   LifecycleResumeEffect(tab) {

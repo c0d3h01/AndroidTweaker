@@ -23,7 +23,6 @@ class AdvancedTest : UiTest() {
 
   @Test fun choosingAModeOnlyShowsIt() {
     advanced()
-    compose.onNodeWithText("Mode to adjust").performClick()
     compose.onNodeWithText("Gaming").performClick()
     compose.onNodeWithText("Apply Gaming").assertIsDisplayed()
     assertTrue(tune.applied.isEmpty())

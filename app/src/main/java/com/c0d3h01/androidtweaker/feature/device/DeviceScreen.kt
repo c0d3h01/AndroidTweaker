@@ -10,14 +10,14 @@ import com.c0d3h01.androidtweaker.domain.battery.formatTemp
 import com.c0d3h01.androidtweaker.domain.device.NetworkState
 import com.c0d3h01.androidtweaker.domain.device.NetworkTransport
 import com.c0d3h01.androidtweaker.domain.device.formatBytes
-import com.c0d3h01.androidtweaker.ui.components.Icons
 import com.c0d3h01.androidtweaker.ui.components.charts.Stat
 import com.c0d3h01.androidtweaker.ui.components.charts.StatGrid
+import com.c0d3h01.androidtweaker.ui.components.controls.WordButton
 import com.c0d3h01.androidtweaker.ui.components.page.Page
 import com.c0d3h01.androidtweaker.ui.components.page.Section
 import com.c0d3h01.androidtweaker.ui.components.page.Sub
 import com.c0d3h01.androidtweaker.ui.components.rows.InfoRow
-import com.c0d3h01.androidtweaker.ui.components.rows.NavRow
+import java.util.Locale
 
 @Composable
 fun DeviceScreen(onBack: () -> Unit, onOpenMonitor: () -> Unit, model: DeviceViewModel = hiltViewModel()) {
@@ -29,11 +29,11 @@ fun DeviceScreen(onBack: () -> Unit, onOpenMonitor: () -> Unit, model: DeviceVie
 fun DeviceContent(state: DeviceUiState, onBack: () -> Unit, onOpenMonitor: () -> Unit) {
   val snap = state.snapshot
   val device = snap?.device
-  Page(device?.model ?: stringResource(R.string.nav_device), onBack = onBack) {
+  Page(
+    device?.model ?: stringResource(R.string.nav_device), onBack = onBack,
+    actions = { WordButton(stringResource(R.string.device_live_monitor), onClick = onOpenMonitor) },
+  ) {
     device?.let { item(key = "maker") { Sub(listOfNotNull(it.manufacturer, it.soc).joinToString(", ")) } }
-    item(key = "live") {
-      Section { NavRow(stringResource(R.string.device_live_monitor), description = stringResource(R.string.device_live_monitor_desc), icon = Icons.Activity, onClick = onOpenMonitor) }
-    }
     item(key = "status") {
       val system = state.system
       val hottest = snap?.thermal?.maxByOrNull { it.tempC }
@@ -42,12 +42,11 @@ fun DeviceContent(state: DeviceUiState, onBack: () -> Unit, onOpenMonitor: () ->
           listOf(
             share(R.string.device_memory, snap?.memory?.usedBytes, snap?.memory?.totalBytes),
             share(R.string.device_storage, snap?.storage?.usedBytes, snap?.storage?.totalBytes),
-            Stat(stringResource(R.string.device_hottest), formatTemp(hottest?.tempC), color = hottest?.let { heatColor(it.tempC) }.takeIf { (hottest?.tempC ?: 0f) >= 42f }),
+            Stat(stringResource(R.string.device_network), networkLabel(system?.network?.state, system?.network?.transport)),
+            Stat(stringResource(if (hottest == null || hottest.name != DeviceViewModel.BATTERY_ZONE || snap.thermal.size > 1) R.string.device_hottest else R.string.home_battery_heat), formatTemp(hottest?.tempC), color = hottest?.let { heatColor(it.tempC) }.takeIf { (hottest?.tempC ?: 0f) >= 42f }),
             Stat(stringResource(R.string.device_thermal_state), thermalLabel(system?.thermalStatus)),
             Stat(stringResource(R.string.device_battery_saver), stringResource(if (system?.powerSaver == true) R.string.state_on else R.string.state_off)),
-            Stat(stringResource(R.string.device_network), networkLabel(system?.network?.state, system?.network?.transport)),
           ),
-          columns = 2,
         )
       }
     }
@@ -56,7 +55,7 @@ fun DeviceContent(state: DeviceUiState, onBack: () -> Unit, onOpenMonitor: () ->
         InfoRow(stringResource(R.string.device_android), "${device.android}, API ${device.sdk}")
         device.securityPatch?.let { InfoRow(stringResource(R.string.device_patch), it) }
         InfoRow(stringResource(R.string.device_abi), device.abi ?: "—")
-        InfoRow(stringResource(R.string.device_kernel), device.kernel ?: "—")
+        InfoRow(stringResource(R.string.device_kernel), device.kernel?.split('-')?.take(2)?.joinToString("-") ?: "—")
         InfoRow(stringResource(R.string.device_cores), snap.cpu.cores.size.toString())
         state.system?.resolution?.let { InfoRow(stringResource(R.string.device_display), "$it, ${state.system.refreshRateHz?.toInt() ?: "—"} Hz") }
         snap.memory?.zramBytes?.let { InfoRow(stringResource(R.string.device_zram), formatBytes(it)) }
@@ -71,10 +70,14 @@ private fun share(label: Int, used: Long?, total: Long?) =
   if (used == null || total == null) Stat(stringResource(label), "—")
   else Stat(stringResource(label), short(used, total), stringResource(R.string.device_of, whole(total)))
 
-/** The size without its unit if [total] has the same. */
+/** The size without its unit if [total] has the same. Gigabytes stay gigabytes: "0.2 of 8 GB". */
 internal fun short(used: Long, total: Long): String {
-  val unit = formatBytes(total).substringAfter('\u00A0')
-  return formatBytes(used).let { if (it.endsWith("\u00A0$unit")) it.substringBefore('\u00A0') else it }
+  val text = formatBytes(used)
+  return when {
+    text.substringAfter('\u00A0') == formatBytes(total).substringAfter('\u00A0') -> text.substringBefore('\u00A0')
+    total >= 1L shl 30 -> String.format(Locale.US, "%.1f", used / (1L shl 30).toDouble())
+    else -> text
+  }
 }
 
 /** "16 GB" for 16.0 GB. */
