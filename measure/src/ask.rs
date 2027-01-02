@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::automatic;
 use crate::battery::{self, Live, Plugged, Rates, Reading, Sample, Session};
+use crate::detect;
 use crate::device::{self, Ticks};
 use crate::engine::{self, Changes};
 use crate::history;
@@ -120,6 +121,14 @@ pub fn ask(name: &str, q: &[u8]) -> Answer {
                         inputs: automatic::Inputs,
                         state: automatic::State| {
                 automatic::decide(settings, base, &inputs, state)
+            })
+        }
+        "detect" => {
+            fields!(q, |model: detect::Model,
+                        progress: detect::Progress,
+                        declared: Option<detect::Kind>,
+                        sample: live::Sample| {
+                detect::step(model, progress, declared, &sample)
             })
         }
         "cleanAutomatic" => whole(q, automatic::Settings::clean),

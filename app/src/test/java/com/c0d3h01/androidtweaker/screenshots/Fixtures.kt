@@ -140,7 +140,7 @@ object Fixtures {
     engine = EngineActivity(),
     charging = com.c0d3h01.androidtweaker.core.automation.ChargingStatus.HOLDING,
     auto = com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings(
-      enabled = true, apps = mapOf(
+      enabled = true, detect = true, apps = mapOf(
         "com.game.one" to com.c0d3h01.androidtweaker.domain.tuning.AppRule(com.c0d3h01.androidtweaker.domain.tuning.Profile.PERFORMANCE.code, 120, 90),
         "com.game.two" to com.c0d3h01.androidtweaker.domain.tuning.AppRule(com.c0d3h01.androidtweaker.domain.tuning.Profile.PERFORMANCE.code),
         "com.reader" to com.c0d3h01.androidtweaker.domain.tuning.AppRule(refreshHz = 60),
@@ -148,6 +148,9 @@ object Fixtures {
       night = true, chargingProfile = com.c0d3h01.androidtweaker.domain.tuning.Profile.BALANCED.code,
     ),
     smart = smart,
+    detected = mapOf(
+      "com.camera" to com.c0d3h01.androidtweaker.domain.tuning.FoundApp(com.c0d3h01.androidtweaker.domain.tuning.AppKind.EVERYDAY, hard = true, declared = true, com.c0d3h01.androidtweaker.domain.tuning.AppWork()),
+    ),
   )
 
   val update = com.c0d3h01.androidtweaker.domain.update.UpdateInfo(

@@ -1,6 +1,8 @@
 package com.c0d3h01.androidtweaker.screenshots
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -8,6 +10,7 @@ import com.c0d3h01.androidtweaker.app.Route
 import com.c0d3h01.androidtweaker.core.automation.SmartStatus
 import com.c0d3h01.androidtweaker.domain.tuning.AppRule
 import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
+import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.feature.tune.automatic.AppRuleContent
 import com.c0d3h01.androidtweaker.feature.tune.automatic.AppRulesContent
 import com.c0d3h01.androidtweaker.feature.tune.automatic.SmartContent
@@ -25,7 +28,7 @@ class SmartSwitchingTest : UiTest() {
 
   @Test fun rulesStandInTheOrderTheyWin() {
     rules()
-    val tops = listOf("Above", "Below", "have their own mode.", "From", "While charging, use", "Otherwise, keep Performance.")
+    val tops = listOf("Above", "Below", "have their own mode.", "From", "While charging, use", "In other apps, use", "Otherwise, keep Performance.")
       .map { bounds(compose.onNodeWithContentDescription(it)).top }
     assertEquals(tops.sorted(), tops)
     assertEquals(tops.distinct(), tops)
@@ -54,6 +57,21 @@ class SmartSwitchingTest : UiTest() {
     rules()
     compose.onNodeWithText("3 apps").performClick()
     assertEquals(listOf<Route>(Route.AppRules), opened)
+  }
+
+  @Test fun detectionIsAChoice() {
+    val before = Fixtures.tune.auto.copy(detect = false, chargingProfile = Profile.BALANCED.code)
+    rules(before)
+    compose.onNodeWithText("my mode").performClick()
+    compose.onNodeWithText("what fits them").performClick()
+    assertEquals(before.copy(detect = true), tune.smart)
+  }
+
+  @Test fun appsSayWhatWasFoundUnlessTheyHaveARule() {
+    val found = Fixtures.tune.detected + ("com.game.one" to Fixtures.tune.detected.getValue("com.camera"))
+    show { AppRulesContent(Fixtures.tune.auto.apps - "com.reader", Fixtures.apps, { null }, {}, found) {} }
+    compose.onAllNodesWithText("Performance, works the phone hard").assertCountEquals(1)
+    compose.onNodeWithText("Not measured yet").assertIsDisplayed()
   }
 
   @Test fun missingUsageAccessCanBeGranted() {

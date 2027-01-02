@@ -3,7 +3,9 @@ package com.c0d3h01.androidtweaker.ui.text
 import androidx.annotation.StringRes
 import com.c0d3h01.androidtweaker.R
 import com.c0d3h01.androidtweaker.domain.engine.CleanTarget
+import com.c0d3h01.androidtweaker.domain.tuning.AppKind
 import com.c0d3h01.androidtweaker.domain.tuning.AutoReason
+import com.c0d3h01.androidtweaker.domain.tuning.FoundApp
 import com.c0d3h01.androidtweaker.domain.tuning.LowMemory
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileGroup
@@ -105,6 +107,16 @@ import com.c0d3h01.androidtweaker.domain.tuning.Resolution
     CleanTarget.ART -> R.string.clean_art
   }
 
+/** The mode that an app gets and why, as `measure/src/detect.rs` picks it. */
+@get:StringRes val FoundApp?.label: Int
+  get() = when {
+    this == null -> R.string.app_found_not_yet
+    hard -> R.string.app_found_hard
+    kind == AppKind.VIDEO -> if (declared) R.string.app_found_video else R.string.app_found_like_video
+    kind == AppKind.GAME -> R.string.app_found_light_game
+    else -> R.string.app_found_light
+  }
+
 @get:StringRes val AutoReason.label: Int
   get() = when (this) {
     AutoReason.THERMAL -> R.string.auto_reason_thermal
@@ -112,5 +124,6 @@ import com.c0d3h01.androidtweaker.domain.tuning.Resolution
     AutoReason.APP -> R.string.auto_reason_app
     AutoReason.NIGHT -> R.string.auto_reason_night
     AutoReason.CHARGING -> R.string.auto_reason_charging
+    AutoReason.DETECTED -> R.string.auto_reason_detected
     AutoReason.BASE -> R.string.auto_reason_base
   }

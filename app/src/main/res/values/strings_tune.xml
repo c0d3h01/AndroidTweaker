@@ -27,6 +27,7 @@
     <string name="auto_reason_app">because of an app rule</string>
     <string name="auto_reason_night">because of night hours</string>
     <string name="auto_reason_charging">because it is charging</string>
+    <string name="auto_reason_detected">to fit the app on screen</string>
     <string name="auto_reason_base">your own</string>
     <string name="auto_rules">If several fit, the one nearest the top wins.</string>
     <string name="auto_apps">App rules</string>
@@ -37,7 +38,7 @@
     <string name="app_rule_remove">Remove rule</string>
     <string name="auto_keep">Keep mine</string>
     <string name="auto_usage_title">Usage access needed</string>
-    <string name="auto_usage_body">App rules need to know which app is on screen. Nothing leaves your phone.</string>
+    <string name="auto_usage_body">Automatic needs to know which app is on screen. Nothing leaves your phone.</string>
     <string name="auto_usage_grant">Grant</string>
 
     <string name="feat_charging">Charging</string>
@@ -148,6 +149,8 @@
     <string name="rule_app_many">have their own mode.</string>
     <string name="rule_from">From</string>
     <string name="rule_charging">While charging, use</string>
+    <string name="rule_detect">In other apps, use</string>
+    <string name="rule_detect_on">what fits them</string>
     <string name="rule_otherwise">Otherwise, keep %1$s.</string>
     <string name="report_title">What changed</string>
     <string name="report_body">%1$s was applied. Unavailable means your kernel does not offer that control.</string>
@@ -184,6 +187,12 @@
     <string name="art_count">%1$d of %2$d</string>
     <string name="app_rules_with">With a rule</string>
     <string name="app_rules_all">All apps</string>
+    <string name="app_found_not_yet">Not measured yet</string>
+    <string name="app_found_hard">Performance, works the phone hard</string>
+    <string name="app_found_video">Battery, a video app</string>
+    <string name="app_found_like_video">Battery, used like a video app</string>
+    <string name="app_found_light_game">Your mode, a light game</string>
+    <string name="app_found_light">Your mode, light use</string>
     <string name="app_rules_foot">Your own settings return when you leave the app.</string>
     <string name="app_rule_foot">What %1$s gets while it is on screen. Each choice is saved at once.</string>
     <string name="picker_save">Save, %1$d selected</string>
@@ -213,7 +222,7 @@
     <string name="app_rule_add">Add</string>
     <string name="live_placed">%1$d placed</string>
     <string name="clean_once">Once</string>
-    <string name="help_smart">Automatic changes the mode when a rule fits: a hot phone, a low battery, an app on screen, night hours or charging. Your own mode returns when no rule fits.</string>
+    <string name="help_smart">Automatic changes the mode when a rule fits: a hot phone, a low battery, an app on screen, night hours or charging. Your own mode returns when no rule fits.\n\nFor other apps it can find the mode itself. It measures how hard an app works the phone during your first one to five minutes in it. App rules shows what it found. It can be wrong: give an app its own rule to correct it.</string>
     <string name="help_groups">Recommended leaves thermal throttling alone. Turning a group off skips its tweaks the next time you apply the mode. Restart to clear what already changed.</string>
     <string name="help_groups_title">These groups</string>
 </resources>

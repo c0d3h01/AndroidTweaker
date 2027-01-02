@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 28 December 2026 · applies to AndroidTweaker 3.1 and later_
+_Last updated: 2 January 2027 · applies to AndroidTweaker 3.1 and later_
 
 AndroidTweaker is an open-source app that runs entirely on your device. It has no accounts, analytics, advertising, crash reporting service or third-party SDKs that collect data.
 
@@ -10,6 +10,7 @@ AndroidTweaker is an open-source app that runs entirely on your device. It has n
 | --- | --- | --- |
 | Battery samples (24 hours) and charge/discharge sessions | Charts, health, history, reports. The level is recorded every 15 minutes, also while the background monitor is off | App storage (`battery_history.db`) |
 | Your settings and tuning choices | Restore your configuration | App storage (`files/datastore/`) |
+| Which apps were measured and how hard they worked the phone (only with "what fits them" on under Automatic) | Picking a mode for each app; counts for 30 days | App storage (`files/datastore/detection.json`) |
 | Engine log and the last crash report | Troubleshooting, shown in Logs and Diagnostics | App storage |
 | App usage time (only with the optional Usage access grant) | "Apps since last charge" | Read live from Android; not stored |
 
@@ -35,7 +36,7 @@ Exports, logs and diagnostics leave your device only when you share them through
 | Notifications | Monitor notification, alarms, reports, update notice |
 | Foreground service, boot completed | Background monitor; live overlay and widgets; profile reapply after reboot |
 | Show over other apps (optional; asked when you turn on the overlay) | The overlay with live values |
-| Usage access (optional; you grant it in Android's settings, or with Grant through root or Shizuku) | Per-app screen time |
+| Usage access (optional; you grant it in Android's settings, or with Grant through root or Shizuku) | Per-app screen time; the app on screen for Automatic |
 | Internet, network state | Update check and download |
 | Install packages | Installing an update you confirmed |
 | Request package removal | Opening Android's uninstall prompt for AndroidTweaker |

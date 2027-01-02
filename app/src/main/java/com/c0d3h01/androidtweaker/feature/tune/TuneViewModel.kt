@@ -11,6 +11,7 @@ import com.c0d3h01.androidtweaker.core.common.IoDispatcher
 import com.c0d3h01.androidtweaker.core.data.history.BatteryHistoryRepository
 import com.c0d3h01.androidtweaker.core.data.store.AutoProfileStore
 import com.c0d3h01.androidtweaker.core.data.store.BatterySettingsStore
+import com.c0d3h01.androidtweaker.core.data.store.DetectionStore
 import com.c0d3h01.androidtweaker.core.data.store.LiveSettingsStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileOverridesStore
 import com.c0d3h01.androidtweaker.core.data.store.ProfileSelectionStore
@@ -37,6 +38,7 @@ import com.c0d3h01.androidtweaker.domain.device.ThermalZone
 import com.c0d3h01.androidtweaker.domain.engine.AppMode
 import com.c0d3h01.androidtweaker.domain.engine.EngineCommand
 import com.c0d3h01.androidtweaker.domain.tuning.AutoProfileSettings
+import com.c0d3h01.androidtweaker.domain.tuning.FoundApp
 import com.c0d3h01.androidtweaker.domain.tuning.Profile
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileOverrides
 import com.c0d3h01.androidtweaker.domain.tuning.ProfileSelection
@@ -83,6 +85,8 @@ data class TuneUiState(
   val overlay: Boolean = false,
   /** What Android says about the apps under App modes, by package. Read only while that page shows it. */
   val appModes: Map<String, AppMode> = emptyMap(),
+  /** What detection found out about apps, by package. */
+  val detected: Map<String, FoundApp> = emptyMap(),
   val widgets: Int = 0,
   val alerts: BatterySettings = BatterySettings(),
 ) {
@@ -107,6 +111,7 @@ class TuneViewModel @Inject constructor(
   private val hardware: HardwareReader,
   private val library: ScriptLibrary,
   live: LiveSettingsStore,
+  detection: DetectionStore,
   private val painter: WidgetPainter,
   private val batterySettings: BatterySettingsStore,
   private val monitor: MonitorLauncher,
@@ -124,6 +129,7 @@ class TuneViewModel @Inject constructor(
   ) { s, auto, status, charge, governors -> s.copy(auto = auto, smart = status, charging = charge, governors = governors) }
     .combine(library.shelf) { s, shelf -> s.copy(scripts = shelf?.foreign ?: 0) }
     .combine(live.data) { s, live -> s.copy(overlay = live.overlay) }
+    .combine(detection.data) { s, known -> s.copy(detected = known.found(System.currentTimeMillis())) }
     .combine(appModes) { s, modes -> s.copy(appModes = modes) }
     .combine(combine(widgets, batterySettings.data, ::Pair)) { s, (widgets, alerts) -> s.copy(widgets = widgets, alerts = alerts) }
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TuneUiState(mode = access.mode.value))

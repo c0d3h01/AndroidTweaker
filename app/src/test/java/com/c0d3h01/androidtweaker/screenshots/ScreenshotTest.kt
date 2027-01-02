@@ -123,7 +123,7 @@ class ScreenshotTest {
   }
   @Test fun automatic() = shoot("06b-automatic", top = TopLevel.TUNE) { SmartContent(Fixtures.tune, tune, {}) {} }
   @Test fun appRules() = shoot("06c-app-rules", top = TopLevel.TUNE) {
-    AppRulesContent(Fixtures.tune.auto.apps, Fixtures.apps, { null }, {}) {}
+    AppRulesContent(Fixtures.tune.auto.apps, Fixtures.apps, { null }, {}, Fixtures.tune.detected) {}
   }
   @Test fun appRule() = shoot("06d-app-rule", top = TopLevel.TUNE) {
     AppRuleContent("com.game.one", "Game One", Fixtures.tune.auto.apps["com.game.one"], { null }, {}) {}

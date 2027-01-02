@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
+use crate::detect::Found;
 use crate::settings::{clean_package, within, zero_or, Profile, CEILING, FPS};
 
 /// Minimum time between switches that can wait.
@@ -70,6 +71,8 @@ fn known(code: i32) -> i32 {
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
     enabled: bool,
+    /// Modes for apps without a rule, from what [`crate::detect`] found out.
+    detect: bool,
     apps: BTreeMap<String, Rule>,
     performance_apps: BTreeSet<String>,
     battery_apps: BTreeSet<String>,
@@ -125,6 +128,7 @@ pub enum Reason {
     App,
     Night,
     Charging,
+    Detected,
     Base,
 }
 
@@ -136,6 +140,8 @@ pub struct Inputs {
     temp_c: Option<f32>,
     /// Nothing when unknown or while the screen is off.
     foreground: Option<String>,
+    /// What was found out about that app.
+    detected: Option<Found>,
     minute_of_day: i32,
     now: i64,
 }
@@ -191,6 +197,9 @@ pub fn decide(settings: Settings, base: Profile, at: &Inputs, state: State) -> D
         (Profile::Battery.into(), Reason::Night)
     } else if let Some(profile) = Profile::from_code(s.charging_profile).filter(|_| at.charging) {
         (profile.into(), Reason::Charging)
+    } else if let Some(profile) = at.detected.filter(|_| s.detect).and_then(|found| found.profile()) {
+        // Last, because everything above is what the user asked for.
+        (profile.into(), Reason::Detected)
     } else {
         (base.into(), Reason::Base)
     };

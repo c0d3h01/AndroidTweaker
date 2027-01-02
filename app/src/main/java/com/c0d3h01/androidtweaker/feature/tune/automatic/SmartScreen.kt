@@ -92,7 +92,7 @@ fun SmartContent(state: TuneUiState, model: TuneActions, onBack: () -> Unit, onO
       }
       if (canEdit && !hasBase) Foot(stringResource(R.string.auto_needs_profile), Modifier.padding(bottom = 10.dp))
     }
-    if (auto.enabled && auto.hasAppRules && !state.smart.usageAccess) item(key = "usage") {
+    if (auto.enabled && auto.watchesApps && !state.smart.usageAccess) item(key = "usage") {
       Note(stringResource(R.string.auto_usage_title), stringResource(R.string.auto_usage_body), action = stringResource(R.string.auto_usage_grant), onAction = model::openUsageAccess)
     }
     item(key = "rules") {
@@ -125,6 +125,13 @@ fun SmartContent(state: TuneUiState, model: TuneActions, onBack: () -> Unit, onO
           pick(
             listOf<Profile?>(null) + Profile.entries, auto.charging, { stringResource(it?.label ?: R.string.auto_my_mode) },
             { p -> set { it.copy(chargingProfile = p?.code ?: -1) } }, enabled = enabled,
+          )
+        }
+        Rule(Profile.PERFORMANCE, enabled && auto.detect) {
+          words(stringResource(R.string.rule_detect))
+          pick(
+            listOf(false, true), auto.detect, { stringResource(if (it) R.string.rule_detect_on else R.string.auto_my_mode) },
+            { on -> set { it.copy(detect = on) } }, after = ".", enabled = enabled,
           )
         }
         Rule(base ?: Profile.BALANCED, enabled) {

@@ -23,7 +23,7 @@ Android 8.0+ · phones, tablets and foldables · open source, no ads, no trackin
 - **Alerts.** Alarms for full, low, a target level, hot and cold, plus charge and weekly reports.
 - **Profiles** (root). Battery, Balanced, Performance or Gaming, fitted to your phone's CPU and reapplied after a restart. Adjust each one: CPU governor, CPU and GPU limits, swappiness and more.
 - **Charging care** (root). Charge limit, charging bypass and a temperature fuse.
-- **Automatic** (root). Changes the profile by app, battery level, temperature, time or charging.
+- **Automatic** (root). Changes the profile by app, battery level, temperature, time or charging, and can find the mode that fits each app.
 - **More controls** (Shizuku or root). Doze, display, network, game modes, app removal, cleanup, and how early Android closes background apps.
 
 <details>

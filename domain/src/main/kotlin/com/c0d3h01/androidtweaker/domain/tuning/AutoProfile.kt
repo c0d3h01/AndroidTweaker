@@ -29,6 +29,8 @@ data class AppRule(
 @Serializable
 data class AutoProfileSettings(
   val enabled: Boolean = false,
+  /** Picks a mode for apps without a rule from how hard they make the phone work. */
+  val detect: Boolean = false,
   /** Rules for the app on screen, by package name. */
   val apps: Map<String, AppRule> = emptyMap(),
   /** The two lists that versions up to 3.6 had. [sanitized] turns them into [apps]. */
@@ -47,8 +49,10 @@ data class AutoProfileSettings(
 ) {
   val charging: Profile? get() = Profile.fromCode(chargingProfile)
 
-  /** App rules need the foreground app, which needs Usage access. */
   val hasAppRules: Boolean get() = apps.isNotEmpty()
+
+  /** Needs to know the app on screen, which needs Usage access. */
+  val watchesApps: Boolean get() = hasAppRules || detect
 
   val hasLegacyApps: Boolean get() = performanceApps.isNotEmpty() || batteryApps.isNotEmpty()
 
@@ -66,7 +70,7 @@ data class AutoProfileSettings(
 }
 
 /** Why Smart switching chose a profile, highest priority first. */
-enum class AutoReason { THERMAL, LOW_BATTERY, APP, NIGHT, CHARGING, BASE }
+enum class AutoReason { THERMAL, LOW_BATTERY, APP, NIGHT, CHARGING, DETECTED, BASE }
 
 /** One observation of the phone. [foreground] is null when unknown or the screen is off. */
 @Serializable
@@ -77,6 +81,8 @@ data class AutoInputs(
   val foreground: String?,
   val minuteOfDay: Int,
   val now: Long,
+  /** What was found out about the app on screen. */
+  val detected: FoundApp? = null,
 )
 
 /** What the policy remembers between observations. */

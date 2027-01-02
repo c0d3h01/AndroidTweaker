@@ -52,6 +52,7 @@ class SmartSwitching @Inject constructor(
   private val access: ShellAccess,
   private val usage: UsageReader,
   private val ledger: DeviceLedger,
+  private val meter: AppMeter,
 ) {
   private var state = AutoState()
   private var retryAt = 0L
@@ -69,6 +70,7 @@ class SmartSwitching @Inject constructor(
     val settings = store.current().sanitized()
     val selected = selection.current()
     if (selected.bootApplyPending) {
+      meter.follow(null)
       state = AutoState()
       mutableStatus.value = SmartStatus()
       return null
@@ -76,6 +78,7 @@ class SmartSwitching @Inject constructor(
     val chosen = selected.profile
     if (ledger.current().refreshLeft && SystemClock.elapsedRealtime() >= retryAt) resetRefresh()
     if (!settings.enabled || chosen == null) {
+      meter.follow(null)
       if (SystemClock.elapsedRealtime() >= retryAt) restoreBase(chosen)
       mutableStatus.value = SmartStatus()
       return null
@@ -91,9 +94,11 @@ class SmartSwitching @Inject constructor(
         pending = null,
       )
     }
-    val usageAccess = !settings.hasAppRules || usage.hasAccess()
-    val watching = reading.screenOn && settings.hasAppRules && usageAccess
+    val usageAccess = !settings.watchesApps || usage.hasAccess()
+    val watching = reading.screenOn && settings.watchesApps && usageAccess
     val foreground = if (watching) usage.foreground() else null
+    val unruled = foreground?.takeIf { settings.detect && it !in settings.apps }
+    val detected = unruled?.let { meter.found(it) }
     val now = SystemClock.elapsedRealtime()
     val inputs = AutoInputs(
       // An unknown level never triggers the low-battery rule.
@@ -103,8 +108,12 @@ class SmartSwitching @Inject constructor(
       foreground = foreground,
       minuteOfDay = LocalTime.now().let { it.hour * 60 + it.minute },
       now = now,
+      detected = detected,
     )
     val decision = AutoProfilePolicy.decide(settings, chosen, inputs, state)
+    // A hot phone is slower than it is, and a low battery needs its rest.
+    val limited = decision.reason == AutoReason.THERMAL || decision.reason == AutoReason.LOW_BATTERY
+    meter.follow(unruled.takeIf { detected == null && !limited })
     var next = decision.recheckInMs
     val target = decision.apply
     if (target == null) {
@@ -136,6 +145,7 @@ class SmartSwitching @Inject constructor(
 
   /** Called when the monitor stops: nothing will watch the rules any more. */
   suspend fun release() {
+    meter.follow(null)
     if (ledger.current().refreshLeft) resetRefresh()
     restoreBase(selection.current().profile)
     mutableStatus.value = SmartStatus()

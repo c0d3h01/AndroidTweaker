@@ -5,6 +5,7 @@
 mod ask;
 pub mod automatic;
 pub mod battery;
+pub mod detect;
 pub mod device;
 pub mod engine;
 pub mod history;

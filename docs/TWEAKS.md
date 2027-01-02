@@ -108,12 +108,18 @@ flowchart TD
     night -->|yes| battery
     night -->|no| charging("Charging, with a profile set for it?")
     charging -->|yes| chosen["Your charging profile"]
-    charging -->|no| base["Your own profile"]
+    charging -->|no| fits("Detection on, and the app works the phone hard or is for video?")
+    fits -->|yes| found["Performance or Battery"]
+    fits -->|no| base["Your own profile"]
 ```
 
 Heat acts at once; other changes wait 10 seconds and hold for at least 30. It never changes the profile restored at boot.
 
 An app rule can set a profile, a refresh rate and a CPU limit for one app. It starts after four seconds on screen. The engine saves your refresh rate before a rule changes it, and puts it back afterwards unless you chose another one in the meantime.
+
+**In other apps, use what fits them** finds the profile for apps without a rule. It is off until you turn it on. While you use an app, Automatic measures the GPU, the CPU and the frame rate for one to five minutes. An app that works the phone hard then gets Performance, a light video app gets Battery, and any other keeps your profile. It never picks Gaming, because that profile stops the phone's own heat limits.
+
+Many apps tell Android what they are. For the others, a small model guesses from how they use the phone. It starts from estimates and learns on your phone only. It can be wrong, and a busy background app can make an app look more demanding than it is: **App rules** shows what it found, and a rule of yours always wins. Each app is measured again after 30 days.
 
 ## Safety
 

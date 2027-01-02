@@ -16,6 +16,8 @@ pub struct Sample {
     pub cpu_temp: Option<f32>,
     pub gpu: Option<f32>,
     pub gpu_hz: Option<i64>,
+    /// The highest speed that the GPU has.
+    pub gpu_top_hz: Option<i64>,
     pub gpu_temp: Option<f32>,
     pub ram_total_kb: Option<i64>,
     pub ram_free_kb: Option<i64>,
@@ -42,6 +44,7 @@ pub fn parse(line: &str) -> Option<Sample> {
             "heat" => set(&mut sample.cpu_temp, value),
             "gpu" => set(&mut sample.gpu, value),
             "gpuclock" => set(&mut sample.gpu_hz, value),
+            "gputop" => set(&mut sample.gpu_top_hz, value),
             "gpuheat" => set(&mut sample.gpu_temp, value),
             "ram" => set(&mut sample.ram_total_kb, value),
             "free" => set(&mut sample.ram_free_kb, value),

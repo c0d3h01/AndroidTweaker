@@ -89,7 +89,7 @@ class PlacesTest : UiTest() {
     "groups" to { GroupsContent(Profile.PERFORMANCE, Fixtures.tune, tune) {} },
     "automatic" to { SmartContent(Fixtures.tune, tune, {}) {} },
     "automatic-no-access" to { SmartContent(Fixtures.tune.copy(mode = AccessMode.NONE), tune, {}) {} },
-    "app-rules" to { AppRulesContent(Fixtures.tune.auto.apps, Fixtures.apps, { null }, {}) {} },
+    "app-rules" to { AppRulesContent(Fixtures.tune.auto.apps, Fixtures.apps, { null }, {}, Fixtures.tune.detected) {} },
     "app-rule" to { AppRuleContent("com.game.one", "Game One", Fixtures.tune.auto.apps["com.game.one"], { null }, {}) {} },
     "battery" to { BatteryContent(Fixtures.battery, {}, QuietBattery()) },
     "usage" to { Page("Battery") { item { UsagePanel(Fixtures.battery, QuietBattery()) } } },

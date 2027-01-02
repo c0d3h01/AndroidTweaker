@@ -120,6 +120,13 @@ With app rules, `SmartSwitching` also runs alone every four seconds while the sc
 
 While the monitor is off, `BatterySampleWorker` writes down the level every 15 minutes, for the chart of the last 24 hours only: no notification, alarms or sessions.
 
+**Detected apps.** With `AutoProfileSettings.detect`, an app without a rule gets a mode from how hard it makes the phone work. `AppMeter` measures it with `LiveSource` while it is on screen, one sample every five seconds, and stops after one to five minutes. Load counts together with the clock, as a share of what the phone can do, so the result doesn't depend on the mode that runs. `measure/src/detect.rs` then decides two things:
+
+- *How hard the app works* is measured, against fixed limits. Hard work leads to Performance, never to Gaming, which stops the phone's own heat limits.
+- *What kind of app it is* comes from the category the app declares. For apps that declare none, a Gaussian naive Bayes model with four values (GPU, CPU, frame rate and how steady it is) guesses it, or says nothing when it isn't sure. A light video app leads to Battery.
+
+The model starts from hand-written estimates, not from training data, and learns on the phone from apps that declare their kind. Its own guesses teach it nothing. Results stay in the `detection` store for 30 days; until then a known app costs no measuring. Anything the user set wins over a detected mode.
+
 If the automation steps fail, they pause for a minute; the monitor itself goes on. Automatic applies profiles without confirming them, so the profile you picked stays the one restored at boot.
 
 **Live values.** While the overlay or live widgets are on and the screen is on, `LiveService` collects `LiveSource`, which keeps one engine process running: `watch` prints a line of values per interval. It runs through root or Shizuku, or as the app itself, and then leaves out what Android hides from apps. FPS comes from the counters SurfaceFlinger keeps per app; the engine skips the window called `TweakerOverlay`, so the overlay doesn't count itself. `LiveBoard` lays out the values and draws them for the overlay, the widgets (as pictures) and the preview in the app. It shows fewer values in a small place instead of tiny ones, and a single ring where nothing else fits. `WidgetPainter` draws a picture for each size and, from Android 12, for light and dark, and keeps them under the memory limit for widgets. Each widget keeps a look of its own in `LiveSettings.widgets`, by the number Android gave it; `LivePreset` holds the ready-made ones.
@@ -213,6 +220,7 @@ measure/src/
 ├── battery.rs     drain, time left, health, charge quality, screen time
 ├── monitor.rs     charge sessions, alarms, reports, when to read again
 ├── automatic.rs   which profile Automatic picks
+├── detect.rs      what kind of app is on screen, and how hard it works
 ├── settings.rs    what the settings allow, and their lines for the engine
 ├── engine.rs      how the engine is called, what it answers, what is left to undo
 ├── scripts.rs     names, headers and reviews of the user's scripts
